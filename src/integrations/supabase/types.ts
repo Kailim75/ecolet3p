@@ -28,6 +28,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           appointment_date: string
           appointment_time: string
@@ -67,6 +68,7 @@ export type Database = {
           phone: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -106,6 +108,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           created_at?: string
@@ -150,6 +153,7 @@ export type Database = {
           slot_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           cancelled_at?: string | null
           created_at?: string
@@ -198,6 +202,7 @@ export type Database = {
           starts_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           capacity?: number
           created_at?: string
@@ -236,6 +241,7 @@ export type Database = {
           status: string
           subject: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email_type: string
@@ -267,6 +273,7 @@ export type Database = {
           ip_hash: string
           success: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
@@ -300,9 +307,10 @@ export type Database = {
           is_published: boolean
           result: string
           session_label: string
-          subjects: Json
+          subjects: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attestation_path?: string | null
           birth_date: string
@@ -321,7 +329,7 @@ export type Database = {
           is_published?: boolean
           result: string
           session_label: string
-          subjects?: Json
+          subjects?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -342,7 +350,7 @@ export type Database = {
           is_published?: boolean
           result?: string
           session_label?: string
-          subjects?: Json
+          subjects?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -364,6 +372,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_participants?: number
@@ -421,6 +430,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -460,6 +470,7 @@ export type Database = {
           subscribed_at: string
           unsubscribe_token: string
         }
+        ComputedFields: never
         Insert: {
           email: string
           id?: string
@@ -491,6 +502,7 @@ export type Database = {
           notes: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           convocation_path?: string | null
           created_at?: string
@@ -540,6 +552,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -580,7 +593,7 @@ export type Database = {
       }
       seo_audits: {
         Row: {
-          audit_data: Json
+          audit_data: NonNullable<Json>
           created_at: string
           id: string
           overall_score: number
@@ -588,8 +601,9 @@ export type Database = {
           total_errors: number
           total_warnings: number
         }
+        ComputedFields: never
         Insert: {
-          audit_data: Json
+          audit_data: NonNullable<Json>
           created_at?: string
           id?: string
           overall_score: number
@@ -598,7 +612,7 @@ export type Database = {
           total_warnings?: number
         }
         Update: {
-          audit_data?: Json
+          audit_data?: NonNullable<Json>
           created_at?: string
           id?: string
           overall_score?: number
@@ -623,6 +637,7 @@ export type Database = {
           reviewed_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           ai_explanation?: string | null
           audit_id?: string | null
@@ -671,6 +686,7 @@ export type Database = {
           updated_at: string
           value: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           field: string
@@ -713,6 +729,7 @@ export type Database = {
           to_path: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cannibalization_keyword?: string | null
           created_at?: string
@@ -767,6 +784,7 @@ export type Database = {
           updated_at: string
           vehicle_type: string | null
         }
+        ComputedFields: never
         Insert: {
           appointment_id?: string | null
           avg_fare?: number
@@ -839,6 +857,7 @@ export type Database = {
           sort_order: number
           title: string
         }
+        ComputedFields: never
         Insert: {
           audience?: string
           created_at?: string
@@ -870,6 +889,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -935,7 +955,10 @@ export type Database = {
         }
         Returns: string
       }
-      get_simulation_count: { Args: never; Returns: number }
+      get_simulation_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "user"
