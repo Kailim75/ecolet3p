@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(), toastError: vi.fn(),
   sessionsData: [] as unknown[],
   sessionsQuery: vi.fn(), toast: vi.fn(),
+  lastRows: [] as { id: string; notes?: string | null }[],
 }));
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }));
 vi.mock("@/lib/trackConversion", () => ({ trackLeadConversion: mocks.track }));
@@ -22,8 +23,19 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: () => ({
       insert: mocks.insert,
-      select: () => {
-        const query = { eq: () => query, gte: () => query, order: mocks.sessionsQuery };
+      // La requête publique enchaîne ses filtres puis est attendue ; les horaires
+      // historiques (« id, notes ») sont relus à part pour les seules lignes manuelles.
+      select: (columns?: string) => {
+        const run = () => columns === "id, notes"
+          ? Promise.resolve({ data: mocks.lastRows.map(({ id, notes }) => ({ id, notes: notes ?? null })), error: null })
+          : Promise.resolve().then(() => mocks.sessionsQuery()).then((result: { data?: unknown[] | null }) => {
+              mocks.lastRows = (result?.data ?? []) as { id: string; notes?: string | null }[];
+              return result;
+            });
+        const query = {
+          eq: () => query, gte: () => query, in: () => query, is: () => query, limit: () => query, order: () => query,
+          then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => run().then(resolve, reject),
+        };
         return query;
       },
     }),
@@ -75,6 +87,7 @@ describe("successful saved requests only", () => {
     mocks.track.mockReset(); mocks.insert.mockReset(); mocks.invoke.mockReset(); mocks.formSubmit.mockReset();
     mocks.toastSuccess.mockReset(); mocks.toastError.mockReset();
     mocks.sessionsData = [];
+    mocks.lastRows = [];
     mocks.sessionsQuery.mockReset(); mocks.toast.mockReset();
     mocks.sessionsQuery.mockImplementation(() => Promise.resolve({ data: mocks.sessionsData, error: null }));
     mocks.invoke.mockResolvedValue({ data: {}, error: null });
@@ -234,7 +247,9 @@ describe("successful saved requests only", () => {
     mocks.sessionsData = [{
       id: "fco-session-1", start_date: "2027-03-09", end_date: "2027-03-10",
       start_time: "09:00", end_time: "17:00", notes: null,
-      formations: { title: "Formation Continue VTC", category: "continue-vtc" },
+      max_participants: 10, current_participants: 0, price_override: null, location: "3 rue Corneille, 92120 Montrouge",
+      web_title: null, web_schedule: null, web_mode: null,
+      formations: { title: "Formation Continue VTC (FCO)", category: "continue-vtc", price: 170 },
     }];
     mocks.insert.mockReturnValue(insertResult(null));
     render(<StepPreRegistrationForm {...fcoProps} />);
@@ -253,17 +268,20 @@ describe("successful saved requests only", () => {
   });
 
   it("FCO VTC 30 nov–1 déc 2026 shows both time slots and the pause, persisted and notified", async () => {
-    const notes = "Chaque jour : 09:30–12:30 puis 13:30–17:30 (pause 12:30–13:30). 14 heures au total.";
+    // Seuls des horaires purs sont repris des notes manuelles (format réel du site).
+    const notes = "9h30 – 12h30 et 13h30 – 17h30";
     mocks.sessionsData = [{
       id: "fco-vtc-2026-11-30", start_date: "2026-11-30", end_date: "2026-12-01",
       start_time: "09:30:00", end_time: "17:30:00", notes,
-      formations: { title: "Formation Continue VTC (FCO)", category: "continue-vtc" },
+      max_participants: 10, current_participants: 0, price_override: null, location: "3 rue Corneille, 92120 Montrouge",
+      web_title: null, web_schedule: null, web_mode: null,
+      formations: { title: "Formation Continue VTC (FCO)", category: "continue-vtc", price: 170 },
     }];
     mocks.insert.mockReturnValue(insertResult(null));
     render(<StepPreRegistrationForm {...fcoProps} />);
     const radio = await screen.findByRole("radio", { name: /décembre 2026/ });
-    expect(screen.getByText(`Horaires : ${notes}`)).toBeInTheDocument();
-    expect(screen.queryByText("Horaires : 09:30–17:30")).not.toBeInTheDocument();
+    expect(screen.getByText(notes)).toBeInTheDocument();
+    expect(screen.queryByText("09:30 – 17:30")).not.toBeInTheDocument();
     fireEvent.click(radio);
     fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
     await screen.findByPlaceholderText("Jean");
@@ -276,7 +294,7 @@ describe("successful saved requests only", () => {
     expect(row.formation_duration).toContain("30 novembre");
     expect(row.formation_duration).toContain("1 décembre 2026");
     expect(row.formation_duration).toContain("170€ TTC");
-    expect(row.formation_duration).toContain("09:30–12:30 puis 13:30–17:30 (pause 12:30–13:30)");
+    expect(row.formation_duration).toContain(notes);
     expect(row.formation_duration).toContain("3 rue Corneille, 92120 Montrouge");
     await waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
     expect(mocks.invoke.mock.calls[0][1].body.record.formation_duration).toBe(row.formation_duration);
@@ -285,8 +303,10 @@ describe("successful saved requests only", () => {
   const fcoSession = {
     id: "fco-vtc-2026-11-30", start_date: "2026-11-30", end_date: "2026-12-01",
     start_time: "09:30:00", end_time: "17:30:00",
+    max_participants: 10, current_participants: 0, price_override: null, location: "3 rue Corneille, 92120 Montrouge",
+    web_title: null, web_schedule: null, web_mode: null,
     notes: "Chaque jour : 09:30–12:30 puis 13:30–17:30 (pause 12:30–13:30). 14 heures au total.",
-    formations: { title: "Formation Continue VTC (FCO)", category: "continue-vtc" },
+    formations: { title: "Formation Continue VTC (FCO)", category: "continue-vtc", price: 170 },
   };
 
   it("blocks progress during initial loading and until an existing session is selected", async () => {

@@ -48,6 +48,10 @@ interface Formation {
 
 interface FormationSession {
   id: string;
+  source_id: string | null;
+  web_title: string | null;
+  web_schedule: string | null;
+  web_mode: string | null;
   formation_id: string;
   start_date: string;
   end_date: string | null;
@@ -356,7 +360,7 @@ const SessionsManager = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <h3 className="font-semibold text-forest">
-                        {formation?.title || "Formation inconnue"}
+                        {session.web_title || formation?.title || "Formation inconnue"}
                       </h3>
                       {getStatusBadge(session.status)}
                       {isFull && session.status === "upcoming" && (
@@ -367,12 +371,12 @@ const SessionsManager = () => {
                     <div className="flex flex-wrap items-center gap-4 text-sm text-warm-gray-600">
                       <span className="flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
-                        {session.start_time} - {session.end_time}
+                        {session.web_schedule || `${session.start_time} - ${session.end_time}`}
                       </span>
-                      {session.location && (
+                      {(session.location || session.web_mode === "distance") && (
                         <span className="flex items-center gap-1">
                           <MapPin className="w-3.5 h-3.5" />
-                          {session.location}
+                          {session.web_mode === "distance" ? "À distance" : session.location}
                         </span>
                       )}
                       <span className="flex items-center gap-1">
@@ -384,9 +388,9 @@ const SessionsManager = () => {
                           </span>
                         )}
                       </span>
-                      {session.price_override && (
+                      {session.price_override != null && (
                         <span className="font-medium text-forest">
-                          {session.price_override.toFixed(0)} €
+                          {session.price_override.toLocaleString("fr-FR")} €
                         </span>
                       )}
                     </div>
@@ -399,7 +403,10 @@ const SessionsManager = () => {
                     )}
                   </div>
 
-                  {/* Actions */}
+                  {/* Les modifications des sessions synchronisées se font à la source. */}
+                  {session.source_id ? (
+                    <Badge variant="outline">Gérée dans T3P Campus</Badge>
+                  ) : (
                   <div className="flex items-center gap-2 shrink-0">
                     <Button
                       variant="ghost"
@@ -444,6 +451,7 @@ const SessionsManager = () => {
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
+                  )}
                 </div>
               </motion.div>
             );
@@ -611,12 +619,12 @@ const SessionsManager = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="notes">Notes internes</Label>
+              <Label htmlFor="notes">Notes et horaires de pause</Label>
               <Textarea
                 id="notes"
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                placeholder="Notes visibles uniquement par les admins..."
+                placeholder="En formation continue, les horaires seuls sont affichés publiquement."
                 rows={3}
               />
             </div>

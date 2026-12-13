@@ -9,7 +9,7 @@ import {
   Shield, Award, TrendingUp, Zap, Target, BookOpen
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import FormationsSessionsSection from "@/components/formations/FormationsSessionsSection";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import PricingCard from "@/components/formations/PricingCard";
 import BeforeAfterBlock from "@/components/formations/BeforeAfterBlock";
@@ -199,6 +199,8 @@ const PasserelleVtcTaxi = () => {
           </div>
         </div>
       </section>
+
+      <FormationsSessionsSection category="passerelle" />
 
       {/* Reassurance bar */}
       <section className="bg-muted py-6 border-b border-border">
@@ -540,18 +542,12 @@ const PasserelleVtcTaxi = () => {
         </div>
       </section>
 
-      <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Inscription — Passerelle VTC / Taxi / VMDTR</DialogTitle>
-          </DialogHeader>
-          <StepPreRegistrationForm
-            isOpen={showForm}
-            onClose={() => setShowForm(false)}
-            defaultFormation="Formation Passerelle"
-          />
-        </DialogContent>
-      </Dialog>
+      <StepPreRegistrationForm
+        isOpen={showForm}
+        onClose={() => setShowForm(false)}
+        defaultFormation="Formation Passerelle"
+        category="passerelle"
+      />
     </Layout>
   );
 };

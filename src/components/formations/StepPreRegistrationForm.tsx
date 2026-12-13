@@ -21,6 +21,10 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import { getSessionFormat } from "@/lib/sessionFormat";
+import {
+  fetchPublicSessions, isSameOffer, publicHours, publicLocation, publicPrice,
+  publicTitle, spotsLeft, type PublicSession,
+} from "@/lib/publicSessions";
 import { trackLeadConversion } from "@/lib/trackConversion";
 import { analytics } from "@/lib/analytics";
 
@@ -55,19 +59,11 @@ interface StepPreRegistrationFormProps {
   category?: string;
   /** Libellé affiché et persisté (ex. "Formation Continue VTC (FCO)"). */
   formationTitle?: string;
-  /** Récapitulatif affiché dans le dialogue (ex. "14h · 2 jours · 170€ TTC"). */
+  /** Présélection explicite de la session sur laquelle le visiteur a cliqué. */
+  initialSessionId?: string;
+  /** Récapitulatif de l'offre, le tarif dépend de la session choisie. */
   formationSummary?: string;
 }
-
-type SessionRow = {
-  id: string;
-  start_date: string;
-  end_date: string | null;
-  start_time: string;
-  end_time: string;
-  notes: string | null;
-  formations: { title: string; category: string } | null;
-};
 
 /**
  * Ramène la formation transmise par la page vers une des valeurs de formationChoices.
@@ -81,8 +77,6 @@ const normalizeFormation = (value?: string): string => {
   return value;
 };
 
-const trimTime = (t: string) => (t ?? "").slice(0, 5);
-
 const StepPreRegistrationForm = ({
   isOpen,
   onClose,
@@ -91,9 +85,11 @@ const StepPreRegistrationForm = ({
   category,
   formationTitle,
   formationSummary,
+  initialSessionId,
 }: StepPreRegistrationFormProps) => {
   const { toast } = useToast();
-  const formationKnown = Boolean(defaultFormation);
+  const fixedOffer = continueMode || !!category;
+  const formationKnown = Boolean(defaultFormation) || fixedOffer;
 
   const [step, setStep] = useState(formationKnown ? 2 : 1);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -101,13 +97,13 @@ const StepPreRegistrationForm = ({
   const submissionLock = useRef(false);
 
   const [formation, setFormation] = useState(normalizeFormation(defaultFormation));
-  // En mode FCO, le libellé persisté vient de la page (jamais réduit à "vtc"/initiale).
-  const displayLabel = continueMode
+  // Une offre précise garde son nom même si son libellé contient « VTC » ou « Taxi ».
+  const defaultLabel = fixedOffer
     ? formationTitle ?? defaultFormation ?? "Formation continue"
     : formationChoices.find((f) => f.value === formation)?.label || formation;
   const [schedule, setSchedule] = useState("");
   const [preferredDate, setPreferredDate] = useState("");
-  const [sessions, setSessions] = useState<SessionRow[]>([]);
+  const [sessions, setSessions] = useState<PublicSession[]>([]);
   const [sessionStatus, setSessionStatus] = useState<"loading" | "ready" | "error">("loading");
   const [sessionResultKey, setSessionResultKey] = useState("");
   const [sessionRetry, setSessionRetry] = useState(0);
@@ -120,8 +116,8 @@ const StepPreRegistrationForm = ({
   const visibleStep = formationKnown ? step - 1 : step;
   const progress = (visibleStep / visibleSteps) * 100;
   const minStep = formationKnown ? 2 : 1;
-  const sessionCategory = continueMode ? (category ?? "") : formation;
-  const sessionQueryKey = `${sessionCategory}:${sessionRetry}`;
+  const sessionCategory = fixedOffer ? (category ?? "") : formation;
+  const sessionQueryKey = `${sessionCategory}:${initialSessionId ?? ""}:${sessionRetry}`;
   const sessionsLoading = sessionStatus === "loading" || sessionResultKey !== sessionQueryKey;
   const sessionsFailed = !sessionsLoading && sessionStatus === "error";
 
@@ -136,18 +132,14 @@ const StepPreRegistrationForm = ({
     setSelectedSessionId("");
     (async () => {
       try {
-      if (!sessionCategory) throw new Error("Missing formation category");
-      const { data, error } = await supabase
-        .from("formation_sessions")
-        .select("id, start_date, end_date, start_time, end_time, notes, formations!inner(title, category)")
-        .eq("status", "upcoming")
-        .gte("start_date", new Date().toISOString().slice(0, 10))
-        .eq("formations.category", sessionCategory)
-        .order("start_date", { ascending: true });
-      if (cancelled) return;
-      if (error) throw error;
-      setSessions((data as unknown as SessionRow[]) ?? []);
-      setSessionStatus("ready");
+        if (!sessionCategory) throw new Error("Missing formation category");
+        const rows = await fetchPublicSessions({ category: sessionCategory, id: initialSessionId });
+        if (cancelled) return;
+        setSessions(rows);
+        if (initialSessionId && !sessionRetry && rows.some(s => s.id === initialSessionId && spotsLeft(s) > 0)) {
+          setSelectedSessionId(initialSessionId);
+        }
+        setSessionStatus("ready");
       } catch {
         if (cancelled) return;
         setSessions([]);
@@ -156,18 +148,19 @@ const StepPreRegistrationForm = ({
       if (!cancelled) setSessionResultKey(sessionQueryKey);
     })();
     return () => { cancelled = true; };
-  }, [isOpen, sessionCategory, sessionQueryKey]);
+  }, [isOpen, sessionCategory, sessionQueryKey, sessionRetry, initialSessionId]);
 
   const hasSessions = !sessionsLoading && !sessionsFailed && sessions.length > 0;
-  const chosenSession = hasSessions ? sessions.find((s) => s.id === selectedSessionId) : undefined;
+  const chosenSession = hasSessions ? sessions.find((s) => s.id === selectedSessionId && spotsLeft(s) > 0) : undefined;
+  const displayLabel = initialSessionId && sessions[0] ? publicTitle(sessions[0]) : defaultLabel;
   const showLegacyScheduleBlock = !sessionsLoading && (
     sessionsFailed ? selectedSessionId === CALLBACK : !hasSessions || selectedSessionId === NONE_MATCHES
   );
   const hasValidSessionChoice = () => {
     if (sessionsLoading) return false;
-    if (sessionsFailed) return selectedSessionId === CALLBACK && (continueMode || !!schedule);
-    if (hasSessions) return !!chosenSession || (selectedSessionId === NONE_MATCHES && (continueMode || !!schedule));
-    return continueMode || !!schedule;
+    if (sessionsFailed) return selectedSessionId === CALLBACK && (fixedOffer || !!schedule);
+    if (hasSessions) return !!chosenSession || (selectedSessionId === NONE_MATCHES && (fixedOffer || !!schedule));
+    return fixedOffer || !!schedule;
   };
 
   const canNext = () => {
@@ -176,6 +169,16 @@ const StepPreRegistrationForm = ({
       return hasValidSessionChoice();
     }
     return true;
+  };
+
+  const refreshChangedOffer = () => {
+    setStep(2);
+    setSelectedSessionId("");
+    setSessionRetry(n => n + 1);
+    toast({
+      title: "Disponibilités mises à jour",
+      description: "Cette session a changé ou n’est plus disponible. Vérifiez les nouvelles informations avant l’envoi.",
+    });
   };
 
   const handleSubmit = async () => {
@@ -204,10 +207,26 @@ const StepPreRegistrationForm = ({
 
       let formationDuration: string;
       if (chosenSession) {
-        const fmt = getSessionFormat(chosenSession.start_time);
-        formationDuration = continueMode && chosenSession.notes
-          ? `Session : ${formatSessionPeriod(chosenSession.start_date, chosenSession.end_date)} — ${chosenSession.notes} — 3 rue Corneille, 92120 Montrouge`
-          : `Session : ${formatSessionPeriod(chosenSession.start_date, chosenSession.end_date)} (${fmt.label}, ${trimTime(chosenSession.start_time)}–${trimTime(chosenSession.end_time)})`;
+        // Aucune demande nominative tant que le tarif, les horaires et les
+        // places disponibles n'ont pas été vérifiés à nouveau sur le serveur.
+        let latest: PublicSession | undefined;
+        try {
+          [latest] = await fetchPublicSessions({ category: sessionCategory, id: chosenSession.id });
+        } catch {
+          setStep(2);
+          setSessions([]);
+          setSelectedSessionId("");
+          setSessionStatus("error");
+          return;
+        }
+        if (!isSameOffer(chosenSession, latest)) {
+          refreshChangedOffer();
+          return;
+        }
+        formationDuration = [
+          `Session : ${formatSessionPeriod(chosenSession.start_date, chosenSession.end_date)}`,
+          publicHours(chosenSession), publicLocation(chosenSession), publicPrice(chosenSession),
+        ].join(" — ");
       } else if (preferredDate) {
         formationDuration = `Date souhaitée : ${preferredDate}`;
       } else {
@@ -217,15 +236,13 @@ const StepPreRegistrationForm = ({
       if (continueMode && formationSummary) {
         formationDuration = `${formationSummary} — ${formationDuration}`;
       }
-      if (!chosenSession && (continueMode || selectedSessionId === CALLBACK)) {
+      if (!chosenSession && (fixedOffer || selectedSessionId === CALLBACK || selectedSessionId === NONE_MATCHES)) {
         formationDuration = `Demande de rappel${selectedSessionId === NONE_MATCHES ? " — Aucune de ces dates ne me convient" : sessionsFailed ? " — Disponibilité des sessions non vérifiée" : ""} — ${formationDuration}`;
       }
 
-      const persistedTitle = continueMode
-        ? formationLabel
-        : chosenSession
-          ? formationLabel
-          : `${formationLabel}${scheduleLabel ? ` (${scheduleLabel})` : ""}`;
+      const persistedTitle = chosenSession
+        ? publicTitle(chosenSession)
+        : `${formationLabel}${scheduleLabel ? ` (${scheduleLabel})` : ""}`;
 
       // La table pre_registrations n'est pas lisible par les visiteurs (RLS : lecture réservée aux
       // admins). Demander la ligne en retour (insert().select()) obligeait Postgres à la relire et
@@ -243,6 +260,10 @@ const StepPreRegistrationForm = ({
       };
       const { error: dbError } = await supabase.from("pre_registrations").insert(preRegistration);
 
+      if (chosenSession && dbError?.code === "23514" && dbError.message.includes("session")) {
+        refreshChangedOffer();
+        return;
+      }
       if (dbError) throw dbError;
       persisted = true;
 
@@ -284,6 +305,8 @@ const StepPreRegistrationForm = ({
     setFormation(normalizeFormation(defaultFormation));
     setSchedule("");
     setPreferredDate("");
+    setSessionRetry(0);
+    setSessionStatus("loading");
     setSelectedSessionId("");
     setContact({ firstName: "", lastName: "", email: "", phone: "" });
     setErrors({});
@@ -352,12 +375,12 @@ const StepPreRegistrationForm = ({
                   Formation : <strong>{displayLabel}</strong>
                   {continueMode && formationSummary && (
                     <span className="block text-xs text-muted-foreground mt-0.5">
-                      {formationSummary} — 3 rue Corneille, 92120 Montrouge
+                      {formationSummary}
                     </span>
                   )}
                 </span>
-                {!continueMode && (
-                  <button type="button" onClick={() => setStep(1)} className="text-xs font-semibold text-accent hover:underline">
+                {!fixedOffer && (
+                  <button type="button" disabled={isSubmitting} onClick={() => setStep(1)} className="text-xs font-semibold text-accent hover:underline">
                     Modifier
                   </button>
                 )}
@@ -411,14 +434,15 @@ const StepPreRegistrationForm = ({
                         {sessions.map((s) => {
                           const fmt = getSessionFormat(s.start_time);
                           const active = selectedSessionId === s.id;
+                          const spots = spotsLeft(s);
                           return (
                             <label
                               key={s.id}
-                              className={`flex items-start gap-3 p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                              className={`flex items-start gap-3 p-4 rounded-xl border-2 transition-all ${!spots ? "opacity-60 cursor-not-allowed" : "cursor-pointer"} ${
                                 active ? "border-primary bg-primary/5" : "border-border hover:border-primary/40"
                               }`}
                             >
-                              <RadioGroupItem value={s.id} className="mt-1" />
+                              <RadioGroupItem value={s.id} disabled={!spots} className="mt-1" />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${fmt.className}`}>
@@ -429,21 +453,14 @@ const StepPreRegistrationForm = ({
                                     {formatSessionPeriod(s.start_date, s.end_date)}
                                   </span>
                                 </div>
-                                {!(continueMode && s.notes) && (
-                                  <div className="text-xs text-muted-foreground mt-1">
-                                    Horaires : {trimTime(s.start_time)}–{trimTime(s.end_time)}
-                                  </div>
+                                {!initialSessionId && (
+                                  <div className="text-sm font-semibold mt-1">{publicTitle(s)}</div>
                                 )}
-                                {continueMode && s.notes && (
-                                  <div className="text-xs text-foreground mt-1">
-                                    Horaires : {s.notes}
-                                  </div>
-                                )}
-                                {!continueMode && s.notes && (
-                                  <div className="text-xs text-muted-foreground mt-1 italic">
-                                    {s.notes}
-                                  </div>
-                                )}
+                                <div className="text-xs text-muted-foreground mt-1 whitespace-pre-line">{publicHours(s)}</div>
+                                <div className="text-xs text-muted-foreground mt-1">{publicLocation(s)}</div>
+                                <div className="text-sm font-semibold mt-2">
+                                  {publicPrice(s)} · {spots ? (spots === 1 ? "1 place" : `${spots} places`) : "Complet"}
+                                </div>
                               </div>
                             </label>
                           );
@@ -461,13 +478,11 @@ const StepPreRegistrationForm = ({
                         </label>
                       </RadioGroup>
                     </>
-                  ) : continueMode ? (
+                  ) : fixedOffer ? (
                     <div className="mb-4 p-4 rounded-xl bg-muted border border-border">
-                      <p className="font-semibold mb-1">Aucune session programmée pour le moment</p>
+                      <p className="font-semibold mb-1">{initialSessionId ? "Cette session n’est plus disponible" : "Aucune session programmée pour le moment"}</p>
                       <p className="text-sm text-muted-foreground">
-                        Les sessions de formation continue sont ouvertes régulièrement à Montrouge.
-                        Laissez vos coordonnées : nous vous rappelons sous 24h pour vous proposer
-                        les prochaines dates.
+                        Laissez vos coordonnées pour être rappelé sous 24 h et connaître les prochaines dates.
                       </p>
                     </div>
                   ) : (
@@ -479,7 +494,7 @@ const StepPreRegistrationForm = ({
                       {hasSessions && (
                         <p className="text-sm font-semibold mb-3">Indiquez vos disponibilités</p>
                       )}
-                      {!continueMode && (
+                      {!fixedOffer && (
                       <RadioGroup value={schedule} onValueChange={setSchedule} className="space-y-3 mb-4">
                         {scheduleChoices.map((s) => (
                           <label
@@ -516,6 +531,14 @@ const StepPreRegistrationForm = ({
 
               {step === 3 && (
                 <motion.div key="s3" variants={slideVariant} initial="enter" animate="center" exit="exit" transition={{ duration: 0.25 }}>
+                  {chosenSession && (
+                    <div className="mb-4 p-3 rounded-lg bg-muted text-sm space-y-1">
+                      <p className="font-semibold">{publicTitle(chosenSession)}</p>
+                      <p>{formatSessionPeriod(chosenSession.start_date, chosenSession.end_date)}</p>
+                      <p className="whitespace-pre-line">{publicHours(chosenSession)}</p>
+                      <p>{publicLocation(chosenSession)} · {publicPrice(chosenSession)}</p>
+                    </div>
+                  )}
                   <p className="font-semibold mb-3">Vos coordonnées</p>
                   <div className="space-y-3">
                     {([

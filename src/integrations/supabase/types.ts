@@ -367,10 +367,14 @@ export type Database = {
           max_participants: number
           notes: string | null
           price_override: number | null
+          source_id: string | null
           start_date: string
           start_time: string
           status: string
           updated_at: string
+          web_mode: string | null
+          web_schedule: string | null
+          web_title: string | null
         }
         ComputedFields: never
         Insert: {
@@ -384,10 +388,14 @@ export type Database = {
           max_participants?: number
           notes?: string | null
           price_override?: number | null
+          source_id?: string | null
           start_date: string
           start_time?: string
           status?: string
           updated_at?: string
+          web_mode?: string | null
+          web_schedule?: string | null
+          web_title?: string | null
         }
         Update: {
           created_at?: string
@@ -400,10 +408,14 @@ export type Database = {
           max_participants?: number
           notes?: string | null
           price_override?: number | null
+          source_id?: string | null
           start_date?: string
           start_time?: string
           status?: string
           updated_at?: string
+          web_mode?: string | null
+          web_schedule?: string | null
+          web_title?: string | null
         }
         Relationships: [
           {
@@ -954,6 +966,11 @@ export type Database = {
           p_outcome: string
         }
         Returns: string
+      }
+      ecole_claim_sync: { Args: { p_ticket: string }; Returns: boolean }
+      ecole_finish_sync: {
+        Args: { p_snapshot: Json; p_ticket: string }
+        Returns: boolean
       }
       get_simulation_count: {
         Args: Record<PropertyKey, never>

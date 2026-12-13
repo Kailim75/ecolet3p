@@ -41,3 +41,6 @@ verify_jwt = false
 
 [functions.push-crm-leads]
 verify_jwt = false
+
+[functions.refresh-school-sessions]
+verify_jwt = false

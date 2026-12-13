@@ -1,193 +1,133 @@
 import { Link } from "react-router-dom";
-import { CalendarDays, Users, Clock, Info } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { CalendarDays, Clock, MapPin, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import { getSessionFormat } from "@/lib/sessionFormat";
+import {
+  categoryLabel, fetchPublicSessions, publicHours, publicLocation, publicPrice,
+  publicTitle, spotsLeft, type PublicSession,
+} from "@/lib/publicSessions";
+import StepPreRegistrationForm from "./StepPreRegistrationForm";
 
-/**
- * Reprend le design des cartes de UpcomingSessionsSection (accueil),
- * mais affiche TOUTES les sessions à venir (pas de limite à 4).
- */
-interface SessionWithFormation {
-  id: string;
-  start_date: string;
-  end_date: string | null;
-  start_time: string;
-  end_time: string;
-  max_participants: number;
-  current_participants: number;
-  status: string;
-  notes: string | null;
-  formation_title: string;
-  formation_category: string;
-}
+type Props = { category?: string; limit?: number };
 
-const categoryColors: Record<string, string> = {
-  vtc: "bg-primary/10 text-primary",
-  taxi: "bg-accent/10 text-accent",
-  vmdtr: "bg-primary/15 text-primary",
-};
-
-const categoryLinks: Record<string, string> = {
-  vtc: "/formations/vtc",
-  taxi: "/formations/taxi",
-  vmdtr: "/formations/vmdtr",
-};
-
-const FormationsSessionsSection = () => {
-  const [sessions, setSessions] = useState<SessionWithFormation[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+const FormationsSessionsSection = ({ category, limit }: Props) => {
+  const [sessions, setSessions] = useState<PublicSession[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [retry, setRetry] = useState(0);
+  const [selected, setSelected] = useState<PublicSession | null>(null);
 
   useEffect(() => {
-    const fetchSessions = async () => {
-      const { data, error } = await supabase
-        .from("formation_sessions")
-        .select("id, start_date, end_date, start_time, end_time, max_participants, current_participants, status, notes, formations!inner(title, category)")
-        .eq("status", "upcoming")
-        .in("formations.category", ["taxi", "vtc", "vmdtr"])
-        .gte("start_date", new Date().toISOString().slice(0, 10))
-        .order("start_date", { ascending: true })
-        .order("start_time", { ascending: true });
+    let cancelled = false;
+    setStatus("loading");
+    setSelected(null);
+    fetchPublicSessions({ category, limit }).then((rows) => {
+      if (cancelled) return;
+      setSessions(rows);
+      setStatus("ready");
+    }).catch(() => {
+      if (!cancelled) setStatus("error");
+    });
+    return () => { cancelled = true; };
+  }, [category, limit, retry]);
 
-      if (!error && data) {
-        setSessions(data.map((s: any) => ({
-          id: s.id,
-          start_date: s.start_date,
-          end_date: s.end_date,
-          start_time: s.start_time,
-          end_time: s.end_time,
-          max_participants: s.max_participants,
-          current_participants: s.current_participants,
-          status: s.status,
-          notes: s.notes,
-          formation_title: s.formations?.title || "",
-          formation_category: s.formations?.category || "",
-        })));
-      }
-      setIsLoading(false);
-    };
-    fetchSessions();
-  }, []);
-
-  if (isLoading) {
-    return (
-      <section id="sessions" className="py-10 md:py-16 bg-white scroll-mt-14">
-        <div className="container-custom">
-          <div className="text-center mb-8">
-            <h2 className="text-2xl md:text-3xl font-black text-foreground">Prochaines sessions</h2>
-          </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="card-t3p animate-pulse">
-                <div className="h-5 bg-muted rounded w-24 mb-3" />
-                <div className="h-6 bg-muted rounded w-full mb-2" />
-                <div className="h-4 bg-muted rounded w-32 mb-4" />
-                <div className="h-8 bg-muted rounded w-full" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  if (sessions.length === 0) return null;
+  if (status === "ready" && !sessions.length && (category || limit)) return null;
 
   return (
     <section id="sessions" className="py-10 md:py-16 bg-white scroll-mt-14">
       <div className="container-custom">
         <div className="text-center mb-8">
           <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Prochaines sessions</h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Places limitées à 12 stagiaires par session — réservez la vôtre dès maintenant.
-          </p>
+          {status === "loading" && <p role="status">Chargement des sessions…</p>}
+          {status === "error" && (
+            <p role="alert">
+              Le calendrier est indisponible.{" "}
+              <button type="button" className="underline" onClick={() => setRetry(n => n + 1)}>Réessayer</button>
+              {" ou "}<Link to="/contact" className="underline">nous contacter</Link>.
+            </p>
+          )}
+          {status === "ready" && (
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              {sessions.length
+                ? "Choisissez votre session et demandez une préinscription. Notre équipe confirmera votre place."
+                : <>Aucune date à venir pour le moment. <Link className="underline" to="/contact">Demander un rappel</Link></>}
+            </p>
+          )}
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {sessions.map((session) => {
-            const spots = session.max_participants - session.current_participants;
-            const full = spots <= 0;
-            const urgent = spots > 0 && spots <= 3;
-            const link = categoryLinks[session.formation_category] || "/formations";
-            const fmt = getSessionFormat(session.start_time);
-            const FmtIcon = fmt.Icon;
-
-            return (
-              <Link
-                key={session.id}
-                to={full ? "/contact" : link}
-                className="card-t3p flex flex-col gap-3 group relative overflow-hidden"
-              >
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className={`inline-block text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide ${categoryColors[session.formation_category] || "bg-muted text-foreground"}`}>
-                    {session.formation_category?.toUpperCase() || "Formation"}
-                  </span>
-                  <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide ${fmt.className}`}>
-                    <FmtIcon className="w-3 h-3" />
-                    {fmt.label}
-                  </span>
-                </div>
-
-                <h3 className="text-base font-bold text-primary leading-snug">
-                  {session.formation_title}
-                </h3>
-
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CalendarDays className="w-4 h-4 text-primary shrink-0" />
-                  <span>{formatSessionPeriod(session.start_date, session.end_date)}</span>
-                </div>
-
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Clock className="w-4 h-4 text-primary shrink-0" />
-                  <span>{session.start_time.slice(0, 5)} – {session.end_time.slice(0, 5)}</span>
-                </div>
-
-                {session.notes && (
-                  <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/50 rounded-md px-2 py-1.5">
-                    <Info className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                    <span>{session.notes}</span>
+        {status === "ready" && (
+          <div className={`grid sm:grid-cols-2 gap-4 ${limit === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+            {sessions.map((session) => {
+              const spots = spotsLeft(session);
+              const fmt = getSessionFormat(session.start_time);
+              return (
+                <article key={session.id} className="card-t3p flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide bg-primary/10 text-primary">
+                      {categoryLabel(session.formations.category)}
+                    </span>
+                    <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide ${fmt.className}`}>
+                      <fmt.Icon className="w-3 h-3" />{fmt.label}
+                    </span>
                   </div>
-                )}
-
-                <div className="mt-auto pt-3 border-t border-border">
-                  {full ? (
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-destructive bg-destructive/10 px-2.5 py-1 rounded-full">
-                        Complet
-                      </span>
-                      <span className="text-xs text-accent font-semibold">
-                        Liste d'attente →
-                      </span>
-                    </div>
-                  ) : session.current_participants === 0 ? (
-                    <div className="flex items-center gap-1.5">
-                      <Users className="w-4 h-4 text-primary" />
-                      <span className="text-sm font-bold text-primary">{spots} places disponibles</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-primary" />
-                        <span className={`text-sm font-bold ${urgent ? "text-accent" : "text-primary"}`}>
-                          Plus que {spots} place{spots > 1 ? "s" : ""}
-                        </span>
+                  <h3 className="text-base font-bold text-primary leading-snug">{publicTitle(session)}</h3>
+                  <div className="flex items-center gap-2 text-sm">
+                    <CalendarDays className="w-4 h-4 text-primary shrink-0" />
+                    {formatSessionPeriod(session.start_date, session.end_date)}
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Clock className="w-4 h-4 text-primary shrink-0" />
+                    <span className="whitespace-pre-line">{publicHours(session)}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <MapPin className="w-4 h-4 text-primary shrink-0" />{publicLocation(session)}
+                  </div>
+                  <div className="mt-auto pt-3 border-t border-border space-y-3">
+                    <p className="text-sm text-primary">Tarif de la formation · <strong>{publicPrice(session)}</strong></p>
+                    {spots > 0 ? (
+                      <>
+                        <p className="flex items-center gap-1.5 text-sm font-medium">
+                          <Users className="w-4 h-4 text-primary" />
+                          {spots === 1 ? "1 place disponible" : `${spots} places disponibles`}
+                        </p>
+                        <button type="button" className="btn-cta-orange rounded-lg py-3 px-3 text-sm font-semibold w-full"
+                          onClick={() => setSelected(session)}>
+                          Me préinscrire
+                        </button>
+                      </>
+                    ) : (
+                      <div className="flex items-center justify-between flex-wrap gap-2 text-sm">
+                        <span className="font-bold text-destructive">Complet</span>
+                        <Link className="underline" to="/contact">Demander un rappel</Link>
                       </div>
-                      {urgent && (
-                        <span className="text-[10px] font-bold text-accent bg-accent/10 px-2 py-0.5 rounded-full animate-pulse">
-                          Dernières places
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </Link>
-            );
-          })}
-        </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+        {(limit || category) && (
+          <div className="text-center mt-6">
+            <Link to="/formations#sessions" className="text-primary font-semibold underline">
+              Voir toutes les formations et sessions
+            </Link>
+          </div>
+        )}
+        {selected && (
+          <StepPreRegistrationForm
+            key={selected.id}
+            isOpen
+            onClose={() => setSelected(null)}
+            defaultFormation={publicTitle(selected)}
+            category={selected.formations.category}
+            formationTitle={publicTitle(selected)}
+            continueMode={selected.formations.category.startsWith("continue-")}
+            initialSessionId={selected.id}
+          />
+        )}
       </div>
     </section>
   );
 };
-
 export default FormationsSessionsSection;

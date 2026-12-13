@@ -15,6 +15,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import FormationsSessionsSection from "./FormationsSessionsSection";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 
 interface ProgramModule {
@@ -206,6 +207,8 @@ const ContinueFormationTemplate = ({
           </div>
         </div>
       </section>
+
+      <FormationsSessionsSection category={category} />
 
       {/* Cadre réglementaire */}
       <section className="section-padding bg-muted">
@@ -403,7 +406,7 @@ const ContinueFormationTemplate = ({
         continueMode
         category={category}
         formationTitle={badge}
-        formationSummary={`${duration} · ${format} · ${price}€ TTC`}
+        formationSummary={`${duration} · ${format}`}
       />
     </Layout>
   );

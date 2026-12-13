@@ -4,11 +4,10 @@ import DynamicSEOHead, { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
 import { getPageSeo } from "@/lib/seoPages";
 import {
   Clock, Euro, Check, ArrowRight, Phone, Star,
-  Home, ChevronRight, GraduationCap, CalendarDays, Users,
-  Calendar, Trophy, Info
+  Home, ChevronRight, GraduationCap, Users,
+  Calendar, Trophy
 } from "lucide-react";
-import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
-import { getSessionFormat } from "@/lib/sessionFormat";
+import FormationsSessionsSection from "./FormationsSessionsSection";
 import type { LucideIcon } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import {
@@ -17,7 +16,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import PricingPaymentBlock from "@/components/formations/PricingPaymentBlock";
 import ExamProgramSection from "@/components/formations/ExamProgramSection";
@@ -114,7 +112,6 @@ const FormationPageTemplate = ({
   const dynamicH1 = useDynamicH1(pageUrl, heading);
   const [showPreRegistration, setShowPreRegistration] = useState(false);
   const [formations, setFormations] = useState<any[]>([]);
-  const [sessions, setSessions] = useState<any[]>([]);
 
   const mainFormation = formations.find(f => f.title?.toLowerCase().includes('initial')) || formations[0];
   const soireeFormation = formations.find(f => f.title?.toLowerCase().includes('soirée'));
@@ -128,23 +125,7 @@ const FormationPageTemplate = ({
         .eq("is_active", true)
         .order("display_order");
 
-      if (data && data.length > 0) {
-        setFormations(data);
-        const formationIds = data.map(f => f.id);
-        const { data: sessionsData } = await supabase
-          .from("formation_sessions")
-          .select("*, formations(title)")
-          .in("formation_id", formationIds)
-          .eq("status", "upcoming")
-          .gte("start_date", new Date().toISOString().slice(0, 10))
-          .order("start_date")
-          .limit(6);
-
-        setSessions((sessionsData || []).map(s => ({
-          ...s,
-          formation_title: (s as any).formations?.title
-        })));
-      }
+      setFormations(data ?? []);
     };
     fetchFormations();
   }, [category]);
@@ -311,76 +292,7 @@ const FormationPageTemplate = ({
         </div>
       </section>
 
-      {/* Prochaines sessions */}
-      {sessions.length > 0 && (
-        <section className="py-10 bg-muted border-b border-border">
-          <div className="container-custom">
-            <h2 className="section-title text-center mb-6">Prochaines sessions</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
-              {sessions.map((session: any) => {
-                const spots = session.max_participants - session.current_participants;
-                const full = spots <= 0;
-                const urgent = spots > 0 && spots <= 3;
-                const fmt = getSessionFormat(session.start_time);
-                const FmtIcon = fmt.Icon;
-                return (
-                  <div key={session.id} className="card-t3p flex flex-col gap-2">
-                    <span className={`inline-flex items-center gap-1 self-start text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide ${fmt.className}`}>
-                      <FmtIcon className="w-3 h-3" />
-                      {fmt.label}
-                    </span>
-                    <h3 className="text-sm font-bold text-primary">{session.formation_title || badge}</h3>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <CalendarDays className="w-4 h-4 text-primary shrink-0" />
-                      <span>{formatSessionPeriod(session.start_date, session.end_date)}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Clock className="w-4 h-4 text-primary shrink-0" />
-                      <span>{session.start_time?.slice(0, 5)} – {session.end_time?.slice(0, 5)}</span>
-                    </div>
-                    {session.notes && (
-                      <div className="flex items-start gap-2 text-xs text-muted-foreground bg-muted/50 rounded-md px-2 py-1.5">
-                        <Info className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                        <span>{session.notes}</span>
-                      </div>
-                    )}
-                    <div className="mt-auto pt-2 border-t border-border">
-                      {full ? (
-                        <span className="text-xs font-bold text-destructive bg-destructive/10 px-2.5 py-1 rounded-full">Complet</span>
-                      ) : session.current_participants === 0 ? (
-                        <div className="flex items-center gap-1.5">
-                          <Users className="w-4 h-4 text-primary" />
-                          <span className="text-sm font-bold text-primary">Places disponibles</span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1.5">
-                          <Users className="w-4 h-4 text-primary" />
-                          <span className={`text-sm font-bold ${urgent ? "text-accent" : "text-primary"}`}>
-                            Plus que {spots} place{spots > 1 ? "s" : ""}
-                          </span>
-                          {urgent && (
-                            <span className="text-[10px] font-bold text-accent bg-accent/10 px-2 py-0.5 rounded-full animate-pulse ml-auto">
-                              Dernières places
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="text-center mt-6">
-              <button
-                onClick={() => setShowPreRegistration(true)}
-                className="btn-cta-orange px-6 py-3 text-sm font-bold rounded-lg inline-flex items-center gap-2"
-              >
-                Réserver ma place <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
+      <FormationsSessionsSection category={category} />
 
       {/* Reassurance bar */}
       <section className="bg-muted py-6 border-b border-border">
@@ -751,19 +663,11 @@ const FormationPageTemplate = ({
         </div>
       </section>
 
-      {/* Pre-Registration Dialog */}
-      <Dialog open={showPreRegistration} onOpenChange={setShowPreRegistration}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Pré-inscription - {badge}</DialogTitle>
-          </DialogHeader>
-          <StepPreRegistrationForm
-            isOpen={showPreRegistration}
-            onClose={() => setShowPreRegistration(false)}
-            defaultFormation={badge}
-          />
-        </DialogContent>
-      </Dialog>
+      <StepPreRegistrationForm
+        isOpen={showPreRegistration}
+        onClose={() => setShowPreRegistration(false)}
+        defaultFormation={badge}
+      />
     </Layout>
   );
 };
