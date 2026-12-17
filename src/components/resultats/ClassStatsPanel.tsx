@@ -43,9 +43,8 @@ const ClassStatsPanel = ({ stats, score }: { stats: ClassStats; score: number | 
         </p>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         <Tile label="Candidats" value={String(stats.candidates)} />
-        <Tile label="Admissibles" value={`${stats.admissionRate} %`} />
         <Tile label="Moyenne de la classe" value={formatScore(stats.average)} unit="/20" />
         <Tile label="Meilleure note" value={formatScore(stats.best)} unit="/20" />
       </div>
@@ -61,8 +60,7 @@ const ClassStatsPanel = ({ stats, score }: { stats: ClassStats; score: number | 
 
       {stats.track && (
         <p className="text-sm text-muted-foreground">
-          Filière {stats.track.label} : {stats.track.candidates} candidats, {stats.track.admissionRate} % d'admissibles,
-          moyenne {formatScore(stats.track.average)}/20.
+          Filière {stats.track.label} : {stats.track.candidates} candidats, moyenne {formatScore(stats.track.average)}/20.
         </p>
       )}
 
