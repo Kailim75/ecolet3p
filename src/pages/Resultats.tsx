@@ -56,8 +56,63 @@ const longDate = (iso: string) => {
   return (label.charAt(0).toUpperCase() + label.slice(1)).replace(/ 1 /, " 1er ");
 };
 
+type StudentDocument = NonNullable<PublicExamResult["documents"]>[number];
+
+/** Admissible sans convocation pratique : on attend la CMA ; la fiche pratique est à réviser dès maintenant. */
+const AwaitingConvocationNotice = ({ documents }: { documents: StudentDocument[] }) => (
+  <section
+    aria-labelledby="info-importante"
+    className="rounded-xl border-2 border-amber-500 bg-amber-50 p-4 sm:p-5 space-y-4"
+  >
+    <h3 id="info-importante" className="flex items-center gap-2 text-lg font-bold text-amber-800">
+      <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden /> Information importante
+    </h3>
+    <div className="space-y-2 text-foreground">
+      <p>
+        Nous attendons de recevoir de la CMA <strong>votre convocation à l'épreuve pratique (conduite)</strong>.
+      </p>
+      <p>
+        Dès sa réception, nous l'ajouterons sur cette page et <strong>nous vous proposerons vos heures de formation à la conduite</strong>.
+        Vous serez prévenu par e-mail : rien à faire de votre côté d'ici là.
+      </p>
+    </div>
+    <div className="rounded-lg bg-white border-2 border-primary/40 p-3 sm:p-4 space-y-3">
+      <span className="inline-block rounded-full bg-primary px-3 py-1 text-xs font-bold uppercase tracking-wide text-primary-foreground">
+        À réviser dès maintenant
+      </span>
+      <p className="text-lg font-semibold text-foreground">
+        En attendant : téléchargez votre fiche de l'épreuve pratique et révisez-la.
+      </p>
+      <p className="text-sm text-muted-foreground">
+        Barème, déroulé de l'épreuve, devis et facture, adresses à connaître : tout ce que le jury attend le jour J.
+      </p>
+      {documents.length > 0 ? (
+        <div className="flex flex-col gap-2">
+          {documents.map((d) => (
+            <Button key={d.title} asChild size="lg" className="h-auto w-full px-4 py-3 justify-start whitespace-normal text-left">
+              <a href={d.url} download>
+                <Download className="w-5 h-5 shrink-0" aria-hidden />
+                <span className="flex-1">
+                  <span className="block font-semibold">Télécharger : {d.title}</span>
+                  {d.description && <span className="block text-xs font-normal opacity-90">{d.description}</span>}
+                </span>
+              </a>
+            </Button>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Votre fiche sera bientôt disponible ici. Une question ? Appelez-nous au 01 88 75 05 55.
+        </p>
+      )}
+    </div>
+  </section>
+);
+
 const ResultCard = ({ r, credentials, showPlanner }: { r: PublicExamResult; credentials: LookupCredentials; showPlanner: boolean }) => {
   const admis = r.result === "admis";
+  // null = la fonction confirme qu'aucune date n'est saisie ; undefined = ancienne fonction (information inconnue)
+  const awaitingConvocation = admis && r.practicalExam === null;
   return (
     <article className={`rounded-2xl border-2 bg-white shadow-sm overflow-hidden ${admis ? "border-green-500" : "border-red-300"}`}>
       <header className={`px-6 py-5 flex flex-wrap sm:flex-nowrap items-start gap-4 ${admis ? "bg-green-50" : "bg-red-50"}`}>
@@ -92,6 +147,8 @@ const ResultCard = ({ r, credentials, showPlanner }: { r: PublicExamResult; cred
             Ce n'est qu'une étape : nous vous accompagnons pour la prochaine session.
           </p>
         )}
+
+        {awaitingConvocation && <AwaitingConvocationNotice documents={r.documents ?? []} />}
 
         {r.subjects.length > 0 && (
           <div className="overflow-x-auto">
@@ -196,7 +253,7 @@ const ResultCard = ({ r, credentials, showPlanner }: { r: PublicExamResult; cred
           </div>
         )}
 
-        {r.documents && r.documents.length > 0 && (
+        {!awaitingConvocation && r.documents && r.documents.length > 0 && (
           <div className="space-y-2">
             <p className="font-semibold text-sm">{admis ? "Pour préparer l'épreuve pratique" : "Pour retravailler avant la prochaine session"}</p>
             {r.documents.map((d) => (
@@ -217,7 +274,7 @@ const ResultCard = ({ r, credentials, showPlanner }: { r: PublicExamResult; cred
           </div>
         )}
 
-        {admis && showPlanner && <DrivingPlanner credentials={credentials} />}
+        {admis && showPlanner && !awaitingConvocation && <DrivingPlanner credentials={credentials} />}
       </div>
     </article>
   );
