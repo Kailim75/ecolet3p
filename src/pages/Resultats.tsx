@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import DrivingPlanner, { type LookupCredentials } from "@/components/resultats/DrivingPlanner";
+import ClassStatsPanel, { type ClassStats } from "@/components/resultats/ClassStatsPanel";
 import {
   frDateToIso, isoDateToFr, formatScore, normalizeDossier, type ExamSubject, type ExamResultStatus,
 } from "@/lib/examResults";
@@ -37,6 +38,8 @@ interface PublicExamResult {
     notes: string | null;
     convocationUrl?: string | null;
   } | null;
+  /** null : groupe trop petit ; undefined : ancienne version de la fonction */
+  classStats?: ClassStats | null;
 }
 
 type LookupState =
@@ -113,6 +116,8 @@ const ResultCard = ({ r, credentials, showPlanner }: { r: PublicExamResult; cred
   const admis = r.result === "admis";
   // null = la fonction confirme qu'aucune date n'est saisie ; undefined = ancienne fonction (information inconnue)
   const awaitingConvocation = admis && r.practicalExam === null;
+  const classSubjects = r.classStats?.subjects ?? {};
+  const showClassAverages = r.subjects.some((s) => classSubjects[s.code]);
   return (
     <article className={`rounded-2xl border-2 bg-white shadow-sm overflow-hidden ${admis ? "border-green-500" : "border-red-300"}`}>
       <header className={`px-6 py-5 flex flex-wrap sm:flex-nowrap items-start gap-4 ${admis ? "bg-green-50" : "bg-red-50"}`}>
@@ -158,6 +163,7 @@ const ResultCard = ({ r, credentials, showPlanner }: { r: PublicExamResult; cred
                   <th className="py-2 pr-3 font-medium">Épreuve</th>
                   <th className="py-2 px-2 font-medium text-center">Coef.</th>
                   <th className="py-2 pl-2 font-medium text-right">Note</th>
+                  {showClassAverages && <th className="hidden sm:table-cell py-2 pl-3 font-medium text-right whitespace-nowrap">Moy. classe</th>}
                 </tr>
               </thead>
               <tbody>
@@ -176,7 +182,17 @@ const ResultCard = ({ r, credentials, showPlanner }: { r: PublicExamResult; cred
                       <td className="py-2 px-2 text-center">{s.coefficient}</td>
                       <td className={`py-2 pl-2 text-right font-semibold ${eliminated ? "text-red-600" : ""}`}>
                         {formatScore(s.score)}/20
+                        {classSubjects[s.code] && (
+                          <span className="sm:hidden block text-xs font-normal text-muted-foreground whitespace-nowrap">
+                            classe : {formatScore(classSubjects[s.code].average)}
+                          </span>
+                        )}
                       </td>
+                      {showClassAverages && (
+                        <td className="hidden sm:table-cell py-2 pl-3 text-right text-muted-foreground">
+                          {classSubjects[s.code] ? `${formatScore(classSubjects[s.code].average)}/20` : "—"}
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -252,6 +268,8 @@ const ResultCard = ({ r, credentials, showPlanner }: { r: PublicExamResult; cred
             </p>
           </div>
         )}
+
+        {r.classStats && <ClassStatsPanel stats={r.classStats} score={r.global_score} />}
 
         {!awaitingConvocation && r.documents && r.documents.length > 0 && (
           <div className="space-y-2">

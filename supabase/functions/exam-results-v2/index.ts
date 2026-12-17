@@ -2,6 +2,7 @@
 // Nouvelle fonction car Lovable ne redéployait pas la version modifiée de
 // l'ancienne ; /resultats l'appelle en priorité et retombe sur l'ancienne.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { computeClassStats, type StatsRow } from "../_shared/classStats.ts";
 
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
@@ -27,7 +28,7 @@ const MAX_FAILED_ATTEMPTS = 8;
 const WINDOW_MINUTES = 60;
 const SIGNED_URL_SECONDS = 600;
 // Renvoyée dans chaque réponse : permet de vérifier quelle version est déployée
-const FUNCTION_VERSION = "v2-2026-11-25-convocations";
+const FUNCTION_VERSION = "v2-2026-12-17-statistiques";
 
 const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -114,6 +115,14 @@ Deno.serve(async (req) => {
       .select("exam_result_id, exam_date, exam_time, department, location, notes, convocation_path")
       .in("exam_result_id", rows.map((r) => r.id));
 
+    // Statistiques anonymes de la classe : tous les résultats publiés des mêmes sessions
+    const { data: sessionRows, error: statsError } = await supabaseAdmin
+      .from("exam_results")
+      .select("session_label, exam_type, global_score, result, subjects")
+      .in("session_label", [...new Set(rows.map((r) => r.session_label))])
+      .eq("is_published", true);
+    if (statsError) console.error("exam-results-v2 stats error:", statsError);
+
     const results = await Promise.all(rows.map(async ({ id, attestation_path, ...row }) => {
       let attestationUrl: string | null = null;
       if (attestation_path) {
@@ -153,7 +162,15 @@ Deno.serve(async (req) => {
         ? { exam_date: practical.exam_date, exam_time: practical.exam_time, department: practical.department, location: practical.location, notes: practical.notes, convocationUrl }
         : null;
 
-      return { ...row, attestationUrl, documents: docs, practicalExam };
+      // Optionnelles : une erreur de calcul ne doit pas empêcher l'affichage du résultat
+      let classStats = null;
+      try {
+        classStats = sessionRows ? computeClassStats(sessionRows as StatsRow[], row) : null;
+      } catch (e) {
+        console.error("exam-results-v2 class stats error:", e);
+      }
+
+      return { ...row, attestationUrl, documents: docs, practicalExam, classStats };
     }));
 
     return reply({ status: "found", results });
