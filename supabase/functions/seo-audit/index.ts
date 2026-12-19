@@ -1,10 +1,17 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+// Seul le serveur détermine le destinataire, même avec une ancienne version du tableau de bord.
+const ALERT_RECIPIENT = "montrouge@ecolet3p.fr";
+const escapeHtml = (text: string) => text
+  .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+  .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
   "https://www.ecolet3p.fr",
   "https://ecolet3p.lovable.app",
+  "https://preview--ecolet3p.lovable.app",
   "https://id-preview--4d214708-ccf7-4a10-9cb5-0493cee9937c.lovable.app",
   "http://localhost:8080",
   "http://localhost:5173",
@@ -15,7 +22,8 @@ const buildCorsHeaders = (origin: string | null) => {
   return {
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Cache-Control": "no-store",
     "Vary": "Origin",
   };
 };
@@ -182,18 +190,46 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const reject = (status: number, error: string) => new Response(JSON.stringify({ error }), {
+    status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+  if (req.method !== "POST") return reject(405, "Méthode non autorisée.");
+
+  const token = req.headers.get("Authorization")?.match(/^Bearer\s+([^\s,]+)$/i)?.[1];
+  if (!token) return reject(401, "Connexion requise.");
   try {
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
-
-    const { pages, alertConfig } = await req.json();
-
-    if (!pages || !Array.isArray(pages)) {
-      return new Response(
-        JSON.stringify({ error: "pages array is required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    // Vérifier l'identité et le rôle actuel avant les appels payants, les écritures et les envois.
+    const { data: identity, error: authError } = await supabaseAdmin.auth.getUser(token);
+    if (authError || !identity?.user?.id || identity.user.is_anonymous) {
+      return reject(401, "Connexion requise.");
     }
+    const { data: admin, error: roleError } = await supabaseAdmin.from("user_roles")
+      .select("user_id, role")
+      .eq("user_id", identity.user.id)
+      .eq("role", "admin")
+      .maybeSingle();
+    if (roleError) return reject(503, "Vérification des droits indisponible.");
+    if (!admin || admin.user_id !== identity.user.id || admin.role !== "admin") {
+      return reject(403, "Accès réservé aux administrateurs.");
+    }
+
+    const body = await req.json().catch(() => null);
+    const pages = body?.pages;
+    if (!Array.isArray(pages) || !pages.length || pages.some(page => typeof page?.url !== "string")) {
+      return reject(400, "Liste des pages invalide.");
+    }
+    const threshold = body.alertConfig?.threshold;
+    if (body.alertConfig != null && (!Number.isInteger(threshold) || threshold < 30 || threshold > 95)) {
+      return reject(400, "Seuil d’alerte invalide.");
+    }
+
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) return reject(503, "Service d’audit indisponible.");
 
     // ── Step 1: Run deterministic checks on all pages ──
     const deterministicResults = new Map<string, DeterministicResult>();
@@ -252,8 +288,7 @@ Réponds UNIQUEMENT avec un JSON valide (sans markdown, sans backticks) :
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      const t = await response.text();
-      console.error("AI gateway error:", response.status, t);
+      console.error("AI gateway error:", response.status);
       return new Response(
         JSON.stringify({ error: "Erreur du service IA" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -269,7 +304,7 @@ Réponds UNIQUEMENT avec un JSON valide (sans markdown, sans backticks) :
         const cleaned = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
         aiResult = JSON.parse(cleaned);
       } catch {
-        console.error("Failed to parse AI response:", content);
+        console.error("Failed to parse AI response");
       }
     }
 
@@ -280,7 +315,8 @@ Réponds UNIQUEMENT avec un JSON valide (sans markdown, sans backticks) :
     const mergedPages = pages.map((page: PageData) => {
       const det = deterministicResults.get(page.url)!;
       const aiPage = aiResult.pages?.find((p: any) => p.url === page.url);
-      const semanticScore = aiPage?.semanticScore ?? 75; // default if AI didn't return this page
+      const score = aiPage?.semanticScore;
+      const semanticScore = Number.isFinite(score) && score >= 0 && score <= 100 ? score : 75;
 
       const finalScore = Math.round(det.score * DETERMINISTIC_WEIGHT + semanticScore * SEMANTIC_WEIGHT);
 
@@ -375,7 +411,7 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
             const canniResult = JSON.parse(cleaned);
             cannibalizationGroups = canniResult.groups || [];
           } catch {
-            console.error("Failed to parse cannibalization response:", canniContent);
+            console.error("Failed to parse cannibalization response");
           }
         }
       } else {
@@ -398,11 +434,6 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
     };
 
     // ── Save to database ──
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-
     try {
       await supabaseAdmin.from("seo_audits").insert({
         overall_score: parsed.overallScore,
@@ -417,10 +448,10 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
 
     // ── Send alert email if below threshold ──
     let alertSent = false;
-    if (alertConfig && parsed.overallScore < alertConfig.threshold) {
+    if (threshold !== undefined && parsed.overallScore < threshold) {
       try {
         const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-        if (RESEND_API_KEY && alertConfig.email) {
+        if (RESEND_API_KEY) {
           const topErrors = mergedPages
             .filter((p: any) => p.issues?.some((i: any) => i.type === "error"))
             .slice(0, 5)
@@ -435,8 +466,8 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
             },
             body: JSON.stringify({
               from: "ECOLE T3P SEO <montrouge@ecolet3p.fr>",
-              to: [alertConfig.email],
-              subject: `⚠️ Alerte SEO — Score ${parsed.overallScore}/100 (seuil : ${alertConfig.threshold})`,
+              to: [ALERT_RECIPIENT],
+              subject: `⚠️ Alerte SEO — Score ${parsed.overallScore}/100 (seuil : ${threshold})`,
               html: `
                 <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
                   <h2 style="color: #dc2626;">⚠️ Alerte SEO — Score hybride en dessous du seuil</h2>
@@ -453,7 +484,7 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
                     </tr>
                   </table>
                   <h3 style="margin-top: 24px;">Pages les plus impactées :</h3>
-                  <pre style="background: #f9fafb; padding: 16px; border-radius: 8px; font-size: 12px; line-height: 1.6; white-space: pre-wrap;">${topErrors}</pre>
+                  <pre style="background: #f9fafb; padding: 16px; border-radius: 8px; font-size: 12px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(topErrors)}</pre>
                   <p style="color: #6b7280; font-size: 13px; margin-top: 24px;">
                     ${mergedPages.length} pages analysées le ${new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                   </p>
@@ -468,10 +499,10 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
             try {
               await supabaseAdmin.from("email_logs").insert({
                 email_type: "seo_alert",
-                recipient_email: alertConfig.email,
+                recipient_email: ALERT_RECIPIENT,
                 subject: `⚠️ Alerte SEO — Score ${parsed.overallScore}/100`,
                 status: "sent",
-                metadata: { score: parsed.overallScore, threshold: alertConfig.threshold, totalErrors, totalWarnings },
+                metadata: { score: parsed.overallScore, threshold, totalErrors, totalWarnings },
               });
             } catch (logErr) {
               console.error("Failed to log alert email:", logErr);
@@ -486,11 +517,8 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
     return new Response(JSON.stringify({ ...parsed, alertSent }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (e) {
-    console.error("seo-audit error:", e);
-    return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+  } catch {
+    console.error("seo-audit failed");
+    return reject(500, "L’audit n’a pas pu aboutir.");
   }
 });
