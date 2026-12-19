@@ -255,7 +255,7 @@
 .v52-quick {
   margin-block: -55px 0;
   z-index: 2;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   background: white;
   box-shadow: 0 14px 40px #173a2b14;
   border-radius: 18px;
@@ -275,8 +275,10 @@
 .v52-quick button {
   position: relative;
   flex-direction: column;
+  justify-content: flex-start;
   min-height: 80px;
-  padding: 4px 10px;
+  padding: 9px 5px;
+  text-wrap: balance;
 }
 .v52-quick button + button::before {
   content: "";
@@ -293,6 +295,7 @@
   border-radius: 8px;
 }
 .v52-quick svg {
+  flex: none;
   stroke-width: 1.65;
 }
 .v52-quick + .v52-calendar {
@@ -538,12 +541,13 @@
     width: 141px;
   }
   .v52-quick {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
     margin-top: -42px;
     padding: 7px 8px;
     border-radius: 15px;
   }
   .v52-quick button {
+    grid-column: span 4;
     min-height: 78px;
     font-size: 0.94rem;
     gap: 5px;
@@ -553,6 +557,7 @@
     display: none;
   }
   .v52-quick button:nth-child(n + 4) {
+    grid-column: span 3;
     border-top: 1px solid #e8eee8;
   }
   .v52-quick + .v52-calendar {
@@ -704,6 +709,22 @@
   }
   .v52-scroll {
     padding: 18px 16px;
+  }
+}
+@media (max-width: 560px) {
+  .v52-quick button:nth-child(n + 4) {
+    grid-column: span 6;
+    flex-direction: row;
+    justify-content: center;
+    min-height: 58px;
+    gap: 8px;
+  }
+  .v52-quick button:nth-child(6)::before {
+    display: none;
+  }
+  .v52-quick button:nth-child(n + 4) svg {
+    width: 21px;
+    height: 21px;
   }
 }
 @media (max-width: 370px) {
