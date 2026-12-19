@@ -1,9 +1,11 @@
+import { almaOffers } from "../_shared/almaCatalogue.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
   "https://www.ecolet3p.fr",
   "https://ecolet3p.lovable.app",
+  "https://preview--ecolet3p.lovable.app",
   "https://id-preview--4d214708-ccf7-4a10-9cb5-0493cee9937c.lovable.app",
   "http://localhost:8080",
   "http://localhost:5173",
@@ -26,22 +28,8 @@ function getAlmaBaseUrl(apiKey: string): string {
     : 'https://api.getalma.eu';
 }
 
-// Le navigateur identifie une session. Seul le catalogue détermine le montant et le libellé.
-type Offer = {
-  id: string;
-  web_title: string | null;
-  price_override: number | null;
-  formations: { title: string; price: number | null };
-};
-
-function cents(price: number | null): number | null {
-  if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) return null;
-  const value = Math.round(price * 100);
-  return Number.isSafeInteger(value) && value / 100 === price ? value : null;
-}
-
 const allowedFields = new Set([
-  "session_id", "installments_count", "customer_first_name", "customer_last_name", "customer_email", "customer_phone",
+  "offer_id", "installments_count", "customer_first_name", "customer_last_name", "customer_email", "customer_phone",
 ]);
 const isName = (value: unknown): value is string =>
   typeof value === "string" && value.length <= 100 && /^[\p{L}\p{M} ’'.-]+$/u.test(value) && /\p{L}/u.test(value);
@@ -54,55 +42,47 @@ Deno.serve(async (req) => {
     status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
   if (req.method !== "POST") return reply(405, { error: "Méthode non autorisée." });
-  const token = req.headers.get("Authorization")?.match(/^Bearer\s+([^\s,]+)$/i)?.[1];
-  if (!token) return reply(401, { error: "Connexion requise." });
+  const origin = req.headers.get("origin");
+  if (!origin || !ALLOWED_ORIGINS.includes(origin)) return reply(403, { error: "Origine non autorisée." });
 
   try {
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-      { auth: { persistSession: false, autoRefreshToken: false } },
-    );
-    const { data: identity, error: authError } = await supabaseAdmin.auth.getUser(token);
-    if (authError || !identity?.user?.id || identity.user.is_anonymous) {
-      return reply(401, { error: "Connexion requise." });
-    }
-    const { data: admin, error: roleError } = await supabaseAdmin.from("user_roles")
-      .select("user_id, role").eq("user_id", identity.user.id).eq("role", "admin").maybeSingle();
-    if (roleError) return reply(503, { error: "Vérification des droits indisponible." });
-    if (admin?.user_id !== identity.user.id || admin.role !== "admin") {
-      return reply(403, { error: "Accès réservé aux administrateurs." });
-    }
-
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object" || Array.isArray(body)
       || Object.keys(body).some(key => !allowedFields.has(key))) {
       return reply(400, { error: "Paramètres de paiement invalides." });
     }
-    const { session_id, installments_count = 4, customer_first_name, customer_last_name, customer_email, customer_phone } = body;
-    if (!Number.isInteger(installments_count) || installments_count < 1 || installments_count > 4) {
-      return reply(400, { error: "Choisissez un paiement en 1 à 4 fois." });
-    }
-    if (typeof session_id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(session_id)
+    const { offer_id, installments_count, customer_first_name, customer_last_name,
+      customer_email, customer_phone = "" } = body;
+    if (typeof offer_id !== "string" || ![2, 3, 4].includes(installments_count)
       || !isName(customer_first_name) || !isName(customer_last_name)
       || typeof customer_email !== "string" || customer_email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer_email)
-      || typeof customer_phone !== "string" || !/^\+?\d{9,15}$/.test(customer_phone)) {
-      return reply(400, { error: "Session ou coordonnées invalides." });
+      || typeof customer_phone !== "string" || customer_phone.length > 32) {
+      return reply(400, { error: "Paiement ou coordonnées invalides." });
+    }
+    const phone = customer_phone.replace(/[ ().-]/g, "");
+    if (customer_phone && !/^\+?\d{9,15}$/.test(phone)) {
+      return reply(400, { error: "Téléphone invalide." });
     }
 
-    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
-    const { data: session, error: sessionError } = await supabaseAdmin.from("formation_sessions")
-      .select("id, web_title, price_override, formations!inner(title, price)")
-      .eq("id", session_id)
-      .eq("status", "upcoming")
-      .eq("formations.is_active", true)
-      .gte("start_date", today)
-      .maybeSingle<Offer>();
-    if (sessionError) return reply(503, { error: "Catalogue indisponible." });
-    if (!session?.formations) return reply(409, { error: "Session indisponible." });
-    const purchaseAmount = cents(session.price_override ?? session.formations.price);
-    const title = session.web_title?.trim() || session.formations.title?.trim();
-    if (!purchaseAmount || !title) return reply(409, { error: "Tarif ou formation à confirmer." });
+    // Point d'entrée du catalogue public. Le navigateur choisit uniquement une référence.
+    // Les tarifs, les désignations et les URL sont déterminés par le serveur.
+    const offer = almaOffers.find(({ id }) => id === offer_id);
+    if (!offer || !Number.isSafeInteger(offer.amountCents) || offer.amountCents < 15000) {
+      return reply(400, { error: "Offre indisponible." });
+    }
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+    const source = new TextEncoder().encode("alma:" + ip);
+    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", source));
+    const { data: allowed, error } = await supabaseAdmin.rpc("allow_alma_checkout", {
+      p_source_hash: Array.from(hash, b => b.toString(16).padStart(2, "0")).join(""),
+    });
+    if (error) return reply(503, { error: "Paiement indisponible." });
+    if (allowed !== true) return reply(429, { error: "Veuillez patienter avant de réessayer." });
 
     const apiKey = Deno.env.get("ALMA_API_KEY");
     if (!apiKey) return reply(503, { error: "Paiement indisponible." });
@@ -112,18 +92,18 @@ Deno.serve(async (req) => {
       headers: { Authorization: `Alma-Auth ${apiKey}`, "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({
         payment: {
-          purchase_amount: purchaseAmount,
+          purchase_amount: offer.amountCents,
           installments_count,
           return_url: "https://ecolet3p.fr/formations?payment=success",
           customer_cancel_url: "https://ecolet3p.fr/formations?payment=cancelled",
           locale: "fr",
-          custom_data: { session_id: session.id, formation_title: title },
+          custom_data: { offer_id: offer.id, formation_title: offer.title },
         },
         customer: {
           first_name: customer_first_name.trim(),
           last_name: customer_last_name.trim(),
           email: customer_email,
-          phone: customer_phone,
+          ...(phone ? { phone } : {}),
         },
       }),
     });
@@ -134,7 +114,7 @@ Deno.serve(async (req) => {
       || !payment.url.startsWith("https://") || typeof payment.state !== "string") {
       return reply(502, { error: "Création du paiement non confirmée." });
     }
-    return reply(200, { payment_id: payment.id, payment_url: payment.url, state: payment.state });
+    return reply(200, { payment_id: payment.id, payment_url: payment.url, state: payment.state, purchase_amount: offer.amountCents });
   } catch {
     return reply(503, { error: "Création du paiement non confirmée." });
   }
