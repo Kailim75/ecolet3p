@@ -90,11 +90,12 @@ const IssueIcon = ({ type }: { type: string }) => {
 };
 
 // --- Alert Settings Panel ---
+const ALERT_RECIPIENT = "montrouge@ecolet3p.fr";
 const AlertSettingsPanel = ({
-  enabled, threshold, email, onEnabledChange, onThresholdChange, onEmailChange,
+  enabled, threshold, onEnabledChange, onThresholdChange,
 }: {
-  enabled: boolean; threshold: number; email: string;
-  onEnabledChange: (v: boolean) => void; onThresholdChange: (v: number) => void; onEmailChange: (v: string) => void;
+  enabled: boolean; threshold: number;
+  onEnabledChange: (v: boolean) => void; onThresholdChange: (v: number) => void;
 }) => (
   <motion.div
     initial={{ opacity: 0, height: 0 }}
@@ -130,16 +131,9 @@ const AlertSettingsPanel = ({
               <span>95</span>
             </div>
           </div>
-          <div>
-            <label className="text-xs font-medium text-muted-foreground block mb-1">Email de notification</label>
-            <input
-              type="email"
-              value={email}
-              onChange={e => onEmailChange(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
-              placeholder="montrouge@ecolet3p.fr"
-            />
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Les alertes sont envoyées uniquement à <strong>{ALERT_RECIPIENT}</strong>.
+          </p>
         </div>
       )}
     </div>
@@ -628,8 +622,10 @@ const SEODashboard = () => {
   const [history, setHistory] = useState<AuditHistory[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [alertEnabled, setAlertEnabled] = useState(() => localStorage.getItem("seo_alert_enabled") === "true");
-  const [alertThreshold, setAlertThreshold] = useState(() => parseInt(localStorage.getItem("seo_alert_threshold") || "70", 10));
-  const [alertEmail, setAlertEmail] = useState(() => localStorage.getItem("seo_alert_email") || "montrouge@ecolet3p.fr");
+  const [alertThreshold, setAlertThreshold] = useState(() => {
+    const saved = Number(localStorage.getItem("seo_alert_threshold"));
+    return Number.isInteger(saved) && saved >= 30 && saved <= 95 ? saved : 70;
+  });
   const [showAlertSettings, setShowAlertSettings] = useState(false);
   const [fixes, setFixes] = useState<SEOFix[]>([]);
   const [generatingFix, setGeneratingFix] = useState<string | null>(null);
@@ -638,8 +634,7 @@ const SEODashboard = () => {
   useEffect(() => {
     localStorage.setItem("seo_alert_enabled", String(alertEnabled));
     localStorage.setItem("seo_alert_threshold", String(alertThreshold));
-    localStorage.setItem("seo_alert_email", alertEmail);
-  }, [alertEnabled, alertThreshold, alertEmail]);
+  }, [alertEnabled, alertThreshold]);
 
   useEffect(() => {
     fetchHistory();
@@ -686,7 +681,7 @@ const SEODashboard = () => {
       const { data, error } = await supabase.functions.invoke("seo-audit", {
         body: {
           pages: seoPages,
-          alertConfig: alertEnabled ? { threshold: alertThreshold, email: alertEmail } : undefined,
+          alertConfig: alertEnabled ? { threshold: alertThreshold } : undefined,
         },
       });
 
@@ -696,7 +691,9 @@ const SEODashboard = () => {
       setAuditResult(data);
 
       if (data.alertSent) {
-        toast.warning(`Score ${data.overallScore}/100 < seuil ${alertThreshold} — alerte email envoyée à ${alertEmail}`);
+        toast.warning(`Score ${data.overallScore}/100 < seuil ${alertThreshold} — alerte email envoyée à ${ALERT_RECIPIENT}`);
+      } else if (alertEnabled && data.overallScore < alertThreshold) {
+        toast.warning("Audit terminé. L’alerte par e-mail n’a pas pu être envoyée.");
       } else {
         toast.success("Audit SEO terminé !");
       }
@@ -982,10 +979,8 @@ const SEODashboard = () => {
           <AlertSettingsPanel
             enabled={alertEnabled}
             threshold={alertThreshold}
-            email={alertEmail}
             onEnabledChange={setAlertEnabled}
             onThresholdChange={setAlertThreshold}
-            onEmailChange={setAlertEmail}
           />
         )}
       </AnimatePresence>
