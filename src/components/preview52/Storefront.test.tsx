@@ -113,6 +113,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
 
   it("corrige l’alerte de mars sans la rattacher au cours de février", async () => {
     await visit("/", [february]);
+    fireEvent.click(screen.getByText("Modifier"));
     fireEvent.click(screen.getByRole("button", { name: "Soir" }));
     fireEvent.click(
       screen.getByRole("button", { name: /Recevoir les dates · Mars 2027 · Première carte · VTC · Soir/ }),
@@ -186,4 +187,52 @@ it("calcule le budget de la passerelle, sans hériter du seuil de la première c
   fireEvent.change(input, { target: { value: "-27" } });
   expect(input).toHaveAttribute("aria-invalid", "true");
   close();
+});
+
+it("affiche les formules puis les cours de février avant un dossier clos, avec les deux rythmes", async () => {
+  const evenings = { ...february, end_date: "2027-02-19" };
+  const morning = {
+    ...session("fev-jour", "2027-02-15"),
+    end_date: "2027-02-19",
+    start_time: "09:30",
+    end_time: "16:30",
+  };
+  await visit("/", [session("jan", "2027-01-11"), morning, evenings]);
+  const agenda = screen.getByRole("region", { name: "Prochaines sessions" });
+  const calendar = within(agenda);
+  expect(
+    document.getElementById("formules")!.compareDocumentPosition(agenda) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Voir les sessions" }));
+  expect(window.location.hash).toBe("#planning");
+  expect(agenda.querySelector("h3")).toHaveTextContent("Février 2027");
+  expect(agenda.querySelector(".calendar-closed")).not.toHaveAttribute("open");
+  expect(agenda.querySelector(".calendar-options")).not.toHaveAttribute("open");
+  expect(agenda).toHaveTextContent("8 au 19 février");
+  expect(agenda).toHaveTextContent("15 au 19 février");
+  expect(agenda).toHaveTextContent("23 février");
+  expect(agenda).toHaveTextContent("22 janvier 2027 à 12 h");
+  fireEvent.click(calendar.getByText("Modifier"));
+  fireEvent.click(calendar.getByRole("button", { name: "Journée" }));
+  expect(agenda.querySelector(".month-grid")).not.toHaveTextContent("8 au 19 février");
+  fireEvent.click(calendar.getByLabelText(/Choisir mes horaires · Février/));
+  fireEvent.click(calendar.getByRole("button", { name: /15 au 19 février · 990/ }));
+  expect(dialog()).toHaveTextContent(/15 au 19 février 2027/);
+  expect(dialog()).toHaveTextContent(/09:30 – 16:30/);
+  close();
+  fireEvent.click(calendar.getByRole("button", { name: "Réinitialiser" }));
+  expect(agenda).toHaveTextContent("8 au 19 février");
+  expect(agenda).toHaveTextContent("15 au 19 février");
+});
+
+it("relie le métier comparé au calendrier et ne propose aucune date VTC à un candidat Taxi", async () => {
+  await visit("/", [february]);
+  const jobs = within(screen.getByRole("group", { name: "Métier à comparer" }));
+  const agenda = screen.getByRole("region", { name: "Prochaines sessions" });
+  fireEvent.click(jobs.getByRole("button", { name: "Taxi" }));
+  expect(within(agenda).getByRole("button", { name: "Taxi" })).toHaveAttribute("aria-pressed", "true");
+  expect(agenda).not.toHaveTextContent("8 février");
+  expect(
+    within(agenda).getByRole("button", { name: /Recevoir les dates · Février 2027 · Première carte · Taxi/ }),
+  ).toBeVisible();
 });
