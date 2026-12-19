@@ -20,6 +20,8 @@ import {
   type FormEvent,
   type MutableRefObject,
 } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { trackLeadConversion } from "@/lib/trackConversion";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
@@ -28,7 +30,7 @@ import { canRequest, deadline, parisTime } from "./schedule";
 import { jobs, type Inquiry, type Project, type Selection } from "./types";
 import "./InquiryForm.css";
 
-// Shared by the host dialog and its local simulation.
+// Shared by the host dialog and the CRM request summary.
 // eslint-disable-next-line react-refresh/only-export-components
 export const inquiryTitles: Record<Inquiry["type"], string> = {
   place: "Demander une place",
@@ -169,7 +171,89 @@ const fields = [
 ] as const;
 type ContactKey = (typeof fields)[number]["key"];
 
-// Preview only. Field values stay local and are cleared on completion.
+// Le navigateur écrit uniquement sur le site. Le déclencheur SQL se charge de la file CRM.
+// eslint-disable-next-line react-refresh/only-export-components
+export function leadMode() {
+  const mode = import.meta.env.VITE_CRM_LEADS_MODE;
+  // Never enable test writes via URL parameters or the client's production fallback.
+  if (import.meta.env.MODE === "test") return mode === "test" ? "test" : "simulate";
+  if (import.meta.env.VITE_SUPABASE_URL === "https://sqnraqojjyfupblfggub.supabase.co") return "test";
+  if (
+    mode === "live" &&
+    import.meta.env.PROD &&
+    ["www.ecolet3p.fr", "ecolet3p.fr"].includes(window.location.hostname)
+  )
+    return "live";
+  return "simulate";
+}
+
+type LeadDetails = {
+  title: string;
+  reason: string;
+  sessionId?: string;
+  details?: (string | false | undefined)[];
+};
+
+function useSaveLead() {
+  // A retry of the same request reuses the primary key, including after a lost response.
+  const attempt = useRef<{ key: string; id: string } | null>(null);
+  return async (values: typeof defaultContact, { title, reason, sessionId, details = [] }: LeadDetails) => {
+    const test = leadMode() === "test";
+    const phone = values.phone
+      .trim()
+      .replace(/[\s.-]/g, "")
+      .replace(/^00/, "+")
+      .replace(/^\+33\(0\)/, "+33");
+    const email = values.email.trim();
+    if (test && (!/^[\w.+-]+@example\.com$/i.test(email) || !/^06399800\d{2}$/.test(phone))) {
+      return "Utilisez une adresse en @example.com et un numéro fictif de 06 39 98 00 00 à 06 39 98 00 99.";
+    }
+    const data = {
+      first_name: values.firstName.trim(),
+      last_name: values.lastName.trim(),
+      phone,
+      email,
+      session_id: sessionId ?? null,
+      formation_title: title,
+      formation_duration: reason,
+      message: [test && "ESSAI V5.2 · Données fictives · Aucune relance", reason, title, ...details]
+        .filter(Boolean)
+        .join("\n"),
+    };
+    try {
+      const key = JSON.stringify(data);
+      if (attempt.current?.key !== key) attempt.current = { key, id: crypto.randomUUID() };
+      const { error } = await supabase.from("pre_registrations").insert({ id: attempt.current.id, ...data });
+      if (error?.code === "23505")
+        return "Cette demande semble déjà enregistrée. Contactez l’école pour vérifier sa réception.";
+      if (error) throw error;
+      attempt.current = null;
+    } catch {
+      return "Enregistrement non confirmé. Vérifiez votre connexion et réessayez.";
+    }
+    if (!test) {
+      try {
+        trackLeadConversion();
+      } catch {
+        /* La demande est déjà enregistrée. */
+      }
+    }
+    return "";
+  };
+}
+
+function PrivacyNote() {
+  if (leadMode() === "test")
+    return <p className="v52-form-note">Exemple pour cet essai · camille@example.com · 06 39 98 00 01</p>;
+  if (leadMode() !== "live") return null;
+  return (
+    <p className="v52-form-note">
+      L’école utilise ces informations pour traiter votre demande.{" "}
+      <a href="/politique-de-confidentialite">Confidentialité</a>
+    </p>
+  );
+}
+
 function useContact(initial: typeof defaultContact) {
   const [values, setValues] = useState(initial);
   const [invalid, setInvalid] = useState<ContactKey | null>(null);
@@ -212,7 +296,7 @@ function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) 
   const prefix = useId();
   return (
     <fieldset className="v52-contact">
-      <legend>Coordonnées obligatoires · Données fictives</legend>
+      <legend>Coordonnées obligatoires{leadMode() !== "live" && " · Données fictives"}</legend>
       <div className="v52-contact-grid">
         {fields.map(({ key, label, type, example, max }) => {
           const id = prefix + key;
@@ -228,7 +312,18 @@ function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) 
                   type={type}
                   required
                   maxLength={max}
-                  autoComplete="off"
+                  autoComplete={
+                    leadMode() === "live"
+                      ? (
+                          {
+                            firstName: "given-name",
+                            lastName: "family-name",
+                            email: "email",
+                            phone: "tel",
+                          } as const
+                        )[key]
+                      : "off"
+                  }
                   inputMode={type}
                   placeholder={example}
                   autoCapitalize={type === "text" ? "words" : "none"}
@@ -264,10 +359,16 @@ function Confirmation({ children, onDone }: { children: ReactNode; onDone: () =>
     <div className="v52-inquiry">
       <h3 ref={heading} tabIndex={-1} role="status">
         <CircleCheck aria-hidden size={24} />
-        Demande simulée
+        {leadMode() === "simulate" ? "Demande simulée" : "Demande enregistrée"}
       </h3>
       {children}
-      <p>Aucune donnée envoyée. Aucun rappel, rendez-vous ou paiement déclenché. Aucune place réservée.</p>
+      <p>
+        {leadMode() === "simulate"
+          ? "Aucune donnée envoyée. Aucun rappel, rendez-vous ou paiement déclenché. Aucune place réservée."
+          : leadMode() === "test"
+            ? "Essai enregistré sur le site. Aucune place ni visite réservée."
+            : "L’école vérifiera votre demande. Aucune réservation ni paiement à cette étape."}
+      </p>
       <button type="button" className="v52-submit" onClick={onDone}>
         Terminer
       </button>
@@ -304,8 +405,14 @@ function DateAlert({
     if (error === "month" && expanded) monthInput.current?.focus();
   }, [error, expanded]);
 
-  function submit(event: FormEvent) {
+  const save = useSaveLead();
+  const locked = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState("");
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    if (locked.current || done) return;
+    setProblem("");
     if (monthInput.current?.validity.badInput || (month && (!validMonth || month < parisNow().slice(0, 7)))) {
       setExpanded(true);
       setError("month");
@@ -313,6 +420,17 @@ function DateAlert({
       return;
     }
     if (!contact.validate()) return;
+    locked.current = true;
+    if (leadMode() !== "simulate") {
+      setPending(true);
+      const failure = await save(contact.values, { title, reason: "Recevoir les dates · " + period });
+      setPending(false);
+      if (failure) {
+        setProblem(failure);
+        locked.current = false;
+        return;
+      }
+    }
     contact.clear();
     setDone(true);
   }
@@ -329,79 +447,94 @@ function DateAlert({
     );
 
   return (
-    <form className="v52-inquiry" autoComplete="off" noValidate onSubmit={submit}>
-      <div className="v52-request-summary">
-        <CalendarDays aria-hidden size={24} />
-        <div>
-          <strong>{title}</strong>
-          <span>{period}</span>
-        </div>
-        <button
-          type="button"
-          className="v52-form-link"
-          aria-expanded={expanded}
-          aria-controls={id + "-options"}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {expanded ? "Réduire" : "Modifier"}
-        </button>
-      </div>
-      <div id={id + "-options"} hidden={!expanded}>
-        {expanded && (
-          <div className="v52-dates-options">
-            <label>
-              Mois souhaité
-              <input
-                ref={monthInput}
-                type="month"
-                placeholder="AAAA-MM"
-                value={month}
-                min={parisNow().slice(0, 7)}
-                aria-invalid={error === "month"}
-                aria-describedby={error === "month" ? id + "-month" : undefined}
-                onChange={(event) => {
-                  setMonth(event.target.value);
-                  if (error === "month") setError(null);
-                }}
-              />
-            </label>
-            {firstCard && project.format !== "online" && (
-              <label>
-                Rythme souhaité
-                <select value={rhythm} onChange={(event) => setRhythm(event.target.value as typeof rhythm)}>
-                  <option value="">Sans préférence</option>
-                  <option value="day">En journée</option>
-                  <option value="night">Le soir</option>
-                </select>
-              </label>
-            )}
-            {taxi && (
-              <label>
-                Secteur Taxi
-                <select value={sector} onChange={(event) => setSector(event.target.value as typeof sector)}>
-                  {project.kind !== "mobility" && <option value="">Sans préférence</option>}
-                  <option value="75">Paris · 75</option>
-                  <option value="92">Hauts-de-Seine · 92</option>
-                </select>
-              </label>
-            )}
-            <button type="button" className="v52-form-link" onClick={onChangeChoice}>
-              Changer de formation
-            </button>
+    <form
+      className="v52-inquiry"
+      autoComplete="off"
+      noValidate
+      onSubmit={submit}
+      aria-busy={pending}
+      onChange={() => setProblem("")}
+    >
+      <fieldset className="v52-flow" disabled={pending}>
+        <div className="v52-request-summary">
+          <CalendarDays aria-hidden size={24} />
+          <div>
+            <strong>{title}</strong>
+            <span>{period}</span>
           </div>
+          <button
+            type="button"
+            className="v52-form-link"
+            aria-expanded={expanded}
+            aria-controls={id + "-options"}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? "Réduire" : "Modifier"}
+          </button>
+        </div>
+        <div id={id + "-options"} hidden={!expanded}>
+          {expanded && (
+            <div className="v52-dates-options">
+              <label>
+                Mois souhaité
+                <input
+                  ref={monthInput}
+                  type="month"
+                  placeholder="AAAA-MM"
+                  value={month}
+                  min={parisNow().slice(0, 7)}
+                  aria-invalid={error === "month"}
+                  aria-describedby={error === "month" ? id + "-month" : undefined}
+                  onChange={(event) => {
+                    setMonth(event.target.value);
+                    if (error === "month") setError(null);
+                  }}
+                />
+              </label>
+              {firstCard && project.format !== "online" && (
+                <label>
+                  Rythme souhaité
+                  <select value={rhythm} onChange={(event) => setRhythm(event.target.value as typeof rhythm)}>
+                    <option value="">Sans préférence</option>
+                    <option value="day">En journée</option>
+                    <option value="night">Le soir</option>
+                  </select>
+                </label>
+              )}
+              {taxi && (
+                <label>
+                  Secteur Taxi
+                  <select value={sector} onChange={(event) => setSector(event.target.value as typeof sector)}>
+                    {project.kind !== "mobility" && <option value="">Sans préférence</option>}
+                    <option value="75">Paris · 75</option>
+                    <option value="92">Hauts-de-Seine · 92</option>
+                  </select>
+                </label>
+              )}
+              <button type="button" className="v52-form-link" onClick={onChangeChoice}>
+                Changer de formation
+              </button>
+            </div>
+          )}
+        </div>
+        {error === "month" && (
+          <p role="alert" id={id + "-month"}>
+            Choisissez le mois en cours ou un mois à venir.
+          </p>
         )}
-      </div>
-      {error === "month" && (
-        <p role="alert" id={id + "-month"}>
-          Choisissez le mois en cours ou un mois à venir.
-        </p>
-      )}
-      <ContactFields contact={contact} />
-      <button type="submit">
-        <Bell aria-hidden size={19} />
-        Recevoir les dates
-      </button>
-      <p className="v52-form-note">Cette demande ne réserve pas de place.</p>
+        <ContactFields contact={contact} />
+        {problem && (
+          <p role="alert" className="v52-form-error">
+            {problem}
+          </p>
+        )}
+        <button type="submit" disabled={pending}>
+          <Bell aria-hidden size={19} />
+          {pending ? "Enregistrement…" : "Recevoir les dates"}
+        </button>
+        <p className="v52-form-note">Cette demande ne réserve pas de place.</p>
+        <PrivacyNote />
+      </fieldset>
     </form>
   );
 }
@@ -457,6 +590,7 @@ function ContactRequest({
       ? draftRef.current.contact
       : { ...defaultContact, sector: project?.sector || "" },
   );
+  const save = useSaveLead();
   const [eligible, setEligible] = useState("");
   const [days] = useState(nextDays);
   const [day, setDay] = useState(days[0]);
@@ -567,7 +701,47 @@ function ContactRequest({
         if (mounted.current) setPending(false);
       }
     }
-    // No contact details are sent, stored remotely or reported as conversions.
+    if (leadMode() !== "simulate") {
+      setPending(true);
+      const department = area ? sector : project?.sector;
+      const failure = await save(contact.values, {
+        title: project ? labelFor(project) : type === "callback" ? "Rappel général" : subject,
+        reason: [
+          advice ? "Demander conseil" : inquiryTitles[type],
+          slot &&
+            (visit ? "Visite souhaitée" : "Rappel souhaité") +
+              " le " +
+              readable(day) +
+              " à " +
+              hour +
+              " (Paris)",
+          request.type === "retry" && (request.exam === "theory" ? "Théorie" : "Pratique"),
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        sessionId: target?.row.id,
+        details: [
+          target &&
+            formatSessionPeriod(target.row.start_date, target.row.end_date) + " · " + publicHours(target.row),
+          target && (target.registered || registered) && "Dossier CMA déclaré validé par le candidat",
+          department && "Secteur Taxi " + department,
+          bridgeCheck &&
+            "Écrit d’un autre métier déclaré " +
+              (eligible === "yes" ? "réussi" : eligible === "no" ? "non obtenu" : "à vérifier"),
+          advice && "Conseil uniquement, sans inscription",
+          rental && "Convocation le " + readable(examDate) + " à " + examTime + " · " + centre.trim(),
+          price && "Prix affiché " + price,
+          type === "quote" && !advice && "Conduite et véhicule pour l’examen",
+        ],
+      });
+      if (!mounted.current) return;
+      setPending(false);
+      if (failure) {
+        setProblem(failure);
+        locked.current = false;
+        return;
+      }
+    }
     if (draftRef) draftRef.current = null;
     contact.clear();
     setStep("done");
@@ -628,7 +802,7 @@ function ContactRequest({
         )}
         {step === "done" && slot && (
           <span>
-            {visit ? "Visite" : "Rappel"} souhaité · {readable(day)} à {hour}
+            {visit ? "Visite souhaitée" : "Rappel souhaité"} · {readable(day)} à {hour}
           </span>
         )}
       </div>
@@ -851,6 +1025,7 @@ function ContactRequest({
             {pending ? "Vérification en cours…" : action}
           </button>
           {note && <p className="v52-form-note">{note}</p>}
+          <PrivacyNote />
           {problem && target && (
             <button type="button" onClick={onChangeChoice}>
               Revoir les dates
