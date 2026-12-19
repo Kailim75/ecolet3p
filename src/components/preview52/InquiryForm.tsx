@@ -1,5 +1,25 @@
-import { Bell, CalendarDays, CircleCheck, Phone } from "lucide-react";
-import { useId, useEffect, useRef, useState, type FormEvent, type MutableRefObject } from "react";
+import {
+  Bell,
+  CalendarDays,
+  CircleCheck,
+  Mail,
+  Phone,
+  PhoneCall,
+  Clock3,
+  MapPin,
+  ArrowRight,
+  KeyRound,
+  GraduationCap,
+} from "lucide-react";
+import {
+  useId,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type FormEvent,
+  type MutableRefObject,
+} from "react";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
@@ -111,8 +131,10 @@ function contactValid(phone: string) {
 }
 
 const defaultContact = {
-  name: "Camille",
-  phone: "06 39 98 00 01",
+  lastName: "",
+  firstName: "",
+  email: "",
+  phone: "",
   sector: "",
   examDate: "",
   examTime: "",
@@ -126,12 +148,135 @@ type Props = {
   onRefresh: () => void;
   draftRef?: MutableRefObject<InquiryDraft | null>;
 };
-type Step = "edit" | "review" | "unavailable" | "done";
-const needsSlot = new Set(["callback", "visit", "advice", "quote", "retry"]);
+type Step = "edit" | "unavailable" | "done";
+const offersCall = new Set(["callback", "advice", "quote", "retry"]);
+const actions = {
+  place: "Demander une place",
+  callback: "Être rappelé",
+  advice: "Demander conseil",
+  visit: "Demander une visite",
+  quote: "Demander un devis",
+  retry: "Être rappelé",
+  online: "Préparer mon inscription",
+  rental: "Demander la location",
+  revision: "Demander un accès",
+};
+const fields = [
+  { key: "lastName", label: "Nom", type: "text", example: "Martin", max: 72 },
+  { key: "firstName", label: "Prénom", type: "text", example: "Camille", max: 72 },
+  { key: "email", label: "Adresse e-mail", type: "email", example: "camille@example.com", max: 254 },
+  { key: "phone", label: "Téléphone", type: "tel", example: "06 39 98 00 01", max: 30 },
+] as const;
+type ContactKey = (typeof fields)[number]["key"];
+
+// Preview only. Field values stay local and are cleared on completion.
+function useContact(initial: typeof defaultContact) {
+  const [values, setValues] = useState(initial);
+  const [invalid, setInvalid] = useState<ContactKey | null>(null);
+  const refs = useRef<Partial<Record<ContactKey, HTMLInputElement | null>>>({});
+  const errors = {
+    lastName: !values.lastName.trim() && "Saisissez votre nom.",
+    firstName: !values.firstName.trim() && "Saisissez votre prénom.",
+    email: !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(values.email.trim()) && "Vérifiez votre adresse e-mail.",
+    phone: !contactValid(values.phone) && "Entrez 10 chiffres ou un numéro avec son indicatif international.",
+  };
+  function validate() {
+    const field = fields.find(({ key }) => errors[key] || refs.current[key]?.validity.typeMismatch);
+    setInvalid(field?.key ?? null);
+    if (field) refs.current[field.key]?.focus();
+    return !field;
+  }
+  function update(key: keyof typeof defaultContact, value: string) {
+    setValues((current) => ({ ...current, [key]: value }));
+    if (invalid === key) setInvalid(null);
+  }
+  return {
+    values,
+    update,
+    validate,
+    refs,
+    invalid,
+    errors,
+    clear: () =>
+      setValues(({ sector, examDate, examTime, centre }) => ({
+        ...defaultContact,
+        sector,
+        examDate,
+        examTime,
+        centre,
+      })),
+  };
+}
+
+function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) {
+  const prefix = useId();
+  return (
+    <fieldset className="v52-contact">
+      <legend>Coordonnées obligatoires · Données fictives</legend>
+      <div className="v52-contact-grid">
+        {fields.map(({ key, label, type, example, max }) => {
+          const id = prefix + key;
+          const bad = contact.invalid === key;
+          const Icon = type === "tel" ? Phone : type === "email" ? Mail : null;
+          return (
+            <div key={key} className={Icon ? "v52-full" : undefined}>
+              <label htmlFor={id}>{label}</label>
+              <div className={Icon ? "v52-icon-input" : undefined}>
+                {Icon && <Icon aria-hidden size={18} />}
+                <input
+                  id={id}
+                  type={type}
+                  required
+                  maxLength={max}
+                  autoComplete="off"
+                  inputMode={type}
+                  placeholder={example}
+                  autoCapitalize={type === "text" ? "words" : "none"}
+                  spellCheck={false}
+                  value={contact.values[key]}
+                  ref={(node) => {
+                    contact.refs.current[key] = node;
+                  }}
+                  onChange={(event) => contact.update(key, event.target.value)}
+                  aria-invalid={bad}
+                  aria-describedby={bad ? id + "-error" : undefined}
+                />
+              </div>
+              {bad && (
+                <p role="alert" id={id + "-error"}>
+                  {contact.errors[key] || "Vérifiez votre adresse e-mail."}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+function Confirmation({ children, onDone }: { children: ReactNode; onDone: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+  return (
+    <div className="v52-inquiry">
+      <h3 ref={heading} tabIndex={-1} role="status">
+        <CircleCheck aria-hidden size={24} />
+        Demande simulée
+      </h3>
+      {children}
+      <p>Aucune donnée envoyée. Aucun rappel, rendez-vous ou paiement déclenché. Aucune place réservée.</p>
+      <button type="button" className="v52-submit" onClick={onDone}>
+        Terminer
+      </button>
+    </div>
+  );
+}
 
 type DateRequest = Extract<Inquiry, { type: "alert" }>;
 
-// This preview never creates a lead, reserves a session or reports a conversion.
 function DateAlert({
   request,
   onChangeChoice,
@@ -142,12 +287,10 @@ function DateAlert({
   const [rhythm, setRhythm] = useState(project.format ?? "");
   const [sector, setSector] = useState(project.sector ?? "");
   const [expanded, setExpanded] = useState(false);
-  const [phone, setPhone] = useState("");
-  const [error, setError] = useState<"month" | "phone" | null>(null);
+  const contact = useContact(defaultContact);
+  const [error, setError] = useState<"month" | null>(null);
   const [done, setDone] = useState(false);
   const monthInput = useRef<HTMLInputElement>(null);
-  const phoneInput = useRef<HTMLInputElement>(null);
-  const confirmation = useRef<HTMLHeadingElement>(null);
   const id = useId();
   const firstCard = project.kind === "initial";
   const taxi =
@@ -158,9 +301,8 @@ function DateAlert({
   const period = [when, rhythm && formatNames[rhythm]].filter(Boolean).join(" · ");
 
   useEffect(() => {
-    if (done) confirmation.current?.focus();
-    else if (error === "month" && expanded) monthInput.current?.focus();
-  }, [done, error, expanded]);
+    if (error === "month" && expanded) monthInput.current?.focus();
+  }, [error, expanded]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -170,38 +312,25 @@ function DateAlert({
       if (expanded) monthInput.current?.focus();
       return;
     }
-    if (!contactValid(phone)) {
-      setError("phone");
-      phoneInput.current?.focus();
-      return;
-    }
-    setPhone("");
+    if (!contact.validate()) return;
+    contact.clear();
     setDone(true);
   }
 
-  if (done) {
+  if (done)
     return (
-      <div className="v52-inquiry v52-dates">
-        <h3 ref={confirmation} tabIndex={-1} role="status">
-          <CircleCheck aria-hidden size={24} />
-          Demande simulée
-        </h3>
+      <Confirmation onDone={onDone}>
         <p>
           <strong>{title}</strong>
           <br />
           {period}
         </p>
-        <p>Aucun message envoyé. Aucune place réservée.</p>
-        <button type="button" className="v52-submit" onClick={onDone}>
-          Terminer
-        </button>
-      </div>
+      </Confirmation>
     );
-  }
 
   return (
-    <form className="v52-inquiry v52-dates" autoComplete="off" noValidate onSubmit={submit}>
-      <div className="v52-dates-choice">
+    <form className="v52-inquiry" autoComplete="off" noValidate onSubmit={submit}>
+      <div className="v52-request-summary">
         <CalendarDays aria-hidden size={24} />
         <div>
           <strong>{title}</strong>
@@ -209,7 +338,7 @@ function DateAlert({
         </div>
         <button
           type="button"
-          className="v52-dates-link"
+          className="v52-form-link"
           aria-expanded={expanded}
           aria-controls={id + "-options"}
           onClick={() => setExpanded(!expanded)}
@@ -256,7 +385,7 @@ function DateAlert({
                 </select>
               </label>
             )}
-            <button type="button" className="v52-dates-link" onClick={onChangeChoice}>
+            <button type="button" className="v52-form-link" onClick={onChangeChoice}>
               Changer de formation
             </button>
           </div>
@@ -267,42 +396,12 @@ function DateAlert({
           Choisissez le mois en cours ou un mois à venir.
         </p>
       )}
-      <p>Un numéro suffit pour être prévenu dès que l’école confirme les dates.</p>
-      <div>
-        <label htmlFor={id + "-phone"}>
-          Téléphone <span>(numéro fictif)</span>
-        </label>
-        <div className="v52-dates-phone">
-          <Phone aria-hidden size={18} />
-          <input
-            id={id + "-phone"}
-            ref={phoneInput}
-            type="tel"
-            inputMode="tel"
-            autoComplete="off"
-            value={phone}
-            placeholder="06 39 98 00 01"
-            maxLength={30}
-            required
-            aria-invalid={error === "phone"}
-            aria-describedby={error === "phone" ? id + "-error" : undefined}
-            onChange={(event) => {
-              setPhone(event.target.value);
-              if (error === "phone") setError(null);
-            }}
-          />
-        </div>
-        {error === "phone" && (
-          <p role="alert" id={id + "-error"}>
-            Entrez 10 chiffres ou un numéro avec son indicatif international.
-          </p>
-        )}
-      </div>
+      <ContactFields contact={contact} />
       <button type="submit">
         <Bell aria-hidden size={19} />
         Recevoir les dates
       </button>
-      <p className="v52-dates-note">Cette demande ne réserve pas de place.</p>
+      <p className="v52-form-note">Cette demande ne réserve pas de place.</p>
     </form>
   );
 }
@@ -338,10 +437,10 @@ export default function InquiryForm(props: Props) {
     selection?.row.id,
     request.type === "retry" && request.exam,
   ].join("/");
-  return <Steps key={key} {...props} project={project} selection={selection} draftKey={key} />;
+  return <ContactRequest key={key} {...props} project={project} selection={selection} draftKey={key} />;
 }
 
-function Steps({
+function ContactRequest({
   request,
   project,
   selection,
@@ -351,8 +450,9 @@ function Steps({
   draftRef,
   draftKey,
 }: Props & { project?: Project; selection?: Selection; draftKey: string }) {
+  const { type } = request;
   const [step, setStep] = useState<Step>("edit");
-  const [contact, setContact] = useState(() =>
+  const contact = useContact(
     draftRef?.current?.key === draftKey
       ? draftRef.current.contact
       : { ...defaultContact, sector: project?.sector || "" },
@@ -361,6 +461,7 @@ function Steps({
   const [days] = useState(nextDays);
   const [day, setDay] = useState(days[0]);
   const [hour, setHour] = useState("10:00");
+  const [hasSlot, setHasSlot] = useState(type === "visit");
   const [registered, setRegistered] = useState(false);
   const [adviceOnly, setAdviceOnly] = useState(false);
   const [problem, setProblem] = useState("");
@@ -368,6 +469,8 @@ function Steps({
   const locked = useRef(false);
   const screen = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
+  const slotId = useId();
+  const { sector, examDate, examTime, centre } = contact.values;
 
   useEffect(() => {
     mounted.current = true;
@@ -377,79 +480,78 @@ function Steps({
     };
   }, [draftRef]);
   useEffect(() => {
-    screen.current?.focus();
+    if (step === "unavailable" || adviceOnly) screen.current?.focus();
   }, [step, adviceOnly]);
   useEffect(() => {
-    if (problem) screen.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
+    if (problem) screen.current?.querySelector<HTMLElement>(".v52-form-error")?.focus();
   }, [problem]);
 
-  const { type } = request;
   const exam = project?.kind === "initial" || project?.kind === "bridge";
-  const bridgeCheck = project?.kind === "bridge" && ["place", "online", "quote", "callback"].includes(type);
+  const bridgeCheck =
+    !adviceOnly && project?.kind === "bridge" && ["place", "online", "quote", "callback"].includes(type);
   const verification = bridgeCheck && !!eligible && eligible !== "yes";
   const advice = adviceOnly || verification || type === "advice";
-  const appointment = needsSlot.has(type) || advice;
-  const target = advice ? undefined : selection;
-  const slot = day + "T" + hour;
-  const cutoff = target && deadline(target.row);
-  const reason = timing(target, appointment ? slot : parisNow());
-  const area = project?.job === "taxi" && (exam || project.kind === "mobility");
-  const online = project?.format === "online" || type === "online" || type === "quote";
-  const sector =
-    contact.sector === "75" ? "Paris · 75" : contact.sector === "92" ? "Hauts-de-Seine · 92" : "";
-  const price = project && (target ? publicPrice(target.row) : amount(project) + " €");
+  const visit = type === "visit";
   const rental = type === "rental";
-  const stamp = contact.examDate + "T" + contact.examTime;
+  const withCall = offersCall.has(type) || advice;
+  const slot = hasSlot && (withCall || visit) ? day + "T" + hour : "";
+  const target = advice ? undefined : selection;
+  const cutoff = target && deadline(target.row);
+  const reason = timing(target, slot || parisNow());
+  const area = project?.job === "taxi" && exam && !advice && ["online", "place"].includes(type);
+  const online = project?.format === "online" || type === "online";
+  const showPrice = !advice && ["online", "place", "rental"].includes(type);
+  const price = project && showPrice ? (target ? publicPrice(target.row) : amount(project) + " €") : "";
+  const action = advice ? actions.advice : actions[type as keyof typeof actions];
   const change = () => {
-    if (draftRef && !advice) draftRef.current = { key: draftKey, contact };
+    if (draftRef && !advice) draftRef.current = { key: draftKey, contact: contact.values };
     onChangeChoice();
+  };
+  const general = () => {
+    setAdviceOnly(true);
+    setRegistered(false);
+    setHasSlot(false);
+    setProblem("");
+    setStep("edit");
   };
 
   function validation() {
-    if (bridgeCheck && !eligible) return "Indiquez si vous êtes déjà admissible à l’écrit.";
-    if (appointment && slot <= parisNow()) return "Choisissez un créneau à venir.";
-    if (reason === "started")
+    const now = parisNow();
+    if (bridgeCheck && !eligible) return "Indiquez si vous avez réussi l’écrit.";
+    if (slot && slot <= now) return "Choisissez un créneau à venir.";
+    const limit = timing(target, slot || now);
+    if (limit === "started")
       return "La formation aura déjà commencé. Changez de créneau ou demandez un conseil.";
-    if (reason === "closed" && !registered)
+    if (limit === "closed" && !registered)
       return "Confirmez votre dossier ou choisissez un conseil sans réservation.";
-    if (rental && (!contact.centre.trim() || !contact.examDate || !contact.examTime || stamp <= parisNow())) {
-      return "Précisez le centre et la date et l’heure à venir de votre examen.";
+    if (rental && (!centre.trim() || !examDate || !examTime || examDate + "T" + examTime <= now)) {
+      return "Précisez le centre, la date et l’heure à venir de votre examen.";
     }
-    if (!contact.name.trim()) return "Saisissez un prénom fictif.";
-    if (!contactValid(contact.phone))
-      return "Saisissez un numéro fictif de dix chiffres ou avec un indicatif international.";
     return "";
   }
 
-  function review(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    if (locked.current || step !== "edit") return;
     const error = validation();
     setProblem(error);
-    if (!error) {
-      setStep("review");
-    }
-  }
-
-  async function finish() {
-    if (locked.current || step !== "review") return;
-    const error = validation();
-    if (error) {
-      setStep("edit");
-      setProblem(error);
-      return;
-    }
+    if (error || !contact.validate()) return;
     locked.current = true;
-    setProblem("");
     if (target) {
       setPending(true);
       try {
         const [fresh] = await fetchPublicSessions({ id: target.row.id });
         if (!mounted.current) return;
+        const changed = validation();
+        if (changed) {
+          locked.current = false;
+          setProblem(changed);
+          return;
+        }
         if (
           !fresh ||
           !isSameOffer(target.row, fresh) ||
-          !canRequest(fresh, target.registered || registered) ||
-          validation()
+          !canRequest(fresh, target.registered || registered)
         ) {
           locked.current = false;
           setStep("unavailable");
@@ -465,292 +567,297 @@ function Steps({
         if (mounted.current) setPending(false);
       }
     }
-    // Local simulation only. There is no persistence, lead sync or conversion here.
+    // No contact details are sent, stored remotely or reported as conversions.
     if (draftRef) draftRef.current = null;
-    setContact({ ...defaultContact, name: "", phone: "", sector: contact.sector });
+    contact.clear();
     setStep("done");
   }
 
-  const field = (key: keyof typeof defaultContact, label: string, input = "text") => (
-    <label>
-      {label}
-      <input
-        type={input}
-        autoComplete="off"
-        maxLength={input === "tel" ? 30 : 72}
-        min={input === "date" ? parisNow().slice(0, 10) : undefined}
-        value={contact[key]}
-        onChange={(event) => setContact({ ...contact, [key]: event.target.value })}
-        required
-      />
-    </label>
+  const subject = visit
+    ? "École T3P · Montrouge"
+    : advice
+      ? "Conseil sans inscription"
+      : type === "revision"
+        ? "Révisions sur T3P Campus"
+        : project
+          ? labelFor(project)
+          : "Parlons de votre projet";
+  const SummaryIcon = visit
+    ? MapPin
+    : rental
+      ? KeyRound
+      : target
+        ? CalendarDays
+        : withCall
+          ? PhoneCall
+          : GraduationCap;
+  const summary = (
+    <div className="v52-request-summary">
+      <SummaryIcon aria-hidden size={22} />
+      <div>
+        <strong>
+          {subject}
+          {price && " · " + price}
+        </strong>
+        {project?.kind === "mobility" && project.sector && (
+          <span>{project.sector === "75" ? "Paris · 75" : "Hauts-de-Seine · 92"}</span>
+        )}
+        {target && (
+          <>
+            <span>{formatSessionPeriod(target.row.start_date, target.row.end_date)}</span>
+            <span>{publicHours(target.row)}</span>
+          </>
+        )}
+        {step === "done" && area && sector && (
+          <span>{sector === "75" ? "Paris · 75" : "Hauts-de-Seine · 92"}</span>
+        )}
+        {step === "done" && rental && examDate && (
+          <span>
+            {readable(examDate)} à {examTime} · {centre}
+          </span>
+        )}
+        {visit && <span>3 rue Corneille, 92120 Montrouge</span>}
+        {type === "revision" && <span>Révisions seules, sans inscription à l’examen.</span>}
+        {type === "quote" && !advice && <span>Conduite et véhicule pour l’examen</span>}
+        {request.type === "retry" && (
+          <span>{request.exam === "theory" ? "Repasser la théorie" : "Repasser la pratique"}</span>
+        )}
+        {verification && <span>L’école vérifiera votre admissibilité avec vous.</span>}
+        {type === "callback" && !project && (
+          <span>Un conseiller vous rappelle pour répondre à vos questions.</span>
+        )}
+        {step === "done" && slot && (
+          <span>
+            {visit ? "Visite" : "Rappel"} souhaité · {readable(day)} à {hour}
+          </span>
+        )}
+      </div>
+      {step === "edit" && !advice && (target || type === "online") && (
+        <button type="button" className="v52-form-link" onClick={change}>
+          Modifier
+        </button>
+      )}
+    </div>
   );
 
-  const general = () => {
-    setAdviceOnly(true);
-    setRegistered(false);
-    setProblem("");
-    setStep("edit");
-  };
-  const hints =
-    type === "retry"
-      ? request.exam === "theory"
-        ? "Repasser la théorie"
-        : "Repasser la pratique"
-      : advice
-        ? "Conseil sans inscription"
-        : "";
+  if (step === "unavailable")
+    return (
+      <div className="v52-inquiry" ref={screen} tabIndex={-1}>
+        <h3 role="alert">La session choisie n’est plus disponible aux mêmes conditions.</h3>
+        <p>Le planning a changé. Votre choix n’a pas été remplacé.</p>
+        <button type="button" className="v52-submit" onClick={onChangeChoice}>
+          Revoir les dates
+        </button>
+        <button type="button" onClick={general}>
+          Demander un rappel général
+        </button>
+      </div>
+    );
+  if (step === "done") return <Confirmation onDone={onDone}>{summary}</Confirmation>;
+
+  const note = advice
+    ? "Cette demande ne vaut pas inscription."
+    : visit
+      ? "La visite reste à confirmer par l’école."
+      : type === "place"
+        ? "L’école confirme votre place après vérification."
+        : rental
+          ? "La location reste à confirmer par l’école."
+          : type === "online"
+            ? "Aucun paiement ni inscription à cette étape."
+            : type === "quote"
+              ? "Demande de devis sans engagement."
+              : "";
   return (
     <div className="v52-inquiry" ref={screen} tabIndex={-1}>
-      {step === "unavailable" ? (
-        <>
-          <h3 role="alert">La session choisie n’est plus disponible aux mêmes conditions.</h3>
-          <p>Le planning a changé. Votre choix n’a pas été remplacé.</p>
-          <button type="button" onClick={onChangeChoice}>
-            Revoir les dates
-          </button>
-          <button type="button" onClick={general}>
-            Demander un rappel général
-          </button>
-        </>
-      ) : (
-        <>
-          {step === "done" && <h3 role="status">Simulation terminée</h3>}
-          {step === "review" && <h3>Vérifiez votre demande</h3>}
-          <div className="v52-summary">
-            {hints && <strong>{hints}</strong>}
-            {project && type !== "revision" && type !== "visit" && (
-              <strong>
-                {labelFor(project)}
-                {!advice && type !== "retry" && price && " · " + price}
-              </strong>
-            )}
-            {sector && area && (
-              <p>
-                {sector}
-                {online && contact.sector === "92" && " · disponibilité à confirmer par l’école"}
-              </p>
-            )}
-            {type === "visit" && <strong>3 rue Corneille, 92120 Montrouge</strong>}
-            {type === "revision" && (
-              <p>Révisions seules · sans inscription à l’examen ni accompagnement administratif.</p>
-            )}
-            {target && (
-              <>
-                <p>
-                  {formatSessionPeriod(target.row.start_date, target.row.end_date)} ·{" "}
-                  {publicHours(target.row)}
-                </p>
-                {cutoff && (
-                  <p>
-                    Clôture CMA le {readable(cutoff)} à midi.{" "}
-                    {target.registered || registered
-                      ? "Dossier déclaré validé."
-                      : "Pièces et paiement à valider avant cette date."}
-                  </p>
-                )}
-              </>
-            )}
-            {appointment && (
-              <p>
-                {type === "visit" ? "Visite" : "Rappel"} souhaité · {readable(day)} à{" "}
-                {hour.replace(":", " h ")}
-              </p>
-            )}
-            {verification && (
-              <p>L’école vérifiera votre admissibilité et pourra proposer une première carte.</p>
-            )}
-            {!advice && exam && type !== "retry" && (
-              <p>
-                {online
-                  ? "Frais du premier examen inclus. Conduite et véhicule sur devis pour le premier passage."
-                  : project.kind === "bridge"
-                    ? "Premier examen et véhicule inclus. L’école vérifiera votre admissibilité."
-                    : "Premier examen, 2 h de conduite et véhicule inclus en salle."}
-              </p>
-            )}
-            {!advice && exam && (
-              <p className="v52-retry">
-                {request.type === "retry"
-                  ? request.exam === "theory"
-                    ? "Retour en cours inclus après l’échec à la théorie."
-                    : "Véhicule fourni au deuxième passage après l’échec à la pratique."
-                  : "En cas d’échec, retour en cours pour la théorie ou véhicule fourni au deuxième passage pratique."}{" "}
-                Les nouveaux frais CMA restent à votre charge.
-              </p>
-            )}
-            {rental && step === "review" && (
-              <p>
-                {readable(contact.examDate)} · {contact.examTime} · {contact.centre}
-              </p>
-            )}
-          </div>
-          {step === "edit" && (
-            <form onSubmit={review} autoComplete="off" onChange={() => setProblem("")}>
-              {bridgeCheck && (
-                <label>
-                  Avez-vous réussi l’écrit d’un autre métier T3P ?
-                  <select required value={eligible} onChange={(event) => setEligible(event.target.value)}>
-                    <option value="">Choisir une réponse</option>
-                    <option value="yes">Oui, à vérifier avec l’école</option>
-                    <option value="no">Non</option>
-                    <option value="unknown">Je ne sais pas</option>
-                  </select>
-                </label>
-              )}
-              {appointment && (
-                <>
-                  <p>Créneaux fictifs à l’heure de Paris</p>
-                  <div className="v52-inquiry-slots">
-                    <label>
-                      Jour souhaité
-                      <select
-                        value={day}
-                        onChange={(event) => {
-                          setDay(event.target.value);
-                          setRegistered(false);
-                        }}
-                      >
-                        {days.map((date) => (
-                          <option key={date} value={date}>
-                            {readable(date)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      Heure
-                      <select
-                        value={hour}
-                        onChange={(event) => {
-                          setHour(event.target.value);
-                          setRegistered(false);
-                        }}
-                      >
-                        {["10:00", "11:30", "14:00", "15:30", "17:00"].map((time) => (
-                          <option key={time} value={time}>
-                            {time.replace(":", " h ")}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                </>
-              )}
-              {reason && (
-                <div className="v52-retry" aria-live="polite">
-                  {reason === "closed" ? (
-                    <>
-                      <p>
-                        {appointment
-                          ? "Le rappel intervient après la clôture CMA."
-                          : "La clôture CMA est passée."}
-                      </p>
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={registered}
-                          onChange={(event) => setRegistered(event.target.checked)}
-                        />
-                        Oui, la CMA a déjà validé mes pièces et mon paiement.
-                      </label>
-                    </>
-                  ) : (
-                    <p>Le cours aura déjà commencé. Choisissez un autre créneau.</p>
-                  )}
-                  <button type="button" onClick={general}>
-                    Demander seulement un conseil
-                  </button>
-                </div>
-              )}
-              {rental && (
-                <>
-                  {field("examDate", "Date de l’examen", "date")}
-                  {field("examTime", "Heure de convocation", "time")}
-                  {field("centre", "Centre d’examen")}
-                </>
-              )}
-              {area && project.kind !== "mobility" && (
-                <label>
-                  Secteur Taxi
-                  <select
-                    value={contact.sector}
-                    onChange={(event) => setContact({ ...contact, sector: event.target.value })}
-                  >
-                    <option value="">À préciser avec l’école</option>
-                    <option value="75">Paris · 75</option>
-                    <option value="92">Hauts-de-Seine · 92{online && " · à confirmer"}</option>
-                  </select>
-                </label>
-              )}
-              {!advice && (type === "place" || type === "online" || target) && (
-                <button type="button" onClick={change}>
-                  Modifier mon choix
-                </button>
-              )}
-              {exam && !advice && type !== "retry" && (
-                <details>
-                  <summary>Pièces à préparer pour l’inscription</summary>
-                  <p>
-                    Pièce d’identité, permis, justificatif de domicile, photo d’identité et signature. L’école
-                    confirmera la liste. Aucun document à transmettre ici.
-                  </p>
-                </details>
-              )}
-              <p>Pour cet essai, utilisez uniquement des coordonnées fictives.</p>
-              {field("name", "Prénom fictif")}
-              {field("phone", "Téléphone fictif", "tel")}
-              <button type="submit">Vérifier ma demande</button>
-            </form>
+      <form
+        noValidate
+        onSubmit={submit}
+        autoComplete="off"
+        onChange={() => setProblem("")}
+        aria-busy={pending}
+      >
+        <fieldset className="v52-flow" disabled={pending}>
+          {summary}
+          {cutoff && !reason && (
+            <p className="v52-deadline">
+              {target?.registered
+                ? "Dossier CMA déclaré validé."
+                : "Clôture CMA le " + readable(cutoff) + " à midi."}
+            </p>
           )}
-          {step === "review" && (
-            <>
-              <p>
-                {contact.name} · {contact.phone}
-              </p>
-              <p>
-                {advice
-                  ? "Un conseil ne vaut pas inscription."
-                  : "Cette simulation ne réserve aucune place en cours ou à l’examen."}
-              </p>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => {
-                  setProblem("");
-                  setStep("edit");
+          {request.type === "retry" && (
+            <p className="v52-info">
+              {request.exam === "theory"
+                ? "Retour en cours inclus après l’échec à la théorie."
+                : "Véhicule fourni au deuxième passage après l’échec à la pratique."}{" "}
+              Les nouveaux frais CMA restent à votre charge.
+            </p>
+          )}
+          {type === "online" && !advice && (
+            <p className="v52-info">Premier examen inclus. Conduite et véhicule sur devis.</p>
+          )}
+          {bridgeCheck && (
+            <label>
+              Avez-vous réussi l’écrit d’un autre métier T3P ?
+              <select
+                required
+                value={eligible}
+                onChange={(event) => {
+                  setEligible(event.target.value);
+                  setRegistered(false);
+                  setHasSlot(false);
                 }}
               >
-                Corriger
-              </button>
-              <button type="button" className="v52-submit" disabled={pending} onClick={finish}>
-                {pending ? "Vérification en cours…" : "Simuler ma demande"}
-              </button>
-              {problem && target && (
-                <button type="button" onClick={onChangeChoice}>
-                  Revoir les dates
-                </button>
-              )}
-            </>
+                <option value="">Choisir une réponse</option>
+                <option value="yes">Oui, à vérifier avec l’école</option>
+                <option value="no">Non</option>
+                <option value="unknown">Je ne sais pas</option>
+              </select>
+            </label>
           )}
-          {step === "done" && (
+          {area && (
+            <label>
+              Secteur Taxi
+              <select value={sector} onChange={(event) => contact.update("sector", event.target.value)}>
+                <option value="">À préciser avec l’école</option>
+                <option value="75">Paris · 75</option>
+                <option value="92">Hauts-de-Seine · 92{online && " · à confirmer"}</option>
+              </select>
+            </label>
+          )}
+          {rental && (
             <>
-              <p>
-                Aucune information n’a été envoyée. Aucun rappel, rendez-vous, paiement ni réservation n’a été
-                déclenché.
-              </p>
-              <button type="button" onClick={onDone}>
-                Terminer
-              </button>
+              <div className="v52-inquiry-slots">
+                <label>
+                  Date de l’examen
+                  <input
+                    type="date"
+                    min={parisNow().slice(0, 10)}
+                    value={examDate}
+                    required
+                    onChange={(e) => contact.update("examDate", e.target.value)}
+                  />
+                </label>
+                <label>
+                  Heure de convocation
+                  <input
+                    type="time"
+                    value={examTime}
+                    required
+                    onChange={(e) => contact.update("examTime", e.target.value)}
+                  />
+                </label>
+              </div>
+              <label>
+                Centre d’examen
+                <input
+                  type="text"
+                  maxLength={72}
+                  value={centre}
+                  required
+                  onChange={(e) => contact.update("centre", e.target.value)}
+                />
+              </label>
             </>
           )}
+          {withCall && (
+            <button
+              type="button"
+              className="v52-slot-toggle"
+              aria-expanded={hasSlot}
+              aria-controls={slotId}
+              onClick={() => {
+                setHasSlot(!hasSlot);
+                setRegistered(false);
+                setProblem("");
+              }}
+            >
+              <Clock3 size={18} aria-hidden />
+              {hasSlot ? "Sans préférence horaire" : "Choisir un créneau"}
+              {!hasSlot && <span aria-hidden>Facultatif</span>}
+            </button>
+          )}
+          {(withCall || visit) && (
+            <div hidden={!slot} id={slotId}>
+              {slot && (
+                <div className="v52-inquiry-slots">
+                  <label>
+                    Jour souhaité
+                    <select
+                      value={day}
+                      onChange={(event) => {
+                        setDay(event.target.value);
+                        setRegistered(false);
+                      }}
+                    >
+                      {days.map((date) => (
+                        <option key={date} value={date}>
+                          {readable(date)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Heure
+                    <select
+                      value={hour}
+                      onChange={(event) => {
+                        setHour(event.target.value);
+                        setRegistered(false);
+                      }}
+                    >
+                      {["10:00", "11:30", "14:00", "15:30", "17:00"].map((time) => (
+                        <option key={time} value={time}>
+                          {time.replace(":", " h ")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
+          {reason && (
+            <div className="v52-retry" aria-live="polite">
+              {reason === "closed" ? (
+                <>
+                  <p>{slot ? "Le rappel intervient après la clôture CMA." : "La clôture CMA est passée."}</p>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={registered}
+                      onChange={(event) => setRegistered(event.target.checked)}
+                    />
+                    Oui, la CMA a déjà validé mes pièces et mon paiement.
+                  </label>
+                </>
+              ) : (
+                <p>Le cours aura déjà commencé. Choisissez un autre créneau.</p>
+              )}
+              <button type="button" onClick={general}>
+                Demander seulement un conseil
+              </button>
+            </div>
+          )}
+          <ContactFields contact={contact} />
           {problem && (
-            <p role="alert" tabIndex={-1}>
+            <p role="alert" className="v52-form-error" tabIndex={-1}>
               {problem}
             </p>
           )}
-        </>
-      )}
+          <button type="submit" disabled={pending}>
+            {withCall ? <PhoneCall aria-hidden size={18} /> : <ArrowRight aria-hidden size={19} />}
+            {pending ? "Vérification en cours…" : action}
+          </button>
+          {note && <p className="v52-form-note">{note}</p>}
+          {problem && target && (
+            <button type="button" onClick={onChangeChoice}>
+              Revoir les dates
+            </button>
+          )}
+        </fieldset>
+      </form>
     </div>
   );
 }
