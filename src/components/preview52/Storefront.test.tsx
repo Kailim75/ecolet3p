@@ -73,6 +73,30 @@ afterEach(() => {
 });
 
 describe("Parcours de la vitrine dans l’éditeur", () => {
+  it("ouvre la première carte moto-taxi depuis le troisième accès rapide et filtre les dates", async () => {
+    await visit("/", [february, session("moto-soir", "2027-02-15", "vmdtr")]);
+    const quick = within(screen.getByRole("navigation", { name: "Accès rapides" })).getAllByRole("button");
+    expect(quick).toHaveLength(7);
+    expect(quick[1]).toHaveAccessibleName("Devenir taxi");
+    expect(quick[2]).toHaveAccessibleName("Devenir taxi moto");
+    const services = within(screen.getByRole("region", { name: "Autres projets" }));
+    expect(services.getAllByRole("button")).toHaveLength(4);
+    expect(services.queryByRole("button", { name: /moto/i })).not.toBeInTheDocument();
+
+    const goals = within(screen.getByRole("group", { name: "Objectif de formation" }));
+    fireEvent.click(goals.getByRole("button", { name: "Passerelle" }));
+    fireEvent.click(quick[2]);
+    expect(window.location.hash).toBe("#formules");
+    expect(goals.getByRole("button", { name: "Première carte" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Voir les dates du soir · Première carte Moto-taxi" }),
+    );
+    expect(window.location.hash).toBe("#planning");
+    const agenda = screen.getByRole("region", { name: "Prochaines sessions" });
+    expect(agenda).toHaveTextContent("15 février");
+    expect(agenda).not.toHaveTextContent("8 février");
+  });
+
   it("ouvre le budget de la formation en ligne depuis la FAQ puis restitue le projet Mobilité 92", async () => {
     await visit();
     chooseMobility();
