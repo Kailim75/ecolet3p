@@ -46,17 +46,57 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("corrige une alerte en gardant son mois sans réservation implicite", () => {
+it("simule une demande de dates en une étape avec le seul téléphone et efface le numéro", () => {
   show({ type: "alert", project: selection.project, month: "2027-03" });
-  click("Modifier mon choix");
-  expect(screen.getByLabelText("Mois souhaité")).toHaveValue("2027-03");
-  click("Vérifier ma demande");
-  click("Corriger");
-  click("Vérifier ma demande");
-  click("Simuler ma demande");
-  expect(screen.getByText(/mars 2027/)).toBeVisible();
-  expect(screen.queryByText(/février/)).toBeNull();
+  const phone = screen.getByRole("textbox", { name: /Téléphone/ });
+  expect(screen.getAllByRole("textbox")).toHaveLength(1);
+  expect(phone).toHaveAttribute("type", "tel");
+  expect(phone).toHaveValue("");
+  expect(screen.queryByLabelText(/Mois souhaité/)).not.toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent(/€|Pièces à préparer|frais CMA|Vérifier ma demande/);
+  fireEvent.change(phone, { target: { value: "06 39 98 00 01" } });
+  click("Recevoir les dates");
+  expect(screen.getByRole("status")).toHaveTextContent(/Demande simulée/i);
+  expect(document.body).toHaveTextContent(/mars 2027/i);
+  expect(document.body).not.toHaveTextContent(/février|06 39 98 00 01/);
+  expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
   expect(fetchPublicSessions).not.toHaveBeenCalled();
+});
+
+it("garde les préférences corrigées et accepte un indicatif international après une erreur", () => {
+  show({ type: "alert", project: { kind: "initial", job: "taxi" }, month: "2027-03" });
+  const phone = screen.getByLabelText(/Téléphone/);
+  fireEvent.change(phone, { target: { value: "0612" } });
+  click("Recevoir les dates");
+  expect(screen.getByRole("alert")).toBeVisible();
+  click("Modifier");
+  expect(phone).toHaveValue("0612");
+  fireEvent.change(screen.getByLabelText(/Mois souhaité/), { target: { value: "2027-04" } });
+  fireEvent.change(screen.getByLabelText(/Rythme souhaité/), { target: { value: "day" } });
+  fireEvent.change(screen.getByLabelText(/Secteur Taxi/i), { target: { value: "92" } });
+  fireEvent.change(phone, { target: { value: "+33 6 39 98 00 01" } });
+  click("Recevoir les dates");
+  expect(screen.getByRole("status")).toHaveTextContent(/Demande simulée/i);
+  expect(document.body).toHaveTextContent(/avril 2027/i);
+  expect(document.body).toHaveTextContent(/journée/i);
+  expect(document.body).toHaveTextContent(/92/);
+  expect(document.body).not.toHaveTextContent(/mars 2027/i);
+});
+
+it("signale un mois passé et permet de le corriger sans ressaisir le téléphone", () => {
+  show({ type: "alert", project: selection.project, month: "2027-03" });
+  click("Modifier");
+  const month = screen.getByLabelText(/Mois souhaité/);
+  const phone = screen.getByLabelText(/Téléphone/);
+  fireEvent.change(month, { target: { value: "2026-11" } });
+  fireEvent.change(phone, { target: { value: "0639980001" } });
+  click("Recevoir les dates");
+  expect(screen.getByRole("alert")).toHaveTextContent(/mois/i);
+  expect(phone).toHaveValue("0639980001");
+  fireEvent.change(month, { target: { value: "2027-05" } });
+  click("Recevoir les dates");
+  expect(screen.getByRole("status")).toHaveTextContent(/Demande simulée/i);
+  expect(document.body).toHaveTextContent(/mai 2027/i);
 });
 
 it("vérifie la même session pour un rappel et retire toute date annulée", async () => {
