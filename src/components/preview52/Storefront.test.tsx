@@ -1,0 +1,189 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { HelmetProvider } from "react-helmet-async";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchPublicSessions, type PublicSession } from "@/lib/publicSessions";
+import Storefront from "./Storefront";
+
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/lib/publicSessions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/publicSessions")>()),
+  fetchPublicSessions: vi.fn(),
+}));
+
+function session(id: string, date: string, category = "vtc"): PublicSession {
+  return {
+    id,
+    start_date: date,
+    end_date: date,
+    start_time: "18:00",
+    end_time: "21:30",
+    current_participants: 1,
+    max_participants: 10,
+    price_override: null,
+    location: "Montrouge",
+    web_mode: null,
+    web_title: null,
+    web_schedule: null,
+    formations: { title: "Test", category, price: category.startsWith("continue-") ? 170 : 990 },
+  };
+}
+
+const february = session("fev-soir", "2027-02-08");
+const march = session("mars-soir", "2027-03-15");
+const dialog = () => screen.getByRole("dialog");
+const inDialog = () => within(dialog());
+const press = (name: string | RegExp) => fireEvent.click(inDialog().getByRole("button", { name }));
+const close = () => press("Fermer la fenêtre");
+
+async function visit(path = "/", rows: PublicSession[] = []) {
+  window.history.replaceState(null, "", path);
+  vi.mocked(fetchPublicSessions).mockImplementation(async ({ id } = {}) =>
+    id ? rows.filter((s) => s.id === id) : rows,
+  );
+  await act(async () => {
+    render(
+      <HelmetProvider>
+        <Storefront />
+      </HelmetProvider>,
+    );
+  });
+  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+}
+
+function chooseMobility() {
+  const links = within(screen.getByRole("navigation", { name: "Accès rapides" }));
+  fireEvent.click(links.getByRole("button", { name: "Mobilité Taxi" }));
+  press(/Hauts-de-Seine · 92/);
+}
+
+function expectSavedMobility() {
+  expect(screen.getByRole("contentinfo")).toHaveTextContent("Mobilité Taxi 92");
+  expect(screen.getByRole("button", { name: "Hauts-de-Seine · 92" })).toHaveAttribute("aria-pressed", "true");
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-19T13:00Z"));
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.resetAllMocks();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("Parcours de la vitrine dans l’éditeur", () => {
+  it("ouvre le budget de la formation en ligne depuis la FAQ puis restitue le projet Mobilité 92", async () => {
+    await visit();
+    chooseMobility();
+    fireEvent.click(screen.getByText("Comment connaître le prix complet en ligne ?"));
+    fireEvent.click(screen.getByRole("button", { name: "Comparer les budgets" }));
+    press("VTC");
+    press("Première carte");
+    press("Comparer les budgets · VTC");
+    expect(dialog()).toHaveTextContent("596 €");
+    expect(dialog()).toHaveTextContent("990 €");
+    expect(dialog()).not.toHaveTextContent("440 €");
+    fireEvent.change(inDialog().getByLabelText(/Votre devis de conduite/), { target: { value: "218,40" } });
+    expect(dialog()).toHaveTextContent("814,40 €");
+    close();
+    expectSavedMobility();
+  });
+
+  it("ne transmet pas une mobilité 92 au rappel pour le deuxième passage moto-taxi", async () => {
+    await visit();
+    chooseMobility();
+    const jobs = within(screen.getByRole("group", { name: "Métier à comparer" }));
+    fireEvent.click(jobs.getByRole("button", { name: "Moto-taxi" }));
+    fireEvent.click(screen.getByRole("link", { name: "Voir les conditions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Être rappelé après un échec à l’examen" }));
+    expect(inDialog().getByRole("button", { name: "Moto-taxi" })).toHaveAttribute("aria-pressed", "true");
+    press(/Pratique · Véhicule/);
+    press("Passerelle");
+    press("En ligne");
+    press("Préparer mon rappel · Moto-taxi");
+    press("Vérifier ma demande");
+    expect(dialog()).toHaveTextContent("Passerelle Moto-taxi");
+    expect(dialog()).toHaveTextContent("Repasser la pratique");
+    expect(dialog()).toHaveTextContent(/nouveaux frais CMA/);
+    expect(dialog()).not.toHaveTextContent(/440 €|Mobilité|Hauts-de-Seine|396 €/);
+    close();
+    expectSavedMobility();
+  });
+
+  it("corrige l’alerte de mars sans la rattacher au cours de février", async () => {
+    await visit("/", [february]);
+    fireEvent.click(screen.getByRole("button", { name: "Soir" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Recevoir les dates · Mars 2027 · Première carte · VTC · Soir/ }),
+    );
+    press("Modifier mon choix");
+    expect(inDialog().getByLabelText("Mois souhaité")).toHaveValue("2027-03");
+    press("Vérifier ma demande");
+    press("Simuler ma demande");
+    expect(dialog()).toHaveTextContent("mars 2027");
+    expect(dialog()).not.toHaveTextContent("février");
+    // Pas de consultation par identifiant de session pour une alerte.
+    expect(fetchPublicSessions).toHaveBeenCalledTimes(1);
+    expect(fetchPublicSessions).toHaveBeenCalledWith();
+  });
+
+  it("conserve l’identifiant du cours choisi en relançant le guide puis en vérifiant la demande", async () => {
+    await visit("/", [february, march]);
+    fireEvent.click(screen.getByLabelText(/Choisir mes horaires · Mars 2027/));
+    fireEvent.click(screen.getByRole("button", { name: /15 mars · 990/ }));
+    close();
+    fireEvent.click(screen.getByRole("button", { name: "Trouver ma formation" }));
+    press("Devenir chauffeur");
+    press("VTC");
+    press("Après le travail");
+    expect(dialog()).toHaveTextContent("15 mars 2027");
+    press("Choisir ce créneau");
+    press("Vérifier ma demande");
+    await act(async () => {
+      press("Simuler ma demande");
+    });
+    expect(fetchPublicSessions).toHaveBeenLastCalledWith({ id: "mars-soir" });
+    expect(dialog()).toHaveTextContent("Simulation terminée");
+  });
+
+  it.each([
+    ["/formations/vtc", "vtc", "990 €", /Devenez chauffeur/],
+    ["/formations/taxi", "taxi", "990 €", /Devenez chauffeur/],
+    ["/formations/continue-vtc", "continue-vtc", "170 €", /Renouvelez votre carte/],
+  ] as const)("privilégie une session ouverte sur %s", async (path, category, price, title) => {
+    const full = { ...session("full", "2027-02-08", category), current_participants: 10 };
+    const open = session("open", "2027-03-15", category);
+    await visit(path, [full, open]);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(title);
+    fireEvent.click(screen.getByRole("button", { name: "Voir ce créneau" }));
+    expect(dialog()).toHaveTextContent(price);
+    expect(dialog()).toHaveTextContent("15 mars 2027");
+    expect(dialog()).not.toHaveTextContent("8 février");
+    if (category === "continue-vtc") expect(dialog()).not.toHaveTextContent(/Clôture CMA|deuxième passage/);
+  });
+});
+
+it("exclut l’administration, les parcours existants et la comparaison volontaire", async () => {
+  const { previewEntry } = await import("./entry");
+  expect(previewEntry({ pathname: "/", search: "" })).toEqual({});
+  expect(previewEntry({ pathname: "/formations/vtc/", search: "?site=actuel" })).toBeUndefined();
+  for (const path of ["/admin", "/contact", "/resultats", "/paiement", "/formations/vtc/92", "/blog"]) {
+    expect(previewEntry({ pathname: path, search: "" })).toBeUndefined();
+  }
+});
+
+it("calcule le budget de la passerelle, sans hériter du seuil de la première carte", async () => {
+  await visit();
+  fireEvent.click(screen.getByText("Comment connaître le prix complet en ligne ?"));
+  fireEvent.click(screen.getByRole("button", { name: "Comparer les budgets" }));
+  press("Passerelle");
+  press("Comparer les budgets · VTC");
+  const input = inDialog().getByLabelText(/Votre devis de conduite/);
+  fireEvent.change(input, { target: { value: "218,40" } });
+  expect(dialog()).toHaveTextContent("614,40 €");
+  expect(dialog()).not.toHaveTextContent("394 €");
+  fireEvent.change(input, { target: { value: "-27" } });
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  close();
+});
