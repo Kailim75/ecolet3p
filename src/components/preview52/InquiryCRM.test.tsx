@@ -1,0 +1,318 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Database } from "@/integrations/supabase/types";
+import { fetchPublicSessions } from "@/lib/publicSessions";
+import type { Inquiry, Selection } from "./types";
+import InquiryForm, { leadMode } from "./InquiryForm";
+
+type Registration = Database["public"]["Tables"]["pre_registrations"]["Insert"];
+type Response = { error: null | { code: string; message: string } };
+const { from, insert, conversion } = vi.hoisted(() => {
+  const insert = vi.fn<(row: Registration) => Promise<Response>>();
+  return { from: vi.fn(() => ({ insert })), insert, conversion: vi.fn() };
+});
+
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { from } }));
+vi.mock("@/lib/trackConversion", () => ({ trackLeadConversion: conversion }));
+vi.mock("@/lib/publicSessions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/publicSessions")>()),
+  fetchPublicSessions: vi.fn(),
+}));
+
+const selection: Selection = {
+  project: { job: "vtc", kind: "initial", format: "night" },
+  registered: false,
+  row: {
+    id: "50000000-0000-4000-8000-000000000001",
+    start_date: "2027-02-08",
+    end_date: "2027-02-19",
+    start_time: "18:00",
+    end_time: "21:30",
+    web_mode: null,
+    web_schedule: null,
+    max_participants: 12,
+    current_participants: 1,
+    web_title: null,
+    price_override: null,
+    location: "Montrouge",
+    formations: { title: "VTC", category: "vtc", price: 990 },
+  },
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-20T13:00Z"));
+  vi.stubEnv("VITE_CRM_LEADS_MODE", "test");
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Aucun appel réseau attendu")));
+  insert.mockResolvedValue({ error: null });
+  vi.mocked(fetchPublicSessions).mockResolvedValue([selection.row]);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+const numbers = ["Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix"];
+function show(request: Inquiry, index = 0) {
+  render(<InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />);
+  const contact = {
+    first_name: "Essai " + numbers[index],
+    last_name: "DémoCampus",
+    email: `t3p-v52-20261220-${String(index + 1).padStart(2, "0")}@example.com`,
+    phone: "063998004" + index,
+  };
+  for (const [name, value] of Object.entries({
+    Nom: contact.last_name,
+    Prénom: contact.first_name,
+    "Adresse e-mail": contact.email,
+    Téléphone: contact.phone,
+  })) {
+    fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
+  }
+  return contact;
+}
+
+function click(name: string) {
+  fireEvent.click(screen.getByRole("button", { name }));
+}
+
+function change(label: RegExp, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+const journeys: {
+  request: Inquiry;
+  action: string;
+  prepare?: () => void;
+  context: RegExp[];
+}[] = [
+  {
+    request: { type: "place", selection },
+    action: "Demander une place",
+    context: [/place/i, /VTC/i, /février|2027-02/i, /soir|18:00/i],
+  },
+  {
+    request: { type: "alert", project: { kind: "initial", job: "taxi" }, month: "2027-03" },
+    action: "Recevoir les dates",
+    prepare() {
+      click("Modifier");
+      change(/Mois souhaité/, "2027-04");
+      change(/Rythme souhaité/, "day");
+      change(/Secteur Taxi/i, "92");
+    },
+    context: [/dates/i, /taxi/i, /avril|2027-04/i, /journée/i, /92/],
+  },
+  {
+    request: { type: "callback" },
+    action: "Être rappelé",
+    prepare() {
+      click("Choisir un créneau");
+      change(/Jour souhaité/, "2026-12-23");
+      change(/^Heure/, "15:30");
+    },
+    context: [/rappel/i, /23 décembre|2026-12-23/i, /15:30/],
+  },
+  {
+    request: { type: "visit" },
+    action: "Demander une visite",
+    prepare() {
+      change(/Jour souhaité/, "2026-12-22");
+      change(/^Heure/, "14:00");
+    },
+    context: [/visite/i, /22 décembre|2026-12-22/i, /14:00/],
+  },
+  {
+    request: { type: "advice", project: { kind: "initial", job: "vmdtr" } },
+    action: "Demander conseil",
+    context: [/conseil/i, /moto.taxi|vmdtr/i],
+  },
+  {
+    request: { type: "quote", project: { kind: "initial", job: "vtc", format: "online" } },
+    action: "Demander un devis",
+    context: [/devis/i, /vtc/i, /en ligne/i],
+  },
+  {
+    request: { type: "retry", exam: "practice", project: { kind: "initial", job: "vtc", format: "online" } },
+    action: "Être rappelé",
+    context: [/passage|reprise/i, /pratique/i, /vtc/i],
+  },
+  {
+    request: { type: "online", project: { kind: "bridge", job: "taxi", format: "online" } },
+    action: "Préparer mon inscription",
+    prepare() {
+      change(/Avez-vous réussi/, "yes");
+      change(/Secteur Taxi/, "75");
+    },
+    context: [/passerelle/i, /taxi/i, /en ligne/i, /75/],
+  },
+  {
+    request: { type: "rental", project: { kind: "rental", job: "taxi" } },
+    action: "Demander la location",
+    prepare() {
+      change(/Date de l.examen/, "2027-02-25");
+      change(/Heure de convocation/, "13:45");
+      change(/Centre d.examen/, "Centre fictif");
+    },
+    context: [/location|louer/i, /taxi/i, /25 février|2027-02-25/i, /13:45/, /Centre fictif/],
+  },
+  { request: { type: "revision" }, action: "Demander un accès", context: [/révis/i] },
+];
+
+it.each(journeys.map((journey, index) => ({ ...journey, index })))(
+  "transmet au CRM les coordonnées et le contexte de $request.type sans conversion publicitaire",
+  async ({ request, action, prepare, context, index }) => {
+    const contact = show(request, index);
+    prepare?.();
+    click(action);
+    expect(await screen.findByRole("status")).toHaveTextContent(/Demande enregistrée/);
+    expect(from).toHaveBeenCalledWith("pre_registrations");
+    expect(insert).toHaveBeenCalledTimes(1);
+    const row = insert.mock.calls[0][0];
+    expect(row).toMatchObject({
+      ...contact,
+      id: expect.stringMatching(/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i),
+      session_id: request.type === "place" ? selection.row.id : null,
+      formation_title: expect.stringMatching(/\S/),
+      formation_duration: expect.stringMatching(/\S/),
+      message: expect.stringMatching(/ESSAI/),
+    });
+    const details = [row.formation_title, row.formation_duration, row.message].join(" ");
+    for (const pattern of context) expect(details).toMatch(pattern);
+    if (request.type === "place") expect(fetchPublicSessions).toHaveBeenCalledWith({ id: selection.row.id });
+    expect(conversion).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  },
+);
+
+it("garde les coordonnées après un refus du CRM et permet de réessayer", async () => {
+  insert.mockResolvedValueOnce({ error: { code: "42501", message: "Détail technique interne" } });
+  const contact = show({ type: "callback" });
+  click("Être rappelé");
+  expect(await screen.findByRole("alert")).not.toHaveTextContent(/Détail technique interne/);
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Adresse e-mail" })).toHaveValue(contact.email);
+  expect(screen.getByRole("textbox", { name: "Téléphone" })).toHaveValue(contact.phone);
+  expect(conversion).not.toHaveBeenCalled();
+  click("Être rappelé");
+  expect(await screen.findByRole("status")).toHaveTextContent(/Demande enregistrée/);
+  expect(insert).toHaveBeenCalledTimes(2);
+  expect(insert.mock.calls[1][0]).toEqual(insert.mock.calls[0][0]);
+  expect(conversion).not.toHaveBeenCalled();
+});
+
+it("ne confirme pas l’alerte de dates si la connexion échoue", async () => {
+  insert.mockRejectedValueOnce(new Error("Erreur réseau"));
+  show({ type: "alert", project: selection.project, month: "2027-03" });
+  click("Recevoir les dates");
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Recevoir les dates" })).toBeEnabled();
+  expect(conversion).not.toHaveBeenCalled();
+});
+
+it.each([
+  { request: { type: "callback" }, action: "Être rappelé" },
+  { request: { type: "alert", project: selection.project, month: "2027-03" }, action: "Recevoir les dates" },
+] as const)(
+  "empêche le double envoi pour $request.type et attend la réponse avant de confirmer",
+  async ({ request, action }) => {
+    let finish!: (value: Response) => void;
+    insert.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    show(request);
+    const button = screen.getByRole("button", { name: action });
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    fireEvent.submit(button.closest("form")!);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    finish({ error: null });
+    expect(await screen.findByRole("status")).toHaveTextContent(/Demande enregistrée/);
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(conversion).not.toHaveBeenCalled();
+  },
+);
+
+it("bloque une demande invalide avant l’envoi", () => {
+  show({ type: "advice" });
+  fireEvent.change(screen.getByRole("textbox", { name: "Téléphone" }), { target: { value: "0612" } });
+  click("Demander conseil");
+  expect(screen.getByRole("alert")).toBeVisible();
+  expect(insert).not.toHaveBeenCalled();
+  expect(conversion).not.toHaveBeenCalled();
+});
+
+it("ne transmet aucune demande de place pour une session devenue complète", async () => {
+  vi.mocked(fetchPublicSessions).mockResolvedValueOnce([{ ...selection.row, current_participants: 12 }]);
+  show({ type: "place", selection });
+  click("Demander une place");
+  expect(await screen.findByText(/session choisie n’est plus disponible/)).toBeVisible();
+  expect(insert).not.toHaveBeenCalled();
+  expect(conversion).not.toHaveBeenCalled();
+});
+
+it("refuse une adresse hors du domaine fictif en mode test", async () => {
+  show({ type: "callback" });
+  fireEvent.change(screen.getByRole("textbox", { name: "Adresse e-mail" }), {
+    target: { value: "non-autorise@example.org" },
+  });
+  click("Être rappelé");
+  expect(await screen.findByRole("alert")).toHaveTextContent(/@example\.com/);
+  expect(insert).not.toHaveBeenCalled();
+  expect(conversion).not.toHaveBeenCalled();
+});
+
+it("signale un doublon après une réponse perdue sans confirmer à tort l’enregistrement", async () => {
+  insert
+    .mockRejectedValueOnce(new Error("Réponse perdue"))
+    .mockResolvedValueOnce({ error: { code: "23505", message: "Duplicate key" } });
+  show({ type: "callback" });
+  click("Être rappelé");
+  expect(await screen.findByRole("alert")).toHaveTextContent(/non confirmé/i);
+  click("Être rappelé");
+  expect(await screen.findByText(/déjà enregistrée/i)).toBeVisible();
+  expect(insert).toHaveBeenCalledTimes(2);
+  expect(insert.mock.calls[1][0].id).toBe(insert.mock.calls[0][0].id);
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  expect(conversion).not.toHaveBeenCalled();
+});
+
+it("reste en simulation sur un domaine de prévisualisation même pour un build de production", () => {
+  vi.stubEnv("VITE_CRM_LEADS_MODE", "live");
+  vi.stubEnv("PROD", true);
+  show({ type: "callback" });
+  click("Être rappelé");
+  expect(screen.getByRole("status")).toHaveTextContent("Demande simulée");
+  expect(from).not.toHaveBeenCalled();
+  expect(conversion).not.toHaveBeenCalled();
+});
+
+it("transmet une demande de conseil lorsque l’écrit de passerelle n’est pas confirmé", async () => {
+  show({ type: "online", project: { kind: "bridge", job: "taxi", format: "online" } });
+  change(/Avez-vous réussi/, "unknown");
+  click("Demander conseil");
+  expect(await screen.findByRole("status")).toHaveTextContent(/Demande enregistrée/);
+  expect(insert).toHaveBeenCalledTimes(1);
+  expect(insert.mock.calls[0][0]).toMatchObject({
+    formation_duration: expect.stringMatching(/conseil/i),
+    message: expect.stringMatching(/sans inscription/i),
+    session_id: null,
+  });
+  expect(conversion).not.toHaveBeenCalled();
+});
+
+it("autorise les essais sur la copie isolée uniquement, jamais sur une base manquante ou inconnue", () => {
+  vi.stubEnv("MODE", "development");
+  vi.stubEnv("VITE_SUPABASE_URL", "");
+  expect(leadMode()).toBe("simulate");
+  vi.stubEnv("VITE_SUPABASE_URL", "https://example.com");
+  expect(leadMode()).toBe("simulate");
+  vi.stubEnv("VITE_SUPABASE_URL", "https://sqnraqojjyfupblfggub.supabase.co");
+  expect(leadMode()).toBe("test");
+});
