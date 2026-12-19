@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import {
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
-import DrivingPlanner, { type LookupCredentials } from "@/components/resultats/DrivingPlanner";
+import DrivingPlanner, { type PlannerAccess } from "@/components/resultats/DrivingPlanner";
 import ClassStatsPanel, { type ClassStats } from "@/components/resultats/ClassStatsPanel";
 import {
   frDateToIso, isoDateToFr, formatScore, normalizeDossier, type ExamSubject, type ExamResultStatus,
@@ -44,8 +44,8 @@ interface PublicExamResult {
 
 type LookupState =
   | { status: "idle" | "loading" }
-  | { status: "found"; results: PublicExamResult[]; credentials: LookupCredentials }
-  | { status: "not_found" | "rate_limited" | "error" | "invalid" };
+  | { status: "found"; results: PublicExamResult[]; sessionToken: string; expiresAt: number }
+  | { status: "not_found" | "rate_limited" | "error" | "invalid" | "expired" };
 
 /** Saisie guidée JJ/MM/AAAA */
 const formatBirthInput = (value: string) => {
@@ -76,7 +76,7 @@ const AwaitingConvocationNotice = ({ documents }: { documents: StudentDocument[]
       </p>
       <p>
         Dès sa réception, nous l'ajouterons sur cette page et <strong>nous vous proposerons vos heures de formation à la conduite</strong>.
-        Vous serez prévenu par e-mail : rien à faire de votre côté d'ici là.
+        Revenez consulter cette page avec votre code confidentiel.
       </p>
     </div>
     <div className="rounded-lg bg-white border-2 border-primary/40 p-3 sm:p-4 space-y-3">
@@ -112,7 +112,7 @@ const AwaitingConvocationNotice = ({ documents }: { documents: StudentDocument[]
   </section>
 );
 
-const ResultCard = ({ r, credentials, showPlanner }: { r: PublicExamResult; credentials: LookupCredentials; showPlanner: boolean }) => {
+const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAccess }) => {
   const admis = r.result === "admis";
   // null = la fonction confirme qu'aucune date n'est saisie ; undefined = ancienne fonction (information inconnue)
   const awaitingConvocation = admis && r.practicalExam === null;
@@ -292,44 +292,117 @@ const ResultCard = ({ r, credentials, showPlanner }: { r: PublicExamResult; cred
           </div>
         )}
 
-        {admis && showPlanner && !awaitingConvocation && <DrivingPlanner credentials={credentials} />}
+        {admis && !awaitingConvocation && <DrivingPlanner {...planner} />}
       </div>
     </article>
   );
 };
 
+const SESSION_MS = 10 * 60 * 1000;
+
+// En cas de fermeture du navigateur, la révocation peut ne pas aboutir.
+// La durée de validité est aussi limitée côté serveur.
+const revoke = async (sessionToken: string) => {
+  try {
+    await supabase.functions.invoke("driving-booking", { body: { action: "logout", sessionToken } });
+  } catch {
+    // La fermeture locale ne dépend pas du réseau.
+  }
+};
+
 const Resultats = () => {
   const [dossier, setDossier] = useState("");
   const [birth, setBirth] = useState("");
+  const [code, setCode] = useState("");
   const [state, setState] = useState<LookupState>({ status: "idle" });
+  const requestId = useRef(0);
+
+  const activeToken = useRef<string | null>(null);
+  const invalidate = useCallback(() => {
+    requestId.current++;
+    const token = activeToken.current;
+    activeToken.current = null;
+    if (token) void revoke(token);
+  }, []);
+
+  const closeSession = useCallback((status: "idle" | "expired" = "idle") => {
+    invalidate();
+    setCode("");
+    setBirth("");
+    setDossier("");
+    setState({ status });
+  }, [invalidate]);
+  const expire = useCallback(() => closeSession("expired"), [closeSession]);
+
+  useEffect(() => {
+    // Une page restaurée depuis le cache de navigation ne doit pas montrer les résultats.
+    const clear = () => closeSession();
+    window.addEventListener("pagehide", clear);
+    return () => {
+      invalidate();
+      window.removeEventListener("pagehide", clear);
+    };
+  }, [closeSession, invalidate]);
+
+  const expiresAt = state.status === "found" ? state.expiresAt : null;
+  useEffect(() => {
+    if (!expiresAt) return;
+    const check = () => { if (Date.now() >= expiresAt) expire(); };
+    const timer = window.setTimeout(expire, Math.max(0, expiresAt - Date.now()));
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
+  }, [expiresAt, expire]);
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (state.status === "loading") return;
     const birthDate = frDateToIso(birth);
     const dossierNumber = normalizeDossier(dossier);
-    if (dossierNumber.length < 5 || !birthDate) {
+    const accessCode = code.replace(/[\s-]/g, "").toLowerCase();
+    if (dossierNumber.length < 5 || dossierNumber.length > 10 || !birthDate || !/^[a-f0-9]{20}$/.test(accessCode)) {
       setState({ status: "invalid" });
       return;
     }
+    const current = ++requestId.current;
+    const deadline = Date.now() + SESSION_MS;
     setState({ status: "loading" });
-    const body = { dossierNumber, birthDate };
-    // exam-results-v2 renvoie aussi les documents ; repli sur l'ancienne fonction si elle n'est pas déployée
-    let { data, error } = await supabase.functions.invoke("exam-results-v2", { body });
-    if (error || !data?.status) {
-      ({ data, error } = await supabase.functions.invoke("exam-result-lookup", { body }));
+    setCode("");
+    try {
+      const { data, error } = await supabase.functions.invoke("exam-results-v2", {
+        body: { dossierNumber, birthDate, accessCode },
+      });
+      const validToken = !error && data?.status === "found" && typeof data.sessionToken === "string"
+        && /^[a-f0-9]{64}$/i.test(data.sessionToken);
+      if (current !== requestId.current || Date.now() >= deadline) {
+        if (validToken) void revoke(data.sessionToken);
+        if (current === requestId.current) expire();
+        return;
+      }
+      if (validToken && Array.isArray(data.results) && data.results.length === 1 && Array.isArray(data.results[0]?.subjects)) {
+        activeToken.current = data.sessionToken;
+        setDossier("");
+        setBirth("");
+        setState({ status: "found", results: data.results, sessionToken: data.sessionToken, expiresAt: deadline });
+      } else if (!error && ["invalid", "not_found", "rate_limited"].includes(data?.status)) {
+        setState({ status: data.status });
+      } else {
+        if (validToken) void revoke(data.sessionToken);
+        setState({ status: "error" });
+      }
+    } catch {
+      if (current === requestId.current) setState({ status: "error" });
     }
-    if (error || !data?.status) {
-      setState({ status: "error" });
-      return;
-    }
-    setState(data.status === "found"
-      ? { status: "found", results: data.results, credentials: { dossierNumber, birthDate } }
-      : { status: data.status });
   };
 
   const messages: Partial<Record<LookupState["status"], string>> = {
-    invalid: "Vérifiez votre numéro de dossier (8 chiffres) et votre date de naissance au format JJ/MM/AAAA.",
-    not_found: "Aucun résultat ne correspond à ces informations. Vérifiez le numéro de dossier inscrit sur votre convocation et votre date de naissance. Les résultats sont mis en ligne dès leur réception de la CMA.",
+    invalid: "Vérifiez votre numéro de dossier, votre date de naissance (JJ/MM/AAAA) et les 20 caractères de votre code.",
+    not_found: "Accès impossible. Vérifiez vos trois informations ou contactez l’école pour obtenir un nouveau code.",
+    expired: "Votre accès a pris fin. Saisissez à nouveau vos informations pour consulter vos résultats.",
     rate_limited: "Trop de tentatives. Réessayez dans une heure ou appelez-nous.",
     error: "Le service est momentanément indisponible. Réessayez dans quelques minutes.",
   };
@@ -353,44 +426,74 @@ const Resultats = () => {
             Épreuves d'admissibilité taxi, VTC et VMDTR passées avec l'ECOLE T3P.
           </p>
 
-          <form onSubmit={onSubmit} className="mt-8 bg-white rounded-2xl shadow-sm border p-6 grid gap-5 md:grid-cols-[1fr_1fr_auto] md:items-end">
-            <div className="space-y-2">
-              <Label htmlFor="dossier">N° de dossier CMA</Label>
-              <Input
-                id="dossier"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder="00012345"
-                maxLength={14}
-                value={dossier}
-                onChange={(e) => setDossier(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""))}
-                required
-              />
+          {state.status === "found" ? (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">Vos résultats se ferment automatiquement après 10 minutes.</p>
+              <Button type="button" variant="outline" onClick={() => closeSession()}>Quitter mes résultats</Button>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="birth">Date de naissance</Label>
-              <Input
-                id="birth"
-                inputMode="numeric"
-                autoComplete="bday"
-                placeholder="JJ/MM/AAAA"
-                value={birth}
-                onChange={(e) => setBirth(formatBirthInput(e.target.value))}
-                required
-              />
-            </div>
-            <Button type="submit" size="lg" disabled={state.status === "loading"}>
-              {state.status === "loading"
-                ? <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                : <Search className="w-4 h-4 mr-2" />}
-              Voir mon résultat
-            </Button>
-            <p className="md:col-span-3 text-xs text-muted-foreground flex items-start gap-2">
-              <ShieldCheck className="w-4 h-4 shrink-0 text-green-600" aria-hidden />
-              Le numéro de dossier figure en haut à droite de votre convocation CMA. Votre résultat n'est visible
-              qu'avec votre numéro de dossier et votre date de naissance.
-            </p>
-          </form>
+          ) : (
+            <form onSubmit={onSubmit} autoComplete="off" className="mt-8 bg-white rounded-2xl shadow-sm border p-5 sm:p-6 grid gap-5 sm:grid-cols-2 sm:items-end">
+              <div className="space-y-2">
+                <Label htmlFor="dossier">N° de dossier CMA</Label>
+                <Input
+                  id="dossier"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="00012345"
+                  maxLength={14}
+                  value={dossier}
+                  onChange={(e) => setDossier(e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, ""))}
+                  disabled={state.status === "loading"}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="birth">Date de naissance</Label>
+                <Input
+                  id="birth"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="JJ/MM/AAAA"
+                  value={birth}
+                  onChange={(e) => setBirth(formatBirthInput(e.target.value))}
+                  disabled={state.status === "loading"}
+                  required
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="access-code">Code confidentiel de l’école</Label>
+                <Input
+                  id="access-code"
+                  type="password"
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={64}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  aria-describedby="code-help"
+                  disabled={state.status === "loading"}
+                  required
+                />
+                <p id="code-help" className="text-sm text-muted-foreground">
+                  Entrez les 20 caractères, avec ou sans tirets. Si vous n’avez pas de code, contactez l’école.
+                  Nous vous le remettrons après vérification de votre identité.
+                </p>
+              </div>
+              <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center gap-4">
+                <p className="text-sm text-muted-foreground flex items-start gap-2">
+                  <ShieldCheck className="w-5 h-5 shrink-0 text-green-700" aria-hidden />
+                  Le numéro de dossier figure en haut à droite de votre convocation CMA. Gardez votre code secret.
+                </p>
+                <Button type="submit" size="lg" disabled={state.status === "loading"}>
+                  {state.status === "loading"
+                    ? <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    : <Search className="w-4 h-4 mr-2" />}
+                  Voir mon résultat
+                </Button>
+              </div>
+            </form>
+          )}
 
           <div className="mt-8 space-y-6" aria-live="polite">
             {message && (
@@ -399,13 +502,11 @@ const Resultats = () => {
                 <p>{message}</p>
               </div>
             )}
-            {state.status === "found" && state.results.map((r, i) => (
+            {state.status === "found" && state.results.map((r) => (
               <ResultCard
                 key={`${r.session_label}-${r.exam_type}`}
                 r={r}
-                credentials={state.credentials}
-                // Une seule réservation par candidat : sur son résultat admis le plus récent
-                showPlanner={i === state.results.findIndex((x) => x.result === "admis")}
+                planner={{ sessionToken: state.sessionToken, onExpired: expire }}
               />
             ))}
           </div>
