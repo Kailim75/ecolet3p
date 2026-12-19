@@ -34,6 +34,27 @@ const dialog = () => screen.getByRole("dialog");
 const inDialog = () => within(dialog());
 const press = (name: string | RegExp) => fireEvent.click(inDialog().getByRole("button", { name }));
 const close = () => press("Fermer la fenêtre");
+const contact = {
+  Nom: "Dupont",
+  Prénom: "Camille",
+  "Adresse e-mail": "camille.dupont@example.test",
+  Téléphone: "0639980001",
+};
+
+function fillContact() {
+  for (const [name, value] of Object.entries(contact)) {
+    const field = inDialog().getByRole("textbox", { name });
+    expect(field).toHaveValue("");
+    expect(field).toBeRequired();
+    fireEvent.change(field, { target: { value } });
+  }
+}
+
+function expectConfirmation() {
+  expect(inDialog().getByRole("status")).toHaveTextContent("Demande simulée");
+  expect(inDialog().queryByRole("textbox")).not.toBeInTheDocument();
+  for (const value of Object.values(contact)) expect(dialog()).not.toHaveTextContent(value);
+}
 
 async function visit(path = "/", rows: PublicSession[] = []) {
   window.history.replaceState(null, "", path);
@@ -126,12 +147,14 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     press("Passerelle");
     press("En ligne");
     press("Préparer mon rappel · Moto-taxi");
-    press("Vérifier ma demande");
     expect(dialog()).toHaveTextContent("Passerelle Moto-taxi");
     expect(dialog()).toHaveTextContent("Repasser la pratique");
     expect(dialog()).toHaveTextContent(/nouveaux frais CMA/);
     expect(dialog()).not.toHaveTextContent(/440 €|Mobilité|Hauts-de-Seine|396 €/);
-    close();
+    fillContact();
+    press("Être rappelé");
+    expectConfirmation();
+    press("Terminer");
     expectSavedMobility();
   });
 
@@ -147,9 +170,9 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     press("Modifier");
     expect(inDialog().getByLabelText(/Mois souhaité/)).toHaveValue("2027-03");
     expect(inDialog().getByLabelText(/Rythme souhaité/)).toHaveValue("night");
-    fireEvent.change(inDialog().getByLabelText(/Téléphone/), { target: { value: "0639980001" } });
+    fillContact();
     press("Recevoir les dates");
-    expect(inDialog().getByRole("status")).toHaveTextContent(/Demande simulée/i);
+    expectConfirmation();
     expect(dialog()).toHaveTextContent("mars 2027");
     expect(dialog()).not.toHaveTextContent("février");
     // Pas de consultation par identifiant de session pour une alerte.
@@ -160,7 +183,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(screen.getByRole("button", { name: "Soir" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("permet une alerte sans mois depuis le guide et oublie le numéro à la fermeture", async () => {
+  it("permet une alerte sans mois depuis le guide et oublie les coordonnées à la fermeture", async () => {
     await visit();
     const openAlert = () => {
       fireEvent.click(screen.getByRole("button", { name: "Trouver ma formation" }));
@@ -174,14 +197,30 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(dialog()).toHaveTextContent("Le soir");
     expect(dialog()).toHaveTextContent("Prochaine session");
     expect(inDialog().queryByLabelText(/Mois souhaité/)).not.toBeInTheDocument();
-    fireEvent.change(inDialog().getByLabelText(/Téléphone/), { target: { value: "0639980001" } });
+    fillContact();
     close();
     openAlert();
-    expect(inDialog().getByLabelText(/Téléphone/)).toHaveValue("");
-    fireEvent.change(inDialog().getByLabelText(/Téléphone/), { target: { value: "0639980001" } });
+    fillContact();
     press("Recevoir les dates");
-    expect(inDialog().getByRole("status")).toHaveTextContent(/Demande simulée/i);
+    expectConfirmation();
     expect(dialog()).toHaveTextContent("Prochaine session");
+    press("Terminer");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("ouvre le rappel général dans le pied de page et oublie les coordonnées à la fermeture", async () => {
+    await visit();
+    const openCallback = () =>
+      fireEvent.click(within(screen.getByRole("contentinfo")).getByRole("button", { name: "Être rappelé" }));
+    openCallback();
+    expect(inDialog().queryByLabelText(/Jour souhaité/)).not.toBeInTheDocument();
+    fillContact();
+    close();
+    openCallback();
+    fillContact();
+    press("Être rappelé");
+    expectConfirmation();
+    expect(fetchPublicSessions).toHaveBeenCalledTimes(1);
     press("Terminer");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -197,12 +236,12 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     press("Après le travail");
     expect(dialog()).toHaveTextContent("15 mars 2027");
     press("Choisir ce créneau");
-    press("Vérifier ma demande");
+    fillContact();
     await act(async () => {
-      press("Simuler ma demande");
+      press("Demander une place");
     });
     expect(fetchPublicSessions).toHaveBeenLastCalledWith({ id: "mars-soir" });
-    expect(dialog()).toHaveTextContent("Simulation terminée");
+    expectConfirmation();
   });
 
   it.each([
