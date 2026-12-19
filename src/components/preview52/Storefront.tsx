@@ -37,6 +37,25 @@ import Choices, { type Topic } from "./Choices";
 import InquiryForm, { inquiryTitles, type InquiryDraft } from "./InquiryForm";
 import "./Storefront.css";
 
+function Motorcycle({ size = 24 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="5" cy="16" r="3.5" />
+      <circle cx="19" cy="16" r="3.5" />
+      <path d="M19 16 15 5h-3m4 3h3v2h-2.3M2 9h6l2-1h6m-1 2-4 6H5l4-6" />
+    </svg>
+  );
+}
+
 type View = { kind: "initial" | "bridge"; job: Job };
 type Panel =
   | { page: "guide" | "menu" }
@@ -244,13 +263,17 @@ export default function Storefront() {
     if (next) return select(sessionProject(next) ?? landing, next, false);
     pick(landing);
   }
-  const quick = [
-    { title: "Devenir VTC", icon: CarFront, action: () => browse({ job: "vtc", kind: "initial" }) },
-    { title: "Devenir taxi", icon: CarFront, action: () => browse({ job: "taxi", kind: "initial" }) },
+  const services = [
     { title: "Renouveler ma carte", icon: CreditCard, action: () => choose("renew", job) },
     { title: "Passerelle", icon: ArrowLeftRight, action: () => choose("bridge", job) },
     { title: "Mobilité Taxi", icon: Route, action: () => choose("mobility", "taxi") },
     { title: "Louer un véhicule", icon: KeyRound, action: () => choose("rental", job) },
+  ];
+  const quick = [
+    { title: "Devenir VTC", icon: CarFront, action: () => browse({ job: "vtc", kind: "initial" }) },
+    { title: "Devenir taxi", icon: CarFront, action: () => browse({ job: "taxi", kind: "initial" }) },
+    { title: "Devenir taxi moto", icon: Motorcycle, action: () => browse({ job: "vmdtr", kind: "initial" }) },
+    ...services,
   ];
   const menu = Object.entries(sections).map(([id, title]) => (
     <button key={id} onClick={() => go(id)}>
@@ -422,18 +445,13 @@ export default function Storefront() {
           onAlert={(p, month) => ask({ type: "alert", project: p, month })}
         />
         <section id="services" aria-label="Autres projets" className="v52-wrap v52-services">
-          {quick.slice(2).map(({ title, icon: Icon, action }) => (
+          {services.map(({ title, icon: Icon, action }) => (
             <button key={title} onClick={action}>
               <Icon />
               {title}
               <ChevronRight size={17} />
             </button>
           ))}
-          <button onClick={() => browse({ job: "vmdtr", kind: "initial" })}>
-            <Route />
-            Devenir moto-taxi
-            <ChevronRight size={17} />
-          </button>
         </section>
         <Commitments onGuarantee={guarantee} />
         <Campus
