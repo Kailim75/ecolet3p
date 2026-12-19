@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
 interface AlmaPaymentButtonProps {
+  offerId: string;
   formationTitle: string;
   price: number; // in euros
 }
@@ -17,11 +18,12 @@ const installmentOptions = [
   { count: 2, label: "2×" },
   { count: 3, label: "3×" },
   { count: 4, label: "4×" },
-];
+] as const;
+type Installments = typeof installmentOptions[number]["count"];
 
-const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) => {
+const AlmaPaymentButton = ({ offerId, formationTitle, price }: AlmaPaymentButtonProps) => {
   const [open, setOpen] = useState(false);
-  const [selectedInstallments, setSelectedInstallments] = useState(3);
+  const [selectedInstallments, setSelectedInstallments] = useState<Installments>(3);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
     first_name: "",
@@ -31,44 +33,76 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
   });
   const { toast } = useToast();
 
+  // Le verrou bloque aussi un double clic avant le rendu du bouton désactivé.
+  const pending = useRef<{ cancelled: boolean } | null>(null);
+  useEffect(() => {
+    const cancel = () => {
+      if (pending.current) pending.current.cancelled = true;
+    };
+    window.addEventListener("pagehide", cancel);
+    return () => {
+      window.removeEventListener("pagehide", cancel);
+      cancel();
+    };
+  }, [offerId, price]);
+
   const monthlyAmount = (price / selectedInstallments).toFixed(2).replace(".", ",");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.first_name || !form.last_name || !form.email) {
+    if (pending.current) return;
+    if (!form.first_name.trim() || !form.last_name.trim() || !form.email.trim()) {
       toast({ title: "Veuillez remplir tous les champs obligatoires", variant: "destructive" });
       return;
     }
+    const phone = form.phone.replace(/\s/g, "");
+    if (phone && !/^\+?\d{9,15}$/.test(phone)) {
+      toast({ title: "Vérifiez votre numéro de téléphone", variant: "destructive" });
+      return;
+    }
+    const expected = Math.round(price * 100);
+    if (!offerId || !Number.isSafeInteger(expected) || expected <= 0
+      || !installmentOptions.some(({ count }) => count === selectedInstallments)) {
+      toast({ title: "Actualisez la page pour vérifier cette offre.", variant: "destructive" });
+      return;
+    }
 
+    const request = { cancelled: false };
+    pending.current = request;
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke('create-alma-payment', {
+      const { data, error } = await supabase.functions.invoke("create-alma-payment", {
         body: {
-          amount: price,
+          offer_id: offerId,
           installments_count: selectedInstallments,
-          formation_title: formationTitle,
-          customer_first_name: form.first_name,
-          customer_last_name: form.last_name,
-          customer_email: form.email,
-          customer_phone: form.phone,
+          customer_first_name: form.first_name.trim(),
+          customer_last_name: form.last_name.trim(),
+          customer_email: form.email.trim(),
+          ...(phone ? { customer_phone: phone } : {}),
         },
       });
-
-      if (error) throw error;
-
-      if (data?.payment_url) {
-        window.location.href = data.payment_url;
-      } else {
-        throw new Error("URL de paiement non reçue");
+      if (request.cancelled) return;
+      if (error || !data) throw new Error();
+      if (data.purchase_amount !== expected) {
+        toast({
+          title: "Le tarif affiché n’a pas pu être confirmé",
+          description: "Actualisez la page et vérifiez le prix avant de poursuivre.",
+          variant: "destructive",
+        });
+        return;
       }
-    } catch (err: unknown) {
-      console.error('Alma payment error:', err);
-      toast({
-        title: "Erreur lors de la création du paiement",
-        description: "Veuillez réessayer ou nous contacter au 01 88 75 05 55",
+      if (typeof data.payment_url !== "string") throw new Error();
+      const url = new URL(data.payment_url);
+      if (url.protocol !== "https:" || url.username || url.password) throw new Error();
+      window.location.assign(url.href);
+    } catch {
+      if (!request.cancelled) toast({
+        title: "Impossible de poursuivre le paiement",
+        description: "Actualisez la page ou contactez-nous au 01 88 75 05 55.",
         variant: "destructive",
       });
     } finally {
+      pending.current = null;
       setLoading(false);
     }
   };
@@ -78,6 +112,7 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
       <Button
         variant="outline"
         className="w-full border-primary/30 text-primary hover:bg-primary/5 text-sm mt-2"
+        disabled={loading}
         onClick={() => setOpen(true)}
       >
         <CreditCard className="h-4 w-4 mr-2" />
@@ -88,7 +123,10 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
         <AlmaLogo className="h-3" />
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(next) => {
+        if (!next && pending.current) pending.current.cancelled = true;
+        setOpen(next);
+      }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-foreground">Paiement en plusieurs fois</DialogTitle>
@@ -103,6 +141,7 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
               <button
                 key={opt.count}
                 type="button"
+                disabled={loading}
                 onClick={() => setSelectedInstallments(opt.count)}
                 className={`flex-1 rounded-lg border-2 py-3 px-2 text-center transition-colors ${
                   selectedInstallments === opt.count
@@ -132,6 +171,7 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
                 <Label htmlFor="alma-first-name">Prénom *</Label>
                 <Input
                   id="alma-first-name"
+                  disabled={loading}
                   value={form.first_name}
                   onChange={(e) => setForm(prev => ({ ...prev, first_name: e.target.value }))}
                   required
@@ -141,6 +181,7 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
                 <Label htmlFor="alma-last-name">Nom *</Label>
                 <Input
                   id="alma-last-name"
+                  disabled={loading}
                   value={form.last_name}
                   onChange={(e) => setForm(prev => ({ ...prev, last_name: e.target.value }))}
                   required
@@ -151,6 +192,7 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
               <Label htmlFor="alma-email">Email *</Label>
               <Input
                 id="alma-email"
+                disabled={loading}
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm(prev => ({ ...prev, email: e.target.value }))}
@@ -161,6 +203,7 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
               <Label htmlFor="alma-phone">Téléphone</Label>
               <Input
                 id="alma-phone"
+                disabled={loading}
                 type="tel"
                 value={form.phone}
                 onChange={(e) => setForm(prev => ({ ...prev, phone: e.target.value }))}
