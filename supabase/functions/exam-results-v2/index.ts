@@ -1,6 +1,3 @@
-// Copie à jour d'exam-result-lookup (résultat + attestation + documents élèves).
-// Nouvelle fonction car Lovable ne redéployait pas la version modifiée de
-// l'ancienne ; /resultats l'appelle en priorité et retombe sur l'ancienne.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { computeClassStats, type StatsRow } from "../_shared/classStats.ts";
 
@@ -23,12 +20,8 @@ const buildCorsHeaders = (origin: string | null) => {
   };
 };
 
-// Tentatives infructueuses autorisées par IP sur la fenêtre glissante
-const MAX_FAILED_ATTEMPTS = 8;
-const WINDOW_MINUTES = 60;
-const SIGNED_URL_SECONDS = 600;
-// Renvoyée dans chaque réponse : permet de vérifier quelle version est déployée
-const FUNCTION_VERSION = "v2-2026-12-17-statistiques";
+const SIGNED_URL_SECONDS = 300;
+const FUNCTION_VERSION = "v2-2026-12-19-session";
 
 const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -48,11 +41,20 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { dossierNumber, birthDate } = await req.json();
+    if (req.method !== "POST") return reply({ status: "invalid" });
+    const { dossierNumber, birthDate, accessCode } = await req.json();
+    if (typeof dossierNumber !== "string" || typeof birthDate !== "string" ||
+        typeof accessCode !== "string" || accessCode.length > 40) return reply({ status: "invalid" });
+    const code = accessCode.replace(/[ -]/g, "").toLowerCase();
+    if (!/^[0-9a-f]{20}$/.test(code)) return reply({ status: "invalid" });
 
     // N° de dossier : chiffres de tête seulement (les convocations d'admission ajoutent un suffixe, ex. 00062036PA1)
     const dossier = String(dossierNumber ?? "").trim().match(/^\d+/)?.[0] ?? "";
     if (dossier.length < 5 || dossier.length > 10 || !/^\d{4}-\d{2}-\d{2}$/.test(String(birthDate ?? ""))) {
+      return reply({ status: "invalid" });
+    }
+    const birth = new Date(birthDate + "T00:00:00Z");
+    if (!Number.isFinite(birth.valueOf()) || birth.toISOString().slice(0, 10) !== birthDate) {
       return reply({ status: "invalid" });
     }
     const normalizedDossier = dossier.padStart(8, "0");
@@ -66,23 +68,27 @@ Deno.serve(async (req) => {
       || req.headers.get("x-forwarded-for")?.split(",")[0].trim()
       || "unknown";
     const ipHash = await sha256(`exam-result-lookup:${ip}`);
-    const since = new Date(Date.now() - WINDOW_MINUTES * 60_000).toISOString();
-
-    const { count } = await supabaseAdmin
-      .from("exam_result_lookups")
-      .select("id", { count: "exact", head: true })
-      .eq("ip_hash", ipHash)
-      .eq("success", false)
-      .gte("created_at", since);
-
-    if ((count ?? 0) >= MAX_FAILED_ATTEMPTS) {
-      return reply({ status: "rate_limited", retryAfterMinutes: WINDOW_MINUTES });
+    // Aucun résultat ni document avant validation du code. Aucun jeton en clair en base.
+    const sessionToken = Array.from(crypto.getRandomValues(new Uint8Array(32)),
+      (b) => b.toString(16).padStart(2, "0")).join("");
+    const { data: resultId, error: loginError } = await supabaseAdmin.rpc("open_exam_session", {
+      p_dossier: normalizedDossier,
+      p_birth_date: birthDate,
+      p_code_hash: await sha256(code),
+      p_token_hash: await sha256(sessionToken),
+      p_ip_hash: ipHash,
+    });
+    if (loginError) throw loginError;
+    if (resultId === "rate_limited") return reply({ status: "rate_limited", retryAfterMinutes: 60 });
+    if (typeof resultId !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(resultId)) {
+      return reply({ status: "not_found" });
     }
 
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
     const { data: rows, error } = await supabaseAdmin
       .from("exam_results")
       .select("id, session_label, civility, full_name, exam_type, department, exam_date, global_score, result, subjects, comment, attestation_path, dossier_number")
+      .eq("id", resultId)
       .eq("dossier_number", normalizedDossier)
       .eq("birth_date", birthDate)
       .eq("is_published", true)
@@ -91,14 +97,7 @@ Deno.serve(async (req) => {
 
     if (error) throw error;
 
-    await supabaseAdmin.from("exam_result_lookups").insert({ ip_hash: ipHash, success: !!rows?.length });
-    // Ménage opportuniste du journal (> 2 jours)
-    await supabaseAdmin
-      .from("exam_result_lookups")
-      .delete()
-      .lt("created_at", new Date(Date.now() - 2 * 86_400_000).toISOString());
-
-    if (!rows?.length) {
+    if (rows?.length !== 1 || rows[0].id !== resultId) {
       return reply({ status: "not_found" });
     }
 
@@ -121,7 +120,7 @@ Deno.serve(async (req) => {
       .select("session_label, exam_type, global_score, result, subjects")
       .in("session_label", [...new Set(rows.map((r) => r.session_label))])
       .eq("is_published", true);
-    if (statsError) console.error("exam-results-v2 stats error:", statsError);
+    if (statsError) console.error("exam-results-v2: statistiques indisponibles");
 
     const results = await Promise.all(rows.map(async ({ id, attestation_path, ...row }) => {
       let attestationUrl: string | null = null;
@@ -166,16 +165,16 @@ Deno.serve(async (req) => {
       let classStats = null;
       try {
         classStats = sessionRows ? computeClassStats(sessionRows as StatsRow[], row) : null;
-      } catch (e) {
-        console.error("exam-results-v2 class stats error:", e);
+      } catch {
+        console.error("exam-results-v2: calcul indisponible");
       }
 
       return { ...row, attestationUrl, documents: docs, practicalExam, classStats };
     }));
 
-    return reply({ status: "found", results });
-  } catch (error) {
-    console.error("exam-results-v2 error:", error);
+    return reply({ status: "found", results, sessionToken });
+  } catch {
+    console.error("exam-results-v2: consultation indisponible");
     return reply({ status: "error" });
   }
 });
