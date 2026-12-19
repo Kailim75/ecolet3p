@@ -62,6 +62,22 @@ function fillContact(values: Partial<typeof contact> = {}) {
   }
 }
 
+const postalAddress = {
+  "Adresse postale": "12 rue des Essais",
+  "Code postal": "01230",
+  Ville: "Ville fictive",
+};
+const cardLabel = "Numéro de carte professionnelle";
+const cardNumber = "075AB000123";
+
+function fillAddress() {
+  for (const [name, value] of Object.entries(postalAddress)) {
+    const field = screen.getByRole("textbox", { name });
+    expect(field).toBeRequired();
+    fireEvent.change(field, { target: { value } });
+  }
+}
+
 function expectEmptyContact() {
   for (const name of Object.keys(contact) as (keyof typeof contact)[]) {
     const field = contactField(name);
@@ -76,7 +92,9 @@ function expectConfirmation() {
   expect(screen.getByRole("status")).toHaveTextContent("Demande simulée");
   expect(screen.getByRole("button", { name: "Terminer" })).toBeVisible();
   expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-  for (const value of Object.values(contact)) expect(document.body).not.toHaveTextContent(value);
+  for (const value of [...Object.values(contact), ...Object.values(postalAddress), cardNumber]) {
+    expect(document.body).not.toHaveTextContent(value);
+  }
 }
 
 it("simule une demande de dates en une étape avec les quatre coordonnées obligatoires", () => {
@@ -237,6 +255,7 @@ it("revalide la dernière place et empêche un double envoi", async () => {
   vi.mocked(fetchPublicSessions).mockResolvedValueOnce([{ ...selection.row, current_participants: 12 }]);
   show({ type: "place", selection });
   fillContact();
+  fillAddress();
   const submit = screen.getByRole("button", { name: "Demander une place" });
   fireEvent.click(submit);
   expect(submit).toBeDisabled();
@@ -251,6 +270,7 @@ it("ne remplace pas le tarif sélectionné par un nouveau tarif du planning", as
   show({ type: "place", selection });
   expect(document.body).toHaveTextContent(/990/);
   fillContact();
+  fillAddress();
   click("Demander une place");
   expect(await screen.findByText(/session choisie n’est plus disponible/)).toBeVisible();
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
@@ -262,6 +282,7 @@ it("permet une nouvelle vérification du même dossier après une erreur de char
   expectEmptyContact();
   expect(document.body).not.toHaveTextContent(/Vérifier ma demande/);
   fillContact({ Téléphone: "0612" });
+  fillAddress();
   click("Demander une place");
   expect(screen.getByRole("alert")).toBeVisible();
   expect(fetchPublicSessions).not.toHaveBeenCalled();
@@ -352,4 +373,57 @@ it.each([
   click(action);
   expectConfirmation();
   expect(fetchPublicSessions).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["Adresse postale", "   "],
+  ["Code postal", ""],
+  ["Code postal", "9212"],
+  ["Code postal", "92A20"],
+  ["Ville", "   "],
+] as const)("valide %s avant de contrôler la disponibilité du cours (%s)", async (name, value) => {
+  vi.mocked(fetchPublicSessions).mockResolvedValueOnce([selection.row]);
+  show({ type: "place", selection });
+  fillContact();
+  fillAddress();
+  const field = screen.getByRole("textbox", { name });
+  fireEvent.change(field, { target: { value } });
+  click("Demander une place");
+  expect(screen.getByRole("alert")).toBeVisible();
+  expect(field).toHaveFocus();
+  expect(fetchPublicSessions).not.toHaveBeenCalled();
+  expect(phone()).toHaveValue(number);
+  fireEvent.change(field, { target: { value: postalAddress[name] } });
+  click("Demander une place");
+  await screen.findByText("Demande simulée");
+  expectConfirmation();
+});
+
+it("exige le numéro de carte pour une FCO et conserve ses zéros initiaux", async () => {
+  const row = { ...selection.row, formations: { title: "FCO Taxi", category: "continue-taxi", price: 239 } };
+  vi.mocked(fetchPublicSessions).mockResolvedValueOnce([row]);
+  show({ type: "place", selection: { ...selection, row, project: { kind: "renew", job: "taxi" } } });
+  fillContact();
+  fillAddress();
+  const card = screen.getByRole("textbox", { name: cardLabel });
+  expect(card).toBeRequired();
+  fireEvent.change(card, { target: { value: "   " } });
+  click("Demander une place");
+  expect(screen.getByRole("alert")).toBeVisible();
+  expect(card).toHaveFocus();
+  expect(fetchPublicSessions).not.toHaveBeenCalled();
+  fireEvent.change(card, { target: { value: cardNumber } });
+  expect(card).toHaveValue(cardNumber);
+  click("Demander une place");
+  await screen.findByText("Demande simulée");
+  expectConfirmation();
+});
+
+it.each([
+  { kind: "bridge", job: "taxi" },
+  { kind: "renew", job: "vmdtr" },
+] as const)("garde les quatre coordonnées pour $kind $job", (project) => {
+  show({ type: "place", selection: { ...selection, project } });
+  expectEmptyContact();
+  expect(screen.getAllByRole("textbox")).toHaveLength(4);
 });
