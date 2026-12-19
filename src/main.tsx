@@ -4,6 +4,14 @@ import { createRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
 import "./index.css";
+import { previewEntry } from "./components/preview52/entry";
+
+// Isolated storefront in the Lovable/Vite development preview only.
+// Production, admin and all unrelated routes still use App. Add ?site=actuel
+// on a preview route to compare with the current site.
+const StorefrontPreview = import.meta.env.DEV && previewEntry(window.location)
+  ? React.lazy(() => import("./components/preview52/Storefront"))
+  : null;
 
 // DEV/PREVIEW SAFETY: if a Service Worker ever cached Vite module URLs, it can cause
 // mixed React instances and crash hooks (e.g. "Cannot read properties of null (reading 'useRef')").
@@ -56,7 +64,11 @@ new MutationObserver((_, observer) => {
 createRoot(rootElement).render(
   <React.StrictMode>
     <HelmetProvider>
-      <App />
+      {StorefrontPreview ? (
+        <React.Suspense fallback={<p role="status">Chargement de l’aperçu…</p>}>
+          <StorefrontPreview />
+        </React.Suspense>
+      ) : <App />}
     </HelmetProvider>
   </React.StrictMode>
 );
