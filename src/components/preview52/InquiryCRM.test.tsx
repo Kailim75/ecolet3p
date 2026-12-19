@@ -84,6 +84,34 @@ function change(label: RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
+const address = { "Adresse postale": "12 rue des Essais", "Code postal": "01230", Ville: "Ville fictive" };
+const cardLabel = "Numéro de carte professionnelle";
+const cardNumber = "075AB000123";
+
+function fillRegistration(withCard = false) {
+  const values = withCard ? { ...address, [cardLabel]: cardNumber } : address;
+  for (const [name, value] of Object.entries(values)) {
+    const field = screen.getByRole("textbox", { name });
+    expect(field).toBeRequired();
+    fireEvent.change(field, { target: { value } });
+  }
+  if (!withCard) expect(screen.queryByRole("textbox", { name: cardLabel })).not.toBeInTheDocument();
+}
+
+function checkRegistration(withCard: boolean) {
+  expect(insert).toHaveBeenCalledTimes(1);
+  const { formation_title, formation_duration, message } = insert.mock.calls[0][0];
+  for (const value of [...Object.values(address), cardNumber]) {
+    expect(document.body).not.toHaveTextContent(value);
+    expect(formation_title).not.toContain(value);
+    expect(formation_duration).not.toContain(value);
+    if (withCard || value !== cardNumber) expect(message).toContain(value);
+  }
+  if (!withCard) expect(message).not.toMatch(/carte pro|075AB000123/i);
+  expect(conversion).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+}
+
 const journeys: {
   request: Inquiry;
   action: string;
@@ -93,6 +121,7 @@ const journeys: {
   {
     request: { type: "place", selection },
     action: "Demander une place",
+    prepare: () => fillRegistration(),
     context: [/place/i, /VTC/i, /février|2027-02/i, /soir|18:00/i],
   },
   {
@@ -196,7 +225,12 @@ it.each(journeys.map((journey, index) => ({ ...journey, index })))(
     );
     const details = [row.formation_title, row.formation_duration, row.message].join(" ");
     for (const pattern of context) expect(details).toMatch(pattern);
-    if (request.type === "place") expect(fetchPublicSessions).toHaveBeenCalledWith({ id: selection.row.id });
+    if (request.type === "place") {
+      expect(fetchPublicSessions).toHaveBeenCalledWith({ id: selection.row.id });
+      checkRegistration(false);
+    } else {
+      expect(row.message).not.toMatch(/adresse postale|carte pro/i);
+    }
     expect(conversion).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   },
@@ -265,6 +299,7 @@ it("bloque une demande invalide avant l’envoi", () => {
 it("ne transmet aucune demande de place pour une session devenue complète", async () => {
   vi.mocked(fetchPublicSessions).mockResolvedValueOnce([{ ...selection.row, current_participants: 12 }]);
   show({ type: "place", selection });
+  fillRegistration();
   click("Demander une place");
   expect(await screen.findByText(/session choisie n’est plus disponible/)).toBeVisible();
   expect(insert).not.toHaveBeenCalled();
@@ -334,4 +369,57 @@ it("autorise les essais sur la copie isolée uniquement, jamais sur une base man
   expect(leadMode()).toBe("test");
   vi.stubEnv("VITE_SUPABASE_URL", "https://sqnraqojjyfupblfggub.supabase.co");
   expect(leadMode()).toBe("test");
+});
+
+it.each([
+  ["taxi", { kind: "initial", job: "taxi" }, false],
+  ["vmdtr", { kind: "initial", job: "vmdtr" }, false],
+  ["continue-taxi", { kind: "renew", job: "taxi" }, true],
+  ["continue-vtc", { kind: "renew", job: "vtc" }, true],
+  ["mobilite-taxi", { kind: "mobility", job: "taxi", sector: "75" }, true],
+  ["mobilite-taxi", { kind: "mobility", job: "taxi", sector: "92" }, true],
+] as const)(
+  "enregistre l’adresse et seulement la carte requise pour %s %j",
+  async (category, project, card) => {
+    const title = project.kind === "mobility" ? "Mobilité Taxi " + project.sector : category;
+    const row = { ...selection.row, formations: { ...selection.row.formations, title, category } };
+    vi.mocked(fetchPublicSessions).mockResolvedValueOnce([row]);
+    const contact = show({ type: "place", selection: { ...selection, row, project } });
+    fillRegistration(card);
+    click("Demander une place");
+    expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+    checkRegistration(card);
+    expect(insert.mock.calls[0][0]).toMatchObject({ ...contact, session_id: row.id });
+  },
+);
+
+it("conserve l’adresse seule en préinscription initiale en ligne", async () => {
+  show({ type: "online", project: { kind: "initial", job: "vtc", format: "online" } });
+  fillRegistration();
+  click("Préparer mon inscription");
+  expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+  checkRegistration(false);
+  expect(insert.mock.calls[0][0].session_id).toBeNull();
+});
+
+it("ne transmet ni adresse ni carte si la FCO indisponible devient une demande de conseil", async () => {
+  const row = { ...selection.row, formations: { title: "FCO VTC", category: "continue-vtc", price: 170 } };
+  vi.mocked(fetchPublicSessions).mockResolvedValueOnce([]);
+  const contact = show({
+    type: "place",
+    selection: { ...selection, row, project: { kind: "renew", job: "vtc" } },
+  });
+  fillRegistration(true);
+  click("Demander une place");
+  await screen.findByText(/session choisie n’est plus disponible/);
+  expect(insert).not.toHaveBeenCalled();
+  click("Demander un rappel général");
+  expect(screen.getAllByRole("textbox")).toHaveLength(4);
+  click("Demander conseil");
+  expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+  expect(insert).toHaveBeenCalledTimes(1);
+  const request = insert.mock.calls[0][0];
+  expect(request).toMatchObject({ ...contact, session_id: null });
+  for (const value of [...Object.values(address), cardNumber])
+    expect(JSON.stringify(request)).not.toContain(value);
 });
