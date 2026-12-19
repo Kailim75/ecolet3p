@@ -118,7 +118,7 @@ const CatalogueCard = ({ formation, onRegister, compact = false }: CatalogueCard
             Réserver ma place <ArrowRight className="w-4 h-4 ml-1 arrow-nudge" />
           </Button>
           {hasAlma && (
-            <AlmaPaymentButton formationTitle={formation.title} price={formation.price} />
+            <AlmaPaymentButton offerId={formation.id} formationTitle={formation.title} price={formation.price} />
           )}
           <Button variant="ghost" className="w-full text-xs text-muted-foreground hover:text-primary" asChild>
             <PrefetchLink to={formation.link}>
