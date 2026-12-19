@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type MutableRefObject } from "react";
+import { Bell, CalendarDays, CircleCheck, Phone } from "lucide-react";
+import { useId, useEffect, useRef, useState, type FormEvent, type MutableRefObject } from "react";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
@@ -11,7 +12,7 @@ import "./InquiryForm.css";
 // eslint-disable-next-line react-refresh/only-export-components
 export const inquiryTitles: Record<Inquiry["type"], string> = {
   place: "Demander une place",
-  alert: "Recevoir les prochaines dates",
+  alert: "Dates de formation",
   retry: "Préparer mon deuxième passage",
   quote: "Devis pour la pratique",
   online: "Préparer mon inscription en ligne",
@@ -128,6 +129,184 @@ type Props = {
 type Step = "edit" | "review" | "unavailable" | "done";
 const needsSlot = new Set(["callback", "visit", "advice", "quote", "retry"]);
 
+type DateRequest = Extract<Inquiry, { type: "alert" }>;
+
+// This preview never creates a lead, reserves a session or reports a conversion.
+function DateAlert({
+  request,
+  onChangeChoice,
+  onDone,
+}: Pick<Props, "onChangeChoice" | "onDone"> & { request: DateRequest }) {
+  const { project } = request;
+  const [month, setMonth] = useState(request.month);
+  const [rhythm, setRhythm] = useState(project.format ?? "");
+  const [sector, setSector] = useState(project.sector ?? "");
+  const [expanded, setExpanded] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [error, setError] = useState<"month" | "phone" | null>(null);
+  const [done, setDone] = useState(false);
+  const monthInput = useRef<HTMLInputElement>(null);
+  const phoneInput = useRef<HTMLInputElement>(null);
+  const confirmation = useRef<HTMLHeadingElement>(null);
+  const id = useId();
+  const firstCard = project.kind === "initial";
+  const taxi =
+    project.job === "taxi" && (firstCard || project.kind === "bridge" || project.kind === "mobility");
+  const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
+  const when = validMonth ? readable(month, true) : "Prochaine session";
+  const title = [kindNames[project.kind], jobs[project.job], taxi && sector].filter(Boolean).join(" ");
+  const period = [when, rhythm && formatNames[rhythm]].filter(Boolean).join(" · ");
+
+  useEffect(() => {
+    if (done) confirmation.current?.focus();
+    else if (error === "month" && expanded) monthInput.current?.focus();
+  }, [done, error, expanded]);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (monthInput.current?.validity.badInput || (month && (!validMonth || month < parisNow().slice(0, 7)))) {
+      setExpanded(true);
+      setError("month");
+      if (expanded) monthInput.current?.focus();
+      return;
+    }
+    if (!contactValid(phone)) {
+      setError("phone");
+      phoneInput.current?.focus();
+      return;
+    }
+    setPhone("");
+    setDone(true);
+  }
+
+  if (done) {
+    return (
+      <div className="v52-inquiry v52-dates">
+        <h3 ref={confirmation} tabIndex={-1} role="status">
+          <CircleCheck aria-hidden size={24} />
+          Demande simulée
+        </h3>
+        <p>
+          <strong>{title}</strong>
+          <br />
+          {period}
+        </p>
+        <p>Aucun message envoyé. Aucune place réservée.</p>
+        <button type="button" className="v52-submit" onClick={onDone}>
+          Terminer
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="v52-inquiry v52-dates" autoComplete="off" noValidate onSubmit={submit}>
+      <div className="v52-dates-choice">
+        <CalendarDays aria-hidden size={24} />
+        <div>
+          <strong>{title}</strong>
+          <span>{period}</span>
+        </div>
+        <button
+          type="button"
+          className="v52-dates-link"
+          aria-expanded={expanded}
+          aria-controls={id + "-options"}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "Réduire" : "Modifier"}
+        </button>
+      </div>
+      <div id={id + "-options"} hidden={!expanded}>
+        {expanded && (
+          <div className="v52-dates-options">
+            <label>
+              Mois souhaité
+              <input
+                ref={monthInput}
+                type="month"
+                placeholder="AAAA-MM"
+                value={month}
+                min={parisNow().slice(0, 7)}
+                aria-invalid={error === "month"}
+                aria-describedby={error === "month" ? id + "-month" : undefined}
+                onChange={(event) => {
+                  setMonth(event.target.value);
+                  if (error === "month") setError(null);
+                }}
+              />
+            </label>
+            {firstCard && project.format !== "online" && (
+              <label>
+                Rythme souhaité
+                <select value={rhythm} onChange={(event) => setRhythm(event.target.value as typeof rhythm)}>
+                  <option value="">Sans préférence</option>
+                  <option value="day">En journée</option>
+                  <option value="night">Le soir</option>
+                </select>
+              </label>
+            )}
+            {taxi && (
+              <label>
+                Secteur Taxi
+                <select value={sector} onChange={(event) => setSector(event.target.value as typeof sector)}>
+                  {project.kind !== "mobility" && <option value="">Sans préférence</option>}
+                  <option value="75">Paris · 75</option>
+                  <option value="92">Hauts-de-Seine · 92</option>
+                </select>
+              </label>
+            )}
+            <button type="button" className="v52-dates-link" onClick={onChangeChoice}>
+              Changer de formation
+            </button>
+          </div>
+        )}
+      </div>
+      {error === "month" && (
+        <p role="alert" id={id + "-month"}>
+          Choisissez le mois en cours ou un mois à venir.
+        </p>
+      )}
+      <p>Un numéro suffit pour être prévenu dès que l’école confirme les dates.</p>
+      <div>
+        <label htmlFor={id + "-phone"}>
+          Téléphone <span>(numéro fictif)</span>
+        </label>
+        <div className="v52-dates-phone">
+          <Phone aria-hidden size={18} />
+          <input
+            id={id + "-phone"}
+            ref={phoneInput}
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
+            value={phone}
+            placeholder="06 39 98 00 01"
+            maxLength={30}
+            required
+            aria-invalid={error === "phone"}
+            aria-describedby={error === "phone" ? id + "-error" : undefined}
+            onChange={(event) => {
+              setPhone(event.target.value);
+              if (error === "phone") setError(null);
+            }}
+          />
+        </div>
+        {error === "phone" && (
+          <p role="alert" id={id + "-error"}>
+            Entrez 10 chiffres ou un numéro avec son indicatif international.
+          </p>
+        )}
+      </div>
+      <button type="submit">
+        <Bell aria-hidden size={19} />
+        Recevoir les dates
+      </button>
+      <p className="v52-dates-note">Cette demande ne réserve pas de place.</p>
+    </form>
+  );
+}
+
 export default function InquiryForm(props: Props) {
   const { request, onDone } = props;
   if (request.type === "call" || request.type === "whatsapp") {
@@ -142,6 +321,12 @@ export default function InquiryForm(props: Props) {
       </div>
     );
   }
+  if (request.type === "alert") {
+    const { job, kind, format, sector } = request.project;
+    return (
+      <DateAlert key={[job, kind, format, sector, request.month].join("/")} {...props} request={request} />
+    );
+  }
   const selection = "selection" in request ? request.selection : undefined;
   const project = selection?.project ?? ("project" in request ? request.project : undefined);
   const key = [
@@ -151,7 +336,6 @@ export default function InquiryForm(props: Props) {
     project?.format,
     project?.sector,
     selection?.row.id,
-    request.type === "alert" && request.month,
     request.type === "retry" && request.exam,
   ].join("/");
   return <Steps key={key} {...props} project={project} selection={selection} draftKey={key} />;
@@ -173,9 +357,6 @@ function Steps({
       ? draftRef.current.contact
       : { ...defaultContact, sector: project?.sector || "" },
   );
-  const [month, setMonth] = useState(request.type === "alert" ? request.month : "");
-  const [editingAlert, setEditingAlert] = useState(false);
-  const [rhythm, setRhythm] = useState(project?.format || "");
   const [eligible, setEligible] = useState("");
   const [days] = useState(nextDays);
   const [day, setDay] = useState(days[0]);
@@ -213,28 +394,18 @@ function Steps({
   const cutoff = target && deadline(target.row);
   const reason = timing(target, appointment ? slot : parisNow());
   const area = project?.job === "taxi" && (exam || project.kind === "mobility");
-  const course =
-    type === "alert" && project
-      ? { ...project, format: (rhythm || undefined) as Project["format"] }
-      : project;
-  const online = course?.format === "online" || type === "online" || type === "quote";
+  const online = project?.format === "online" || type === "online" || type === "quote";
   const sector =
     contact.sector === "75" ? "Paris · 75" : contact.sector === "92" ? "Hauts-de-Seine · 92" : "";
-  const price = course && (target ? publicPrice(target.row) : amount(course) + " €");
+  const price = project && (target ? publicPrice(target.row) : amount(project) + " €");
   const rental = type === "rental";
   const stamp = contact.examDate + "T" + contact.examTime;
   const change = () => {
-    if (draftRef && type !== "alert" && !advice) draftRef.current = { key: draftKey, contact };
+    if (draftRef && !advice) draftRef.current = { key: draftKey, contact };
     onChangeChoice();
   };
 
   function validation() {
-    if (
-      type === "alert" &&
-      month &&
-      (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month < parisNow().slice(0, 7))
-    )
-      return "Choisissez un mois à venir.";
     if (bridgeCheck && !eligible) return "Indiquez si vous êtes déjà admissible à l’écrit.";
     if (appointment && slot <= parisNow()) return "Choisissez un créneau à venir.";
     if (reason === "started")
@@ -255,7 +426,6 @@ function Steps({
     const error = validation();
     setProblem(error);
     if (!error) {
-      setEditingAlert(false);
       setStep("review");
     }
   }
@@ -349,9 +519,9 @@ function Steps({
           {step === "review" && <h3>Vérifiez votre demande</h3>}
           <div className="v52-summary">
             {hints && <strong>{hints}</strong>}
-            {course && type !== "revision" && type !== "visit" && (
+            {project && type !== "revision" && type !== "visit" && (
               <strong>
-                {labelFor(course)}
+                {labelFor(project)}
                 {!advice && type !== "retry" && price && " · " + price}
               </strong>
             )}
@@ -364,9 +534,6 @@ function Steps({
             {type === "visit" && <strong>3 rue Corneille, 92120 Montrouge</strong>}
             {type === "revision" && (
               <p>Révisions seules · sans inscription à l’examen ni accompagnement administratif.</p>
-            )}
-            {type === "alert" && (
-              <p>Dates souhaitées · {month ? readable(month, true) : "prochaine session"}</p>
             )}
             {target && (
               <>
@@ -430,34 +597,6 @@ function Steps({
                     <option value="unknown">Je ne sais pas</option>
                   </select>
                 </label>
-              )}
-              {type === "alert" && month && !editingAlert && (
-                <button type="button" onClick={() => setEditingAlert(true)}>
-                  Modifier mon choix
-                </button>
-              )}
-              {type === "alert" && (editingAlert || !month) && (
-                <>
-                  <label>
-                    Mois souhaité
-                    <input
-                      type="month"
-                      value={month}
-                      min={parisNow().slice(0, 7)}
-                      onChange={(event) => setMonth(event.target.value)}
-                    />
-                  </label>
-                  {project?.kind === "initial" && (
-                    <label>
-                      Rythme souhaité
-                      <select value={rhythm} onChange={(event) => setRhythm(event.target.value)}>
-                        <option value="">Sans préférence</option>
-                        <option value="day">En journée</option>
-                        <option value="night">Le soir</option>
-                      </select>
-                    </label>
-                  )}
-                </>
               )}
               {appointment && (
                 <>
@@ -544,15 +683,11 @@ function Steps({
                   </select>
                 </label>
               )}
-              {!advice &&
-                (type === "place" ||
-                  type === "online" ||
-                  (type === "alert" && (editingAlert || !month)) ||
-                  target) && (
-                  <button type="button" onClick={change}>
-                    {type === "alert" && month ? "Changer de formation" : "Modifier mon choix"}
-                  </button>
-                )}
+              {!advice && (type === "place" || type === "online" || target) && (
+                <button type="button" onClick={change}>
+                  Modifier mon choix
+                </button>
+              )}
               {exam && !advice && type !== "retry" && (
                 <details>
                   <summary>Pièces à préparer pour l’inscription</summary>
