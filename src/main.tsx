@@ -6,10 +6,11 @@ import App from "./App.tsx";
 import "./index.css";
 import { previewEntry } from "./components/preview52/entry";
 
-// Isolated storefront in the Lovable/Vite development preview only.
-// Production, admin and all unrelated routes still use App. Add ?site=actuel
-// on a preview route to compare with the current site.
-const StorefrontPreview = import.meta.env.DEV && previewEntry(window.location)
+// The editor uses Vite dev. The separate Lovable preview can serve a build.
+// Only this project's preview host may display the demo in a compiled build.
+// Admin and unrelated routes still use App. Use ?site=actuel to compare.
+const isPreview = import.meta.env.DEV || window.location.hostname === "preview--ecolet3p.lovable.app";
+const StorefrontPreview = isPreview && previewEntry(window.location)
   ? React.lazy(() => import("./components/preview52/Storefront"))
   : null;
 
