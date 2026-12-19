@@ -135,22 +135,55 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expectSavedMobility();
   });
 
-  it("corrige l’alerte de mars sans la rattacher au cours de février", async () => {
+  it("reprend le mois et le rythme de mars sans rattacher la demande au cours de février", async () => {
     await visit("/", [february]);
     fireEvent.click(screen.getByText("Modifier"));
     fireEvent.click(screen.getByRole("button", { name: "Soir" }));
     fireEvent.click(
       screen.getByRole("button", { name: /Recevoir les dates · Mars 2027 · Première carte · VTC · Soir/ }),
     );
-    press("Modifier mon choix");
-    expect(inDialog().getByLabelText("Mois souhaité")).toHaveValue("2027-03");
-    press("Vérifier ma demande");
-    press("Simuler ma demande");
+    expect(dialog()).toHaveTextContent("VTC");
+    expect(dialog()).toHaveTextContent("Le soir");
+    press("Modifier");
+    expect(inDialog().getByLabelText(/Mois souhaité/)).toHaveValue("2027-03");
+    expect(inDialog().getByLabelText(/Rythme souhaité/)).toHaveValue("night");
+    fireEvent.change(inDialog().getByLabelText(/Téléphone/), { target: { value: "0639980001" } });
+    press("Recevoir les dates");
+    expect(inDialog().getByRole("status")).toHaveTextContent(/Demande simulée/i);
     expect(dialog()).toHaveTextContent("mars 2027");
     expect(dialog()).not.toHaveTextContent("février");
     // Pas de consultation par identifiant de session pour une alerte.
     expect(fetchPublicSessions).toHaveBeenCalledTimes(1);
     expect(fetchPublicSessions).toHaveBeenCalledWith();
+    press("Terminer");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Soir" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("permet une alerte sans mois depuis le guide et oublie le numéro à la fermeture", async () => {
+    await visit();
+    const openAlert = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Trouver ma formation" }));
+      press("Devenir chauffeur");
+      press("Moto-taxi");
+      press("Après le travail");
+      press("Recevoir les dates");
+    };
+    openAlert();
+    expect(dialog()).toHaveTextContent("Moto-taxi");
+    expect(dialog()).toHaveTextContent("Le soir");
+    expect(dialog()).toHaveTextContent("Prochaine session");
+    expect(inDialog().queryByLabelText(/Mois souhaité/)).not.toBeInTheDocument();
+    fireEvent.change(inDialog().getByLabelText(/Téléphone/), { target: { value: "0639980001" } });
+    close();
+    openAlert();
+    expect(inDialog().getByLabelText(/Téléphone/)).toHaveValue("");
+    fireEvent.change(inDialog().getByLabelText(/Téléphone/), { target: { value: "0639980001" } });
+    press("Recevoir les dates");
+    expect(inDialog().getByRole("status")).toHaveTextContent(/Demande simulée/i);
+    expect(dialog()).toHaveTextContent("Prochaine session");
+    press("Terminer");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("conserve l’identifiant du cours choisi en relançant le guide puis en vérifiant la demande", async () => {
