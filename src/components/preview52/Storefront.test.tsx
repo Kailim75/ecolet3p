@@ -24,7 +24,11 @@ function session(id: string, date: string, category = "vtc"): PublicSession {
     web_mode: null,
     web_title: null,
     web_schedule: null,
-    formations: { title: "Test", category, price: category.startsWith("continue-") ? 170 : 990 },
+    formations: {
+      title: "Test",
+      category,
+      price: category === "continue-taxi" ? 239 : category.startsWith("continue-") ? 170 : 990,
+    },
   };
 }
 
@@ -41,8 +45,8 @@ const contact = {
   Téléphone: "0639980001",
 };
 
-function fillContact() {
-  for (const [name, value] of Object.entries(contact)) {
+function fillContact(extra: Record<string, string> = {}) {
+  for (const [name, value] of Object.entries({ ...contact, ...extra })) {
     const field = inDialog().getByRole("textbox", { name });
     expect(field).toHaveValue("");
     expect(field).toBeRequired();
@@ -236,7 +240,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     press("Après le travail");
     expect(dialog()).toHaveTextContent("15 mars 2027");
     press("Choisir ce créneau");
-    fillContact();
+    fillContact({ "Adresse postale": "12 rue des Essais", "Code postal": "92120", Ville: "Montrouge" });
     await act(async () => {
       press("Demander une place");
     });
@@ -248,6 +252,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     ["/formations/vtc", "vtc", "990 €", /Devenez chauffeur/],
     ["/formations/taxi", "taxi", "990 €", /Devenez chauffeur/],
     ["/formations/continue-vtc", "continue-vtc", "170 €", /Renouvelez votre carte/],
+    ["/formations/continue-taxi", "continue-taxi", "239 €", /Renouvelez votre carte/],
   ] as const)("privilégie une session ouverte sur %s", async (path, category, price, title) => {
     const full = { ...session("full", "2027-02-08", category), current_participants: 10 };
     const open = session("open", "2027-03-15", category);
@@ -257,7 +262,14 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(dialog()).toHaveTextContent(price);
     expect(dialog()).toHaveTextContent("15 mars 2027");
     expect(dialog()).not.toHaveTextContent("8 février");
-    if (category === "continue-vtc") expect(dialog()).not.toHaveTextContent(/Clôture CMA|deuxième passage/);
+    expect(inDialog().getByRole("textbox", { name: "Adresse postale" })).toBeRequired();
+    const card = inDialog().queryByRole("textbox", { name: "Numéro de carte professionnelle" });
+    if (category.startsWith("continue-")) {
+      expect(dialog()).not.toHaveTextContent(/Clôture CMA|deuxième passage/);
+      expect(card).toBeRequired();
+    } else {
+      expect(card).not.toBeInTheDocument();
+    }
   });
 });
 
