@@ -75,7 +75,6 @@ const label = {
   mobility: "Mobilité",
   rental: "Location",
 };
-const defaultView: View = { job: "vtc", kind: "initial" };
 
 function useSchedule() {
   const [rows, setRows] = useState<PublicSession[]>([]);
@@ -139,7 +138,7 @@ export default function Storefront() {
   const draft = useRef<InquiryDraft | null>(null);
   const returnTo = useRef<HTMLElement | null>(null);
   const dialogTitle = useRef<HTMLHeadingElement>(null);
-  const calendarProject = project ?? defaultView;
+  const calendarProject = project ?? view;
   const job = calendarProject.job;
   const isRenew = entry.project?.kind === "renew";
   const landing = entry.project;
@@ -192,8 +191,15 @@ export default function Storefront() {
   function compare(p: Project) {
     open({ page: "budget", project: p });
   }
+  function compareView(job: Job, kind: View["kind"]) {
+    setView({ job, kind });
+    // Preserve a separate renewal/mobility project while comparing initial offers.
+    if (project && needsExam(project) && !sameOffer(project, { job, kind })) {
+      selectProject({ job, kind });
+    }
+  }
   function browse(p: Project) {
-    setView({ job: p.job, kind: p.kind === "bridge" ? "bridge" : "initial" });
+    compareView(p.job, p.kind === "bridge" ? "bridge" : "initial");
     go("formules", sameOffer(project, p));
   }
   function selectProject(p: Project) {
@@ -399,6 +405,14 @@ export default function Storefront() {
             </button>
           ))}
         </nav>
+        <Offers
+          {...view}
+          active={sameOffer(project, view) ? project?.format : undefined}
+          onBrowse={compareView}
+          onCompare={compare}
+          onPick={pick}
+          onGuarantee={guarantee}
+        />
         <Calendar
           {...data}
           project={calendarProject}
@@ -406,14 +420,6 @@ export default function Storefront() {
           onFilter={selectProject}
           onSelect={select}
           onAlert={(p, month) => ask({ type: "alert", project: p, month })}
-        />
-        <Offers
-          {...view}
-          active={sameOffer(project, view) ? project?.format : undefined}
-          onBrowse={(j, k) => setView({ job: j, kind: k })}
-          onCompare={compare}
-          onPick={pick}
-          onGuarantee={guarantee}
         />
         <section id="services" aria-label="Autres projets" className="v52-wrap v52-services">
           {quick.slice(2).map(({ title, icon: Icon, action }) => (
