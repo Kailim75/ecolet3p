@@ -34,7 +34,7 @@ import { Offers, Commitments, Budget } from "./Offers";
 import Campus from "./Campus";
 import Guide from "./Guide";
 import Choices, { type Topic } from "./Choices";
-import InquiryForm, { inquiryTitles, type InquiryDraft } from "./InquiryForm";
+import InquiryForm, { inquiryTitles, leadMode, type InquiryDraft } from "./InquiryForm";
 import "./Storefront.css";
 
 function Motorcycle({ size = 24 }: { size?: number }) {
@@ -564,7 +564,13 @@ export default function Storefront() {
             <a href={siteLink}>Voir la page actuelle</a>
           </nav>
           <p>École T3P · 3 rue Corneille, 92120 Montrouge · 01 88 75 05 55</p>
-          <p>Aperçu V5.2 · Les demandes sont simulées, sans envoi.</p>
+          <p>
+            {leadMode() === "simulate"
+              ? "Aperçu V5.2 · Les demandes sont simulées, sans envoi."
+              : leadMode() === "test"
+                ? "Aperçu V5.2 · Enregistrement de demandes fictives uniquement."
+                : "École T3P · Montrouge"}
+          </p>
         </div>
       </footer>
       {!panel && (
@@ -600,7 +606,13 @@ export default function Storefront() {
               }}
             >
               <header>
-                <Dialog.Description>Aperçu V5.2 · Sans envoi</Dialog.Description>
+                <Dialog.Description>
+                  {leadMode() === "simulate"
+                    ? "Aperçu V5.2 · Sans envoi"
+                    : leadMode() === "test"
+                      ? "Essai · Coordonnées fictives uniquement"
+                      : "École T3P · Montrouge"}
+                </Dialog.Description>
                 <Dialog.Close aria-label="Fermer la fenêtre">
                   <X />
                 </Dialog.Close>
