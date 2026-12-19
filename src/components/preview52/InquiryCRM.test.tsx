@@ -180,6 +180,20 @@ it.each(journeys.map((journey, index) => ({ ...journey, index })))(
       formation_duration: expect.stringMatching(/\S/),
       message: expect.stringMatching(/ESSAI/),
     });
+    expect(row.formation_title).toBe(
+      [
+        "VTC",
+        "TAXI",
+        "Rappel général",
+        "École T3P · Montrouge",
+        "VMDTR",
+        "VTC",
+        "VTC",
+        "TAXI",
+        "Location candidat libre Taxi",
+        "Révisions sur T3P Campus",
+      ][index],
+    );
     const details = [row.formation_title, row.formation_duration, row.message].join(" ");
     for (const pattern of context) expect(details).toMatch(pattern);
     if (request.type === "place") expect(fetchPublicSessions).toHaveBeenCalledWith({ id: selection.row.id });
@@ -313,6 +327,11 @@ it("autorise les essais sur la copie isolée uniquement, jamais sur une base man
   expect(leadMode()).toBe("simulate");
   vi.stubEnv("VITE_SUPABASE_URL", "https://example.com");
   expect(leadMode()).toBe("simulate");
+  vi.stubEnv("VITE_SUPABASE_URL", "https://c--ef4e2971-e3f4-4cd2-aaa5-a2ab95df5585-prod.lovable.cloud/");
+  vi.stubEnv("VITE_SUPABASE_PROJECT_ID", "other");
+  expect(leadMode()).toBe("simulate");
+  vi.stubEnv("VITE_SUPABASE_PROJECT_ID", "sqnraqojjyfupblfggub");
+  expect(leadMode()).toBe("test");
   vi.stubEnv("VITE_SUPABASE_URL", "https://sqnraqojjyfupblfggub.supabase.co");
   expect(leadMode()).toBe("test");
 });
