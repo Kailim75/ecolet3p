@@ -1,4 +1,4 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
@@ -14,7 +14,7 @@ const buildCorsHeaders = (origin: string | null) => {
   return {
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
 };
@@ -26,93 +26,116 @@ function getAlmaBaseUrl(apiKey: string): string {
     : 'https://api.getalma.eu';
 }
 
-serve(async (req) => {
-  const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
+// Le navigateur identifie une session. Seul le catalogue détermine le montant et le libellé.
+type Offer = {
+  id: string;
+  web_title: string | null;
+  price_override: number | null;
+  formations: { title: string; price: number | null };
+};
 
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+function cents(price: number | null): number | null {
+  if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) return null;
+  const value = Math.round(price * 100);
+  return Number.isSafeInteger(value) && value / 100 === price ? value : null;
+}
+
+const allowedFields = new Set([
+  "session_id", "installments_count", "customer_first_name", "customer_last_name", "customer_email", "customer_phone",
+]);
+const isName = (value: unknown): value is string =>
+  typeof value === "string" && value.length <= 100 && /^[\p{L}\p{M} ’'.-]+$/u.test(value) && /\p{L}/u.test(value);
+
+Deno.serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const reply = (status: number, body: Record<string, unknown>) => new Response(JSON.stringify(body), {
+    status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+  if (req.method !== "POST") return reply(405, { error: "Méthode non autorisée." });
+  const token = req.headers.get("Authorization")?.match(/^Bearer\s+([^\s,]+)$/i)?.[1];
+  if (!token) return reply(401, { error: "Connexion requise." });
 
   try {
-    const ALMA_API_KEY = Deno.env.get('ALMA_API_KEY');
-    if (!ALMA_API_KEY) {
-      throw new Error('ALMA_API_KEY is not configured');
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      { auth: { persistSession: false, autoRefreshToken: false } },
+    );
+    const { data: identity, error: authError } = await supabaseAdmin.auth.getUser(token);
+    if (authError || !identity?.user?.id || identity.user.is_anonymous) {
+      return reply(401, { error: "Connexion requise." });
+    }
+    const { data: admin, error: roleError } = await supabaseAdmin.from("user_roles")
+      .select("user_id, role").eq("user_id", identity.user.id).eq("role", "admin").maybeSingle();
+    if (roleError) return reply(503, { error: "Vérification des droits indisponible." });
+    if (admin?.user_id !== identity.user.id || admin.role !== "admin") {
+      return reply(403, { error: "Accès réservé aux administrateurs." });
     }
 
-    const {
-      amount,
-      installments_count,
-      formation_title,
-      customer_first_name,
-      customer_last_name,
-      customer_email,
-      customer_phone,
-      return_url,
-      cancel_url,
-    } = await req.json();
-
-    if (!amount || !installments_count) {
-      return new Response(
-        JSON.stringify({ error: 'amount and installments_count are required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)
+      || Object.keys(body).some(key => !allowedFields.has(key))) {
+      return reply(400, { error: "Paramètres de paiement invalides." });
+    }
+    const { session_id, installments_count = 4, customer_first_name, customer_last_name, customer_email, customer_phone } = body;
+    if (!Number.isInteger(installments_count) || installments_count < 1 || installments_count > 4) {
+      return reply(400, { error: "Choisissez un paiement en 1 à 4 fois." });
+    }
+    if (typeof session_id !== "string" || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(session_id)
+      || !isName(customer_first_name) || !isName(customer_last_name)
+      || typeof customer_email !== "string" || customer_email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer_email)
+      || typeof customer_phone !== "string" || !/^\+?\d{9,15}$/.test(customer_phone)) {
+      return reply(400, { error: "Session ou coordonnées invalides." });
     }
 
-    const baseUrl = getAlmaBaseUrl(ALMA_API_KEY);
+    const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
+    const { data: session, error: sessionError } = await supabaseAdmin.from("formation_sessions")
+      .select("id, web_title, price_override, formations!inner(title, price)")
+      .eq("id", session_id)
+      .eq("status", "upcoming")
+      .eq("formations.is_active", true)
+      .gte("start_date", today)
+      .maybeSingle<Offer>();
+    if (sessionError) return reply(503, { error: "Catalogue indisponible." });
+    if (!session?.formations) return reply(409, { error: "Session indisponible." });
+    const purchaseAmount = cents(session.price_override ?? session.formations.price);
+    const title = session.web_title?.trim() || session.formations.title?.trim();
+    if (!purchaseAmount || !title) return reply(409, { error: "Tarif ou formation à confirmer." });
 
-    const almaPayload = {
-      payment: {
-        purchase_amount: Math.round(amount * 100), // Alma expects cents
-        installments_count,
-        return_url: return_url || 'https://ecolet3p.fr/formations?payment=success',
-        customer_cancel_url: cancel_url || 'https://ecolet3p.fr/formations?payment=cancelled',
-        locale: 'fr',
-        custom_data: {
-          formation_title: formation_title || '',
+    const apiKey = Deno.env.get("ALMA_API_KEY");
+    if (!apiKey) return reply(503, { error: "Paiement indisponible." });
+    const response = await fetch(`${getAlmaBaseUrl(apiKey)}/v1/payments`, {
+      method: "POST",
+      redirect: "error",
+      headers: { Authorization: `Alma-Auth ${apiKey}`, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        payment: {
+          purchase_amount: purchaseAmount,
+          installments_count,
+          return_url: "https://ecolet3p.fr/formations?payment=success",
+          customer_cancel_url: "https://ecolet3p.fr/formations?payment=cancelled",
+          locale: "fr",
+          custom_data: { session_id: session.id, formation_title: title },
         },
-      },
-      customer: {
-        first_name: customer_first_name || '',
-        last_name: customer_last_name || '',
-        email: customer_email || '',
-        phone: customer_phone || '',
-      },
-    };
-
-    const almaResponse = await fetch(`${baseUrl}/v1/payments`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Alma-Auth ${ALMA_API_KEY}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify(almaPayload),
+        customer: {
+          first_name: customer_first_name.trim(),
+          last_name: customer_last_name.trim(),
+          email: customer_email,
+          phone: customer_phone,
+        },
+      }),
     });
 
-    const almaData = await almaResponse.json();
-
-    if (!almaResponse.ok) {
-      console.error('Alma API error:', JSON.stringify(almaData));
-      return new Response(
-        JSON.stringify({ error: 'Alma payment creation failed', details: almaData }),
-        { status: almaResponse.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
+    // Aucun détail client ou contenu des erreurs du prestataire dans les réponses et journaux.
+    const payment = response.ok ? await response.json() : null;
+    if (typeof payment?.id !== "string" || !payment.id || typeof payment.url !== "string"
+      || !payment.url.startsWith("https://") || typeof payment.state !== "string") {
+      return reply(502, { error: "Création du paiement non confirmée." });
     }
-
-    return new Response(
-      JSON.stringify({
-        payment_id: almaData.id,
-        payment_url: almaData.url,
-        state: almaData.state,
-      }),
-      { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
-  } catch (error: unknown) {
-    console.error('Error creating Alma payment:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return reply(200, { payment_id: payment.id, payment_url: payment.url, state: payment.state });
+  } catch {
+    return reply(503, { error: "Création du paiement non confirmée." });
   }
 });
