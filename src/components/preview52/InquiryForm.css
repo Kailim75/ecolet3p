@@ -104,3 +104,116 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Only the date notification has a compact, single-step dialog. */
+.v52-dialog:has(.v52-dates) {
+  width: min(474px, 94vw);
+}
+.v52-dialog .v52-dates {
+  gap: 16px;
+  line-height: 1.4;
+}
+.v52-dates-choice,
+.v52-dates h3,
+.v52-inquiry.v52-dates button[type="submit"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.v52-dates-choice {
+  padding: 14px;
+  background: #f1f6f1;
+  border-radius: 14px;
+  border-left: 4px solid var(--sun);
+}
+.v52-dates svg {
+  flex: none;
+  color: var(--moss);
+}
+.v52-dates-choice div {
+  min-width: 0;
+  flex: 1;
+}
+.v52-dates-choice strong,
+.v52-dates-choice span {
+  display: block;
+}
+.v52-dates-choice span,
+.v52-dates label span,
+.v52-dates-note {
+  font-size: 0.875rem;
+  color: #476254;
+  font-weight: 400;
+}
+.v52-dates-choice span {
+  margin-top: 3px;
+}
+.v52-dates-choice span::first-letter {
+  text-transform: uppercase;
+}
+.v52-inquiry.v52-dates .v52-dates-link {
+  width: auto;
+  margin: 0;
+  color: var(--moss);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 4px;
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.v52-dates-options {
+  display: grid;
+  gap: 10px;
+}
+.v52-dates-phone {
+  position: relative;
+  margin-top: 6px;
+}
+.v52-dates-phone svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.v52-inquiry .v52-dates-phone input[type="tel"] {
+  min-height: 50px;
+  padding-left: 43px;
+  letter-spacing: 0.025em;
+}
+.v52-dates-phone input::placeholder {
+  color: #64746b;
+}
+.v52-dates input[aria-invalid="true"] {
+  border-color: #902c13;
+}
+.v52-dates-phone + [role="alert"] {
+  margin-top: 6px;
+}
+.v52-inquiry.v52-dates button[type="submit"],
+.v52-inquiry.v52-dates .v52-submit {
+  justify-content: center;
+  min-height: 50px;
+  font-weight: 700;
+  margin: 0;
+}
+.v52-dates button[type="submit"] svg {
+  color: var(--sun);
+}
+.v52-inquiry .v52-dates-note {
+  text-align: center;
+  margin-top: -6px;
+}
+@media (max-width: 440px) {
+  .v52-dates-choice {
+    gap: 8px;
+    padding: 10px;
+  }
+}
+@media (max-width: 370px) {
+  .v52-dates-choice > svg {
+    display: none;
+  }
+}
