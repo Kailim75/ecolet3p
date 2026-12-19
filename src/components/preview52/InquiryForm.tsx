@@ -177,7 +177,13 @@ export function leadMode() {
   const mode = import.meta.env.VITE_CRM_LEADS_MODE;
   // Never enable test writes via URL parameters or the client's production fallback.
   if (import.meta.env.MODE === "test") return mode === "test" ? "test" : "simulate";
-  if (import.meta.env.VITE_SUPABASE_URL === "https://sqnraqojjyfupblfggub.supabase.co") return "test";
+  const backend = import.meta.env.VITE_SUPABASE_URL?.replace(/\/+$/, "");
+  if (
+    backend === "https://sqnraqojjyfupblfggub.supabase.co" ||
+    (import.meta.env.VITE_SUPABASE_PROJECT_ID === "sqnraqojjyfupblfggub" &&
+      backend === "https://c--ef4e2971-e3f4-4cd2-aaa5-a2ab95df5585-prod.lovable.cloud")
+  )
+    return "test";
   if (
     mode === "live" &&
     import.meta.env.PROD &&
@@ -187,7 +193,16 @@ export function leadMode() {
   return "simulate";
 }
 
+// T3P Campus uses exact course labels. Keep the full offer and request in the notes.
+function crmTitle(p: Project | undefined, fallback: string) {
+  if (!p || p.kind === "rental") return fallback;
+  if (p.kind === "mobility") return "Mobilité Taxi";
+  if (p.kind === "renew") return "Formation continue " + (p.job === "taxi" ? "Taxi" : p.job.toUpperCase());
+  return p.job.toUpperCase();
+}
+
 type LeadDetails = {
+  project?: Project;
   title: string;
   reason: string;
   sessionId?: string;
@@ -197,7 +212,10 @@ type LeadDetails = {
 function useSaveLead() {
   // A retry of the same request reuses the primary key, including after a lost response.
   const attempt = useRef<{ key: string; id: string } | null>(null);
-  return async (values: typeof defaultContact, { title, reason, sessionId, details = [] }: LeadDetails) => {
+  return async (
+    values: typeof defaultContact,
+    { project, title, reason, sessionId, details = [] }: LeadDetails,
+  ) => {
     const test = leadMode() === "test";
     const phone = values.phone
       .trim()
@@ -214,7 +232,7 @@ function useSaveLead() {
       phone,
       email,
       session_id: sessionId ?? null,
-      formation_title: title,
+      formation_title: crmTitle(project, title),
       formation_duration: reason,
       message: [test && "ESSAI V5.2 · Données fictives · Aucune relance", reason, title, ...details]
         .filter(Boolean)
@@ -423,7 +441,11 @@ function DateAlert({
     locked.current = true;
     if (leadMode() !== "simulate") {
       setPending(true);
-      const failure = await save(contact.values, { title, reason: "Recevoir les dates · " + period });
+      const failure = await save(contact.values, {
+        project,
+        title,
+        reason: "Recevoir les dates · " + period,
+      });
       setPending(false);
       if (failure) {
         setProblem(failure);
@@ -705,6 +727,7 @@ function ContactRequest({
       setPending(true);
       const department = area ? sector : project?.sector;
       const failure = await save(contact.values, {
+        project,
         title: project ? labelFor(project) : type === "callback" ? "Rappel général" : subject,
         reason: [
           advice ? "Demander conseil" : inquiryTitles[type],
