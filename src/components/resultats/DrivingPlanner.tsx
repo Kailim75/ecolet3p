@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarCheck, Clock, Loader2, MapPin, Phone, Lock, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 
-export interface LookupCredentials {
-  dossierNumber: string;
-  birthDate: string; // AAAA-MM-JJ
+export interface PlannerAccess {
+  sessionToken: string;
+  onExpired: () => void;
 }
+
+type PlannerRequest = { action: "list" } | { action: "book"; slotId: string; phone: string };
+type PlannerResponse = { status: string; emailSent?: boolean } & Partial<PlannerState>;
 
 interface Slot {
   id: string;
@@ -59,7 +62,7 @@ const MESSAGES: Record<string, string> = {
   outside_window: "La séance de conduite se réserve dans les 15 jours qui précèdent votre examen pratique.",
 };
 
-const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => {
+const DrivingPlanner = ({ sessionToken, onExpired }: PlannerAccess) => {
   const [state, setState] = useState<PlannerState | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -68,13 +71,18 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
   const [acknowledged, setAcknowledged] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const call = async (body: Record<string, unknown>) => {
-    const { data, error } = await supabase.functions.invoke("driving-booking", {
-      body: { ...credentials, ...body },
-    });
-    if (error || !data?.status) return { status: "error" } as { status: string } & Partial<PlannerState>;
-    return data as { status: string } & Partial<PlannerState>;
-  };
+  const active = useRef(false);
+  const call = useCallback(async (body: PlannerRequest): Promise<PlannerResponse> => {
+    try {
+      const { data, error } = await supabase.functions.invoke("driving-booking", {
+        body: { ...body, sessionToken },
+      });
+      if (!error && data?.status) return data;
+    } catch {
+      // Ne pas journaliser la réponse ni la demande.
+    }
+    return { status: "error" };
+  }, [sessionToken]);
 
   const apply = (data: { status: string } & Partial<PlannerState>) => {
     if (data.slots && data.bookings) {
@@ -87,14 +95,18 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
   };
 
   useEffect(() => {
+    let current = true;
+    active.current = true;
     (async () => {
       const data = await call({ action: "list" });
-      apply(data);
-      if (data.status !== "ok") setMessage({ ok: false, text: MESSAGES[data.status] ?? MESSAGES.error });
+      if (!current) return;
+      if (["not_found", "session_expired"].includes(data.status)) return onExpired();
+      if (data.status === "ok") apply(data);
+      else setMessage({ ok: false, text: MESSAGES[data.status] ?? MESSAGES.error });
       setLoading(false);
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [credentials.dossierNumber, credentials.birthDate]);
+    return () => { current = false; active.current = false; };
+  }, [call, onExpired]);
 
   const byDay = useMemo(() => {
     const groups = new Map<string, Slot[]>();
@@ -106,10 +118,12 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
   }, [state]);
 
   const book = async () => {
-    if (!selected) return;
+    if (!selected || !acknowledged || busy) return;
     setBusy(selected.id);
-    const data = await call({ action: "book", slotId: selected.id, phone }) as { status: string; emailSent?: boolean } & Partial<PlannerState>;
-    apply(data);
+    const data = await call({ action: "book", slotId: selected.id, phone });
+    if (!active.current) return;
+    if (["not_found", "session_expired"].includes(data.status)) return onExpired();
+    if (data.status === "booked") apply(data);
     const key = data.status === "booked" && data.emailSent ? "booked_email" : data.status;
     setMessage({ ok: data.status === "booked", text: MESSAGES[key] ?? MESSAGES.error });
     if (data.status === "booked" || data.status === "full" || data.status === "slot_closed") setSelected(null);
@@ -186,7 +200,8 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
                       <button
                         key={s.id}
                         type="button"
-                        onClick={() => { setSelected(s); setMessage(null); }}
+                        disabled={!!busy}
+                        onClick={() => { setSelected(s); setAcknowledged(false); setMessage(null); }}
                         aria-pressed={selected?.id === s.id}
                         className={`rounded-lg border px-3 py-2 text-sm transition-colors ${selected?.id === s.id ? "border-green-600 bg-green-600 text-white" : "bg-white hover:border-green-600"}`}
                       >
