@@ -132,7 +132,9 @@ function contactValid(phone: string) {
     : /^(0[1-9]\d{8}|\+[1-9]\d{6,14})$/.test(clean);
 }
 
+const emptyRegistration = { street: "", postalCode: "", city: "", cardNumber: "" };
 const defaultContact = {
+  ...emptyRegistration,
   lastName: "",
   firstName: "",
   email: "",
@@ -163,13 +165,40 @@ const actions = {
   rental: "Demander la location",
   revision: "Demander un accès",
 };
-const fields = [
+const contactFields = [
   { key: "lastName", label: "Nom", type: "text", example: "Martin", max: 72 },
   { key: "firstName", label: "Prénom", type: "text", example: "Camille", max: 72 },
   { key: "email", label: "Adresse e-mail", type: "email", example: "camille@example.com", max: 254 },
   { key: "phone", label: "Téléphone", type: "tel", example: "06 39 98 00 01", max: 30 },
 ] as const;
-type ContactKey = (typeof fields)[number]["key"];
+const addressFields = [
+  { key: "street", label: "Adresse postale", type: "text", example: "N° et nom de rue, bâtiment…", max: 180 },
+  { key: "postalCode", label: "Code postal", type: "text", example: "92120", max: 5 },
+  { key: "city", label: "Ville", type: "text", example: "Montrouge", max: 100 },
+] as const;
+const initialFields = [...contactFields, ...addressFields] as const;
+const professionalFields = [
+  ...initialFields,
+  {
+    key: "cardNumber",
+    label: "Numéro de carte professionnelle",
+    type: "text",
+    example: "N° indiqué sur votre carte",
+    max: 40,
+  },
+] as const;
+type ContactKey = (typeof professionalFields)[number]["key"];
+
+function registrationFields(type: Inquiry["type"], project: Project | undefined, advice: boolean) {
+  if (advice || (type !== "place" && type !== "online")) return contactFields;
+  if (project?.kind === "initial") return initialFields;
+  if (
+    project?.kind === "mobility" ||
+    (project?.kind === "renew" && (project.job === "taxi" || project.job === "vtc"))
+  )
+    return professionalFields;
+  return contactFields;
+}
 
 // Le navigateur écrit uniquement sur le site. Le déclencheur SQL se charge de la file CRM.
 // eslint-disable-next-line react-refresh/only-export-components
@@ -272,7 +301,10 @@ function PrivacyNote() {
   );
 }
 
-function useContact(initial: typeof defaultContact) {
+function useContact(
+  initial: typeof defaultContact,
+  fields: readonly (typeof professionalFields)[number][] = contactFields,
+) {
   const [values, setValues] = useState(initial);
   const [invalid, setInvalid] = useState<ContactKey | null>(null);
   const refs = useRef<Partial<Record<ContactKey, HTMLInputElement | null>>>({});
@@ -281,6 +313,12 @@ function useContact(initial: typeof defaultContact) {
     firstName: !values.firstName.trim() && "Saisissez votre prénom.",
     email: !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(values.email.trim()) && "Vérifiez votre adresse e-mail.",
     phone: !contactValid(values.phone) && "Entrez 10 chiffres ou un numéro avec son indicatif international.",
+    street: !/\p{L}/u.test(values.street) && "Indiquez le numéro et le nom de votre rue ou votre lieu-dit.",
+    postalCode: !/^\d{5}$/.test(values.postalCode.trim()) && "Saisissez les 5 chiffres du code postal.",
+    city: !/\p{L}/u.test(values.city) && "Indiquez votre ville.",
+    cardNumber:
+      (!/\d/.test(values.cardNumber) || !/^[\p{L}\d ._/-]+$/u.test(values.cardNumber)) &&
+      "Vérifiez le numéro indiqué sur votre carte professionnelle.",
   };
   function validate() {
     const field = fields.find(({ key }) => errors[key] || refs.current[key]?.validity.typeMismatch);
@@ -292,7 +330,27 @@ function useContact(initial: typeof defaultContact) {
     setValues((current) => ({ ...current, [key]: value }));
     if (invalid === key) setInvalid(null);
   }
+  // Only serialize the registration inputs currently requested by this form.
+  function registrationNotes() {
+    return [
+      fields.some((f) => f.key === "street") &&
+        "Adresse postale : " +
+          values.street.trim() +
+          ", " +
+          values.postalCode.trim() +
+          " " +
+          values.city.trim(),
+      fields.some((f) => f.key === "cardNumber") &&
+        "Numéro de carte professionnelle : " + values.cardNumber.trim(),
+    ];
+  }
   return {
+    fields,
+    registrationNotes,
+    clearRegistration: () => {
+      setInvalid(null);
+      setValues((current) => ({ ...current, ...emptyRegistration }));
+    },
     values,
     update,
     validate,
@@ -316,12 +374,15 @@ function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) 
     <fieldset className="v52-contact">
       <legend>Coordonnées obligatoires{leadMode() !== "live" && " · Données fictives"}</legend>
       <div className="v52-contact-grid">
-        {fields.map(({ key, label, type, example, max }) => {
+        {contact.fields.map(({ key, label, type, example, max }) => {
           const id = prefix + key;
           const bad = contact.invalid === key;
           const Icon = type === "tel" ? Phone : type === "email" ? Mail : null;
           return (
-            <div key={key} className={Icon ? "v52-full" : undefined}>
+            <div
+              key={key}
+              className={Icon || key === "street" || key === "cardNumber" ? "v52-full" : undefined}
+            >
               <label htmlFor={id}>{label}</label>
               <div className={Icon ? "v52-icon-input" : undefined}>
                 {Icon && <Icon aria-hidden size={18} />}
@@ -338,13 +399,17 @@ function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) 
                             lastName: "family-name",
                             email: "email",
                             phone: "tel",
+                            street: "address-line1",
+                            postalCode: "postal-code",
+                            city: "address-level2",
+                            cardNumber: "off",
                           } as const
                         )[key]
                       : "off"
                   }
-                  inputMode={type}
+                  inputMode={key === "postalCode" ? "numeric" : type}
                   placeholder={example}
-                  autoCapitalize={type === "text" ? "words" : "none"}
+                  autoCapitalize={key === "cardNumber" ? "characters" : type === "text" ? "words" : "none"}
                   spellCheck={false}
                   value={contact.values[key]}
                   ref={(node) => {
@@ -607,11 +672,6 @@ function ContactRequest({
 }: Props & { project?: Project; selection?: Selection; draftKey: string }) {
   const { type } = request;
   const [step, setStep] = useState<Step>("edit");
-  const contact = useContact(
-    draftRef?.current?.key === draftKey
-      ? draftRef.current.contact
-      : { ...defaultContact, sector: project?.sector || "" },
-  );
   const save = useSaveLead();
   const [eligible, setEligible] = useState("");
   const [days] = useState(nextDays);
@@ -626,7 +686,6 @@ function ContactRequest({
   const screen = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
   const slotId = useId();
-  const { sector, examDate, examTime, centre } = contact.values;
 
   useEffect(() => {
     mounted.current = true;
@@ -647,6 +706,13 @@ function ContactRequest({
     !adviceOnly && project?.kind === "bridge" && ["place", "online", "quote", "callback"].includes(type);
   const verification = bridgeCheck && !!eligible && eligible !== "yes";
   const advice = adviceOnly || verification || type === "advice";
+  const contact = useContact(
+    draftRef?.current?.key === draftKey
+      ? draftRef.current.contact
+      : { ...defaultContact, sector: project?.sector || "" },
+    registrationFields(type, project, advice),
+  );
+  const { sector, examDate, examTime, centre } = contact.values;
   const visit = type === "visit";
   const rental = type === "rental";
   const withCall = offersCall.has(type) || advice;
@@ -664,6 +730,7 @@ function ContactRequest({
     onChangeChoice();
   };
   const general = () => {
+    contact.clearRegistration();
     setAdviceOnly(true);
     setRegistered(false);
     setHasSlot(false);
@@ -748,6 +815,7 @@ function ContactRequest({
             formatSessionPeriod(target.row.start_date, target.row.end_date) + " · " + publicHours(target.row),
           target && (target.registered || registered) && "Dossier CMA déclaré validé par le candidat",
           department && "Secteur Taxi " + department,
+          ...contact.registrationNotes(),
           bridgeCheck &&
             "Écrit d’un autre métier déclaré " +
               (eligible === "yes" ? "réussi" : eligible === "no" ? "non obtenu" : "à vérifier"),
