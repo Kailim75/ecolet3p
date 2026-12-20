@@ -13,7 +13,7 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.confirm-appointment]
-verify_jwt = false
+verify_jwt = true
 
 [functions.appointment-reminder]
 verify_jwt = false
