@@ -24,7 +24,11 @@ function session(id: string, date: string, category = "vtc"): PublicSession {
     web_mode: null,
     web_title: null,
     web_schedule: null,
-    formations: { title: "Test", category, price: category.startsWith("continue-") ? 170 : 990 },
+    formations: {
+      title: "Test",
+      category,
+      price: category === "continue-taxi" ? 239 : category.startsWith("continue-") ? 170 : 990,
+    },
   };
 }
 
@@ -34,6 +38,27 @@ const dialog = () => screen.getByRole("dialog");
 const inDialog = () => within(dialog());
 const press = (name: string | RegExp) => fireEvent.click(inDialog().getByRole("button", { name }));
 const close = () => press("Fermer la fenêtre");
+const contact = {
+  Nom: "Dupont",
+  Prénom: "Camille",
+  "Adresse e-mail": "camille.dupont@example.test",
+  Téléphone: "0639980001",
+};
+
+function fillContact(extra: Record<string, string> = {}) {
+  for (const [name, value] of Object.entries({ ...contact, ...extra })) {
+    const field = inDialog().getByRole("textbox", { name });
+    expect(field).toHaveValue("");
+    expect(field).toBeRequired();
+    fireEvent.change(field, { target: { value } });
+  }
+}
+
+function expectConfirmation() {
+  expect(inDialog().getByRole("status")).toHaveTextContent("Demande simulée");
+  expect(inDialog().queryByRole("textbox")).not.toBeInTheDocument();
+  for (const value of Object.values(contact)) expect(dialog()).not.toHaveTextContent(value);
+}
 
 async function visit(path = "/", rows: PublicSession[] = []) {
   window.history.replaceState(null, "", path);
@@ -73,6 +98,40 @@ afterEach(() => {
 });
 
 describe("Parcours de la vitrine dans l’éditeur", () => {
+  it("ouvre la première carte moto-taxi depuis le troisième accès rapide et filtre les dates", async () => {
+    await visit("/", [february, session("moto-soir", "2027-02-15", "vmdtr")]);
+    const quick = within(screen.getByRole("navigation", { name: "Accès rapides" })).getAllByRole("button");
+    expect(quick).toHaveLength(7);
+    expect(quick[1]).toHaveAccessibleName("Devenir taxi");
+    expect(quick[2]).toHaveAccessibleName("Devenir taxi moto");
+    const services = within(screen.getByRole("region", { name: "Autres projets" }));
+    expect(services.getAllByRole("button")).toHaveLength(4);
+    expect(services.queryByRole("button", { name: /moto/i })).not.toBeInTheDocument();
+
+    const goals = within(screen.getByRole("group", { name: "Objectif de formation" }));
+    fireEvent.click(goals.getByRole("button", { name: "Passerelle" }));
+    fireEvent.click(quick[2]);
+    expect(window.location.hash).toBe("#formules");
+    expect(goals.getByRole("button", { name: "Première carte" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Voir les dates du soir · Première carte Moto-taxi" }),
+    );
+    expect(window.location.hash).toBe("#planning");
+    const agenda = screen.getByRole("region", { name: "Prochaines sessions" });
+    expect(agenda).toHaveTextContent("15 février");
+    expect(agenda).not.toHaveTextContent("8 février");
+  });
+
+  it("remplace la mobilité par la première carte lors d’un choix explicite de métier", async () => {
+    await visit("/", [february]);
+    chooseMobility();
+    expectSavedMobility();
+    const links = within(screen.getByRole("navigation", { name: "Accès rapides" }));
+    fireEvent.click(links.getByRole("button", { name: "Devenir VTC" }));
+    expect(screen.getByRole("contentinfo")).toHaveTextContent("Première carte VTC");
+    expect(screen.getByRole("contentinfo")).not.toHaveTextContent("Mobilité Taxi 92");
+  });
+
   it("ouvre le budget de la formation en ligne depuis la FAQ puis restitue le projet Mobilité 92", async () => {
     await visit();
     chooseMobility();
@@ -102,31 +161,82 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     press("Passerelle");
     press("En ligne");
     press("Préparer mon rappel · Moto-taxi");
-    press("Vérifier ma demande");
     expect(dialog()).toHaveTextContent("Passerelle Moto-taxi");
     expect(dialog()).toHaveTextContent("Repasser la pratique");
     expect(dialog()).toHaveTextContent(/nouveaux frais CMA/);
     expect(dialog()).not.toHaveTextContent(/440 €|Mobilité|Hauts-de-Seine|396 €/);
-    close();
+    fillContact();
+    press("Être rappelé");
+    expectConfirmation();
+    press("Terminer");
     expectSavedMobility();
   });
 
-  it("corrige l’alerte de mars sans la rattacher au cours de février", async () => {
+  it("reprend le mois et le rythme de mars sans rattacher la demande au cours de février", async () => {
     await visit("/", [february]);
     fireEvent.click(screen.getByText("Modifier"));
     fireEvent.click(screen.getByRole("button", { name: "Soir" }));
     fireEvent.click(
       screen.getByRole("button", { name: /Recevoir les dates · Mars 2027 · Première carte · VTC · Soir/ }),
     );
-    press("Modifier mon choix");
-    expect(inDialog().getByLabelText("Mois souhaité")).toHaveValue("2027-03");
-    press("Vérifier ma demande");
-    press("Simuler ma demande");
+    expect(dialog()).toHaveTextContent("VTC");
+    expect(dialog()).toHaveTextContent("Le soir");
+    press("Modifier");
+    expect(inDialog().getByLabelText(/Mois souhaité/)).toHaveValue("2027-03");
+    expect(inDialog().getByLabelText(/Rythme souhaité/)).toHaveValue("night");
+    fillContact();
+    press("Recevoir les dates");
+    expectConfirmation();
     expect(dialog()).toHaveTextContent("mars 2027");
     expect(dialog()).not.toHaveTextContent("février");
     // Pas de consultation par identifiant de session pour une alerte.
     expect(fetchPublicSessions).toHaveBeenCalledTimes(1);
     expect(fetchPublicSessions).toHaveBeenCalledWith();
+    press("Terminer");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Soir" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("permet une alerte sans mois depuis le guide et oublie les coordonnées à la fermeture", async () => {
+    await visit();
+    const openAlert = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Trouver ma formation" }));
+      press("Devenir chauffeur");
+      press("Moto-taxi");
+      press("Après le travail");
+      press("Recevoir les dates");
+    };
+    openAlert();
+    expect(dialog()).toHaveTextContent("Moto-taxi");
+    expect(dialog()).toHaveTextContent("Le soir");
+    expect(dialog()).toHaveTextContent("Prochaine session");
+    expect(inDialog().queryByLabelText(/Mois souhaité/)).not.toBeInTheDocument();
+    fillContact();
+    close();
+    openAlert();
+    fillContact();
+    press("Recevoir les dates");
+    expectConfirmation();
+    expect(dialog()).toHaveTextContent("Prochaine session");
+    press("Terminer");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("ouvre le rappel général dans le pied de page et oublie les coordonnées à la fermeture", async () => {
+    await visit();
+    const openCallback = () =>
+      fireEvent.click(within(screen.getByRole("contentinfo")).getByRole("button", { name: "Être rappelé" }));
+    openCallback();
+    expect(inDialog().queryByLabelText(/Jour souhaité/)).not.toBeInTheDocument();
+    fillContact();
+    close();
+    openCallback();
+    fillContact();
+    press("Être rappelé");
+    expectConfirmation();
+    expect(fetchPublicSessions).toHaveBeenCalledTimes(1);
+    press("Terminer");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("conserve l’identifiant du cours choisi en relançant le guide puis en vérifiant la demande", async () => {
@@ -140,18 +250,19 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     press("Après le travail");
     expect(dialog()).toHaveTextContent("15 mars 2027");
     press("Choisir ce créneau");
-    press("Vérifier ma demande");
+    fillContact({ "Adresse postale": "12 rue des Essais", "Code postal": "92120", Ville: "Montrouge" });
     await act(async () => {
-      press("Simuler ma demande");
+      press("Demander une place");
     });
     expect(fetchPublicSessions).toHaveBeenLastCalledWith({ id: "mars-soir" });
-    expect(dialog()).toHaveTextContent("Simulation terminée");
+    expectConfirmation();
   });
 
   it.each([
     ["/formations/vtc", "vtc", "990 €", /Devenez chauffeur/],
     ["/formations/taxi", "taxi", "990 €", /Devenez chauffeur/],
     ["/formations/continue-vtc", "continue-vtc", "170 €", /Renouvelez votre carte/],
+    ["/formations/continue-taxi", "continue-taxi", "239 €", /Renouvelez votre carte/],
   ] as const)("privilégie une session ouverte sur %s", async (path, category, price, title) => {
     const full = { ...session("full", "2027-02-08", category), current_participants: 10 };
     const open = session("open", "2027-03-15", category);
@@ -161,7 +272,14 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(dialog()).toHaveTextContent(price);
     expect(dialog()).toHaveTextContent("15 mars 2027");
     expect(dialog()).not.toHaveTextContent("8 février");
-    if (category === "continue-vtc") expect(dialog()).not.toHaveTextContent(/Clôture CMA|deuxième passage/);
+    expect(inDialog().getByRole("textbox", { name: "Adresse postale" })).toBeRequired();
+    const card = inDialog().queryByRole("textbox", { name: "Numéro de carte professionnelle" });
+    if (category.startsWith("continue-")) {
+      expect(dialog()).not.toHaveTextContent(/Clôture CMA|deuxième passage/);
+      expect(card).toBeRequired();
+    } else {
+      expect(card).not.toBeInTheDocument();
+    }
   });
 });
 
