@@ -4,15 +4,6 @@ import { createRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
 import "./index.css";
-import { previewEntry } from "./components/preview52/entry";
-
-// The editor uses Vite dev. The separate Lovable preview can serve a build.
-// Only this project's preview host may display the demo in a compiled build.
-// Admin and unrelated routes still use App. Use ?site=actuel to compare.
-const isPreview = import.meta.env.DEV || window.location.hostname === "preview--ecolet3p.lovable.app";
-const StorefrontPreview = isPreview && previewEntry(window.location)
-  ? React.lazy(() => import("./components/preview52/Storefront"))
-  : null;
 
 // DEV/PREVIEW SAFETY: if a Service Worker ever cached Vite module URLs, it can cause
 // mixed React instances and crash hooks (e.g. "Cannot read properties of null (reading 'useRef')").
@@ -65,11 +56,7 @@ new MutationObserver((_, observer) => {
 createRoot(rootElement).render(
   <React.StrictMode>
     <HelmetProvider>
-      {StorefrontPreview ? (
-        <React.Suspense fallback={<p role="status">Chargement de l’aperçu…</p>}>
-          <StorefrontPreview />
-        </React.Suspense>
-      ) : <App />}
+      <App />
     </HelmetProvider>
   </React.StrictMode>
 );
