@@ -1,4 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { validateAlmaRequest } from "./validate.ts";
 
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
@@ -39,43 +41,55 @@ serve(async (req) => {
       throw new Error('ALMA_API_KEY is not configured');
     }
 
-    const {
-      amount,
-      installments_count,
-      formation_title,
-      customer_first_name,
-      customer_last_name,
-      customer_email,
-      customer_phone,
-      return_url,
-      cancel_url,
-    } = await req.json();
+    let body: unknown = null;
+    try {
+      body = await req.json();
+    } catch {
+      body = null;
+    }
 
-    if (!amount || !installments_count) {
+    // Tarifs actifs en base, en plus des tarifs publiés du catalogue
+    const dbPrices: number[] = [];
+    try {
+      const supabaseAdmin = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+        { auth: { persistSession: false } },
+      );
+      const { data: formations } = await supabaseAdmin
+        .from("formations").select("price").eq("is_active", true).not("price", "is", null);
+      for (const f of formations ?? []) dbPrices.push(Number(f.price));
+    } catch (priceErr) {
+      console.error("create-alma-payment price lookup error:", priceErr);
+    }
+
+    const checked = validateAlmaRequest(body, dbPrices, ALLOWED_ORIGINS);
+    if (!checked.ok) {
       return new Response(
-        JSON.stringify({ error: 'amount and installments_count are required' }),
+        JSON.stringify({ error: checked.error }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+    const v = checked.value;
 
     const baseUrl = getAlmaBaseUrl(ALMA_API_KEY);
 
     const almaPayload = {
       payment: {
-        purchase_amount: Math.round(amount * 100), // Alma expects cents
-        installments_count,
-        return_url: return_url || 'https://ecolet3p.fr/formations?payment=success',
-        customer_cancel_url: cancel_url || 'https://ecolet3p.fr/formations?payment=cancelled',
+        purchase_amount: v.amountCents, // Alma expects cents
+        installments_count: v.installments,
+        return_url: v.returnUrl,
+        customer_cancel_url: v.cancelUrl,
         locale: 'fr',
         custom_data: {
-          formation_title: formation_title || '',
+          formation_title: v.formationTitle,
         },
       },
       customer: {
-        first_name: customer_first_name || '',
-        last_name: customer_last_name || '',
-        email: customer_email || '',
-        phone: customer_phone || '',
+        first_name: v.firstName,
+        last_name: v.lastName,
+        email: v.email,
+        phone: v.phone,
       },
     };
 
@@ -94,7 +108,7 @@ serve(async (req) => {
     if (!almaResponse.ok) {
       console.error('Alma API error:', JSON.stringify(almaData));
       return new Response(
-        JSON.stringify({ error: 'Alma payment creation failed', details: almaData }),
+        JSON.stringify({ error: 'Alma payment creation failed' }),
         { status: almaResponse.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
