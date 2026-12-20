@@ -34,8 +34,27 @@ import { Offers, Commitments, Budget } from "./Offers";
 import Campus from "./Campus";
 import Guide from "./Guide";
 import Choices, { type Topic } from "./Choices";
-import InquiryForm, { inquiryTitles, type InquiryDraft } from "./InquiryForm";
+import InquiryForm, { inquiryTitles, leadMode, type InquiryDraft } from "./InquiryForm";
 import "./Storefront.css";
+
+function Motorcycle({ size = 24 }: { size?: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="5" cy="16" r="3.5" />
+      <circle cx="19" cy="16" r="3.5" />
+      <path d="M19 16 15 5h-3m4 3h3v2h-2.3M2 9h6l2-1h6m-1 2-4 6H5l4-6" />
+    </svg>
+  );
+}
 
 type View = { kind: "initial" | "bridge"; job: Job };
 type Panel =
@@ -124,7 +143,9 @@ function sameOffer(a: Project | undefined, b: Project) {
   return a && a.job === b.job && a.kind === b.kind;
 }
 
-export default function Storefront() {
+export default function Storefront({ onSection }: { onSection?: (id: string) => void } = {}) {
+  const ContactBlock = onSection ? "section" : "footer";
+  const demo = leadMode() !== "live";
   const entry = previewEntry(window.location) ?? {};
   const data = useSchedule();
   const [project, setProject] = useState<Project | undefined>(entry.project);
@@ -172,7 +193,10 @@ export default function Storefront() {
     if (!keepDraft) draft.current = null;
     setPanel(null);
     returnTo.current = null;
-    if (window.location.hash !== "#" + id) window.history.pushState(null, "", "#" + id);
+    if (window.location.hash !== "#" + id) {
+      if (onSection) onSection(id);
+      else window.history.pushState(window.history.state, "", "#" + id);
+    }
     requestAnimationFrame(() => {
       const section = document.getElementById(id);
       if (section) {
@@ -199,7 +223,7 @@ export default function Storefront() {
     }
   }
   function browse(p: Project) {
-    compareView(p.job, p.kind === "bridge" ? "bridge" : "initial");
+    selectProject(p);
     go("formules", sameOffer(project, p));
   }
   function selectProject(p: Project) {
@@ -244,13 +268,17 @@ export default function Storefront() {
     if (next) return select(sessionProject(next) ?? landing, next, false);
     pick(landing);
   }
-  const quick = [
-    { title: "Devenir VTC", icon: CarFront, action: () => browse({ job: "vtc", kind: "initial" }) },
-    { title: "Devenir taxi", icon: CarFront, action: () => browse({ job: "taxi", kind: "initial" }) },
+  const services = [
     { title: "Renouveler ma carte", icon: CreditCard, action: () => choose("renew", job) },
     { title: "Passerelle", icon: ArrowLeftRight, action: () => choose("bridge", job) },
     { title: "Mobilité Taxi", icon: Route, action: () => choose("mobility", "taxi") },
     { title: "Louer un véhicule", icon: KeyRound, action: () => choose("rental", job) },
+  ];
+  const quick = [
+    { title: "Devenir VTC", icon: CarFront, action: () => browse({ job: "vtc", kind: "initial" }) },
+    { title: "Devenir taxi", icon: CarFront, action: () => browse({ job: "taxi", kind: "initial" }) },
+    { title: "Devenir taxi moto", icon: Motorcycle, action: () => browse({ job: "vmdtr", kind: "initial" }) },
+    ...services,
   ];
   const menu = Object.entries(sections).map(([id, title]) => (
     <button key={id} onClick={() => go(id)}>
@@ -260,14 +288,15 @@ export default function Storefront() {
   const changeSlide = (by: number) => setSlide((i) => (i + by + slides.length) % slides.length);
   const call = () => ask({ type: "call" });
   const rdv = () => ask({ type: "visit" });
-  const siteLink = window.location.pathname + "?site=actuel";
 
   return (
     <div className="v52-site" id="accueil">
-      <Helmet>
-        <title>École T3P · Aperçu V5.2 · Montrouge</title>
-        <meta name="robots" content="noindex,nofollow" />
-      </Helmet>
+      {demo && (
+        <Helmet>
+          <title>École T3P · Aperçu V5.2 · Montrouge</title>
+          <meta name="robots" content="noindex,nofollow" />
+        </Helmet>
+      )}
       <a className="v52-skip" href="#contenu">
         Aller au contenu
       </a>
@@ -405,6 +434,7 @@ export default function Storefront() {
             </button>
           ))}
         </nav>
+        <div id="formations" />
         <Offers
           {...view}
           active={sameOffer(project, view) ? project?.format : undefined}
@@ -413,6 +443,7 @@ export default function Storefront() {
           onPick={pick}
           onGuarantee={guarantee}
         />
+        <div id="sessions" />
         <Calendar
           {...data}
           project={calendarProject}
@@ -422,18 +453,13 @@ export default function Storefront() {
           onAlert={(p, month) => ask({ type: "alert", project: p, month })}
         />
         <section id="services" aria-label="Autres projets" className="v52-wrap v52-services">
-          {quick.slice(2).map(({ title, icon: Icon, action }) => (
+          {services.map(({ title, icon: Icon, action }) => (
             <button key={title} onClick={action}>
               <Icon />
               {title}
               <ChevronRight size={17} />
             </button>
           ))}
-          <button onClick={() => browse({ job: "vmdtr", kind: "initial" })}>
-            <Route />
-            Devenir moto-taxi
-            <ChevronRight size={17} />
-          </button>
         </section>
         <Commitments onGuarantee={guarantee} />
         <Campus
@@ -527,7 +553,7 @@ export default function Storefront() {
           </details>
         </section>
       </main>
-      <footer className="v52-footer">
+      <ContactBlock className="v52-footer">
         <div className="v52-wrap">
           <div>
             <h2>Parlons de votre projet</h2>
@@ -543,12 +569,18 @@ export default function Storefront() {
           </button>
           <nav aria-label="Liens utiles">
             {menu}
-            <a href={siteLink}>Voir la page actuelle</a>
+            <a href="/formations#tarifs">Tous les tarifs</a>
           </nav>
           <p>École T3P · 3 rue Corneille, 92120 Montrouge · 01 88 75 05 55</p>
-          <p>Aperçu V5.2 · Les demandes sont simulées, sans envoi.</p>
+          <p>
+            {leadMode() === "simulate"
+              ? "Aperçu V5.2 · Les demandes sont simulées, sans envoi."
+              : leadMode() === "test"
+                ? "Aperçu V5.2 · Enregistrement de demandes fictives uniquement."
+                : "École T3P · Montrouge"}
+          </p>
         </div>
-      </footer>
+      </ContactBlock>
       {!panel && (
         <nav aria-label="Contact rapide" className="v52-mobile">
           <button onClick={call}>
@@ -582,7 +614,13 @@ export default function Storefront() {
               }}
             >
               <header>
-                <Dialog.Description>Aperçu V5.2 · Sans envoi</Dialog.Description>
+                <Dialog.Description>
+                  {leadMode() === "simulate"
+                    ? "Aperçu V5.2 · Sans envoi"
+                    : leadMode() === "test"
+                      ? "Essai · Coordonnées fictives uniquement"
+                      : "École T3P · Montrouge"}
+                </Dialog.Description>
                 <Dialog.Close aria-label="Fermer la fenêtre">
                   <X />
                 </Dialog.Close>
@@ -595,7 +633,7 @@ export default function Storefront() {
                   <nav className="v52-stack">
                     {menu}
                     <button onClick={callback}>Être rappelé</button>
-                    <a href={siteLink}>Voir la page actuelle</a>
+                    <a href="/formations#tarifs">Tous les tarifs</a>
                   </nav>
                 )}
                 {panel.page === "choices" && (
