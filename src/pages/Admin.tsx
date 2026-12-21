@@ -1,3 +1,4 @@
+import { secureCsv } from "@/lib/secureCsv";
 import { Helmet } from "react-helmet-async";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -256,13 +257,8 @@ const Admin = () => {
       return;
     }
 
-    const headers = Object.keys(data[0]).join(",");
-    const rows = data.map(item => 
-      Object.values(item).map(v => `"${v || ""}"`).join(",")
-    ).join("\n");
-    
-    const csv = `${headers}\n${rows}`;
-    const blob = new Blob([csv], { type: "text/csv" });
+    const csv = secureCsv(data);
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
