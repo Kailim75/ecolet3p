@@ -72,6 +72,20 @@ const DrivingPlanner = ({ sessionToken, onExpired, demoStartsAt }: PlannerAccess
   const [acknowledged, setAcknowledged] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const feedback = useRef<HTMLDivElement>(null);
+  const bookingFeedback = useRef(false);
+  useEffect(() => {
+    if (!message || !bookingFeedback.current) return;
+    bookingFeedback.current = false;
+    const element = feedback.current;
+    if (!element) return;
+    element.focus({ preventScroll: true });
+    const bounds = element.getBoundingClientRect();
+    if (bounds.top < 112 || bounds.bottom > window.innerHeight - 80) {
+      element.scrollIntoView?.({ block: "center", behavior: "instant" });
+    }
+  }, [message]);
+
   const active = useRef(false);
   const submitting = useRef(false);
   const call = useCallback(async (body: PlannerRequest): Promise<PlannerResponse> => {
@@ -135,6 +149,7 @@ const DrivingPlanner = ({ sessionToken, onExpired, demoStartsAt }: PlannerAccess
     if (!active.current) return;
     if (["not_found", "session_expired"].includes(data.status)) return onExpired();
     if (data.status === "booked") apply(data);
+    bookingFeedback.current = true;
     const key = data.status === "booked" && data.emailSent ? "booked_email" : data.status;
     setMessage({ ok: data.status === "booked", text: demoStartsAt && key === "booked" ? "Simulation terminée. Aucun créneau réservé, aucun e-mail envoyé." : MESSAGES[key] ?? MESSAGES.error });
     if (data.status === "booked" || data.status === "full" || data.status === "slot_closed") setSelected(null);
@@ -163,7 +178,7 @@ const DrivingPlanner = ({ sessionToken, onExpired, demoStartsAt }: PlannerAccess
       ) : (
         <>
           {message && (
-            <div className={`flex items-start gap-2 rounded-lg p-3 text-sm ${message.ok ? "bg-green-100 text-green-900" : "bg-amber-50 text-amber-900 border border-amber-200"}`} role="status">
+            <div ref={feedback} tabIndex={-1} className={`flex items-start gap-2 rounded-lg p-3 text-sm ${message.ok ? "bg-green-100 text-green-900" : "bg-amber-50 text-amber-900 border border-amber-200"}`} role="status">
               {message.ok ? <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" /> : <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />}
               <p>{message.text}</p>
             </div>
