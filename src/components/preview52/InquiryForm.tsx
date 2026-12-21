@@ -21,6 +21,7 @@ import {
   type MutableRefObject,
 } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { analytics } from "@/lib/analytics";
 import { trackLeadConversion } from "@/lib/trackConversion";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
@@ -223,6 +224,31 @@ export function leadMode() {
   return "simulate";
 }
 
+// Libellés de catalogue uniquement, sans texte saisi, créneau, identifiant ni résultat d’examen.
+const storefront = "V5.3";
+function inquiryLabel(type: Inquiry["type"], project?: Project) {
+  const title = inquiryTitles[type];
+  return project ? [title, kindNames[project.kind], jobs[project.job]].join(" · ") : title;
+}
+
+function inquiryContext(request: Inquiry) {
+  const selection = "selection" in request ? request.selection : undefined;
+  const project = selection?.project ?? ("project" in request ? request.project : undefined);
+  return { selection, project };
+}
+
+// Mesure d’audience au clic, distincte de la conversion Ads après enregistrement.
+// eslint-disable-next-line react-refresh/only-export-components
+export function trackInquiryOpen(request: Inquiry) {
+  if (leadMode() !== "live" || request.type === "call" || request.type === "whatsapp") return;
+  try {
+    const { project } = inquiryContext(request);
+    analytics.trackCTAClick(inquiryLabel(request.type, project), storefront);
+  } catch {
+    /* Une indisponibilité de la mesure ne doit pas bloquer l’ouverture du formulaire. */
+  }
+}
+
 // T3P Campus uses exact course labels. Keep the full offer and request in the notes.
 function crmTitle(p: Project | undefined, fallback: string) {
   if (!p || p.kind === "rental") return fallback;
@@ -232,6 +258,7 @@ function crmTitle(p: Project | undefined, fallback: string) {
 }
 
 type LeadDetails = {
+  type: Inquiry["type"];
   project?: Project;
   title: string;
   reason: string;
@@ -244,7 +271,7 @@ function useSaveLead() {
   const attempt = useRef<{ key: string; id: string } | null>(null);
   return async (
     values: typeof defaultContact,
-    { project, title, reason, sessionId, details = [] }: LeadDetails,
+    { type, project, title, reason, sessionId, details = [] }: LeadDetails,
   ) => {
     const test = leadMode() === "test";
     const phone = values.phone
@@ -279,11 +306,17 @@ function useSaveLead() {
     } catch {
       return "Enregistrement non confirmé. Vérifiez votre connexion et réessayez.";
     }
-    if (!test) {
+    // Chacun des deux services relit son propre consentement après la réponse du serveur.
+    if (!test && leadMode() === "live") {
       try {
         trackLeadConversion();
       } catch {
         /* La demande est déjà enregistrée. */
+      }
+      try {
+        analytics.trackFormSubmission(inquiryLabel(type, project) + " - " + storefront);
+      } catch {
+        /* La confirmation reste valable même si la mesure d’audience échoue. */
       }
     }
     return "";
@@ -375,7 +408,11 @@ function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) 
   const prefix = useId();
   return (
     <fieldset className="v52-contact">
-      <legend>Coordonnées obligatoires{leadMode() !== "live" && " · Données fictives"}</legend>
+      <legend>
+        {leadMode() === "live"
+          ? "Tous les champs ci-dessous sont obligatoires"
+          : "Utilisez des données fictives · Tous les champs sont requis"}
+      </legend>
       <div className="v52-contact-grid">
         {contact.fields.map(({ key, label, type, example, max }) => {
           const id = prefix + key;
@@ -391,6 +428,7 @@ function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) 
                 {Icon && <Icon aria-hidden size={18} />}
                 <input
                   id={id}
+                  name={key}
                   type={type}
                   required
                   maxLength={max}
@@ -510,6 +548,7 @@ function DateAlert({
     if (leadMode() !== "simulate") {
       setPending(true);
       const failure = await save(contact.values, {
+        type: "alert",
         project,
         title,
         reason: "Recevoir les dates · " + period,
@@ -643,7 +682,12 @@ export default function InquiryForm(props: Props) {
             Appeler l’école
           </a>
         ) : (
-          <a className="v52-primary" href="https://wa.me/33783787663" target="_blank" rel="noopener noreferrer">
+          <a
+            className="v52-primary"
+            href="https://wa.me/33783787663"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Ouvrir WhatsApp
           </a>
         )}
@@ -659,8 +703,7 @@ export default function InquiryForm(props: Props) {
       <DateAlert key={[job, kind, format, sector, request.month].join("/")} {...props} request={request} />
     );
   }
-  const selection = "selection" in request ? request.selection : undefined;
-  const project = selection?.project ?? ("project" in request ? request.project : undefined);
+  const { selection, project } = inquiryContext(request);
   const key = [
     request.type,
     project?.kind,
@@ -807,6 +850,7 @@ function ContactRequest({
       setPending(true);
       const department = area ? sector : project?.sector;
       const failure = await save(contact.values, {
+        type: advice ? "advice" : type,
         project,
         title: project ? labelFor(project) : type === "callback" ? "Rappel général" : subject,
         reason: [
@@ -882,8 +926,10 @@ function ContactRequest({
         )}
         {target && (
           <>
-            <span>{formatSessionPeriod(target.row.start_date, target.row.end_date)}</span>
-            <span>{publicHours(target.row)}</span>
+            <span>
+              {formatSessionPeriod(target.row.start_date, target.row.end_date)} ·{" "}
+              <span className="v53-hours">{publicHours(target.row)}</span>
+            </span>
           </>
         )}
         {step === "done" && area && sector && (
@@ -973,7 +1019,7 @@ function ContactRequest({
             </p>
           )}
           {type === "online" && !advice && (
-            <p className="v52-info">Premier examen inclus. Conduite et véhicule sur devis.</p>
+            <p className="v52-info">Frais du premier examen inclus. Conduite et véhicule sur devis.</p>
           )}
           {bridgeCheck && (
             <label>
