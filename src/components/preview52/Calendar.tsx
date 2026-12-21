@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
-import type { PublicSession } from "@/lib/publicSessions";
+import { ArrowRight, Bell, ChevronDown } from "lucide-react";
+import { publicHours, publicPrice, type PublicSession } from "@/lib/publicSessions";
 import { jobs, type Job, type Project } from "./types";
 import {
   canRequest,
@@ -62,8 +62,14 @@ function selection(row: PublicSession, project: Project): Project {
   return p;
 }
 
-function hours(row: PublicSession) {
-  return row.web_schedule?.trim() || row.start_time.slice(0, 5) + " – " + row.end_time.slice(0, 5);
+function courseName(project: Project) {
+  return [
+    project.kind !== "rental" && kinds[project.kind],
+    project.kind !== "mobility" && jobs[project.job],
+    project.sector,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function Filters({ project: p, onFilter }: Pick<Props, "project" | "onFilter">) {
@@ -96,8 +102,10 @@ function Filters({ project: p, onFilter }: Pick<Props, "project" | "onFilter">) 
       )}
       <details className="calendar-options">
         <summary>
-          {p.kind === "rental" ? "Location" : kinds[p.kind]}
-          {p.format ? " · " + formats[p.format] : p.kind === "initial" && " · Tous les horaires"}
+          <span>
+            {p.kind === "rental" ? "Location" : kinds[p.kind]}
+            {p.format ? " · " + formats[p.format] : p.kind === "initial" && " · Tous les horaires"}
+          </span>
           <span>Modifier</span>
           <ChevronDown size={17} aria-hidden />
         </summary>
@@ -155,7 +163,7 @@ function AllDates({
   return (
     <details className="calendar-all">
       <summary>
-        Toutes les sessions · {jobs[project.job]} · Tous les objectifs ({dates.length})
+        Toutes les sessions · {jobs[project.job]} ({dates.length})
         <ChevronDown size={18} aria-hidden />
       </summary>
       {dates.map((row) => {
@@ -171,7 +179,7 @@ function AllDates({
               {p.kind !== "rental" && kinds[p.kind]} {p.sector} {p.format && formats[p.format]}
             </strong>
             <span>
-              {period(row)} {(row.end_date || row.start_date).slice(0, 4)} · {hours(row)}
+              {period(row)} {(row.end_date || row.start_date).slice(0, 4)} · {publicHours(row)}
             </span>
             {registered && <strong>Déjà inscrit à l’écrit uniquement</strong>}
           </button>
@@ -206,37 +214,65 @@ function MonthCard({
   now: Date;
 }) {
   const title = monthName(month);
-  const course = [project.kind !== "rental" && kinds[project.kind], jobs[project.job], project.sector]
-    .filter(Boolean)
-    .join(" · ");
+  const course = courseName(project);
   const exam = examIn(month, project, rows);
   const closed = exam && parisTime(now) >= exam.cutoff + " 12:00";
   const places = rows.filter((row) => canRequest(row, true, now));
   const open = places.some((row) => canRequest(row, false, now));
-  const options = rows.filter((row) => canRequest(row, true, now) || (!closed && unknown(row)));
+  const hasUnknown = rows.some(unknown);
   const alertName = ["Recevoir les dates", title, course, project.format && formats[project.format]]
     .filter(Boolean)
     .join(" · ");
   const lesson = (row: PublicSession) => {
     const p = selection(row, project);
-    const registered = !canRequest(row, false, now);
-    const price = row.price_override ?? row.formations.price;
+    const available = canRequest(row, true, now);
+    const registered = available && !canRequest(row, false, now);
+    const onlyChoice = !registered && available && places.length === 1;
+    const rhythm = p.format ? formats[p.format] : p.sector ? "Mobilité " + p.sector : "Stage";
+    const dates = period(row);
+    const price = publicPrice(row);
+    const hours = publicHours(row);
+    const content = (
+      <span className="calendar-slot-info">
+        <span>
+          <strong>
+            {rhythm} · {dates}
+          </strong>
+          <small>{hours}</small>
+        </span>
+        <strong>{price}</strong>
+      </span>
+    );
+
+    if (!available && !unknown(row)) {
+      return (
+        <div key={row.id} className="calendar-full">
+          {content}
+          <span>Complet</span>
+        </div>
+      );
+    }
+    const action = registered
+      ? "Déjà inscrit à l’écrit"
+      : available
+        ? "Demander une place"
+        : "Demander une confirmation";
+    const label = registered ? [dates, rhythm, action] : [action, rhythm, dates];
     return (
       <button
         key={row.id}
+        className={onlyChoice ? "calendar-slot single" : "calendar-slot"}
+        aria-label={[...label, price, hours, title, course].join(" · ")}
         aria-pressed={selectedId === row.id}
-        onClick={() => (unknown(row) ? onAlert(p, month) : onSelect(p, row, registered))}
+        onClick={() => (available ? onSelect(p, row, registered) : onAlert(p, month))}
       >
-        <strong>
-          {selectedId === row.id ? "Votre choix · " : ""}
-          {period(row)}
-          {price != null && " · " + price + " €"}
-        </strong>
-        <span>{hours(row)}</span>
-        {unknown(row) ? (
-          <span>Demander une confirmation</span>
+        {content}
+        {onlyChoice || !available ? (
+          <span className="calendar-slot-action">
+            {action} <ArrowRight size={17} aria-hidden />
+          </span>
         ) : (
-          registered && <span>Dossier CMA déjà validé</span>
+          <ArrowRight size={18} aria-hidden />
         )}
       </button>
     );
@@ -251,8 +287,9 @@ function MonthCard({
           <ChevronDown size={17} aria-hidden />
         </summary>
         <p>
-          Les inscriptions à l’écrit sont closes. Seuls les candidats dont le dossier et le paiement ont été
-          validés par la CMA peuvent choisir un cours.
+          {places.length
+            ? "Seuls les candidats dont le dossier et le paiement sont déjà validés par la CMA peuvent choisir un cours."
+            : "Les inscriptions à l’écrit sont closes et aucun créneau n’est disponible."}
         </p>
         {places.map(lesson)}
       </details>
@@ -269,7 +306,7 @@ function MonthCard({
           </small>
         </div>
         <button aria-label={alertName} onClick={() => onAlert(project, month)}>
-          Recevoir les dates
+          <Bell size={16} aria-hidden /> Recevoir les dates
         </button>
       </div>
     );
@@ -279,64 +316,31 @@ function MonthCard({
       <div className="month-title">
         <h3>{title}</h3>
         <span>
-          {lead
-            ? "Prochaine session"
-            : open
-              ? "Disponible"
-              : options.length
-                ? "Places à vérifier"
-                : "Complet"}
+          {lead ? "Prochaine session" : open ? "Disponible" : hasUnknown ? "Places à vérifier" : "Complet"}
         </span>
       </div>
-      <dl>
-        {rows.map((row) => {
-          const p = sessionProject(row)!;
-          return (
-            <div key={row.id}>
-              <dt>
-                {p.format ? formats[p.format] : p.sector ? "Mobilité " + p.sector : "Stage"}
-                <small>{hours(row)}</small>
-              </dt>
-              <dd>
-                {period(row)}
-                {unknown(row) ? open && " · Places à vérifier" : !canRequest(row, true, now) && " · Complet"}
-              </dd>
-            </div>
-          );
-        })}
-        {exam ? (
-          <div className="exam-dates">
-            <dt>
-              Écrit dès le <strong>{french(exam.written, { day: "numeric", month: "long" })}</strong>
-            </dt>
-            <dd>
-              Clôture le{" "}
-              <strong>
-                {french(exam.cutoff, { day: "numeric", month: "long", year: "numeric" })} à 12 h
-              </strong>
-            </dd>
-          </div>
-        ) : (
-          needsExam(project) && (
-            <div>
-              <dt>Écrit CMA</dt>
-              <dd>À confirmer</dd>
-            </div>
-          )
-        )}
-      </dl>
-      {options.length > 0 ? (
-        <details>
-          <summary aria-label={"Choisir mes horaires · " + title + " · " + course}>
-            Choisir mes horaires <ChevronDown size={18} aria-hidden />
-          </summary>
-          {options.map(lesson)}
-        </details>
+      {exam ? (
+        <div className="exam-dates">
+          <span>
+            Écrit dès le <strong>{french(exam.written, { day: "numeric", month: "long" })}</strong>
+          </span>
+          <span>
+            Clôture CMA le{" "}
+            <strong>{french(exam.cutoff, { day: "numeric", month: "long", year: "numeric" })} à 12 h</strong>
+          </span>
+        </div>
       ) : (
-        <button aria-label={alertName} onClick={() => onAlert(project, month)}>
-          Recevoir les dates
-        </button>
+        needsExam(project) && <div className="exam-dates">Écrit CMA à confirmer</div>
       )}
+      <div className="calendar-slots">
+        {places.length > 1 && <p>Demander une place</p>}
+        {rows.map(lesson)}
+        {!places.length && !hasUnknown && (
+          <button aria-label={alertName} onClick={() => onAlert(project, month)}>
+            <Bell size={16} aria-hidden /> Recevoir les dates
+          </button>
+        )}
+      </div>
     </article>
   );
 }
@@ -368,7 +372,6 @@ export default function Calendar(props: Props) {
       .slice(0, 3)
       .forEach((e) => months.add(e.written.slice(0, 7)));
   }
-  if (!months.size) months.add(today.slice(0, 7));
   const sorted = Array.from(months).sort();
   const byMonth = (month: string) => filtered.filter((row) => group(row) === month);
   const selected = filtered.find((row) => row.id === selectedId);
@@ -386,7 +389,7 @@ export default function Calendar(props: Props) {
   const closed = other.filter((month) => byMonth(month).length);
   const shown = expanded ? ordered : ordered.slice(0, 3);
   const extras = [...(expanded ? later : later.slice(0, 1)), ...closed];
-  const alertMonth = ordered[0] ?? later[0] ?? sorted[0];
+  const alertMonth = ordered[0] ?? later[0] ?? "";
   const card = (month: string) => (
     <MonthCard
       {...props}
@@ -437,11 +440,26 @@ export default function Calendar(props: Props) {
           <div role="alert">
             Le calendrier est indisponible. <button onClick={onRetry}>Réessayer</button>{" "}
             <button onClick={() => onAlert(project, alertMonth)}>
-              Recevoir les dates · {jobs[project.job]} · {monthName(alertMonth)}
+              Recevoir les dates · {jobs[project.job]}
+              {alertMonth && " · " + monthName(alertMonth)}
             </button>
           </div>
         ) : (
           <>
+            {!sorted.length && (
+              <div className="calendar-empty calendar-wait">
+                <div>
+                  <strong>{courseName(project)}</strong>
+                  <small>Aucune date publiée pour le moment.</small>
+                </div>
+                <button
+                  aria-label={"Recevoir les dates · " + courseName(project)}
+                  onClick={() => onAlert(project, "")}
+                >
+                  <Bell size={16} aria-hidden /> Recevoir les dates
+                </button>
+              </div>
+            )}
             <div className={shown.length === 1 && extras.length ? "calendar-pair" : undefined}>
               {shown.length > 0 && <div className="month-grid">{shown.map(card)}</div>}
               {extras.length > 0 && (
@@ -459,9 +477,8 @@ export default function Calendar(props: Props) {
             <AllDates {...props} now={now} />
             {needsExam(project) && (
               <p className="calendar-note">
-                L’inscription au cours ne réserve pas de place à l’écrit. La CMA doit valider votre dossier et
-                votre paiement avant la clôture à midi, heure de Paris. Seule votre convocation fixe votre
-                date.{" "}
+                L’inscription à l’écrit est distincte du cours. La CMA doit valider dossier et paiement avant
+                la clôture à midi (heure de Paris). Seule la convocation fixe la date.{" "}
                 <a
                   target="_blank"
                   rel="noopener noreferrer"
