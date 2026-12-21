@@ -1,3 +1,4 @@
+import { isSitePreview } from "@/lib/sitePreview";
 import { useState, useRef, useEffect } from "react";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
@@ -16,16 +17,16 @@ import StatutJuridiqueGuide from "@/components/simulator/StatutJuridiqueGuide";
 import type { SimulationInputs, SimulationResult } from "@/components/simulator/SimulatorLevel1";
 import { supabase } from "@/integrations/supabase/client";
 
-const BASE_COUNT = 2000;
-
 const AuditRentabilite = () => {
   const [step, setStep] = useState<"level1" | "capture" | "level2">("level1");
   const [inputs, setInputs] = useState<SimulationInputs | null>(null);
   const [results, setResults] = useState<SimulationResult | null>(null);
+  const submitting = useRef(false);
   const [simCount, setSimCount] = useState<number | null>(null);
   const level2Ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (isSitePreview()) return;
     supabase.rpc("get_simulation_count").then(({ data }) => {
       if (data !== null) setSimCount(Number(data));
     });
@@ -34,6 +35,8 @@ const AuditRentabilite = () => {
   const handleResultsReady = async (inp: SimulationInputs, res: SimulationResult) => {
     setInputs(inp);
     setResults(res);
+    if (isSitePreview() || submitting.current) return;
+    submitting.current = true;
     try {
       await supabase.from("simulations").insert({
         profession: inp.profession,
@@ -48,6 +51,8 @@ const AuditRentabilite = () => {
       });
     } catch {
       // Non-blocking
+    } finally {
+      submitting.current = false;
     }
   };
 
@@ -110,7 +115,8 @@ const AuditRentabilite = () => {
             <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="text-white/80 text-base md:text-lg max-w-2xl mx-auto">
               Évaluez votre potentiel de revenus en 30 secondes. Pré-audit instantané — puis débloquez votre <strong className="text-white">rapport stratégique 12 mois</strong> personnalisé.
             </motion.p>
-            {simCount !== null && (
+            {isSitePreview() && <p className="mt-2 text-sm text-white">Aperçu sans envoi. Vos calculs restent sur cet écran.</p>}
+            {simCount !== null && simCount > 0 && (
               <motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -118,7 +124,7 @@ const AuditRentabilite = () => {
                 className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white/90 text-sm"
               >
                 <Users className="w-4 h-4" />
-                <span className="font-bold text-accent">{(BASE_COUNT + simCount).toLocaleString("fr-FR")}+</span> audits réalisés
+                <span className="font-bold text-gold">{simCount.toLocaleString("fr-FR")}</span> {simCount === 1 ? "simulation réalisée" : "simulations réalisées"}
               </motion.div>
             )}
           </div>
@@ -130,9 +136,9 @@ const AuditRentabilite = () => {
         <div className="container-custom">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { icon: Users, value: "+2 000", label: "chauffeurs formés" },
+              { icon: Users, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
               { icon: Star, value: `${noteGoogle}/5`, label: libelleAvisGoogle },
-              { icon: Award, value: "94%", label: "taux de réussite" },
+              { icon: Award, value: "2014", label: "création du centre" },
               { icon: Clock, value: "30 sec", label: "pré-audit gratuit" },
             ].map((s) => (
               <div key={s.label} className="flex items-center gap-3">
@@ -222,10 +228,10 @@ const AuditRentabilite = () => {
               Prêt à concrétiser ces revenus ?
             </h2>
             <p className="text-white/80 mb-4 max-w-2xl mx-auto">
-              Rejoignez les +2 000 chauffeurs formés par ECOLE T3P. Formation en salle à 990€ tout compris, ou en ligne dès 596€.
+              En salle à 990 € avec conduite et véhicule d’examen ou en ligne à 596 € avec pratique en supplément sur devis.
             </p>
             <p className="text-white font-semibold mb-8">
-              94% de taux de réussite • Paiement en 4× sans frais
+              Frais du premier examen CMA inclus · Paiement en 4× sans frais
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <Link to="/formations" className="btn-cta-orange px-10 py-4 text-lg font-bold rounded-lg inline-flex items-center gap-2">
