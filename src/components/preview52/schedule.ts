@@ -14,7 +14,7 @@ export const exams = [
   { written: "2027-06-29", cutoff: "2027-05-28" },
   { written: "2027-09-28", cutoff: "2027-08-27" },
   { written: "2027-10-26", cutoff: "2027-09-24" },
-  { written: "2027-11-30", cutoff: "2027-10-29" },
+  { written: "2027-11-16", cutoff: "2027-10-15" },
 ];
 
 const clock = new Intl.DateTimeFormat("sv-SE", {
