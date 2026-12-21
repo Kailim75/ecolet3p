@@ -31,7 +31,8 @@ const RdvChoiceModal = ({ isOpen, onClose }: RdvChoiceModalProps) => {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.9, y: 20 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
-            className="fixed left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 top-1/2 -translate-y-1/2 z-[61] sm:w-[90vw] sm:max-w-sm bg-card rounded-2xl shadow-2xl border border-border overflow-hidden"
+            role="dialog" aria-modal="true" aria-label="Prendre rendez-vous"
+            className="fixed inset-0 m-auto h-fit max-h-[88dvh] w-[90vw] z-[61] max-w-sm bg-card rounded-2xl shadow-2xl border border-border overflow-y-auto"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -56,13 +57,13 @@ const RdvChoiceModal = ({ isOpen, onClose }: RdvChoiceModalProps) => {
                 </div>
                 <div>
                   <p className="font-bold text-foreground group-hover:text-[#25D366] transition-colors">WhatsApp</p>
-                  <p className="text-sm text-muted-foreground">Réponse rapide • 07 83 78 76 63</p>
+                  <p className="text-sm text-muted-foreground">07 83 78 76 63</p>
                 </div>
               </a>
 
               {/* Formulaire */}
               <Link
-                to="/contact"
+                to="/#visite"
                 onClick={() => { analytics.trackCTAClick('contact-form', 'rdv-modal'); onClose(); }}
                 className="flex items-center gap-4 p-4 rounded-xl border-2 border-orange/30 bg-orange/5 hover:bg-orange/10 transition-colors group"
               >
@@ -70,8 +71,8 @@ const RdvChoiceModal = ({ isOpen, onClose }: RdvChoiceModalProps) => {
                   <Calendar className="w-6 h-6 text-white" />
                 </div>
                 <div>
-                  <p className="font-bold text-foreground group-hover:text-orange transition-colors">Formulaire en ligne</p>
-                  <p className="text-sm text-muted-foreground">Planifiez votre visite du campus</p>
+                  <p className="font-bold text-foreground group-hover:text-orange transition-colors">Choisir un jour et une heure</p>
+                  <p className="text-sm text-muted-foreground">Demander une visite à Montrouge</p>
                 </div>
               </Link>
             </div>
