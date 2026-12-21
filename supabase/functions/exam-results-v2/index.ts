@@ -1,27 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { computeClassStats, type StatsRow } from "../_shared/classStats.ts";
-
-const ALLOWED_ORIGINS = [
-  "https://ecolet3p.fr",
-  "https://www.ecolet3p.fr",
-  "https://ecolet3p.lovable.app",
-  "https://id-preview--4d214708-ccf7-4a10-9cb5-0493cee9937c.lovable.app",
-  "http://localhost:8080",
-  "http://localhost:5173",
-];
-
-const buildCorsHeaders = (origin: string | null) => {
-  const allowed = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Vary": "Origin",
-  };
-};
+import { examHeaders, readExamBody } from "../_shared/examRequest.ts";
 
 const SIGNED_URL_SECONDS = 300;
-const FUNCTION_VERSION = "v2-2026-12-21-access";
+const FUNCTION_VERSION = "v2-2026-12-21-access-532";
 
 const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -29,21 +11,19 @@ const sha256 = async (value: string) => {
 };
 
 Deno.serve(async (req) => {
-  const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
+  const corsHeaders = examHeaders(req);
+  if (corsHeaders instanceof Response) return corsHeaders;
   // Toujours 200 + champ status : supabase.functions.invoke masque le corps des réponses non-2xx
   const reply = (body: Record<string, unknown>) =>
     new Response(JSON.stringify({ ...body, version: FUNCTION_VERSION }), {
       headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
 
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
-    if (req.method !== "POST") return reply({ status: "invalid" });
-    const { dossierNumber, birthDate, accessCode } = await req.json();
-    if (typeof dossierNumber !== "string" || typeof birthDate !== "string" ||
+    const body = await readExamBody(req);
+    if (!body) return reply({ status: "invalid" });
+    const { dossierNumber, birthDate, accessCode } = body;
+    if (Object.keys(body).length !== 3 || typeof dossierNumber !== "string" || dossierNumber.length > 32 || typeof birthDate !== "string" ||
         typeof accessCode !== "string" || accessCode.length > 40) return reply({ status: "invalid" });
     const code = accessCode.replace(/[ -]/g, "").toLowerCase();
     if (!/^[0-9a-f]{20}$/.test(code)) return reply({ status: "invalid" });
@@ -71,11 +51,12 @@ Deno.serve(async (req) => {
     // Aucun résultat ni document avant validation du code. Aucun jeton en clair en base.
     const sessionToken = Array.from(crypto.getRandomValues(new Uint8Array(32)),
       (b) => b.toString(16).padStart(2, "0")).join("");
+    const tokenHash = await sha256(sessionToken);
     const { data: resultId, error: loginError } = await supabaseAdmin.rpc("open_exam_session", {
       p_dossier: normalizedDossier,
       p_birth_date: birthDate,
       p_code_hash: await sha256(code),
-      p_token_hash: await sha256(sessionToken),
+      p_token_hash: tokenHash,
       p_ip_hash: ipHash,
     });
     if (loginError) throw loginError;
@@ -122,7 +103,8 @@ Deno.serve(async (req) => {
       .from("exam_results")
       .select("session_label, exam_type, global_score, result, subjects")
       .in("session_label", [...new Set(rows.map((r) => r.session_label))])
-      .eq("is_published", true);
+      .eq("is_published", true)
+      .gte("expires_at", today);
     if (statsError) console.error("exam-results-v2: statistiques indisponibles");
 
     const results = await Promise.all(rows.map(async ({ id, attestation_path, ...row }) => {
@@ -175,6 +157,12 @@ Deno.serve(async (req) => {
       return { ...row, attestationUrl, documents: docs, practicalExam, classStats };
     }));
 
+    // La session peut avoir été fermée ou remplacée pendant la signature.
+    const { data: active, error: checkError } = await supabaseAdmin.rpc("exam_session_active", {
+      p_result_id: resultId, p_token_hash: tokenHash,
+    });
+    if (checkError) throw checkError;
+    if (active !== true) return reply({ status: "not_found" });
     return reply({ status: "found", results, sessionToken });
   } catch {
     console.error("exam-results-v2: consultation indisponible");
