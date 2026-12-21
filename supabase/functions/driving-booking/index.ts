@@ -1,23 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const ALLOWED_ORIGINS = [
-  "https://ecolet3p.fr",
-  "https://www.ecolet3p.fr",
-  "https://ecolet3p.lovable.app",
-  "https://id-preview--4d214708-ccf7-4a10-9cb5-0493cee9937c.lovable.app",
-  "http://localhost:8080",
-  "http://localhost:5173",
-];
-
-const buildCorsHeaders = (origin: string | null) => {
-  const allowed = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Vary": "Origin",
-  };
-};
+import { examHeaders, readExamBody } from "../_shared/examRequest.ts";
 
 // Règles de réservation
 const MAX_ACTIVE_BOOKINGS = 1;
@@ -26,7 +8,7 @@ const HORIZON_DAYS = 60;
 // Séance de conduite : dans les N jours qui précèdent l'examen pratique, jamais le jour même ni après
 const BOOKING_WINDOW_DAYS = 15;
 // Renvoyée dans chaque réponse : permet de vérifier quelle version est déployée
-const FUNCTION_VERSION = "2026-12-21-access";
+const FUNCTION_VERSION = "2026-12-21-access-532";
 // E-mails de confirmation (même expéditeur que les autres e-mails du site)
 const EMAIL_FROM = "ECOLE T3P <montrouge@ecolet3p.fr>";
 const SCHOOL_EMAIL = "montrouge@ecolet3p.fr";
@@ -134,24 +116,24 @@ const shiftDay = (day: string, days: number) => {
 };
 
 Deno.serve(async (req) => {
-  const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
+  const corsHeaders = examHeaders(req);
+  if (corsHeaders instanceof Response) return corsHeaders;
   // Toujours 200 + champ status : supabase.functions.invoke masque le corps des réponses non-2xx
   const reply = (body: Record<string, unknown>) =>
     new Response(JSON.stringify({ ...body, version: FUNCTION_VERSION }), {
       headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
     });
 
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
-    if (req.method !== "POST") return reply({ status: "invalid" });
-    const { action, sessionToken, slotId, phone } = await req.json();
-    if (!["list", "book", "logout"].includes(action)) return reply({ status: "invalid" });
+    const body = await readExamBody(req);
+    if (!body) return reply({ status: "invalid" });
+    const { action, sessionToken, slotId, phone } = body;
+    if (typeof action !== "string" || !["list", "book", "logout"].includes(action)) return reply({ status: "invalid" });
     if (typeof sessionToken !== "string" || !/^[0-9a-f]{64}$/.test(sessionToken)) {
       return reply({ status: "not_found" });
     }
+    const allowed = action === "book" ? ["action", "sessionToken", "slotId", "phone"] : ["action", "sessionToken"];
+    if (Object.keys(body).some(key => !allowed.includes(key))) return reply({ status: "invalid" });
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -183,7 +165,7 @@ Deno.serve(async (req) => {
     // Sans examen pratique enregistré (ou département traité à part), pas de réservation en ligne
     const { data: practical, error: practicalError } = await supabaseAdmin
       .from("practical_exams")
-      .select("exam_date, exam_time, department, location, notes")
+      .select("exam_date, exam_time, location")
       .eq("exam_result_id", result.id)
       .maybeSingle();
     if (practicalError) throw practicalError;
@@ -296,6 +278,12 @@ Deno.serve(async (req) => {
       .filter((s) => s.remaining > 0 && !s.booked_by_me && inWindow(s.starts_at))
       .map(({ booked_by_me: _mine, ...s }) => s);
 
+    // Aucun détail de planning ne doit sortir après une révocation ou une expiration.
+    const { data: current, error: checkError } = await supabaseAdmin.rpc("driving_session_result", {
+      p_token_hash: tokenHash, p_logout: false,
+    });
+    if (checkError) throw checkError;
+    if (current !== resultId) return reply({ status: "session_expired" });
     return reply({
       status: action === "list" ? "ok" : "booked",
       category,
@@ -303,7 +291,6 @@ Deno.serve(async (req) => {
       bookings,
       maxBookings: MAX_ACTIVE_BOOKINGS,
       emailSent,
-      practicalExam: practical,
     });
   } catch {
     console.error("driving-booking: service indisponible");
