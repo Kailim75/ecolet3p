@@ -148,7 +148,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(dialog()).toHaveTextContent("596 €");
     expect(dialog()).toHaveTextContent("990 €");
     expect(dialog()).not.toHaveTextContent("440 €");
-    expect(dialog()).not.toHaveTextContent("394 €");
+    expect(dialog()).toHaveTextContent("394 € de pratique");
     expect(inDialog().getByRole("button", { name: "Demander un devis pour la pratique" })).toBeVisible();
     expect(dialog()).toHaveTextContent("Les deux tarifs incluent les frais du premier examen.");
     fireEvent.click(inDialog().getByText("J’ai déjà un devis"));
@@ -337,6 +337,8 @@ it("affiche les formules puis les cours de février avant un dossier clos, avec 
   expect(calendar.queryByText("Choisir mes horaires")).not.toBeInTheDocument();
   expect(agenda).toHaveTextContent("8 au 19 février");
   expect(agenda).toHaveTextContent("15 au 19 février");
+  expect(document.getElementById("formules")).toHaveTextContent("du 8 au 19 février 2027");
+  expect(document.getElementById("formules")).toHaveTextContent("du 15 au 19 février 2027");
   expect(agenda).toHaveTextContent("23 février");
   expect(agenda).toHaveTextContent("22 janvier 2027 à 12 h");
   fireEvent.click(calendar.getByText("Modifier"));
@@ -374,6 +376,8 @@ it("montre le cours, les avis datés et les résultats avant la démonstration C
   fireEvent.click(screen.getByRole("button", { name: "Photo suivante" }));
   expect(screen.getByAltText(/Un formateur explique/)).toBeVisible();
   expect(document.getElementById("avis")).toHaveTextContent(/Note relevée en/);
+  expect(screen.getAllByRole("link", { name: /Lire l’avis original/ })).toHaveLength(3);
+  expect(screen.getByRole("link", { name: /Espace élève/ })).toHaveAttribute("href", "/resultats");
   expect(screen.getByRole("link", { name: "Lire les avis sur Google" })).toHaveAttribute(
     "href",
     expect.stringContaining("google.com/maps"),
