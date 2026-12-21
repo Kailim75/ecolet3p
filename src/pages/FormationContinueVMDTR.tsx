@@ -19,8 +19,8 @@ const CrossSellSection = () => (
           </div>
           <ul className="space-y-2 text-sm text-muted-foreground">
             <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-primary" /> Préparation complète à l'examen CMA</li>
-            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-primary" /> Frais d'examen de {tarifs.fraisExamenCMA}€ inclus</li>
-            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-primary" /> Taux de réussite 94%</li>
+            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-primary" /> Frais du premier examen CMA inclus</li>
+            <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-primary" /> 2 h de conduite et moto d’examen incluses en salle</li>
             <li className="flex items-center gap-2"><CheckCircle className="h-4 w-4 text-primary" /> Paiement en 4x sans frais avec Alma</li>
           </ul>
           <Link
