@@ -40,18 +40,19 @@ const ArrowRightIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
 
 const navLinks = [
   {
-    name: "Devenir Chauffeur",
+    name: "Formations",
     hasSubmenu: true,
     children: [
+      { name: "Toutes les formations et tarifs", path: "/formations#tarifs" },
       { name: "Formation VTC", path: "/formations/vtc" },
       { name: "Formation TAXI", path: "/formations/taxi" },
-      { name: "Formation VMDTR", path: "/formations/vmdtr" },
+      { name: "Devenir taxi-moto", path: "/formations/vmdtr" },
       { name: "Location véhicule examen", path: "/services/location-vehicule-examen" },
       { name: "S’entraîner en ligne (T3P Campus)", path: "/preparation-examen-en-ligne" },
     ],
   },
   {
-    name: "Renouveler sa Carte",
+    name: "Renouvellement",
     hasSubmenu: true,
     children: [
       { name: "Renouvellement VTC", path: "/formations/continue-vtc" },
@@ -60,35 +61,30 @@ const navLinks = [
     ],
   },
   {
-    name: "Services Pro",
+    name: "Services",
     hasSubmenu: true,
     children: [
       { name: "Passerelle TAXI↔VTC", path: "/passerelle-vtc-taxi" },
       { name: "Accessibilité TPMR", path: "/formation-accessibilite-pmr" },
       { name: "Gestion d'activité", path: "/accompagnement-gestion-activite" },
+      { name: "Blog", path: "/blog" },
       { name: "Aide administrative", path: "/aide-administrative-creation-entreprise" },
     ],
   },
-  { name: "Récupération de Points", path: "/stage-recuperation-points" },
-  { name: "Témoignages", path: "/a-propos" },
-  { name: "Blog", path: "/blog" },
+  { name: "Stage points", path: "/stage-recuperation-points" },
+  { name: "L’école", path: "/a-propos" },
+  { name: "Sessions", path: "/formations#sessions" },
   { name: "Contact", path: "/contact" },
 ];
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
+
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const [hoverSubmenu, setHoverSubmenu] = useState<string | null>(null);
   const [isRdvOpen, setIsRdvOpen] = useState(false);
   const location = useLocation();
-  const isHomePage = location.pathname === "/";
 
-  useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   useEffect(() => {
     setIsMenuOpen(false);
@@ -101,27 +97,12 @@ const Header = () => {
     return () => { document.body.style.overflow = ""; };
   }, [isMenuOpen]);
 
-  // Sous lg, la barre de raccourcis (MobileQuickBar) s'intercale entre l'en-tête et le héros :
-  // un en-tête transparent y laissait le logo blanc sur fond clair. Transparent sur grand écran seulement.
-  const [isLargeScreen, setIsLargeScreen] = useState(
-    () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1024px)").matches
-  );
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const mql = window.matchMedia("(min-width: 1024px)");
-    const onChange = () => setIsLargeScreen(mql.matches);
-    mql.addEventListener?.("change", onChange);
-    return () => mql.removeEventListener?.("change", onChange);
-  }, []);
-  const isTransparent = isHomePage && !isScrolled && isLargeScreen;
-
   return (
     <>
-      <header
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          isTransparent ? "bg-black/10 backdrop-blur-sm" : "bg-card shadow-md"
-        }`}
-      >
+      <header className="fixed top-0 inset-x-0 z-50 bg-[#103628] shadow-md"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") { setHoverSubmenu(null); setIsMenuOpen(false); }
+        }}>
         <div className="container-custom px-3 lg:px-4">
           <div className="flex items-center justify-between h-[72px] lg:h-[80px]">
             {/* Logo */}
@@ -135,7 +116,7 @@ const Header = () => {
                 }
               }}
             >
-              <img src={isTransparent ? "/images/ecole-t3p-logo-white.svg" : "/images/ecole-t3p-logo-color.svg"} alt="ÉCOLE T3P — Centre de Formation Agréé" className="h-[48px] lg:h-[56px] w-auto block" width={187} height={56} loading="eager" decoding="async" />
+              <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" className="h-[48px] lg:h-[56px] w-auto block" width={187} height={56} loading="eager" decoding="async" />
             </Link>
 
             {/* Desktop Navigation */}
@@ -147,8 +128,11 @@ const Header = () => {
                     className="relative"
                     onMouseEnter={() => setHoverSubmenu(link.name)}
                     onMouseLeave={() => setHoverSubmenu(null)}
+                    onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHoverSubmenu(null); }}
                   >
-                    <button className={`relative flex items-center gap-0.5 px-1.5 py-2 text-[12.5px] font-medium transition-colors rounded-lg after:absolute after:bottom-0.5 after:left-1.5 after:right-1.5 after:h-[1.5px] after:origin-left after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:duration-200 ${isTransparent ? "text-white/90 hover:text-white after:bg-white/70" : "text-foreground hover:text-primary after:bg-primary"}`}>
+                    <button type="button" aria-expanded={hoverSubmenu === link.name}
+                      onClick={() => setHoverSubmenu(link.name)}
+                      className={`relative flex items-center gap-0.5 px-1.5 py-2 text-[13px] xl:text-sm font-medium transition-colors rounded-lg after:absolute after:bottom-0.5 after:left-1.5 after:right-1.5 after:h-[1.5px] after:origin-left after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:duration-200 text-white/90 hover:text-white after:bg-white/70`}>
                       {link.name}
                       <ChevronDownIcon className={`w-4 h-4 transition-transform ${hoverSubmenu === link.name ? "rotate-180" : ""}`} />
                     </button>
@@ -157,7 +141,7 @@ const Header = () => {
                       className={`absolute top-full left-0 pt-2 min-w-[220px] z-50 transition-all duration-150 origin-top ${
                         hoverSubmenu === link.name
                           ? "opacity-100 scale-y-100 pointer-events-auto"
-                          : "opacity-0 scale-y-95 pointer-events-none"
+                          : "invisible opacity-0 scale-y-95 pointer-events-none"
                       }`}
                     >
                       <div className="bg-card border border-border rounded-xl shadow-card-hover py-2">
@@ -179,7 +163,7 @@ const Header = () => {
                   <Link
                     key={link.path}
                     to={link.path!}
-                    className={`relative px-1.5 py-2 text-[12.5px] font-medium transition-colors rounded-lg after:absolute after:bottom-0.5 after:left-1.5 after:right-1.5 after:h-[1.5px] after:origin-left after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:duration-200 ${isTransparent ? "text-white/90 hover:text-white after:bg-white/70" : "text-foreground hover:text-primary after:bg-primary"}`}
+                    className={`relative px-1.5 py-2 text-[13px] xl:text-sm font-medium transition-colors rounded-lg after:absolute after:bottom-0.5 after:left-1.5 after:right-1.5 after:h-[1.5px] after:origin-left after:scale-x-0 hover:after:scale-x-100 after:transition-transform after:duration-200 text-white/90 hover:text-white after:bg-white/70`}
                   >
                     {link.name}
                   </Link>
@@ -191,7 +175,7 @@ const Header = () => {
             <div className="hidden lg:flex flex-shrink-0 items-center gap-2">
               <a
                 href="tel:+33188750555"
-                className={`flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap ${isTransparent ? "text-white/90 hover:text-white" : "text-primary hover:text-primary/80"}`}
+                className={`hidden xl:flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap text-white/90 hover:text-white`}
               >
                 <PhoneIcon className="w-3.5 h-3.5" />
                 01 88 75 05 55
@@ -206,14 +190,15 @@ const Header = () => {
             <div className="flex items-center gap-2 lg:hidden">
               <a
                 href="tel:+33188750555"
-                className={`w-9 h-9 rounded-full flex items-center justify-center ${isTransparent ? "bg-white/20 text-white" : "bg-primary/10 text-primary"}`}
+                className={`w-9 h-9 rounded-full flex items-center justify-center bg-white/20 text-white`}
                 aria-label="Appeler"
               >
                 <PhoneIcon />
               </a>
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className={`w-10 h-10 flex items-center justify-center ${isTransparent ? "text-white" : "text-foreground"}`}
+                className={`w-10 h-10 flex items-center justify-center text-white`}
+                aria-expanded={isMenuOpen}
                 aria-label={isMenuOpen ? "Fermer" : "Menu"}
               >
                 {isMenuOpen ? <XIcon /> : <MenuIcon />}
@@ -225,7 +210,8 @@ const Header = () => {
 
       {/* Mobile Menu — CSS transition instead of framer-motion */}
       <div
-        className={`fixed inset-0 top-16 lg:hidden bg-card z-[60] overflow-y-auto transition-all duration-200 ${
+        hidden={!isMenuOpen}
+        className={`fixed inset-0 top-[72px] lg:hidden bg-card z-[60] overflow-y-auto transition-all duration-200 ${
           isMenuOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
         }`}
       >
@@ -236,6 +222,7 @@ const Header = () => {
                 {link.hasSubmenu ? (
                   <>
                     <button
+                      aria-expanded={openSubmenu === link.name}
                       onClick={() => setOpenSubmenu(openSubmenu === link.name ? null : link.name)}
                       className="w-full flex items-center justify-between py-3 px-3 rounded-lg text-sm font-medium text-foreground hover:bg-secondary transition-colors"
                     >
@@ -243,6 +230,7 @@ const Header = () => {
                       <ChevronDownIcon className={`w-4 h-4 transition-transform ${openSubmenu === link.name ? "rotate-180" : ""}`} />
                     </button>
                     <div
+                      hidden={openSubmenu !== link.name}
                       className={`overflow-hidden transition-all duration-200 ${
                         openSubmenu === link.name ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
                       }`}
