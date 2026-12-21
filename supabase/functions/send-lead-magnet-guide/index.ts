@@ -1,62 +1,10 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { Resend } from "https://esm.sh/resend@2.0.0";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { newsletterHandler } from "../_shared/newsletter.ts";
 
-const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
-const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-
-const ALLOWED_ORIGINS = [
-  "https://ecolet3p.fr",
-  "https://www.ecolet3p.fr",
-  "https://ecolet3p.lovable.app",
-  "https://id-preview--4d214708-ccf7-4a10-9cb5-0493cee9937c.lovable.app",
-  "http://localhost:8080",
-  "http://localhost:5173",
-];
-
-const buildCorsHeaders = (origin: string | null) => {
-  const allowed = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-    "Vary": "Origin",
-  };
-};
-
-const handler = async (req: Request): Promise<Response> => {
-  const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
-
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
-  try {
-    const { email, source } = await req.json();
-    if (!email) throw new Error("Email is required");
-
-    console.log(`Sending lead magnet guide to: ${email} (source: ${source})`);
-
-    const supabaseAdmin = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
-
-    // Get unsubscribe token
-    const { data: subscriber } = await supabaseAdmin
-      .from("newsletter_subscribers")
-      .select("unsubscribe_token")
-      .eq("email", email)
-      .maybeSingle();
-
-    const unsubscribeToken = subscriber?.unsubscribe_token || "";
-    const unsubscribeUrl = `https://ecolet3p.fr/unsubscribe?token=${unsubscribeToken}`;
-    const guideUrl = "https://ecolet3p.fr/guide-formation";
-    const emailSubject = "📘 Votre guide : Les 7 étapes pour devenir chauffeur T3P en 2026";
-
-    const emailResponse = await resend.emails.send({
-      from: "ECOLE T3P <montrouge@ecolet3p.fr>",
-      to: [email],
-      subject: emailSubject,
-      html: `
+serve(newsletterHandler({
+  kind: "guide",
+  subject: "📘 Votre guide : Les 7 étapes pour devenir chauffeur T3P en 2026",
+  render: (unsubscribeUrl) => `
         <!DOCTYPE html>
         <html lang="fr">
         <head>
@@ -103,7 +51,7 @@ const handler = async (req: Request): Promise<Response> => {
                       <table role="presentation" style="width: 100%;">
                         <tr>
                           <td style="text-align: center; padding: 10px 0 25px;">
-                            <a href="${guideUrl}" style="display: inline-block; background-color: #E8793A; color: #ffffff; text-decoration: none; padding: 16px 36px; border-radius: 8px; font-weight: bold; font-size: 17px;">
+                            <a href="https://ecolet3p.fr/guide-formation" style="display: inline-block; background-color: #E8793A; color: #ffffff; text-decoration: none; padding: 16px 36px; border-radius: 8px; font-weight: bold; font-size: 17px;">
                               📖 Consulter le guide complet
                             </a>
                           </td>
@@ -153,33 +101,4 @@ const handler = async (req: Request): Promise<Response> => {
         </body>
         </html>
       `,
-    });
-
-    console.log("Lead magnet guide email sent:", emailResponse);
-
-    // Log email
-    const resendId = emailResponse.data?.id || null;
-    await supabaseAdmin.from("email_logs").insert({
-      email_type: "lead_magnet_guide",
-      recipient_email: email,
-      subject: emailSubject,
-      status: resendId ? "sent" : "failed",
-      resend_id: resendId,
-      error_message: emailResponse.error?.message || null,
-      metadata: { source },
-    });
-
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
-  } catch (error: any) {
-    console.error("Error in send-lead-magnet-guide:", error);
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
-    );
-  }
-};
-
-serve(handler);
+}));
