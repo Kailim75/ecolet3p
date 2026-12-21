@@ -1,3 +1,4 @@
+import { GoogleReviews } from "@/components/formations/SchoolCommitments";
 import React, { useState } from "react";
 import TrustBar from "@/components/home/TrustBar";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
@@ -7,7 +8,7 @@ import { nbAvisGoogle, noteGoogle, libelleAvisGoogle } from "@/lib/avis";
 import { Link } from "react-router-dom";
 import { 
   Award, Users, FileCheck, MapPin, Phone, ArrowRight,
-  ChevronLeft, ChevronRight, Star, Home, CheckCircle,
+  ChevronLeft, ChevronRight, Home, CheckCircle,
   Target, Handshake, Lightbulb, Building
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -72,31 +73,10 @@ const keyPoints = [
 ];
 
 const stats = [
-  { value: "94%", label: "Taux de réussite" },
-  { value: "10 ans", label: "D'expérience" },
-  { value: "2 000+", label: "Apprenants formés" },
+  { value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
+  { value: "2014", label: "Année de création" },
+  { value: "Montrouge", label: "Hauts-de-Seine" },
   { value: `${nbAvisGoogle}`, label: "Avis Google" },
-];
-
-const testimonials = [
-  {
-    name: "Marc D.",
-    role: "Chauffeur Taxi",
-    content: "Formation complète et bien structurée. Les formateurs connaissent parfaitement le métier.",
-    rating: 5
-  },
-  {
-    name: "Sophie L.",
-    role: "Chauffeur VTC",
-    content: "Excellent accompagnement du début à la fin. L'équipe est très professionnelle.",
-    rating: 5
-  },
-  {
-    name: "Karim B.",
-    role: "Chauffeur Taxi",
-    content: "Bonne préparation à l'examen. Les cours sur la réglementation m'ont été très utiles.",
-    rating: 5
-  }
 ];
 
 const About = () => {
@@ -140,7 +120,7 @@ const About = () => {
       <DynamicSEOHead
         pageUrl="/a-propos"
         defaultTitle="À Propos d'ECOLE T3P — Formation Taxi VTC"
-        defaultDescription={`Découvrez ECOLE T3P, centre de formation Taxi VTC VMDTR à Montrouge, des formateurs en activité depuis 2014. Taux de réussite 94%, note ${noteGoogle}/5 sur ${libelleAvisGoogle}. Formateurs experts du transport.`}
+        defaultDescription={`Découvrez ECOLE T3P, centre de formation Taxi VTC VMDTR à Montrouge, des formateurs en activité depuis 2014. Notre note ${noteGoogle}/5 sur ${libelleAvisGoogle}. Formateurs experts du transport.`}
         canonicalUrl="https://ecolet3p.fr/a-propos"
       >
         <script type="application/ld+json">{JSON.stringify(organizationSchema)}</script>
@@ -296,8 +276,7 @@ const About = () => {
                   Le centre a été créé pour combiner rigueur pédagogique et accompagnement humain.
                 </p>
                 <p>
-                  Avec plus de 2 000 élèves formés en 10 ans, ECOLE T3P forme en Île-de-France
-                  aux métiers de Taxi, VTC et VMDTR. Notre taux de réussite est de 94%.
+                  Notre équipe prépare les candidats aux examens Taxi, VTC et VMDTR en Île-de-France.
                 </p>
                 <p>
                   Aujourd'hui, ECOLE T3P continue d'innover pour préparer les chauffeurs aux défis de demain : 
@@ -319,8 +298,8 @@ const About = () => {
                 {
                   icon: Target,
                   title: "Excellence",
-                  description: "Taux de réussite de 94% à l'examen préfectoral. Nos programmes sont actualisés chaque année pour intégrer les évolutions réglementaires et les pratiques du secteur.",
-                  highlight: "94% de réussite",
+                  description: "Nos programmes sont actualisés chaque année pour intégrer les évolutions réglementaires et les pratiques du secteur.",
+                  highlight: "Programmes actualisés",
                 },
                 {
                   icon: Handshake,
@@ -470,43 +449,7 @@ const About = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Testimonials */}
-      <section className="py-16 bg-forest/5">
-        <div className="container mx-auto px-4">
-          <div className="max-w-5xl mx-auto">
-            <h2 className="text-2xl font-bold text-forest mb-8 text-center">Avis de nos apprenants</h2>
-            <div className="grid md:grid-cols-3 gap-6">
-              {testimonials.map((testimonial, index) => (
-                <motion.div
-                  key={testimonial.name}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.4, delay: index * 0.1 }}
-                >
-                  <Card className="h-full">
-                    <CardContent className="pt-6">
-                      <div className="flex gap-0.5 mb-3">
-                        {[...Array(testimonial.rating)].map((_, i) => (
-                          <Star key={i} className="w-4 h-4 fill-gold text-gold" />
-                        ))}
-                      </div>
-                      <p className="text-muted-foreground text-sm mb-4">"{testimonial.content}"</p>
-                      <div>
-                        <p className="font-medium text-forest">{testimonial.name}</p>
-                        <p className="text-xs text-muted-foreground">{testimonial.role}</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </motion.div>
-              ))}
-            </div>
-            <p className="text-center text-sm text-muted-foreground mt-6">
-              Note moyenne : {noteGoogle}/5 sur {libelleAvisGoogle}
-            </p>
-          </div>
-        </div>
-      </section>
+      <GoogleReviews />
 
       {/* Partenaires */}
       <section className="py-12 bg-muted/30">
