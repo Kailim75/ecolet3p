@@ -37,8 +37,13 @@
 .v52-dialog [tabindex="-1"]:focus {
   outline: none;
 }
-.v52-site :where(section, div)[id] {
+/* Le document réserve déjà 72 px pour la navigation fixe. */
+.v52-site :where(section, div, nav)[id],
+.v52-site .v52-calendar#planning {
   scroll-margin-top: 12px;
+}
+.v52-site .v52-offers h2 em {
+  white-space: nowrap;
 }
 .v52-skip {
   position: fixed;
@@ -688,6 +693,11 @@
     line-height: 1.1;
     margin: 9px 0 11px;
   }
+  .v52-hero p,
+  .v52-offers h2,
+  .v52-school h2 {
+    text-wrap: balance;
+  }
   .v52-hero p {
     font-size: clamp(13.9px, 3.8vw, 17px);
     margin: 5px 0;
@@ -791,6 +801,9 @@
   }
 }
 @media (max-width: 370px) {
+  .v52-hero {
+    --classroom: 160px;
+  }
   .v52-actions button:first-child svg {
     display: none;
   }
