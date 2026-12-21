@@ -20,6 +20,9 @@ interface CatalogueCardProps {
 
 const CatalogueCard = ({ formation, onRegister, compact = false }: CatalogueCardProps) => {
   const isSoiree = formation.format === "soiree";
+  const features = compact ? [] : formation.features?.slice(0, 4) ?? [];
+  if (formation.category === "initiale") features.unshift("Formation théorique incluse");
+  if (formation.category === "passerelle") features.unshift("Formation théorique incluse pour les épreuves spécifiques");
   const hasAlma = formation.price >= 150;
   const mobility = formation.id === "mobilite-75" || formation.id === "mobilite-92";
   const Icon = mobility ? MapPin
@@ -70,9 +73,9 @@ const CatalogueCard = ({ formation, onRegister, compact = false }: CatalogueCard
         )}
 
         {/* Features */}
-        {formation.features && !compact && (
+        {features.length > 0 && (
           <ul className="space-y-1.5 mb-4">
-            {formation.features.slice(0, 4).map((f, i) => (
+            {features.map((f, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
                 <CheckCircle2 className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
                 <span>{f}</span>
