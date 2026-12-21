@@ -9,7 +9,7 @@ export interface FormationOffer {
   price: number;
   priceAlt?: number; // For group/individual pricing
   duration: string;
-  durationHours: number;
+  durationHours?: number; // Une formation initiale suit les horaires de la session choisie.
   alma4x: string;
   features?: string[];
   accroche?: string;
@@ -46,11 +46,10 @@ export const formationsInitiales: FormationOffer[] = [
     title: "Formation Taxi",
     subtitle: "Formation Complète — Journée",
     price: tarifs.initiale,
-    duration: "35 heures",
-    durationHours: 35,
+    duration: "5 journées selon le planning",
     alma4x: "247,50€/mois",
     format: "journee",
-    features: [`Examen CMA inclus (${tarifs.fraisExamenCMA}€)`, "Support pédagogique complet", "Accès quiz en ligne", "Accompagnement personnalisé"],
+    features: ["Premier examen CMA inclus", "Support pédagogique complet", "Accès quiz en ligne", "Accompagnement personnalisé"],
     link: "/formations/taxi",
     category: "initiale",
     badge: "Examen inclus",
@@ -62,11 +61,10 @@ export const formationsInitiales: FormationOffer[] = [
     title: "Formation Taxi",
     subtitle: "Formation Flexible — Soirée",
     price: tarifs.initiale,
-    duration: "35 heures",
-    durationHours: 35,
+    duration: "10 soirées selon le planning",
     alma4x: "247,50€/mois",
     format: "soiree",
-    features: [`Examen CMA inclus (${tarifs.fraisExamenCMA}€)`, "Compatible avec emploi actuel", "Accès quiz en ligne", "Accompagnement personnalisé"],
+    features: ["Premier examen CMA inclus", "Compatible avec emploi actuel", "Accès quiz en ligne", "Accompagnement personnalisé"],
     link: "/formations/taxi",
     category: "initiale",
     badge: "Examen inclus",
@@ -78,11 +76,10 @@ export const formationsInitiales: FormationOffer[] = [
     title: "Formation VTC",
     subtitle: "Formation Complète — Journée",
     price: tarifs.initiale,
-    duration: "35 heures",
-    durationHours: 35,
+    duration: "5 journées selon le planning",
     alma4x: "247,50€/mois",
     format: "journee",
-    features: [`Examen CMA inclus (${tarifs.fraisExamenCMA}€)`, "Support pédagogique complet", "Accès quiz en ligne", "Accompagnement personnalisé"],
+    features: ["Premier examen CMA inclus", "Support pédagogique complet", "Accès quiz en ligne", "Accompagnement personnalisé"],
     link: "/formations/vtc",
     category: "initiale",
     badge: "Examen inclus",
@@ -94,11 +91,10 @@ export const formationsInitiales: FormationOffer[] = [
     title: "Formation VTC",
     subtitle: "Formation Flexible — Soirée",
     price: tarifs.initiale,
-    duration: "35 heures",
-    durationHours: 35,
+    duration: "10 soirées selon le planning",
     alma4x: "247,50€/mois",
     format: "soiree",
-    features: [`Examen CMA inclus (${tarifs.fraisExamenCMA}€)`, "Compatible avec emploi actuel", "Accès quiz en ligne", "Accompagnement personnalisé"],
+    features: ["Premier examen CMA inclus", "Compatible avec emploi actuel", "Accès quiz en ligne", "Accompagnement personnalisé"],
     link: "/formations/vtc",
     category: "initiale",
     badge: "Examen inclus",
@@ -110,11 +106,10 @@ export const formationsInitiales: FormationOffer[] = [
     title: "Formation VMDTR",
     subtitle: "Formation Complète — Journée",
     price: tarifs.initiale,
-    duration: "35 heures",
-    durationHours: 35,
+    duration: "5 journées selon le planning",
     alma4x: "247,50€/mois",
     format: "journee",
-    features: [`Examen CMA inclus (${tarifs.fraisExamenCMA}€)`, "Support pédagogique complet", "Accès quiz en ligne", "Accompagnement personnalisé"],
+    features: ["Premier examen CMA inclus", "Support pédagogique complet", "Accès quiz en ligne", "Accompagnement personnalisé"],
     link: "/formations/vmdtr",
     category: "initiale",
     badge: "Examen inclus",
@@ -126,11 +121,10 @@ export const formationsInitiales: FormationOffer[] = [
     title: "Formation VMDTR",
     subtitle: "Formation Flexible — Soirée",
     price: tarifs.initiale,
-    duration: "35 heures",
-    durationHours: 35,
+    duration: "10 soirées selon le planning",
     alma4x: "247,50€/mois",
     format: "soiree",
-    features: [`Examen CMA inclus (${tarifs.fraisExamenCMA}€)`, "Compatible avec emploi actuel", "Accès quiz en ligne", "Accompagnement personnalisé"],
+    features: ["Premier examen CMA inclus", "Compatible avec emploi actuel", "Accès quiz en ligne", "Accompagnement personnalisé"],
     link: "/formations/vmdtr",
     category: "initiale",
     badge: "Examen inclus",
@@ -523,8 +517,8 @@ export const parrainage = {
 
 // ============ BADGES DE CONFIANCE ============
 export const trustBadges = [
-  { label: "Taux de réussite : 94%", emoji: "✅" },
-  { label: "+2 000 conducteurs formés", emoji: "✅" },
+  { label: "Deuxième passage accompagné, hors frais CMA", emoji: "✅" },
+  { label: "Taxi, VTC et moto-taxi", emoji: "✅" },
   { label: "Petits groupes personnalisés", emoji: "✅" },
   { label: "Paiement 4× sans frais Alma", emoji: "✅" },
 ];
