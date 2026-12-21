@@ -19,16 +19,13 @@
 .v52-includes {
   padding-block: clamp(54px, 5.45vw, 90px);
 }
-.v52-offers-header,
-.v52-includes-header {
+.v52-offers-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
   gap: 20px;
   margin-bottom: 28px;
-}
-.v52-offers-header {
-  flex-wrap: wrap;
 }
 .v52-offer-kicker {
   color: #79500a;
@@ -121,12 +118,16 @@
   align-items: center;
   gap: 15px;
 }
+.v52-offer-title {
+  gap: clamp(10px, 1vw, 15px);
+  flex-wrap: wrap;
+}
 .v52-offer-title > span {
   position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  width: clamp(56px, 4.55vw, 77px);
+  width: clamp(50px, 4.1vw, 64px);
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 15px;
@@ -180,16 +181,22 @@
   line-height: 1.45;
 }
 .v52-offer-time {
-  padding: 21px 0 19px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding: 18px 0;
 }
 .v52-offer-time strong,
 .v52-offer li {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
 }
 .v52-offer-time strong {
-  font-size: 1.08rem;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
   color: #193e2f;
 }
 .v52-offer-time svg,
@@ -200,37 +207,23 @@
   color: #23613f;
 }
 .v52-offer-time small {
-  margin-left: 30px;
+  margin: 0;
+  font-size: 0.94rem;
 }
-.v52-offer-price,
+.v52-offer .v52-offer-terms,
 .v52-budget-estimate {
-  padding: 16px;
   background: linear-gradient(145deg, #fffcf3, #fff3d4);
   border: 1px solid #eedcaa;
-  border-left: 4px solid #ce9c42;
   border-radius: 11px;
   color: #213e2c;
 }
 .v52-offer-price {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 9px 16px;
-}
-.v52-offer-price strong {
-  font: 700 clamp(1.68rem, 2.1vw, 2.3rem)/1.04 var(--offer-heading);
+  margin-left: auto;
+  color: #805309;
+  font: 800 clamp(1.55rem, 2.34vw, 2.4rem)/1.08 var(--offer-heading);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.05em;
   white-space: nowrap;
-}
-.v52-offer-price b,
-.v52-offer-price small {
-  display: block;
-  font-size: 0.925rem;
-  line-height: 1.34;
-}
-.v52-offer-price small {
-  margin-top: 3px;
-  color: #63532f;
 }
 .v52-offer-more {
   display: none;
@@ -254,6 +247,21 @@
   background: #e8f3e7;
   padding: 3px;
   stroke-width: 2.6;
+}
+.v52-offer .v52-offer-terms {
+  padding: 14px;
+  gap: 6px;
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+.v52-offer-terms li svg {
+  background: transparent;
+  color: #805309;
+  padding: 1px;
+  stroke-width: 2;
+}
+.v52-offer-terms li {
+  text-wrap: pretty;
 }
 .v52-offer-details p {
   margin-top: 14px;
@@ -283,11 +291,14 @@
   color: white;
 }
 .v52-offer[data-active="true"] .v52-offer-cta {
-  background: #be4c1b;
+  color: var(--offer-green);
+  background: var(--offer-gold);
 }
-.v52-offer-cta:hover,
-.v52-offer[data-active="true"] .v52-offer-cta:hover {
+.v52-offer-cta:hover {
   background: #082c20;
+}
+.v52-offer[data-active="true"] .v52-offer-cta:hover {
+  background: #f7dca4;
 }
 .v52-offer-link {
   color: #184935;
@@ -295,7 +306,7 @@
   text-underline-offset: 4px;
 }
 .v52-offer-link:hover {
-  color: #923514;
+  color: #805309;
 }
 .v52-offer-sector {
   margin-top: 18px;
@@ -307,16 +318,17 @@
   border-radius: 12px;
   background: #f4f7f1;
 }
+.v52-offer-note {
+  justify-content: center;
+  flex-wrap: wrap;
+  padding-block: 4px;
+}
 .v52-offer-note svg,
 .v52-offer-guarantee > svg {
   flex: none;
   width: 30px;
   height: 30px;
   color: #835706;
-}
-.v52-offer-note a {
-  margin-left: auto;
-  flex-shrink: 0;
 }
 
 .v52-includes {
@@ -334,11 +346,6 @@
 .v52-includes-header .v52-offer-kicker {
   color: var(--offer-gold);
   font-style: normal;
-}
-.v52-includes-header > p {
-  max-width: 425px;
-  font-size: 1.08rem;
-  color: #deebe1;
 }
 .v52-includes article {
   border: 1px solid #e3c17965;
@@ -399,6 +406,58 @@
   gap: 14px;
   text-align: left;
 }
+.v52-budget .v52-offer-kicker {
+  margin: 0;
+}
+.v52-budget-rates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+}
+.v52-budget-rates p {
+  padding: 12px 14px;
+  border: 1px solid var(--offer-line);
+  border-radius: 12px;
+  background: #f5f8f3;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+.v52-budget-rates strong,
+.v52-budget-estimate summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.v52-budget-rates strong {
+  margin-bottom: 5px;
+  font-size: 1.1rem;
+  color: var(--offer-green);
+}
+.v52-budget-rates span {
+  font: 800 1.4rem/1.1 var(--offer-heading);
+  color: #805309;
+}
+.v52-budget-estimate {
+  min-width: 0;
+  padding-inline: 14px;
+}
+.v52-budget-estimate summary {
+  min-height: 48px;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 700;
+}
+.v52-budget-estimate summary::-webkit-details-marker {
+  display: none;
+}
+.v52-budget-estimate[open] {
+  padding-bottom: 14px;
+}
+.v52-budget-estimate[open] svg {
+  transform: rotate(180deg);
+}
 .v52-budget-estimate label {
   font-weight: 700;
 }
@@ -438,19 +497,25 @@
   font-size: 0.94rem;
 }
 
-@media (min-width: 891px) and (max-width: 1320px) {
-  .v52-offer-price {
+@media (min-width: 891px) and (max-width: 1340px) {
+  .v52-offer-time {
     flex-direction: column;
     align-items: start;
   }
-  .v52-offer-title {
-    gap: 10px;
-  }
+}
+@media (min-width: 891px) and (max-width: 1200px) {
   .v52-offer-title > span {
-    width: 48px;
+    width: 40px;
+    border-radius: 10px;
   }
   .v52-offer-title h3 {
-    font-size: 1.28rem;
+    font-size: 1.2rem;
+  }
+  .v52-offer-title p {
+    font-size: 0.92rem;
+  }
+  .v52-offer {
+    padding: 16px;
   }
 }
 @media (max-width: 890px) {
@@ -460,27 +525,39 @@
   }
   .v52-offers,
   .v52-includes {
-    padding-block: 48px;
+    padding-block: 32px;
   }
   .v52-offers-header {
-    gap: 16px;
-    margin-bottom: 19px;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .v52-offers-header .v52-offer-kicker {
+    display: none;
+  }
+  .v52-offers h2,
+  .v52-includes-header h2 {
+    font-size: clamp(1.55rem, 7vw, 1.95rem);
   }
   .v52-offer-filters {
     width: 100%;
+    gap: 6px;
+  }
+  .v52-offer-filters [role="group"] {
+    padding: 3px;
   }
   .v52-offer-filters button {
     padding-inline: 7px;
   }
   .v52-offer-grid {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 12px;
   }
   .v52-offer {
-    padding: 17px;
+    padding: 14px;
+    border-radius: 16px;
   }
   .v52-offer-title > span {
-    width: 45px;
+    width: 42px;
     border-radius: 11px;
   }
   .v52-offer-title h3 {
@@ -491,15 +568,9 @@
     font-size: 0.95rem;
   }
   .v52-offer-time {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 3px 10px;
-    padding: 12px 0;
+    padding: 9px 0;
   }
   .v52-offer-time small {
-    margin: 0;
     font-size: 0.91rem;
   }
   .v52-offer-time strong {
@@ -511,15 +582,20 @@
     height: 17px;
   }
   .v52-offer-price {
-    padding: 11px 12px;
-    gap: 6px 12px;
+    font-size: 1.63rem;
   }
-  .v52-offer-price small,
-  .v52-offer-price b {
-    font-size: 0.88rem;
+  .v52-offer .v52-offer-terms {
+    padding: 9px 10px;
+    gap: 3px;
+    font-size: 0.92rem;
   }
-  .v52-offer-price strong {
-    font-size: 1.48rem;
+  .v52-offer-terms li {
+    gap: 6px;
+    line-height: 1.35;
+  }
+  .v52-offer-terms li svg {
+    width: 17px;
+    height: 17px;
   }
   .v52-offer-more {
     display: flex;
@@ -541,33 +617,52 @@
     margin: 0 0 12px;
   }
   .v52-offer-actions {
-    grid-template-columns: 1.4fr 1fr;
+    grid-template-columns: 1.24fr 1fr;
     gap: 7px;
+  }
+  .v52-offer[data-format="online"] .v52-offer-actions {
+    grid-template-columns: 1.14fr 1fr;
   }
   .v52-offer-actions button {
     min-height: 44px;
-    padding: 7px 5px;
+    padding: 7px 3px;
     font-size: 0.92rem;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
   .v52-offer-note {
-    display: block;
-    padding: 16px;
+    margin-top: 12px;
+    padding: 3px 8px;
+    gap: 8px;
+    font-size: 0.95rem;
   }
-  .v52-offer-note svg,
-  .v52-includes article svg {
-    display: none;
+  .v52-offer-note svg {
+    width: 22px;
+    height: 22px;
   }
   .v52-includes-header {
-    display: block;
-    margin-bottom: 22px;
+    margin-bottom: 15px;
   }
-  .v52-includes-header > p {
-    margin-top: 14px;
+  .v52-includes .v52-offer-kicker {
+    margin-bottom: 6px;
+    letter-spacing: 0.08em;
+    font-size: 0.73rem;
+  }
+  .v52-includes .v52-offer-grid {
+    gap: 0;
+    border-block: 1px solid #e3c17965;
   }
   .v52-includes article {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 8px 15px;
+    gap: 4px 14px;
+    padding: 12px 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+  }
+  .v52-includes article + article {
+    border-top: 1px solid #e3c17947;
   }
   .v52-includes article > div {
     grid-row: span 2;
@@ -575,28 +670,50 @@
     padding: 0;
   }
   .v52-includes article b {
-    font-size: 1.8rem;
+    font-size: 1.45rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .v52-includes article svg {
+    display: none;
   }
   .v52-includes h3 {
-    font-size: 1.28rem;
+    font-size: 1.15rem;
   }
   .v52-includes article p {
     margin: 0;
-    font-size: 1rem;
+    font-size: 0.97rem;
+    line-height: 1.36;
   }
   .v52-offer-guarantee {
     display: block;
+    padding: 16px;
+    margin-top: 16px;
+    font-size: 0.97rem;
+    line-height: 1.4;
   }
   .v52-offer-guarantee .v52-offer-cta {
-    margin-top: 17px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
   }
   .v52-offer-guarantee > svg {
-    float: left;
-    width: 32px;
-    height: 32px;
-    margin: 0 14px 10px 0;
+    display: none;
   }
   .v52-offer-guarantee h2 {
-    clear: both;
+    margin: 0 0 8px;
+    font-size: 1.25rem;
+  }
+}
+@media (max-width: 355px), (min-width: 891px) and (max-width: 1030px) {
+  .v52-offer-title > span {
+    display: none;
+  }
+}
+@media (max-width: 355px) {
+  .v52-offer-note svg {
+    display: none;
+  }
+  .v52-offer-filters button {
+    padding-inline: 4px;
   }
 }
