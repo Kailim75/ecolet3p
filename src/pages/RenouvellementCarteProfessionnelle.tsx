@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import { noteGoogle, libelleAvisGoogle } from "@/lib/avis";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import BeforeAfterBlock from "@/components/formations/BeforeAfterBlock";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -529,18 +528,11 @@ const RenouvellementCarteProfessionnelle = () => {
         </div>
       </section>
 
-      <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Inscription — Renouvellement carte professionnelle</DialogTitle>
-          </DialogHeader>
-          <StepPreRegistrationForm
-            isOpen={showForm}
-            onClose={() => setShowForm(false)}
-            defaultFormation="Formation Continue"
-          />
-        </DialogContent>
-      </Dialog>
+      <StepPreRegistrationForm
+        isOpen={showForm}
+        onClose={() => setShowForm(false)}
+        defaultFormation="Formation Continue"
+      />
     </Layout>
   );
 };
