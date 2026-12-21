@@ -85,7 +85,7 @@ const faqItems = [
   },
   {
     question: "Que se passe-t-il en cas d'échec à l'examen pratique ?",
-    answer: "En cas d'échec, vous pouvez repasser l'examen lors d'une session ultérieure. Les candidats libres peuvent à nouveau louer le véhicule pour leur prochaine tentative. Un tarif préférentiel peut être appliqué pour les candidats ayant déjà utilisé notre service."
+    answer: "En location seule, une nouvelle réservation est nécessaire. Pour les élèves de nos formations avec examen, y compris en ligne, nous fournissons le véhicule au deuxième passage après un échec pratique. Les nouveaux frais CMA restent à votre charge."
   },
   {
     question: "Quel est le délai de réservation minimum ?",
@@ -200,6 +200,11 @@ const LocationVehiculeExamen = () => {
                 avec 2 heures de conduite préparatoire incluses. Service réservé aux candidats libres, pour les examens
                 VTC, Taxi et VMDTR en Île-de-France. Si vous suivez votre formation à 990 € chez ECOLE T3P, le véhicule
                 d'examen est déjà inclus dans le tarif.
+              </p>
+              <p className="mx-auto max-w-2xl rounded-xl border border-gold/50 bg-card p-4 text-forest">
+                <strong>Vous suivez notre formation en ligne ?</strong> Le tarif candidat libre ne s’applique pas.
+                Pour la conduite et le véhicule du premier passage,{" "}
+                <Link className="font-semibold underline underline-offset-4" to="/contact">demandez un devis à l’école</Link>.
               </p>
             </motion.div>
           </div>
@@ -334,7 +339,7 @@ const LocationVehiculeExamen = () => {
                         </ul>
                         
                         <Button asChild className="w-full mt-6 btn-accent">
-                          <Link to="/contact">Réserver</Link>
+                          <Link to="/contact">Demander une réservation</Link>
                         </Button>
                       </CardContent>
                     </Card>
@@ -371,8 +376,7 @@ const LocationVehiculeExamen = () => {
               Nos conseils pour réussir votre examen pratique
             </h2>
             <p className="text-muted-foreground text-center mb-10 max-w-2xl mx-auto">
-              Avec un taux de réussite de 94 % pour nos stagiaires, voici les bonnes pratiques 
-              que nous recommandons pour aborder sereinement l'épreuve.
+              Quelques conseils de nos formateurs pour aborder sereinement l’épreuve.
             </p>
             <div className="grid sm:grid-cols-2 gap-6">
               {[
