@@ -1,3 +1,4 @@
+import { isSitePreview } from "@/lib/sitePreview";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -22,6 +23,7 @@ const installmentOptions = [
 const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) => {
   const [open, setOpen] = useState(false);
   const [selectedInstallments, setSelectedInstallments] = useState(3);
+  const submitting = React.useRef(false);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
     first_name: "",
@@ -35,11 +37,27 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.first_name || !form.last_name || !form.email) {
+    if (submitting.current) return;
+    if (!form.first_name.trim() || !form.last_name.trim() || !form.email.trim()) {
       toast({ title: "Veuillez remplir tous les champs obligatoires", variant: "destructive" });
       return;
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+      || !/^\+?\d{9,15}$/.test(form.phone.replace(/[\s().-]/g, ""))) {
+      toast({ title: "Vérifiez votre e-mail et votre numéro de téléphone.", variant: "destructive" });
+      return;
+    }
+    if (isSitePreview()) {
+      setOpen(false);
+      setForm({ first_name: "", last_name: "", email: "", phone: "" });
+      toast({
+        title: "Paiement simulé",
+        description: `${selectedInstallments} échéances de ${monthlyAmount} €. Aucun paiement créé et aucune donnée transmise à Alma.`,
+      });
+      return;
+    }
+    submitting.current = true;
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('create-alma-payment', {
@@ -69,6 +87,7 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
         variant: "destructive",
       });
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
@@ -89,7 +108,7 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-foreground">Paiement en plusieurs fois</DialogTitle>
             <DialogDescription>
@@ -158,10 +177,10 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
               />
             </div>
             <div>
-              <Label htmlFor="alma-phone">Téléphone</Label>
+              <Label htmlFor="alma-phone">Téléphone *</Label>
               <Input
                 id="alma-phone"
-                type="tel"
+                type="tel" required maxLength={32} autoComplete="tel"
                 value={form.phone}
                 onChange={(e) => setForm(prev => ({ ...prev, phone: e.target.value }))}
               />
@@ -176,13 +195,13 @@ const AlmaPaymentButton = ({ formationTitle, price }: AlmaPaymentButtonProps) =>
               ) : (
                 <>
                   <CreditCard className="h-4 w-4 mr-2" />
-                  Payer en {selectedInstallments}× avec Alma
+                  {isSitePreview() ? "Simuler" : "Payer"} en {selectedInstallments}× avec Alma
                 </>
               )}
             </Button>
 
             <p className="text-xs text-muted-foreground text-center">
-              Vous serez redirigé vers la page sécurisée Alma pour finaliser votre paiement.
+              {isSitePreview() ? "Aperçu sans paiement. Utilisez des coordonnées fictives." : "Vous serez redirigé vers la page sécurisée Alma pour finaliser votre paiement."}
             </p>
           </form>
         </DialogContent>
