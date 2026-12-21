@@ -144,6 +144,10 @@ function OfferCard({
       <ul className="v52-offer-terms">
         <li>
           <Check aria-hidden="true" />
+          {kind === "bridge" ? "Formation théorique incluse pour les épreuves spécifiques" : "Formation théorique incluse"}
+        </li>
+        <li>
+          <Check aria-hidden="true" />
           Frais du premier examen inclus
         </li>
         <li>
@@ -252,8 +256,8 @@ const inclusions = [
   },
   {
     Icon: BookOpen,
-    title: "Révisions sur T3P Campus",
-    text: "Fiches, quiz corrigés et examens blancs à votre rythme.",
+    title: "Formation théorique",
+    text: "Cours en salle et révisions sur T3P Campus avec fiches, quiz corrigés et examens blancs.",
   },
   {
     Icon: CarFront,
@@ -408,7 +412,7 @@ export function Budget({ project, onPick, onQuote }: BudgetProps) {
       <p className="v52-offer-kicker">
         {paths[kind]} · {jobs[job]}
       </p>
-      <p>Les deux tarifs incluent les frais du premier examen.</p>
+      <p>Les deux tarifs incluent la formation théorique et les frais du premier examen.</p>
       <div className="v52-budget-rates">
         <p>
           <strong>
