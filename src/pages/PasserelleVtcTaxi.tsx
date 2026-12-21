@@ -378,7 +378,7 @@ const PasserelleVtcTaxi = () => {
               price={tarifs.passerelle}
               duration={offer?.duration ?? "14 h vers Taxi, 7 h vers VTC ou moto-taxi"}
               features={[
-                "Préparation aux 2 modules spécifiques (Taxi, VTC ou VMDTR)",
+                "Formation théorique incluse pour les 2 modules spécifiques du métier choisi",
                 "Présentation à la conduite avec 2h de conduite incluses",
                 "Frais du premier examen CMA inclus",
                 "Mise à disposition du véhicule le jour de l'examen",
