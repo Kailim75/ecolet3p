@@ -382,7 +382,7 @@ const FormationPageTemplate = ({
             </table>
           </div>
           <p className="mt-4 text-center text-muted-foreground text-sm">
-            Les trois formules incluent les frais du premier examen CMA.{" "}
+            Les trois formules incluent la formation théorique et les frais du premier examen CMA.{" "}
             <Link to="/contact" className="font-semibold text-forest underline underline-offset-4">
               Demander un devis pour la pratique
             </Link>
@@ -433,7 +433,7 @@ const FormationPageTemplate = ({
                     tier="premium"
                     tierLabel={premiumLabel || "PREMIUM"}
                     subtitle="Cours, conduite, examen et coaching"
-                    features={premiumFeatures}
+                    features={["Formation théorique incluse", ...premiumFeatures]}
                   />
                 </div>
                 <div className="md:order-1">
@@ -445,7 +445,7 @@ const FormationPageTemplate = ({
                     tier="essentiel"
                     tierLabel="ESSENTIEL"
                     subtitle="Cours, conduite et examen"
-                    features={essentielFeatures}
+                    features={["Formation théorique incluse", ...essentielFeatures]}
                   />
                 </div>
               </div>
