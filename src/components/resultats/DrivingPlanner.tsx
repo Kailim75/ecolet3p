@@ -1,14 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarCheck, Clock, Loader2, MapPin, Phone, Lock, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 
-export interface LookupCredentials {
-  dossierNumber: string;
-  birthDate: string; // AAAA-MM-JJ
+export interface PlannerAccess {
+  sessionToken: string;
+  onExpired: () => void;
+  demoStartsAt?: string;
 }
+
+type PlannerRequest = { action: "list" } | { action: "book"; slotId: string; phone: string };
+type PlannerResponse = { status: string; emailSent?: boolean } & Partial<PlannerState>;
 
 interface Slot {
   id: string;
@@ -59,22 +63,35 @@ const MESSAGES: Record<string, string> = {
   outside_window: "La séance de conduite se réserve dans les 15 jours qui précèdent votre examen pratique.",
 };
 
-const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => {
+const DrivingPlanner = ({ sessionToken, onExpired, demoStartsAt }: PlannerAccess) => {
   const [state, setState] = useState<PlannerState | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [selected, setSelected] = useState<Slot | null>(null);
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(demoStartsAt ? "0100000000" : "");
   const [acknowledged, setAcknowledged] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const call = async (body: Record<string, unknown>) => {
-    const { data, error } = await supabase.functions.invoke("driving-booking", {
-      body: { ...credentials, ...body },
-    });
-    if (error || !data?.status) return { status: "error" } as { status: string } & Partial<PlannerState>;
-    return data as { status: string } & Partial<PlannerState>;
-  };
+  const active = useRef(false);
+  const submitting = useRef(false);
+  const call = useCallback(async (body: PlannerRequest): Promise<PlannerResponse> => {
+    if (demoStartsAt) {
+      const slot = { id: "demo", starts_at: demoStartsAt, location: "Lieu fictif", duration_minutes: 60, remaining: 1 };
+      if (body.action === "list") return { status: "ok", bookings: [], slots: [slot], maxBookings: 1 };
+      if (!/^\+?\d{9,15}$/.test(body.phone.replace(/ /g, ""))) return { status: "invalid_phone" };
+      return { status: "booked", bookings: [slot], slots: [], maxBookings: 1 };
+    }
+    if (!sessionToken) return { status: "not_found" };
+    try {
+      const { data, error } = await supabase.functions.invoke("driving-booking", {
+        body: { ...body, sessionToken },
+      });
+      if (!error && data?.status) return data;
+    } catch {
+      // Ne pas journaliser la réponse ni la demande.
+    }
+    return { status: "error" };
+  }, [sessionToken, demoStartsAt]);
 
   const apply = (data: { status: string } & Partial<PlannerState>) => {
     if (data.slots && data.bookings) {
@@ -87,14 +104,18 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
   };
 
   useEffect(() => {
+    let current = true;
+    active.current = true;
     (async () => {
       const data = await call({ action: "list" });
-      apply(data);
-      if (data.status !== "ok") setMessage({ ok: false, text: MESSAGES[data.status] ?? MESSAGES.error });
+      if (!current) return;
+      if (["not_found", "session_expired"].includes(data.status)) return onExpired();
+      if (data.status === "ok") apply(data);
+      else setMessage({ ok: false, text: MESSAGES[data.status] ?? MESSAGES.error });
       setLoading(false);
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [credentials.dossierNumber, credentials.birthDate]);
+    return () => { current = false; active.current = false; };
+  }, [call, onExpired]);
 
   const byDay = useMemo(() => {
     const groups = new Map<string, Slot[]>();
@@ -106,12 +127,16 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
   }, [state]);
 
   const book = async () => {
-    if (!selected) return;
+    if (!selected || !acknowledged || busy || submitting.current) return;
+    submitting.current = true;
     setBusy(selected.id);
-    const data = await call({ action: "book", slotId: selected.id, phone }) as { status: string; emailSent?: boolean } & Partial<PlannerState>;
-    apply(data);
+    const data = await call({ action: "book", slotId: selected.id, phone });
+    submitting.current = false;
+    if (!active.current) return;
+    if (["not_found", "session_expired"].includes(data.status)) return onExpired();
+    if (data.status === "booked") apply(data);
     const key = data.status === "booked" && data.emailSent ? "booked_email" : data.status;
-    setMessage({ ok: data.status === "booked", text: MESSAGES[key] ?? MESSAGES.error });
+    setMessage({ ok: data.status === "booked", text: demoStartsAt && key === "booked" ? "Simulation terminée. Aucun créneau réservé, aucun e-mail envoyé." : MESSAGES[key] ?? MESSAGES.error });
     if (data.status === "booked" || data.status === "full" || data.status === "slot_closed") setSelected(null);
     setBusy(null);
   };
@@ -159,7 +184,7 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-800">
-                    <Lock className="w-3 h-3" aria-hidden /> Réservation définitive
+                    <Lock className="w-3 h-3" aria-hidden /> {demoStartsAt ? "Simulation" : "Réservation définitive"}
                   </span>
                 </div>
               ))}
@@ -168,7 +193,7 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
 
           {state && (limitReached ? (
             <p className="text-sm text-muted-foreground">
-              Votre séance est réservée. La réservation est définitive : le planning ne peut pas être modifié.
+              {demoStartsAt ? "Quittez les résultats pour réinitialiser cet essai." : "Votre séance est réservée. La réservation est définitive : le planning ne peut pas être modifié."}
             </p>
           ) : byDay.length === 0 ? (
             <p className="text-sm text-muted-foreground">
@@ -186,7 +211,8 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
                       <button
                         key={s.id}
                         type="button"
-                        onClick={() => { setSelected(s); setMessage(null); }}
+                        disabled={!!busy}
+                        onClick={() => { setSelected(s); setAcknowledged(false); setMessage(null); }}
                         aria-pressed={selected?.id === s.id}
                         className={`rounded-lg border px-3 py-2 text-sm transition-colors ${selected?.id === s.id ? "border-green-600 bg-green-600 text-white" : "bg-white hover:border-green-600"}`}
                       >
@@ -205,7 +231,7 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
                   </p>
                   <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
                     <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
-                    <p><strong>Réservation définitive.</strong> Une fois confirmée, votre séance ne peut plus être annulée ni déplacée : le planning ne peut pas être modifié. Vérifiez bien vos disponibilités.</p>
+                    {demoStartsAt ? <p>En conditions réelles, la réservation serait définitive.</p> : <p><strong>Réservation définitive.</strong> Une fois confirmée, votre séance ne peut plus être annulée ni déplacée : le planning ne peut pas être modifié. Vérifiez bien vos disponibilités.</p>}
                   </div>
                   <label className="flex items-start gap-2 text-sm cursor-pointer">
                     <input
@@ -214,23 +240,24 @@ const DrivingPlanner = ({ credentials }: { credentials: LookupCredentials }) => 
                       checked={acknowledged}
                       onChange={(e) => setAcknowledged(e.target.checked)}
                     />
-                    J'ai compris que ma réservation est définitive et que le planning ne peut pas être modifié.
+                    {demoStartsAt ? "Je teste la confirmation d’une séance fictive." : "J’ai compris que ma réservation est définitive et que le planning ne peut pas être modifié."}
                   </label>
                   <div className="space-y-1.5">
-                    <Label htmlFor="planner-phone">Téléphone (pour vous joindre si besoin)</Label>
+                    <Label htmlFor="planner-phone">{demoStartsAt ? "Téléphone fictif" : "Téléphone (pour vous joindre si besoin)"}</Label>
                     <div className="flex flex-col sm:flex-row gap-2">
                       <Input
                         id="planner-phone"
                         type="tel"
                         inputMode="tel"
-                        autoComplete="tel"
+                        autoComplete={demoStartsAt ? "off" : "tel"}
+                        readOnly={!!demoStartsAt}
                         placeholder="06 12 34 56 78"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                       />
-                      <Button onClick={book} disabled={busy === selected.id || !acknowledged} className="bg-green-600 hover:bg-green-700 shrink-0">
+                      <Button onClick={book} disabled={busy === selected.id || !acknowledged} className="bg-[#123a2c] hover:bg-[#22513d] shrink-0 whitespace-normal h-auto">
                         {busy === selected.id ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Phone className="w-4 h-4 mr-2" />}
-                        Confirmer ma réservation
+                        {demoStartsAt ? "Simuler la réservation" : "Confirmer ma réservation"}
                       </Button>
                     </div>
                   </div>
