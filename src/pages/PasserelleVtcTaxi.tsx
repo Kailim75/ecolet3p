@@ -1,7 +1,8 @@
 import { useState } from "react";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { formationsPasserelles } from "@/data/offreCatalogueData";
 import { motion } from "framer-motion";
 import {
   Home, ChevronRight, ArrowLeftRight, Check, ArrowRight,
@@ -17,11 +18,6 @@ import BlocT3PCampus from "@/components/formations/BlocT3PCampus";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import tarifs from "@/data/tarifs.json";
 import { nbAvisGoogle, noteGoogle } from "@/lib/avis";
-
-const passerelleDirections = [
-  "TAXI → VTC", "VTC → TAXI", "VTC → VMDTR",
-  "TAXI → VMDTR", "VMDTR → VTC", "VMDTR → TAXI",
-];
 
 const whyChooseUs = [
   { icon: Shield, title: "Centre agréé Préfecture 92", desc: "Agrément n° 23/005 — formation reconnue par les autorités compétentes." },
@@ -46,19 +42,42 @@ const programSteps = [
 
 const faqs = [
   { question: "Quelle est la différence entre passerelle et formation initiale ?", answer: "La passerelle est réservée aux titulaires d'un résultat d'examen T3P de moins de 3 ans. Elle permet de passer d'une profession à une autre (VTC, Taxi ou VMDTR) à 665€ tout compris, contre 990€ pour une formation initiale complète. Vous ne passez que les 2 modules spécifiques à la nouvelle profession." },
-  { question: "Combien de temps dure la passerelle ?", answer: "La passerelle vers VTC ou vers VMDTR dure 7 heures ; la passerelle vers Taxi dure 14 heures, car elle ajoute les modules propres au taxi. Le tarif est le même dans les deux cas : 665€ tout compris, frais du premier examen CMA inclus." },
+  { question: "Combien de temps dure la passerelle ?", answer: "La passerelle vers VTC ou moto-taxi dure 7 h. Vers Taxi, comptez 14 h avec les modules propres au taxi. Le tarif de 665 € inclut les frais du premier examen CMA dans les trois cas." },
   { question: "Que comprend le tarif de 665€ ?", answer: "Le tarif inclut la préparation aux 2 modules spécifiques de la profession visée, 2 heures de conduite pour la présentation à l'examen pratique, les frais du premier examen CMA et la mise à disposition du véhicule le jour de l'examen. Paiement en 4× 166,25€ sans frais via Alma." },
   { question: "Que se passe-t-il en cas d’échec ?", answer: "En salle comme en ligne, nous vous accueillons à nouveau en cours après un premier échec à l’écrit ou fournissons un véhicule pour le deuxième passage après un échec à la conduite. Les nouveaux frais CMA restent à votre charge." },
-  { question: "Quelles passerelles sont possibles ?", answer: "Toutes les directions sont possibles : Taxi vers VTC, VTC vers Taxi, VTC vers VMDTR, Taxi vers VMDTR, VMDTR vers VTC, VMDTR vers Taxi. La seule condition est d'avoir obtenu vos résultats d'examen T3P depuis moins de 3 ans." },
+  { question: "Quelles passerelles sont possibles ?", answer: "Toutes les directions sont possibles : Taxi vers VTC, VTC vers Taxi, VTC vers VMDTR, Taxi vers VMDTR, VMDTR vers VTC, VMDTR vers Taxi. Les épreuves spécifiques doivent avoir lieu dans les trois ans qui suivent la notification de votre admissibilité à l’écrit complet." },
   { question: "Quels documents dois-je fournir ?", answer: "Vos résultats d'examen T3P datant de moins de 3 ans, une pièce d'identité en cours de validité, un justificatif de domicile de moins de 3 mois et une photo d'identité. Notre équipe vous accompagne pour le reste des démarches." },
   { question: "Combien de temps faut-il pour obtenir la seconde carte ?", answer: "La formation est accélérée. Après l'examen, les délais dépendent de la préfecture (généralement 2 à 4 semaines). Nous vous accompagnons dans toutes les démarches administratives jusqu'à l'obtention de votre carte." },
   { question: "Que change concrètement la double carte pour mon activité ?", answer: "La double carte permet de basculer d'une activité à l'autre selon la demande, de capter des courses supplémentaires et de réduire les temps morts, sans dépendre d'une seule plateforme. Les gains dépendent de votre activité, de vos horaires et de votre secteur." },
-  { question: "Que se passe-t-il si mes résultats T3P datent de plus de 3 ans ?", answer: "Si vos résultats d'examen T3P datent de plus de 3 ans, la passerelle n'est plus accessible. Vous devrez suivre une formation initiale complète à 990€ tout compris. Nous vous recommandons d'agir rapidement si vos résultats approchent de la limite de 3 ans." },
+  { question: "Que se passe-t-il si mes résultats T3P datent de plus de 3 ans ?", answer: "Si vos résultats d'examen T3P datent de plus de 3 ans, la passerelle n'est plus accessible. Vérifiez avec la CMA si vous devez repasser toutes les épreuves. L’école peut alors vous proposer la préparation initiale à 990 €." },
   { question: "Comment se passe l'examen passerelle à la CMA ?", answer: "L'examen passerelle se déroule à la Chambre des Métiers et de l'Artisanat (CMA). Vous passez uniquement les 2 épreuves spécifiques à la profession visée. L'épreuve de conduite se fait avec le véhicule fourni par ECOLE T3P. Les résultats sont communiqués sous 2 à 3 semaines." },
 ];
 
 const PasserelleVtcTaxi = () => {
   const [showForm, setShowForm] = useState(false);
+  const [search, setSearch] = useSearchParams();
+  const job = search.get("metier");
+  const offer = formationsPasserelles.find(o => o.id === "passerelle-" + job);
+  function professionChoice(hero: boolean) {
+    return (
+      <fieldset className="mb-5">
+        <legend className={"text-sm font-bold mb-2 " + (hero ? "text-white" : "text-primary")}>Quel métier visez-vous ?</legend>
+        <div className="flex flex-wrap gap-2">
+          {formationsPasserelles.map(option => (
+            <button type="button" key={option.id} aria-pressed={option === offer}
+              className={"rounded-xl border min-h-11 px-4 font-bold text-sm " + (
+                option === offer ? "bg-gold text-primary border-gold" :
+                hero ? "bg-white/10 border-white/40 text-white" : "bg-white border-primary/30 text-primary"
+              )}
+              onClick={() => setSearch({ metier: option.id.replace("passerelle-", "") }, { replace: true, preventScrollReset: true })}>
+              {option.id === "passerelle-vmdtr" ? "Moto-taxi" : option.title.replace("Passerelle ", "")}
+            </button>
+          ))}
+        </div>
+        {offer && <p className={"mt-2 text-sm " + (hero ? "text-white" : "text-primary")}>{offer.title} · {offer.duration} · {offer.price} €</p>}
+      </fieldset>
+    );
+  }
 
   const courseSchema = {
     "@context": "https://schema.org",
@@ -166,6 +185,7 @@ const PasserelleVtcTaxi = () => {
               </span>
             </motion.div>
 
+            {professionChoice(true)}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -186,22 +206,11 @@ const PasserelleVtcTaxi = () => {
               </a>
             </motion.div>
 
-            {/* Directions badges */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.6 }}
-              className="flex flex-wrap gap-2 mt-8"
-            >
-              {passerelleDirections.map((d) => (
-                <span key={d} className="text-xs font-medium bg-white/10 px-3 py-1.5 rounded-full text-white/70">{d}</span>
-              ))}
-            </motion.div>
           </div>
         </div>
       </section>
 
-      <FormationsSessionsSection category="passerelle" />
+      <FormationsSessionsSection key={offer?.id} category={offer?.id ?? "passerelle"} />
 
       {/* Reassurance bar */}
       <section className="bg-muted py-6 border-b border-border">
@@ -362,16 +371,18 @@ const PasserelleVtcTaxi = () => {
 
           {/* Pricing card */}
           <div className="max-w-lg mx-auto mt-16">
+            {professionChoice(false)}
             <PricingCard
-              title="Passerelle VTC ↔ TAXI ↔ VMDTR"
+              offerId={offer?.id}
+              title={offer?.title ?? "Passerelle vers Taxi, VTC ou moto-taxi"}
               price={tarifs.passerelle}
-              duration="Formation accélérée"
+              duration={offer?.duration ?? "14 h vers Taxi, 7 h vers VTC ou moto-taxi"}
               features={[
                 "Préparation aux 2 modules spécifiques (Taxi, VTC ou VMDTR)",
                 "Présentation à la conduite avec 2h de conduite incluses",
                 "Frais du premier examen CMA inclus",
                 "Mise à disposition du véhicule le jour de l'examen",
-                "Condition : résultats d'examen T3P de moins de 3 ans",
+                "Épreuves spécifiques dans les 3 ans suivant la notification d’admissibilité",
               ]}
               examFees="Frais du premier examen CMA inclus"
               onRegister={() => setShowForm(true)}
@@ -396,10 +407,12 @@ const PasserelleVtcTaxi = () => {
                 Le candidat ne doit réussir que les 2 épreuves spécifiques à la profession visée.
               </p>
               <p className="text-muted-foreground mb-4">
-                Pour être éligible, le candidat doit avoir obtenu ses résultats d'examen T3P depuis moins de 3 ans. 
-                Cette condition est vérifiée à la date d'inscription à l'examen passerelle auprès de la Chambre des 
-                Métiers et de l'Artisanat (CMA). Passé ce délai, le candidat devra suivre une formation initiale 
-                complète et repasser l'ensemble des épreuves.
+                Après avoir réussi les épreuves écrites complètes d’un métier T3P, vous avez trois ans à compter
+                de la notification de votre admissibilité pour passer les épreuves écrites spécifiques du nouveau métier.
+                Déposer le dossier avant cette échéance ne suffit pas. Si la date est proche, faites vérifier la session
+                visée par la CMA avant de payer.{" "}
+                <a className="text-primary underline" href="https://www.artisanat.fr/media/2426/download#page=5"
+                   target="_blank" rel="noopener noreferrer">Règlement de l’examen T3P, article III.4</a>
               </p>
             </div>
 
@@ -518,7 +531,7 @@ const PasserelleVtcTaxi = () => {
             viewport={{ once: true }}
           >
             <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-4">
-              Doublez vos opportunités dès maintenant
+              Préparez votre deuxième carte professionnelle
             </h2>
             <p className="text-white/80 mb-4 max-w-2xl mx-auto text-lg">
               Préparez votre nouvelle carte professionnelle à Montrouge.
@@ -545,8 +558,9 @@ const PasserelleVtcTaxi = () => {
       <StepPreRegistrationForm
         isOpen={showForm}
         onClose={() => setShowForm(false)}
-        defaultFormation="Formation Passerelle"
-        category="passerelle"
+        defaultFormation={offer?.title ?? "Formation Passerelle"}
+        category={offer?.id ?? "passerelle"}
+        offerId={offer?.id}
       />
     </Layout>
   );
