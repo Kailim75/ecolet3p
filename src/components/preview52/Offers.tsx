@@ -38,6 +38,13 @@ function formats(kind: Path): Format[] {
   return kind === "bridge" ? ["day", "online"] : ["day", "night", "online"];
 }
 
+function practiceTerms(job: Job, online: boolean) {
+  const vehicle = job === "vmdtr" ? "moto" : "véhicule";
+  return online
+    ? `Conduite et ${vehicle} d’examen en supplément, sur devis`
+    : `2 h de conduite et ${vehicle} d’examen ${job === "vmdtr" ? "incluses" : "inclus"}`;
+}
+
 function rhythm(kind: Path, job: Job, format: Format) {
   if (format === "online")
     return {
@@ -103,12 +110,8 @@ function OfferCard({
   const compare = online ? "Estimer mon budget" : "Comparer les prix";
   const label = paths[kind] + " " + jobs[job];
   const features = online
-    ? ["Fiches et examens blancs", "Suivi pédagogique", "Conduite et véhicule sur devis"]
-    : [
-        "Accès à T3P Campus",
-        "2 h de conduite incluses",
-        job === "vmdtr" ? "Moto fournie à l’examen" : "Véhicule fourni à l’examen",
-      ];
+    ? ["Fiches et examens blancs", "Suivi pédagogique"]
+    : ["Accès à T3P Campus", "Fiches et examens blancs"];
 
   return (
     <article className="v52-offer" data-format={format} data-active={active === format}>
@@ -120,6 +123,7 @@ function OfferCard({
           <h3>{title}</h3>
           <p>{subtitle}</p>
         </div>
+        <strong className="v52-offer-price">{euro(cost)}</strong>
       </div>
       <div className="v52-offer-time">
         <strong>
@@ -128,13 +132,16 @@ function OfferCard({
         </strong>
         <small>{detail}</small>
       </div>
-      <div className="v52-offer-price">
-        <strong>{euro(cost)}</strong>
-        <div>
-          <b>Premier examen inclus</b>
-          <small>{online ? "Pratique en supplément" : "Conduite et véhicule inclus"}</small>
-        </div>
-      </div>
+      <ul className="v52-offer-terms">
+        <li>
+          <Check aria-hidden="true" />
+          Frais du premier examen inclus
+        </li>
+        <li>
+          {online ? <FileText aria-hidden="true" /> : <Check aria-hidden="true" />}
+          {practiceTerms(job, online)}
+        </li>
+      </ul>
       <button
         type="button"
         className="v52-offer-more"
@@ -147,9 +154,9 @@ function OfferCard({
       </button>
       <div className="v52-offer-details" id={details}>
         <ul>
-          {features.map((feature, i) => (
+          {features.map((feature) => (
             <li key={feature}>
-              {online && i === 2 ? <FileText aria-hidden="true" /> : <Check aria-hidden="true" />}
+              <Check aria-hidden="true" />
               {feature}
             </li>
           ))}
@@ -219,10 +226,7 @@ export function Offers(props: OffersProps) {
       )}
       <div className="v52-offer-note">
         <ShieldCheck aria-hidden="true" />
-        <p>
-          <b>En cas d’échec</b> · Retour en cours après un échec en théorie ou véhicule fourni au deuxième
-          passage après un échec en pratique. Nouveaux frais CMA à votre charge.
-        </p>
+        <b>En cas d’échec</b>
         <a className="v52-offer-link" href="#engagements">
           Voir les conditions
         </a>
@@ -234,18 +238,18 @@ export function Offers(props: OffersProps) {
 const inclusions = [
   {
     Icon: FileText,
-    title: "Votre dossier et l’examen",
-    text: "Nous vérifions vos pièces avec vous. Les frais du premier passage à l’examen sont compris.",
+    title: "Dossier d’examen",
+    text: "Nous vérifions avec vous les pièces à fournir à la CMA.",
   },
   {
     Icon: BookOpen,
-    title: "Vos révisions sur Campus",
-    text: "Entre deux cours, reprenez vos erreurs avec les fiches, les quiz corrigés et les examens blancs.",
+    title: "Révisions sur T3P Campus",
+    text: "Fiches, quiz corrigés et examens blancs à votre rythme.",
   },
   {
     Icon: CarFront,
-    title: "La conduite et le véhicule",
-    text: "Vous préparez la pratique avec 2 h de conduite. L’école fournit le véhicule le jour de l’épreuve.",
+    title: "Épreuve pratique",
+    text: "2 h de conduite et un véhicule fourni le jour de l’examen.",
   },
 ];
 
@@ -253,10 +257,11 @@ function GuaranteeText() {
   return (
     <>
       <p>
-        Pour toute première carte ou passerelle, <strong>retour en cours inclus</strong> si vous échouez à la
-        théorie, ou <strong>véhicule fourni au deuxième passage</strong> si vous échouez à la pratique.
+        En première carte ou en passerelle, le <strong>retour en cours est inclus</strong> si vous échouez à
+        la théorie. Si vous échouez à la pratique, l’école{" "}
+        <strong>fournit le véhicule au deuxième passage</strong>.
       </p>
-      <p className="v52-offer-fees">Les nouveaux frais d’examen de la CMA restent à votre charge.</p>
+      <p className="v52-offer-fees">Les nouveaux frais CMA restent à votre charge.</p>
     </>
   );
 }
@@ -266,13 +271,10 @@ export function Commitments({ onGuarantee }: { onGuarantee: () => void }) {
     <div className="v52-includes">
       <section id="prestations" aria-labelledby="v52-includes-title">
         <div className="v52-includes-header">
-          <div>
-            <p className="v52-offer-kicker">Formation initiale en salle</p>
-            <h2 id="v52-includes-title">
-              Ce qui est inclus <em>à {euro(prices.initiale)}</em>
-            </h2>
-          </div>
-          <p>En journée ou le soir, vous bénéficiez du même accompagnement à Montrouge.</p>
+          <p className="v52-offer-kicker">Première carte en salle · Jour ou soir</p>
+          <h2 id="v52-includes-title">
+            Ce qui est inclus <em>à {euro(prices.initiale)}</em>
+          </h2>
         </div>
         <div className="v52-offer-grid">
           {inclusions.map(({ title, text, Icon }, index) => (
@@ -295,8 +297,8 @@ export function Commitments({ onGuarantee }: { onGuarantee: () => void }) {
       >
         <ShieldCheck aria-hidden="true" />
         <div>
-          <p className="v52-offer-kicker">Notre engagement en cas d’échec</p>
-          <h2 id="v52-guarantee-title">Une deuxième chance, en salle comme en ligne</h2>
+          <p className="v52-offer-kicker">En salle comme en ligne</p>
+          <h2 id="v52-guarantee-title">En cas d’échec à l’examen</h2>
           <GuaranteeText />
         </div>
         <button
@@ -334,10 +336,12 @@ function Estimate({ kind }: { kind: Path }) {
   const { room, online } = rates(kind);
   const quote = quoteCents(input);
   const invalid = Number.isNaN(quote);
-  const gap = room - online;
-  const delta = gap * 100 - (quote ?? 0);
+  const delta = (room - online) * 100 - (quote ?? 0);
   return (
-    <div className="v52-budget-estimate">
+    <details className="v52-budget-estimate">
+      <summary>
+        J’ai déjà un devis <ChevronDown size={18} aria-hidden="true" />
+      </summary>
       <label htmlFor={id}>Votre devis de conduite et de véhicule en €</label>
       <div>
         <input
@@ -367,14 +371,12 @@ function Estimate({ kind }: { kind: Path }) {
         {invalid ? (
           <p>Indiquez un montant positif avec deux décimales au maximum, sans le signe €.</p>
         ) : quote === null ? (
-          <p>
-            <strong>{euro(online)} + pratique sur devis</strong>
-          </p>
+          <p>Saisissez le montant pour calculer le coût total de la formation en ligne.</p>
         ) : (
           <>
             <p>
               <strong>
-                {euro(online)} + {euro(quote / 100)} = {euro((online * 100 + quote) / 100)}
+                Total en ligne · {euro(online)} + {euro(quote / 100)} = {euro((online * 100 + quote) / 100)}
               </strong>
             </p>
             <p>
@@ -385,13 +387,7 @@ function Estimate({ kind }: { kind: Path }) {
           </>
         )}
       </div>
-      {quote === null && (
-        <p>
-          Avec un devis de {euro(gap)}, les deux formules reviennent à {euro(room)}, à prestations
-          comparables.
-        </p>
-      )}
-    </div>
+    </details>
   );
 }
 
@@ -404,18 +400,22 @@ export function Budget({ project, onPick, onQuote }: BudgetProps) {
       <p className="v52-offer-kicker">
         {paths[kind]} · {jobs[job]}
       </p>
-      <p>
-        <strong>En salle · {euro(room)}</strong>
-        <br />
-        Premier examen, 2 h de conduite et véhicule inclus.
-      </p>
-      <p>
-        <strong>En ligne · {euro(online)}</strong>
-        <br />
-        Premier examen inclus. Conduite et véhicule en supplément, sur devis pour le premier passage.
-      </p>
+      <p>Les deux tarifs incluent les frais du premier examen.</p>
+      <div className="v52-budget-rates">
+        <p>
+          <strong>
+            En salle <span>{euro(room)}</span>
+          </strong>
+          {practiceTerms(job, false)}.
+        </p>
+        <p>
+          <strong>
+            En ligne <span>{euro(online)}</span>
+          </strong>
+          {practiceTerms(job, true)} pour le premier passage.
+        </p>
+      </div>
       {job === "taxi" && <p>En ligne pour Paris. Pour le 92, l’école doit vérifier votre secteur.</p>}
-      <Estimate key={[kind, job, format, project.sector].join("-")} kind={kind} />
       <button
         className="v52-offer-cta"
         type="button"
@@ -423,6 +423,7 @@ export function Budget({ project, onPick, onQuote }: BudgetProps) {
       >
         Demander un devis pour la pratique
       </button>
+      <Estimate key={[kind, job, format, project.sector].join("-")} kind={kind} />
       <div className="v52-budget-choices">
         {formats(kind).map((f) => (
           <button type="button" key={f} onClick={() => onPick({ ...project, format: f })}>
