@@ -15,7 +15,7 @@ const FormationTaxi = () => (
     badge="Formation Taxi"
     badgeIcon={CarTaxiFront}
     heading="Formation Taxi à Montrouge — Carte Professionnelle"
-    subheading="Devenez chauffeur de taxi professionnel avec notre formation complète. Accompagnement personnalisé jusqu'à l'obtention de votre carte pro."
+    subheading="Préparez votre examen en 5 journées ou 10 soirées à Montrouge. Dès 990 € en salle, premier examen, 2 h de conduite et taxi équipé inclus."
     duration="Journée ou soir, en salle"
     price={tarifs.initiale}
     thirdTag={{ icon: Award, label: "Premier examen inclus" }}
@@ -27,32 +27,31 @@ const FormationTaxi = () => (
       "Véhicule mis à disposition le jour de l'examen",
       "Accompagnement personnalisé",
       "Accès aux ressources pédagogiques",
-      "Aide à la création d'entreprise",
+      "Aide à la création d’entreprise dès la formule Essentiel",
     ]}
     ctaTitle="Prêt à devenir chauffeur Taxi ? Demandez une place"
     crossSellLinks={[
       { title: "Location véhicule examen Taxi", desc: "Candidats libres uniquement. Pour 249 €, vous bénéficiez de 2 h de conduite et d’un taxi équipé pour l’examen. Élèves en ligne, demandez un devis à l’école.", path: "/services/location-vehicule-examen" },
       { title: "Accompagnement gestion d'activité Taxi", desc: "Apprenez à gérer et optimiser votre entreprise de taxi", path: "/accompagnement-gestion-activite" },
-      { title: "Passerelle Taxi → VTC", desc: "Obtenez aussi votre carte VTC en 7h — 665€", path: "/passerelle-vtc-taxi" },
+      { title: "Passerelle Taxi → VTC", desc: "7 h de préparation à l’examen VTC pour 665 €", path: "/passerelle-vtc-taxi?metier=vtc" },
     ]}
     blogLinks={[
       { title: "Comment devenir chauffeur de taxi en 2026 : guide complet", desc: "Prérequis, formation, examen et démarches administratives", path: "/blog/comment-devenir-chauffeur-taxi-2026" },
       { title: "VTC, Taxi ou VMDTR : quel métier choisir en 2026 ?", desc: "Comparaison complète des 3 professions T3P", path: "/blog/vtc-taxi-vmdtr-2026-quel-metier-choisir" },
       { title: "Financement formation Taxi et VTC sans CPF", desc: "Solutions de paiement et aides disponibles", path: "/blog/facilites-paiement-formation-taxi-vtc" },
     ]}
-    premiumPrice={1190}
+    premiumPrice={tarifs.initialePremium}
     premiumLabel="PREMIUM"
     premiumFeatures={[
-      "Tout le pack Essentiel",
-      "Aide à la création d'entreprise",
-      "Coaching individuel personnalisé",
-      "Suivi post-formation 3 mois",
+      "Toutes les prestations de la formule Essentiel",
+      "Coaching individuel",
+      "Suivi pendant 3 mois après la formation",
     ]}
     essentielFeatures={[
-      "Formation complète Taxi",
-      "Préparation intensive examen CMA",
-      "Support pédagogique",
-      "Accès aux quiz en ligne",
+      "Cours en salle et révisions sur T3P Campus",
+      "Frais du premier examen CMA",
+      "2 h de conduite et véhicule pour l’examen",
+      "Aide à la création d’entreprise",
     ]}
     programTotal="5 journées ou 10 soirées selon la session"
     programModules={[
@@ -84,7 +83,7 @@ const FormationTaxi = () => (
       { title: "Le cadre réglementaire du taxi en France", text: "L'activité de chauffeur de taxi est encadrée par le Code des transports (articles L3121-1 et suivants), la loi Thévenoud de 2014 et la loi Grandguillaume de 2016. Pour exercer, le chauffeur doit détenir une carte professionnelle taxi délivrée par la Préfecture après réussite à l'examen T3P, ainsi qu'une Autorisation de Stationnement (ADS, anciennement appelée « licence »). Depuis 2014, les nouvelles ADS sont délivrées gratuitement par les communes et sont incessibles, mettant fin au marché secondaire des licences. La carte professionnelle taxi est valable 5 ans et son renouvellement nécessite une formation continue obligatoire de 14 heures." },
       { title: "L'examen T3P Taxi : préparation intensive en Île-de-France", text: "L'examen T3P (Transport Public Particulier de Personnes) est organisé par la Chambre de Métiers et de l'Artisanat (CMA). Il comporte un tronc commun de 5 épreuves (réglementation T3P, gestion, sécurité routière, français, anglais) et 2 épreuves spécifiques au taxi (développement commercial et connaissance du territoire). Notre préparation examen taxi est complète : des centaines de QCM d'entraînement actualisés, des examens blancs dans les conditions réelles et un suivi personnalisé." },
       { title: "Revenus et statuts du chauffeur de taxi", text: "Le chauffeur de taxi peut exercer sous plusieurs statuts : artisan taxi (indépendant propriétaire de l'ADS), locataire (location de l'ADS à un propriétaire), ou salarié d'une société de taxi. En Île-de-France, le chiffre d'affaires mensuel moyen d'un artisan taxi se situe entre 4 000€ et 6 500€. Les taxis bénéficient également des courses conventionnées (CPAM, mutuelles, hôpitaux) qui représentent un complément de revenu régulier. Le tarif est fixé par arrêté préfectoral et comprend une prise en charge, un tarif kilométrique et un tarif horaire." },
-      { title: "Formation taxi pas chère : 990€ en salle, 596€ en ligne", text: `ECOLE T3P accueille les candidats des Hauts-de-Seine (92) et du Val-de-Marne (94) pour sa formation taxi en salle, à partir de 990€ (formule Essentiel) ou 1 190€ (formule Premium avec coaching et suivi post-formation). Elle existe aussi en ligne sur T3P Campus, à ${t3pCampus.prixFormationEnLigne} € pour la théorie et les frais du premier examen. La conduite et le véhicule du premier passage sont sur devis. Le tarif Essentiel inclut l'ensemble de la formation théorique, les frais d'inscription à l'examen CMA, 2 heures de conduite avec un moniteur diplômé d'État et la mise à disposition d'un véhicule taxi équipé (lumineux, taximètre) le jour de l'examen. Avec le paiement en 4 fois sans frais via Alma, notre formation taxi agréée préfecture est accessible à tous les budgets.` },
+      { title: "Formation taxi pas chère : 990€ en salle, 596€ en ligne", text: `ECOLE T3P accueille les candidats des Hauts-de-Seine (92) et du Val-de-Marne (94) pour sa formation taxi en salle, à partir de 990€ (formule Essentiel) ou 1 190€ (formule Premium avec coaching et suivi post-formation). Elle existe aussi en ligne sur T3P Campus, à ${t3pCampus.prixFormationEnLigne} € pour la théorie et les frais du premier examen. La conduite et le véhicule du premier passage sont sur devis. Le tarif Essentiel inclut l'ensemble de la formation théorique, les frais d'inscription à l'examen CMA, 2 heures de conduite avec un moniteur diplômé d'État et la mise à disposition d'un véhicule taxi équipé (lumineux, taximètre) le jour de l'examen. Le paiement en 4 fois sans frais est soumis à l’accord d’Alma.` },
       { title: "Centre de formation taxi agréé Préfecture à Montrouge", text: "ECOLE T3P est un centre de formation taxi agréé par la Préfecture des Hauts-de-Seine sous le numéro 23/005. Cet agrément garantit la conformité de notre programme avec les exigences réglementaires et la validité de notre attestation de formation pour le dépôt de dossier de carte professionnelle taxi. Situé au 3 rue Corneille à Montrouge (92120), à 8 minutes à pied du métro Mairie de Montrouge (ligne 4), notre centre accueille des candidats du 92 et du 94, ainsi que de tout le sud de Paris." },
       { title: "Les étapes pour obtenir votre carte professionnelle Taxi", text: "Le parcours pour devenir chauffeur de taxi se déroule en 6 étapes : 1) Vérifier les prérequis légaux (permis B depuis 3 ans — 2 ans en conduite accompagnée, casier vierge, visite médicale préfectorale). 2) S'inscrire à la formation Taxi chez ECOLE T3P. 3) Suivre la formation, en salle (journée ou soir) ou en ligne sur T3P Campus. 4) Réussir l'examen T3P à la CMA. 5) Déposer le dossier de carte professionnelle à la Préfecture (délai : 2 à 4 semaines). 6) Demander une ADS auprès de votre commune et créer votre entreprise. Notre équipe administrative vous accompagne dans toutes ces démarches." },
       { title: "Formation Taxi accessible depuis Paris sud, le 92 et le 94", text: "Notre centre de formation taxi à Montrouge est idéalement situé à la frontière de Paris sud (porte d'Orléans) et des Hauts-de-Seine. Il est facilement accessible depuis le 92 (Bagneux, Malakoff, Châtillon, Vanves, Issy-les-Moulineaux, Clamart, Boulogne-Billancourt, Nanterre) et le 94 (Créteil, Ivry-sur-Seine, Vitry-sur-Seine, Villejuif, Arcueil, Cachan). Métro ligne 4 (Mairie de Montrouge), bus 68, 128 et N21. Que vous cherchiez une formation taxi dans le 92 ou dans le 94, ECOLE T3P accueille les candidats des deux départements." },
@@ -92,7 +91,7 @@ const FormationTaxi = () => (
     relatedLinks={[
       { title: "Formation VTC initiale à Montrouge", desc: "Obtenez votre carte professionnelle VTC — 990 € en salle, 596 € en ligne hors pratique", path: "/formations/vtc" },
       { title: "Formation VMDTR moto-taxi", desc: "Devenez conducteur moto-taxi professionnel", path: "/formations/vmdtr" },
-      { title: "Passerelle Taxi ↔ VTC", desc: "Double carte professionnelle dès 7h — 665€", path: "/passerelle-vtc-taxi" },
+      { title: "Passerelle Taxi → VTC", desc: "7 h de préparation à l’examen VTC pour 665 €", path: "/passerelle-vtc-taxi?metier=vtc" },
       { title: "Renouvellement carte professionnelle Taxi", desc: "Formation continue obligatoire tous les 5 ans", path: "/renouvellement-carte-professionnelle" },
     ]}
   />
