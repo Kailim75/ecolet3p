@@ -495,7 +495,7 @@ const FormationRenouvellement = () => {
               { title: "Formation initiale VTC", desc: "Obtenez votre première carte professionnelle VTC — 990€ en salle, 596€ en ligne", path: "/formations/vtc" },
               { title: "Formation initiale Taxi", desc: "Obtenez votre première carte professionnelle Taxi — 990€ en salle, 596€ en ligne", path: "/formations/taxi" },
               { title: "Formation initiale VMDTR", desc: "Obtenez votre première carte professionnelle VMDTR — 990€ en salle, 596€ en ligne", path: "/formations/vmdtr" },
-              { title: "Passerelle VTC ↔ Taxi", desc: "Doublez vos revenus avec une seconde carte professionnelle — 665€", path: "/passerelle-vtc-taxi" },
+              { title: "Passerelle VTC ↔ Taxi", desc: "Préparez l’examen pour une seconde carte professionnelle — 665€", path: "/passerelle-vtc-taxi" },
               { title: "Stage récupération de points", desc: "Récupérez jusqu'à 4 points sur votre permis de conduire", path: "/stage-recuperation-points" },
               { title: "Formation accessibilité PMR", desc: "Obligatoire pour transporter des personnes à mobilité réduite", path: "/formation-accessibilite-pmr" },
             ].map((link) => (
