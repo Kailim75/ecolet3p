@@ -7,13 +7,14 @@ import tarifs from "@/data/tarifs.json";
 import t3pCampus from "@/data/t3pCampus.json";
 import { nbAvisGoogle, noteGoogle } from "@/lib/avis";
 import { 
-  Clock, ArrowRight, Phone, Star, Shield, CreditCard, Award,
-  Moon, Calendar, Loader2, MapPin
+  ArrowRight, Phone, Star, Shield, CreditCard, Award,
+  Moon, Calendar
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { motion, useScroll, useTransform, type Easing } from "framer-motion";
+import { motion, useScroll, useTransform } from "framer-motion";
 import PreRegistrationForm from "@/components/formations/PreRegistrationForm";
+import CataloguePrices from "@/components/formations/CataloguePrices";
 import CatalogueCard from "@/components/formations/CatalogueCard";
 import PackCard from "@/components/formations/PackCard";
 import FormationsSessionsSection from "@/components/formations/FormationsSessionsSection";
@@ -28,11 +29,8 @@ import {
   formationRecupPoints,
   formationsComplementaires,
   packs,
-  trustBadges,
   type FormationOffer,
 } from "@/data/offreCatalogueData";
-
-const smoothEase: Easing = [0.22, 1, 0.36, 1];
 
 const sections = [
   { id: "tarifs", label: "Tarifs" },
@@ -176,16 +174,20 @@ const Formations = () => {
         <div className="container-custom">
           <div className="flex gap-0.5 md:gap-1 overflow-x-auto scrollbar-hide py-0 -mx-2 px-2">
             {sections.map(s => (
-              <a
+              <Link
                 key={s.id}
-                href={`#${s.id}`}
-                onClick={(e) => { e.preventDefault(); document.getElementById(s.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+                to={`#${s.id}`}
+                onClick={(event) => {
+                  if (!event.metaKey && !event.ctrlKey && !event.shiftKey && window.location.hash === `#${s.id}`) {
+                    document.getElementById(s.id)?.scrollIntoView({ block: "start" });
+                  }
+                }}
                 className={`whitespace-nowrap px-2.5 md:px-4 py-3 text-[11px] md:text-sm font-semibold border-b-2 transition-colors min-h-[44px] flex items-center ${
                   activeAnchor === s.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-primary hover:border-primary/40'
                 }`}
               >
                 {s.label}
-              </a>
+              </Link>
             ))}
           </div>
         </div>
@@ -204,47 +206,16 @@ const Formations = () => {
             viewport={{ once: true }}
             className="max-w-3xl mx-auto"
           >
-            <div className="rounded-2xl border border-border overflow-hidden">
-              <table className="v531-prices w-full text-left" aria-label="Comparatif des tarifs">
-                <thead>
-                  <tr className="bg-forest text-cream">
-                    <th className="px-4 md:px-6 py-3 text-sm font-bold">Formation</th>
-                    <th className="px-4 md:px-6 py-3 text-sm font-bold">Format</th>
-                    <th className="px-4 md:px-6 py-3 text-sm font-bold text-right">Tarif TTC</th>
-                    <th className="px-4 md:px-6 py-3 text-sm font-bold text-right hidden md:table-cell">4× Alma</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {[
-                    { name: "Taxi Initiale", format: "Journée · Soir", price: `${tarifs.initiale}€`, alma: `${tarifs.almaInitiale4x}€`, highlight: true },
-                    { name: "VTC Initiale", format: "Journée · Soir", price: `${tarifs.initiale}€`, alma: `${tarifs.almaInitiale4x}€`, highlight: true },
-                    { name: "VMDTR Initiale", format: "Journée · Soir", price: `${tarifs.initiale}€`, alma: `${tarifs.almaInitiale4x}€`, highlight: true },
-                    // Pas « tout compris » : le véhicule de l'examen pratique est loué à part (note sous le tableau).
-                    { name: "Formation initiale en ligne", format: "Théorie et premier examen", price: `${t3pCampus.prixFormationEnLigne}€`, alma: `${t3pCampus.mensualiteFormationEnLigne}€`, highlight: false },
-                    { name: "Passerelle T3P", format: `${tarifs.dureePasserelleHeures}h (VTC/VMDTR) · ${tarifs.dureePasserelleTaxiHeures}h (Taxi)`, price: "665€", alma: "166,25€", highlight: false },
-                    { name: "Récup. de points", format: "14h · 2 jours", price: "250€", alma: "62,50€", highlight: false },
-                  ].map((row, i) => (
-                    <tr key={i} className={row.highlight ? "bg-gold/5" : "bg-card"}>
-                      <td className="px-4 md:px-6 py-3.5">
-                        <span className="font-bold text-sm text-foreground">{row.name}</span>
-                        {row.highlight && <span className="mt-1 block w-fit md:ml-2 md:mt-0 md:inline text-[10px] font-bold text-gold-text bg-gold/15 px-1.5 py-0.5 rounded-full align-middle whitespace-nowrap">PRATIQUE INCLUSE</span>}
-                      </td>
-                      <td className="px-4 md:px-6 py-3.5 text-sm text-muted-foreground">{row.format}</td>
-                      <td className="px-4 md:px-6 py-3.5 text-right">
-                        <span className="text-lg font-black text-foreground">{row.price}</span>
-                      </td>
-                      <td className="px-4 md:px-6 py-3.5 text-right hidden md:table-cell">
-                        <span className="text-sm font-semibold" style={{ color: "#FA5022" }}>{row.alma}/mois</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <CataloguePrices />
             <div className="mx-auto mt-5 max-w-4xl space-y-2 text-sm leading-relaxed text-foreground">
               <p>
                 En ligne, les {t3pCampus.prixFormationEnLigne} € comprennent la théorie et les frais du premier examen.
                 La conduite et le véhicule pour le premier passage sont en supplément, sur devis.{" "}
+                <Link to="/contact?projet=pratique-en-ligne#formulaire" className="font-semibold text-forest underline">Demander le devis pratique</Link>
+              </p>
+              <p>
+                Si votre devis pour la conduite et le véhicule dépasse {tarifs.initiale - t3pCampus.prixFormationEnLigne} €,
+                la formation en salle à {tarifs.initiale} € revient moins cher.{" "}
                 <Link to="/preparation-examen-en-ligne" className="font-semibold text-forest underline">Comparer les formules</Link>
               </p>
               <p>
@@ -271,8 +242,8 @@ const Formations = () => {
 
           {/* Soirée */}
           <div className="flex items-center gap-2 mb-4">
-            <Moon className="w-5 h-5 text-indigo-500" />
-            <h3 className="text-lg font-bold text-foreground">Format Soirée — 990€</h3>
+            <Moon className="w-5 h-5 text-forest" />
+            <h3 className="text-lg font-bold text-foreground">Soirée · {tarifs.initiale} €</h3>
             <span className="text-xs text-muted-foreground">Compatible avec votre activité</span>
           </div>
           <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
@@ -281,8 +252,8 @@ const Formations = () => {
 
           {/* Journée */}
           <div className="flex items-center gap-2 mb-4">
-            <Calendar className="w-5 h-5 text-amber-500" />
-            <h3 className="text-lg font-bold text-foreground">Format Journée — 990€</h3>
+            <Calendar className="w-5 h-5 text-accent" />
+            <h3 className="text-lg font-bold text-foreground">Journée · {tarifs.initiale} €</h3>
             <span className="text-xs text-muted-foreground">Formation intensive</span>
           </div>
           <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -300,8 +271,8 @@ const Formations = () => {
             <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Formations Continues</h2>
             <p className="text-muted-foreground max-w-2xl">Renouvelez votre carte professionnelle — 14h obligatoires tous les 5 ans.</p>
           </motion.div>
-          <p className="text-xs text-destructive font-bold mb-6 bg-destructive/5 inline-flex px-3 py-1.5 rounded-full border border-destructive/20">
-            ⚠️ La formation continue est obligatoire pour le renouvellement de votre carte professionnelle.
+          <p className="mb-6 text-sm text-forest">
+            Prévoyez votre numéro de carte professionnelle pour la préinscription.
           </p>
           <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl">
             {formationsContinues.map(f => <CatalogueCard key={f.id} formation={f} onRegister={openPreReg} compact />)}
@@ -327,7 +298,7 @@ const Formations = () => {
         <div className="container-custom">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-3">
             <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Renouvellement & Mobilité géographique</h2>
-            <p className="text-muted-foreground max-w-2xl">Étendez votre zone d'activité taxi à un nouveau département.</p>
+            <p className="text-muted-foreground max-w-2xl">Pour étendre votre zone d’activité Taxi, choisissez le département où vous souhaitez exercer.</p>
           </motion.div>
           <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl">
             {formationsMobilite.map(f => <CatalogueCard key={f.id} formation={f} onRegister={openPreReg} compact />)}
@@ -352,7 +323,7 @@ const Formations = () => {
               <p className="text-xs md:text-sm text-muted-foreground mb-2">{formationRecupPoints.duration} — Attestation immédiate</p>
               <div className="flex items-baseline gap-3">
                 <span className="text-xl md:text-2xl font-black text-primary">{formationRecupPoints.price}€</span>
-                <span className="text-xs font-semibold" style={{ color: "#FA5022" }}>ou 4× {formationRecupPoints.alma4x} <AlmaLogo className="h-3 inline ml-1" /></span>
+                <span className="text-sm font-semibold text-forest">ou 4× {formationRecupPoints.alma4x} <AlmaLogo className="h-3 inline ml-1" /></span>
               </div>
             </div>
             <Button size="lg" className="font-bold shrink-0 btn-cta-orange w-full md:w-auto" onClick={() => openPreReg(formationRecupPoints)}>
@@ -379,8 +350,8 @@ const Formations = () => {
       <section id="packs" className="py-10 md:py-20 bg-muted/30 scroll-mt-14">
         <div className="container-custom">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-3 text-center">
-            <span className="inline-flex items-center gap-2 bg-destructive/10 text-destructive px-4 py-1.5 rounded-full text-sm font-bold mb-4">
-              🔥 Économisez jusqu'à 190€
+            <span className="inline-flex items-center gap-2 bg-gold/20 text-forest px-4 py-1.5 rounded-full text-sm font-bold mb-4">
+              Économisez jusqu’à {Math.max(...packs.flatMap(pack => [pack.journee.economie, pack.soiree.economie]))} €
             </span>
             <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Nos Packs — Plus vous combinez, plus vous économisez</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">Combinez formation initiale + spécialisation et bénéficiez de tarifs préférentiels.</p>
@@ -393,15 +364,13 @@ const Formations = () => {
 
 
       {/* ============ CTA FINAL ============ */}
-
-      {/* ============ CTA FINAL ============ */}
       <section className="py-10 md:py-20 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, rgba(16,54,40,0.95), rgba(24,73,53,0.9))' }}>
         <div className="container-custom relative z-10">
           <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center max-w-2xl mx-auto">
             <h2 className="text-2xl md:text-3xl font-black text-white mb-3">Pas sûr de quelle formation choisir ?</h2>
             <p className="text-white/70 mb-3">Parlez de votre projet avec un conseiller de l’école.</p>
             <div className="flex flex-wrap justify-center gap-2 mb-6">
-              {["✅ Sans engagement", "📞 Réponse sous 24h", "💳 Paiement 4× sans frais"].map(tag => (
+              {["Sans engagement", "Conseil personnalisé", "Paiement en 4 fois sous conditions"].map(tag => (
                 <span key={tag} className="text-xs font-medium text-white/70 bg-white/10 px-3 py-1.5 rounded-full">{tag}</span>
               ))}
             </div>

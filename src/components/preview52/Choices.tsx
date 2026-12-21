@@ -134,6 +134,12 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
               véhicule sur devis.
             </p>
           )}
+          {topic === "renew" && (
+            <p className="v52-note" aria-live="polite">
+              Formation continue {jobs[job]} · {rates.dureeContinueHeures} h ·{" "}
+              <strong>{job === "taxi" ? rates.continueTaxi : job === "vtc" ? rates.continueVTC : rates.continueVMDTR} €</strong>
+            </p>
+          )}
           {topic === "rental" && (
             <p>
               La location seule est réservée au candidat libre. Élève en formation avec examen ? Vérifiez

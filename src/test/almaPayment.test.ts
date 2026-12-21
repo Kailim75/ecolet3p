@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
+import tarifs from "@/data/tarifs.json";
 import {
   formationsInitiales, formationsContinues, formationsPasserelles, formationsMobilite,
   formationsComplementaires, packs,
 } from "@/data/offreCatalogueData";
-import { validateAlmaRequest, almaOffers } from "../../supabase/functions/create-alma-payment/validate";
+import { validateAlmaRequest, almaOffers } from "@/lib/almaValidation";
 
 const customer = {
   customer_first_name: "Élève",
@@ -34,7 +35,19 @@ const cards = [
 
 describe("Alma — prix et désignation de la même offre", () => {
   it("couvre exactement les offres payables", () => {
-    expect(almaOffers.map(o => o.id).sort()).toEqual(cards.map(c => c.id).sort());
+    const premium = formationsInitiales.map(c => c.id.replace(/^initiale-/, "premium-"));
+    expect(almaOffers.map(o => o.id).sort()).toEqual([...cards.map(c => c.id), ...premium].sort());
+  });
+
+  it.each(formationsInitiales)("accepte Premium sur référence exacte uniquement pour $id", card => {
+    const offer_id = card.id.replace(/^initiale-/, "premium-");
+    const title = card.title + " Premium" + (card.format === "journee" ? " (Journée)" : " (Soirée)");
+    for (const installments_count of [2, 3, 4]) {
+      const result = validateAlmaRequest({ ...customer, offer_id, installments_count });
+      expect(result.ok && result.value.offer).toEqual({ id: offer_id, title, amountCents: tarifs.initialePremium * 100 });
+    }
+    expect(validateAlmaRequest({ ...customer, offer_id, amount: 990 }).ok).toBe(false);
+    expect(validateAlmaRequest({ ...customer, amount: 1190, formation_title: title }).ok).toBe(false);
   });
 
   it.each(cards)("vérifie les deux formats de commande de $id", card => {

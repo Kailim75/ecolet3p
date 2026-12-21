@@ -45,7 +45,7 @@ const PreparationExamenEnLigne = () => {
     },
     {
       question: "Peut-on payer en plusieurs fois ?",
-      reponse: `Oui. La formation en ligne se règle en une fois ou en 4 × ${t3pCampus.mensualiteFormationEnLigne} € sans frais, comme les formations en salle, avec notre partenaire Alma.`,
+      reponse: `Oui. La formation en ligne se règle en une fois ou en 4 × ${t3pCampus.mensualiteFormationEnLigne} € sans frais, comme les formations en salle, sous réserve de l’accord de notre partenaire Alma.`,
     },
     {
       question: "Quelle différence avec la formation en salle ?",
@@ -142,7 +142,7 @@ const PreparationExamenEnLigne = () => {
               </div>
               <p className="text-3xl font-bold text-primary mb-1">{fmt(t3pCampus.prixFormationEnLigne)} €</p>
               <p className="text-sm text-muted-foreground mb-5">
-                Formation initiale en ligne, payable en 4 × {t3pCampus.mensualiteFormationEnLigne} € sans frais.
+                Formation initiale en ligne, payable en 4 × {t3pCampus.mensualiteFormationEnLigne} € sans frais sous réserve de l’accord d’Alma.
                 Passerelle en ligne à {fmt(t3pCampus.prixPasserelleEnLigne)} €.
               </p>
               <ul className="space-y-2 text-sm text-foreground mb-6">
@@ -157,10 +157,11 @@ const PreparationExamenEnLigne = () => {
                 ))}
               </ul>
               <p className="mb-3 text-sm text-foreground">
-                <strong>En supplément</strong> · Conduite et véhicule du premier passage, sur devis.
+                <strong>Votre budget total</strong> · {fmt(t3pCampus.prixFormationEnLigne)} € + le devis pour la conduite et le véhicule du premier passage.
+                Le tarif de location réservé aux candidats libres ne s’applique pas.
               </p>
               <div className="flex flex-col items-start gap-4">
-                <Link to="/contact" className="inline-flex min-h-11 items-center rounded-xl bg-forest px-4 py-2 font-semibold text-white hover:underline">
+                <Link to="/contact?projet=pratique-en-ligne#formulaire" className="inline-flex min-h-11 items-center rounded-xl bg-forest px-4 py-2 font-semibold text-white hover:underline">
                   Demander un devis pour la pratique
                 </Link>
                 <a href={t3pCampus.url} className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">

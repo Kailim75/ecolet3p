@@ -1,12 +1,8 @@
 import { isSitePreview } from "@/lib/sitePreview";
-import React, { useState, useRef, useEffect } from "react";
-import { Lock, Check, Loader2, Star } from "lucide-react";
+import { useState } from "react";
+import { Lock, Check, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import AlmaCheckout, { Monthly, type PaymentOffer } from "./AlmaCheckout";
 import AlmaLogo from "@/components/logo/AlmaLogo";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -22,9 +18,7 @@ const formatPrice = (amount: number): string => {
 };
 
 /* ── Types ── */
-interface PricingPaymentBlockProps {
-  formationTitle: string;
-  price: number;
+interface PricingPaymentBlockProps extends PaymentOffer {
   onRegister: () => void;
   /** "essentiel" | "premium" — controls visual tier */
   tier?: "essentiel" | "premium";
@@ -49,6 +43,8 @@ const reassuranceItems = ["0 € de frais", "Sous conditions d’éligibilité"]
 
 const PricingPaymentBlock = ({
   formationTitle,
+  initial,
+  offerId,
   price,
   onRegister,
   tier = "essentiel",
@@ -59,85 +55,25 @@ const PricingPaymentBlock = ({
 }: PricingPaymentBlockProps) => {
   const [selected, setSelected] = useState(4);
   const [showCheckout, setShowCheckout] = useState(false);
-  const submitting = React.useRef(false);
-  const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "" });
-  const { toast } = useToast();
-  const pillsRef = useRef<HTMLDivElement>(null);
-
   const isPremium = tier === "premium";
-  const monthlyAmount = price / selected;
-  const monthlyFormatted = formatPrice(Math.round(monthlyAmount * 100) / 100);
+  const monthlyFormatted = <Monthly price={price} installments={selected} />;
 
   const dynamicText =
     selected === 1
       ? `${formatPrice(price)} en une fois`
-      : `${monthlyFormatted}/mois pendant ${selected} mois`;
+      : <>{monthlyFormatted}/mois pendant {selected} mois</>;
 
   const ctaLine1 = selected === 1 ? "Demander une place" : isSitePreview() ? "Simuler un paiement" : "Payer avec Alma";
   const ctaLine2 =
     selected === 1
       ? formatPrice(price)
-      : `${monthlyFormatted}/mois × ${selected} — sans frais`;
+      : <>{monthlyFormatted}/mois × {selected} · sans frais</>;
 
   const handlePay = () => {
     if (selected === 1) {
       onRegister();
     } else {
       setShowCheckout(true);
-    }
-  };
-
-  const handleAlmaSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (submitting.current) return;
-    if (!form.first_name.trim() || !form.last_name.trim() || !form.email.trim()) {
-      toast({ title: "Veuillez remplir tous les champs obligatoires", variant: "destructive" });
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
-      || !/^\+?\d{9,15}$/.test(form.phone.replace(/[\s().-]/g, ""))) {
-      toast({ title: "Vérifiez votre e-mail et votre numéro de téléphone.", variant: "destructive" });
-      return;
-    }
-    if (isSitePreview()) {
-      setShowCheckout(false);
-      setForm({ first_name: "", last_name: "", email: "", phone: "" });
-      toast({
-        title: "Paiement simulé",
-        description: `${selected} échéances de ${monthlyFormatted}. Aucun paiement créé et aucune donnée transmise à Alma.`,
-      });
-      return;
-    }
-    submitting.current = true;
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("create-alma-payment", {
-        body: {
-          amount: price,
-          installments_count: selected,
-          formation_title: formationTitle,
-          customer_first_name: form.first_name,
-          customer_last_name: form.last_name,
-          customer_email: form.email,
-          customer_phone: form.phone,
-        },
-      });
-      if (error) throw error;
-      if (data?.payment_url) {
-        window.location.href = data.payment_url;
-      } else {
-        throw new Error("URL de paiement non reçue");
-      }
-    } catch {
-      toast({
-        title: "Erreur lors de la création du paiement",
-        description: "Veuillez réessayer ou nous contacter au 01 88 75 05 55",
-        variant: "destructive",
-      });
-    } finally {
-      submitting.current = false;
-      setLoading(false);
     }
   };
 
@@ -148,14 +84,14 @@ const PricingPaymentBlock = ({
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, margin: "-60px" }}
         transition={{ duration: 0.5, delay: isPremium ? 0 : 0.1 }}
-        className={`relative rounded-[20px] p-7 md:p-8 transition-all duration-300 hover:-translate-y-1 ${
+        className={`relative rounded-[20px] p-4 sm:p-6 lg:p-8 transition-all duration-300 hover:-translate-y-1 ${
           single ? "max-w-[520px] mx-auto" : ""
         }`}
         style={{
           background: isPremium
-            ? "linear-gradient(180deg, #FFF9F7 0%, #FFFFFF 100%)"
+            ? "linear-gradient(180deg, #FFF9E8 0%, #FFFFFF 100%)"
             : "#FFFFFF",
-          border: isPremium ? "2px solid hsl(var(--alma))" : "1px solid #E8E8E8",
+          border: isPremium ? "2px solid hsl(var(--gold))" : "1px solid #E8E8E8",
           boxShadow: "0 4px 20px rgba(0, 0, 0, 0.06)",
         }}
       >
@@ -164,8 +100,8 @@ const PricingPaymentBlock = ({
           <div
             className="absolute -top-3.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 text-white text-xs font-bold tracking-wide px-5 py-1.5 rounded-full z-10 whitespace-nowrap"
             style={{
-              background: "linear-gradient(135deg, hsl(var(--alma)), hsl(var(--alma-dark)))",
-              boxShadow: "0 4px 12px hsl(var(--alma) / 0.3)",
+              background: "hsl(var(--primary))",
+              boxShadow: "0 4px 12px hsl(var(--primary) / 0.2)",
             }}
           >
             <Star className="w-3.5 h-3.5 fill-white" />
@@ -175,7 +111,7 @@ const PricingPaymentBlock = ({
 
         {/* Tier name */}
         <div className="text-center mb-5 pt-1">
-          <p className="text-[13px] font-bold uppercase tracking-[1.5px]" style={{ color: "#999" }}>
+          <p className="text-[13px] font-bold uppercase tracking-[1.5px]" style={{ color: "#515B58" }}>
             {tierLabel || (isPremium ? "PREMIUM" : "ESSENTIEL")}
           </p>
           {subtitle && (
@@ -195,7 +131,7 @@ const PricingPaymentBlock = ({
             </span>
             <span className="text-[32px] font-extrabold" style={{ color: "#103628" }}>€</span>
           </div>
-          <p className="text-[13px] mt-1" style={{ color: "#999" }}>
+          <p className="text-[13px] mt-1" style={{ color: "#515B58" }}>
             TTC
           </p>
         </div>
@@ -223,10 +159,9 @@ const PricingPaymentBlock = ({
 
         {/* Pill selector */}
         <p className="text-sm font-semibold mb-3" style={{ color: "#1A1A1A" }}>
-          Mode de paiement :
+          Mode de paiement
         </p>
         <div
-          ref={pillsRef}
           className="flex rounded-xl p-1 mb-2"
           style={{ backgroundColor: "#F5F5F5" }}
         >
@@ -236,6 +171,7 @@ const PricingPaymentBlock = ({
               <button
                 key={opt.count}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => setSelected(opt.count)}
                 className="relative flex-1 h-10 rounded-[10px] text-[15px] font-bold transition-all duration-300 cursor-pointer"
                 style={{
@@ -247,7 +183,7 @@ const PricingPaymentBlock = ({
               >
                 {opt.count === 4 && (
                   <span
-                    className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-alma"
+                    className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-gold"
                   />
 
                 )}
@@ -274,10 +210,10 @@ const PricingPaymentBlock = ({
 
         {/* CTA Button */}
         <Button
-          className="w-full rounded-[14px] text-white transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
+          className="w-full h-auto whitespace-normal rounded-[14px] text-white transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
           style={{
-            background: "linear-gradient(135deg, hsl(var(--cta)), hsl(var(--cta-hover)))",
-            boxShadow: "0 4px 16px hsla(var(--cta) / 0.35)",
+            background: "linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary)))",
+            boxShadow: "0 4px 16px hsl(var(--primary) / 0.18)",
             minHeight: "56px",
           }}
           onClick={handlePay}
@@ -292,7 +228,7 @@ const PricingPaymentBlock = ({
         {/* Reassurance grid */}
         <div className="grid grid-cols-2 gap-x-4 gap-y-2 mt-4">
           {reassuranceItems.map((text) => (
-            <span key={text} className="flex items-center gap-1.5 text-[13px]" style={{ color: "#888" }}>
+            <span key={text} className="flex items-center gap-1.5 text-[13px]" style={{ color: "#515B58" }}>
               <Check className="w-3.5 h-3.5 flex-shrink-0" style={{ color: "#27AE60" }} />
               {text}
             </span>
@@ -306,47 +242,13 @@ const PricingPaymentBlock = ({
         </div>
       </motion.div>
 
-      {/* Alma checkout dialog */}
-      <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-        <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-foreground">Paiement en {selected}× avec Alma</DialogTitle>
-            <DialogDescription>
-              {formationTitle} — {selected}× {monthlyFormatted}/mois sans frais
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleAlmaSubmit} className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="pp-first-name">Prénom *</Label>
-                <Input id="pp-first-name" value={form.first_name} onChange={(e) => setForm((p) => ({ ...p, first_name: e.target.value }))} required />
-              </div>
-              <div>
-                <Label htmlFor="pp-last-name">Nom *</Label>
-                <Input id="pp-last-name" value={form.last_name} onChange={(e) => setForm((p) => ({ ...p, last_name: e.target.value }))} required />
-              </div>
-            </div>
-            <div>
-              <Label htmlFor="pp-email">Email *</Label>
-              <Input id="pp-email" type="email" value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} required />
-            </div>
-            <div>
-              <Label htmlFor="pp-phone">Téléphone *</Label>
-              <Input id="pp-phone" type="tel" required maxLength={32} autoComplete="tel" value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
-            </div>
-            <Button type="submit" className="w-full btn-cta-orange text-base" size="lg" disabled={loading}>
-              {loading ? (
-                <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Redirection vers Alma...</>
-              ) : (
-                <><Lock className="h-4 w-4 mr-2" />{isSitePreview() ? "Simuler" : "Payer"} en {selected}× — {monthlyFormatted}/mois</>
-              )}
-            </Button>
-            <p className="text-xs text-muted-foreground text-center">
-              {isSitePreview() ? "Aperçu sans paiement. Utilisez des coordonnées fictives." : "Vous serez redirigé vers la page sécurisée Alma pour finaliser votre paiement."}
-            </p>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {showCheckout && (
+        <AlmaCheckout
+          product={{ price, formationTitle, initial, offerId }}
+          count={selected}
+          onClose={() => setShowCheckout(false)}
+        />
+      )}
     </>
   );
 };

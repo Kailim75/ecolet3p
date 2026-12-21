@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight, Bell, ChevronDown } from "lucide-react";
 import { publicHours, publicPrice, type PublicSession } from "@/lib/publicSessions";
+import rates from "@/data/tarifs.json";
 import { jobs, type Job, type Project } from "./types";
 import {
   canRequest,
@@ -33,6 +34,7 @@ const kinds = {
   renew: "Renouvellement",
   mobility: "Mobilité Taxi",
 } as const;
+const renewRates = { vtc: rates.continueVTC, taxi: rates.continueTaxi, vmdtr: rates.continueVMDTR };
 const formats = { day: "Journée", night: "Soir", online: "En ligne" } as const;
 
 function french(iso: string, options: Intl.DateTimeFormatOptions) {
@@ -417,6 +419,18 @@ export default function Calendar(props: Props) {
             onFilter(p);
           }}
         />
+        {(project.kind === "renew" || project.kind === "mobility") && (
+          <p className="calendar-project" aria-live="polite">
+            <strong>{courseName(project)}</strong>
+            <span>
+              {project.kind === "renew"
+                ? renewRates[project.job] + " € · " + rates.dureeContinueHeures + " h"
+                : rates.mobiliteGeographique + " €" +
+                  (project.sector === "75" ? " · " + rates.dureeMobilite75Heures + " h"
+                    : project.sector === "92" ? " · " + rates.dureeMobilite92Heures + " h" : "")}
+            </span>
+          </p>
+        )}
         {project.kind === "rental" || project.format === "online" ? (
           <p>
             {project.kind === "rental"

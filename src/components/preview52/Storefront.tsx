@@ -20,15 +20,15 @@ import {
 import prices from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { avisGoogle, noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/avis";
-import { fetchPublicSessions, type PublicSession } from "@/lib/publicSessions";
+import { fetchPublicSessions, publicHours, publicPrice, type PublicSession } from "@/lib/publicSessions";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import lesson from "@/assets/center/formation-whiteboard.jpg";
 import reception from "@/assets/center/accueil-reception.jpg";
 import room from "@/assets/center/salle-formation-equipee.jpg";
 import promotion from "@/assets/center/groupe-promotion-1.jpg";
 import { jobs, type Project, type Job, type Inquiry, type Selection } from "./types";
-import { previewEntry } from "./entry";
-import { compatible, needsExam, recommend, sessionProject } from "./schedule";
+import { planningProject, planningSearch, previewEntry } from "./entry";
+import { canRequest, chronological, compatible, needsExam, recommend, sessionProject } from "./schedule";
 import Calendar from "./Calendar";
 import { Offers, Commitments, Budget } from "./Offers";
 import Campus from "./Campus";
@@ -62,6 +62,7 @@ type Panel =
   | { page: "choices"; topic: Topic; job: Job }
   | { page: "budget"; project: Project }
   | { page: "register"; selection: Selection }
+  | { page: "slots"; selection: Selection; action: "place" | "callback"; editing: boolean }
   | { page: "request"; request: Inquiry };
 const topics: Record<Topic, string> = {
   comparison: "Quel budget prévoir ?",
@@ -81,6 +82,17 @@ const sections = {
   ecole: "L’école",
   faq: "FAQ",
 };
+// Synthèses des avis publics du centre sous son ancienne enseigne.
+// Les témoignages restent distincts du relevé de note Google.
+const reviewPage = "https://centre.contact/f/drop-academy-montrouge-formations-taxi-vtc-vmdtr-stage-recuperation-de-points-13810764/";
+const reviews = [
+  { path: "Taxi parisien", author: "Wissem B.", date: "2026-10-28", day: 28, fragment: "wissem%20benyounes",
+    body: "Wissem raconte avoir réussi l’écrit du premier coup, puis la conduite au deuxième passage. Il remercie ses formateurs pour leur écoute." },
+  { path: "VTC", author: "Ahmed A.", date: "2026-10-02", day: 2, fragment: "Ahmed%20Achour",
+    body: "Ahmed a particulièrement apprécié les supports de cours clairs et le suivi personnalisé tout au long de sa préparation." },
+  { path: "Mobilité Taxi", author: "Zineddine N.", date: "2026-10-02", day: 2, fragment: "zineddine%20nehlil",
+    body: "Zineddine retient la patience de son formateur, sa façon d’expliquer et la disponibilité de l’équipe à Montrouge." },
+];
 const slides = [
   { url: "/images/hero-formation-session.jpg", alt: "Cours de préparation à l’examen à Montrouge" },
   { url: lesson, alt: "Un formateur explique un exercice aux élèves en salle" },
@@ -133,6 +145,8 @@ function heading(panel: Panel) {
       return topics[panel.topic];
     case "budget":
       return "Comparer les budgets";
+    case "slots":
+      return "Choisir un créneau";
     case "register":
       return "Votre dossier d’examen";
     case "request":
@@ -144,15 +158,81 @@ function sameOffer(a: Project | undefined, b: Project) {
   return a && a.job === b.job && a.kind === b.kind;
 }
 
-export default function Storefront({ onSection }: { onSection?: (id: string) => void } = {}) {
+function SessionChoices({
+  data,
+  panel,
+  onChoice,
+  onPlanning,
+}: {
+  data: ReturnType<typeof useSchedule>;
+  panel: Extract<Panel, { page: "slots" }>;
+  onChoice: (selection: Selection) => void;
+  onPlanning: (project: Project) => void;
+}) {
+  const { project, row: current, registered } = panel.selection;
+  const anyTime = { ...project, format: undefined };
+  const rows = data.rows
+    .filter((row) => compatible(row, anyTime) && canRequest(row, panel.editing && registered && row.id === current.id))
+    .sort(chronological);
+  return (
+    <div className="v52-stack">
+      <p>
+        <strong>{label[project.kind]} {jobs[project.job]} {project.sector}</strong>
+        {panel.editing ? " · Choisissez une date pour reprendre votre demande." : " · Inscriptions ouvertes uniquement."}
+      </p>
+      {data.status === "loading" ? (
+        <p role="status">Vérification des dates…</p>
+      ) : data.status === "error" ? (
+        <p role="alert">
+          Calendrier indisponible. <button className="v52-link" onClick={data.onRetry}>Réessayer</button>
+        </p>
+      ) : rows.length ? (
+        <div className="v532-slot-options">
+          {rows.map((row) => {
+            const next = sessionProject(row)!;
+            const rhythm = next.format === "night" ? "Soir" : next.format === "day" ? "Journée" : "Stage";
+            const same = panel.editing && row.id === current.id;
+            return (
+              <button
+                key={row.id}
+                aria-pressed={same}
+                onClick={() => onChoice({
+                  project: { ...next, sector: next.sector ?? project.sector },
+                  row,
+                  registered: same && registered,
+                })}
+              >
+                <span>
+                  <strong>{rhythm} · {formatSessionPeriod(row.start_date, row.end_date)}</strong>
+                  <small>{publicHours(row)}{same && " · Choix actuel"}</small>
+                </span>
+                <strong>{publicPrice(row)}</strong>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <p>Aucun nouveau créneau disponible. Vous pouvez demander les prochaines dates sur le planning.</p>
+      )}
+      <button className="v52-link" onClick={() => onPlanning(anyTime)}>
+        {panel.editing ? "Quitter la demande et revoir le planning" : "Voir le planning"}
+      </button>
+    </div>
+  );
+}
+
+export default function Storefront({
+  onSection,
+}: { onSection?: (id: string, search: string, replace: boolean) => void } = {}) {
   const ContactBlock = onSection ? "section" : "footer";
   const demo = leadMode() !== "live";
   const entry = previewEntry(window.location) ?? {};
   const data = useSchedule();
-  const [project, setProject] = useState<Project | undefined>(entry.project);
+  const initialProject = planningProject(window.location) ?? entry.project;
+  const [project, setProject] = useState<Project | undefined>(initialProject);
   const [view, setView] = useState<View>({
-    job: entry.project?.job ?? "vtc",
-    kind: entry.project?.kind === "bridge" ? "bridge" : "initial",
+    job: initialProject?.job ?? "vtc",
+    kind: initialProject?.kind === "bridge" ? "bridge" : "initial",
   });
   const [selected, setSelected] = useState<Selection>();
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -184,6 +264,20 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
     if (panel) dialogTitle.current?.focus();
   }, [panel]);
 
+  useEffect(() => {
+    const restore = () => {
+      draft.current = null;
+      setPanel(null);
+      if (window.location.hash !== "#planning" && window.location.hash !== "#sessions") return;
+      const previous = planningProject(window.location) ?? previewEntry(window.location)?.project;
+      setProject(previous);
+      setView({ job: previous?.job ?? "vtc", kind: previous?.kind === "bridge" ? "bridge" : "initial" });
+      setSelected(undefined);
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+
   function open(p: Panel) {
     if (!panel && document.activeElement instanceof HTMLElement) returnTo.current = document.activeElement;
     setPanel(p);
@@ -192,14 +286,18 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
     draft.current = null;
     setPanel(null);
   }
-  function go(id: string, keepDraft = false) {
+  function linkSection(id: string, filters?: Project) {
+    const search = planningSearch(window.location.search, id === "planning" ? filters ?? calendarProject : undefined);
+    const replace = window.location.hash === "#" + id;
+    if (replace && window.location.search === search) return;
+    if (onSection) onSection(id, search, replace);
+    else window.history[replace ? "replaceState" : "pushState"](window.history.state, "", search + "#" + id);
+  }
+  function go(id: string, keepDraft = false, filters?: Project) {
     if (!keepDraft) draft.current = null;
     setPanel(null);
     returnTo.current = null;
-    if (window.location.hash !== "#" + id) {
-      if (onSection) onSection(id);
-      else window.history.pushState(window.history.state, "", "#" + id);
-    }
+    linkSection(id, filters);
     requestAnimationFrame(() => {
       const section = document.getElementById(id);
       if (section) {
@@ -231,7 +329,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
     go("formules", sameOffer(project, p));
   }
   function selectProject(p: Project) {
-    if (!sameOffer(project, p) || project?.format !== p.format || project?.sector !== p.sector)
+    if (!sameOffer(project, p) || (project?.format === "online") !== (p.format === "online") || project?.sector !== p.sector)
       draft.current = null;
     setProject(p);
     setSelected((prev) => (prev && compatible(prev.row, p) ? prev : undefined));
@@ -241,17 +339,19 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
     selectProject(p);
     if (p.kind === "rental") ask({ type: "rental", project: p });
     else if (p.format === "online") ask({ type: "online", project: p });
-    else go("planning", true);
+    else go("planning", true, p);
   }
   function select(p: Project, row: PublicSession, registered: boolean) {
     const selection = { project: p, row, registered };
     if (registered) open({ page: "register", selection });
     else reserve(selection);
   }
-  function reserve(selection: Selection) {
+  function reserve(selection: Selection, action: "place" | "callback" = "place") {
     selectProject(selection.project);
     setSelected(selection);
-    ask({ type: "place", selection });
+    if (window.location.hash === "#planning") linkSection("planning", selection.project);
+    if (action === "callback") ask({ type: "callback", project: selection.project, selection });
+    else ask({ type: "place", selection });
   }
   function callback() {
     ask({ type: "callback", project, selection: selected });
@@ -261,10 +361,14 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
   }
   function changeChoice() {
     const req = panel?.page === "request" ? panel.request : undefined;
+    if ((req?.type === "place" || req?.type === "callback") && req.selection) {
+      open({ page: "slots", selection: req.selection, action: req.type, editing: true });
+      return;
+    }
     const p =
       req && ("project" in req ? req.project : "selection" in req ? req.selection?.project : undefined);
     if (p) selectProject(p);
-    go(p?.format === "online" ? "formules" : "planning", true);
+    go(p?.format === "online" ? "formules" : "planning", true, p);
   }
   function startLanding() {
     if (!landing) return go("planning");
@@ -297,7 +401,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
     <div className="v52-site" id="accueil">
       {demo && (
         <Helmet>
-          <title>École T3P · Aperçu V5.3.1 · Montrouge</title>
+          <title>École T3P · Aperçu V5.3.2 · Montrouge</title>
           <meta name="robots" content="noindex,nofollow" />
         </Helmet>
       )}
@@ -378,8 +482,9 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
                   <b>{landing?.kind === "bridge" ? prices.passerelle : prices.initiale} € en salle</b> ·{" "}
                   {landing?.kind === "bridge"
                     ? "Préparation aux épreuves spécifiques"
-                    : "5 jours ou 10 soirées, pratique incluse"}
+                    : "5 jours ou 10 soirées"}
                 </p>
+                <p className="v532-included">Premier examen, 2 h de conduite et véhicule inclus.</p>
                 <p>
                   <b>
                     {landing?.kind === "bridge" ? campus.prixPasserelleEnLigne : campus.prixFormationEnLigne}{" "}
@@ -388,7 +493,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
                   · Conduite et véhicule sur devis
                 </p>
                 <p className="v52-hero-note">
-                  Premier examen inclus · <a href="#engagements">Aide au 2ᵉ passage</a>
+                  <a href="#engagements">Aide au 2ᵉ passage</a> · Nouveaux frais CMA à votre charge
                 </p>
               </>
             )}
@@ -435,6 +540,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
         <div id="formations" />
         <Offers
           {...view}
+          rows={data.status === "ready" ? data.rows : []}
           active={sameOffer(project, view) ? project?.format : undefined}
           onBrowse={compareView}
           onCompare={compare}
@@ -446,11 +552,14 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
           {...data}
           project={calendarProject}
           selectedId={selected?.row.id}
-          onFilter={selectProject}
+          onFilter={(p) => {
+            selectProject(p);
+            linkSection("planning", p);
+          }}
           onSelect={select}
           onAlert={(p, month) => ask({ type: "alert", project: p, month })}
         />
-        <Commitments onGuarantee={guarantee} />
+        <Commitments showInitial={calendarProject.kind === "initial" && project?.format !== "online"} onGuarantee={guarantee} />
         <section className="v52-school v52-wrap" id="ecole" aria-labelledby="titre-ecole">
           <figure>
             <img
@@ -462,31 +571,59 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
             />
             <figcaption>Une promotion à Montrouge, à l’époque de Drop Academy</figcaption>
           </figure>
-          <div className="v52-stack" id="avis">
+          <div className="v52-stack">
             <p className="v52-eyebrow">L’école à Montrouge</p>
-            <h2 id="titre-ecole">Rencontrez nos formateurs</h2>
+            <h2 id="titre-ecole">Votre équipe pédagogique</h2>
+            <p><strong>Karim Kati</strong>, référent pédagogique, vous oriente tout au long de votre formation.</p>
+            <dl className="v532-subjects">
+              <div><dt>Réglementation et sécurité</dt><dd>Appliquer les règles du transport de personnes.</dd></div>
+              <div><dt>Français et anglais</dt><dd>Comprendre une consigne et accueillir un client.</dd></div>
+              <div><dt>Gestion</dt><dd>Calculer vos charges et vos recettes.</dd></div>
+              <div><dt>Spécialité Taxi</dt><dd>Travailler la réglementation locale et les itinéraires.</dd></div>
+            </dl>
             <p>
               Venez visiter les salles et poser vos questions sur l’examen au{" "}
               <strong>3 rue Corneille, 92120 Montrouge</strong>.
             </p>
-            <div className="v53-reviews">
-              <p>
-                <Star size={19} fill="currentColor" aria-hidden />
-                <strong>{noteGoogle}/5</strong> sur {libelleAvisGoogle}
-              </p>
-              <small>Note relevée en {month}</small>
-              <div>
-                <a className="v52-link" href={urlAvisGoogle} target="_blank" rel="noopener noreferrer">
-                  Lire les avis sur Google
-                </a>
-                <a className="v52-link" href="/nos-chiffres">
-                  Résultats de l’école
-                </a>
-              </div>
-            </div>
             <div className="v531-school-actions">
               <button className="v52-primary" onClick={rdv}>Planifier ma visite</button>
               <button className="v52-link" onClick={callback}>Demander un rappel</button>
+            </div>
+          </div>
+        </section>
+        <section className="v532-stories" id="avis" aria-labelledby="titre-avis">
+          <div className="v52-wrap">
+            <div className="v532-stories-head">
+              <div>
+                <p className="v52-eyebrow">Avis des élèves</p>
+                <h2 id="titre-avis">Leur expérience à Montrouge</h2>
+              </div>
+              <div className="v53-reviews">
+                <p><Star size={19} fill="currentColor" aria-hidden /><strong>{noteGoogle}/5</strong> sur {libelleAvisGoogle}</p>
+                <small>Note relevée en {month}</small>
+                <a className="v52-link" href={urlAvisGoogle} target="_blank" rel="noopener noreferrer">
+                  Lire les avis sur Google
+                </a>
+              </div>
+            </div>
+            <div className="v532-stories-grid">
+              {reviews.map(review => (
+                <article key={review.author}>
+                  <h3>{review.path}</h3>
+                  <p>{review.body}</p>
+                  <a href={reviewPage + "#:~:text=" + review.fragment} target="_blank" rel="noopener noreferrer"
+                     aria-label={"Lire l’avis original de " + review.author}>
+                    <strong>{review.author}</strong>
+                    <time dateTime={review.date}>{review.day} octobre 2026</time>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </article>
+              ))}
+            </div>
+            <p className="v532-source">Avis résumés d’après Centre.contact, où le centre est référencé sous le nom Drop Academy Montrouge.</p>
+            <div className="v532-results">
+              <a className="v52-link" href="/nos-chiffres">Résultats de l’école</a>
+              <a className="v52-link" href="/resultats">Espace élève · Mes résultats et ma conduite</a>
             </div>
           </div>
         </section>
@@ -585,8 +722,8 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
           {demo && (
             <p className="v53-preview">
               {leadMode() === "simulate"
-                ? "Aperçu V5.3.1 · Les demandes sont simulées, sans envoi."
-                : "Aperçu V5.3.1 · Enregistrement de demandes fictives uniquement."}
+                ? "Aperçu V5.3.2 · Les demandes sont simulées, sans envoi."
+                : "Aperçu V5.3.2 · Enregistrement de demandes fictives uniquement."}
             </p>
           )}
         </div>
@@ -626,7 +763,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
               <header>
                 <Dialog.Description>
                   {leadMode() === "simulate"
-                    ? "Aperçu V5.3.1 · Sans envoi"
+                    ? "Aperçu V5.3.2 · Sans envoi"
                     : leadMode() === "test"
                       ? "Essai · Coordonnées fictives uniquement"
                       : "École T3P · Montrouge"}
@@ -644,6 +781,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
                     {menu}
                     <button onClick={callback}>Être rappelé</button>
                     <a href="/formations#tarifs">Tous les tarifs</a>
+                    <a href="/resultats">Mes résultats et ma conduite</a>
                   </nav>
                 )}
                 {panel.page === "choices" && (
@@ -686,15 +824,22 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
                     </button>
                     <button
                       className="v52-link"
-                      onClick={() => {
-                        const row = recommend(data.rows, panel.selection.project);
-                        if (row) select(panel.selection.project, row, false);
-                        else go("planning");
-                      }}
+                      onClick={() => open({ page: "slots", selection: panel.selection, action: "place", editing: false })}
                     >
                       Non, voir les autres dates
                     </button>
                   </div>
+                )}
+                {panel.page === "slots" && (
+                  <SessionChoices
+                    panel={panel}
+                    data={data}
+                    onChoice={(selection) => reserve(selection, panel.action)}
+                    onPlanning={(p) => {
+                      selectProject(p);
+                      go("planning", false, p);
+                    }}
+                  />
                 )}
                 {panel.page === "request" && (
                   <InquiryForm

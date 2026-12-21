@@ -29,7 +29,7 @@ const FormationVMDTR = () => (
       "Accompagnement personnalisé",
       "Accès aux ressources pédagogiques",
       "Équipement passager fourni pour l'examen",
-      "Aide à la création d'entreprise",
+      "Aide à la création d’entreprise dès la formule Essentiel",
     ]}
     ctaTitle="Prêt à devenir moto-taxi ? Demandez une place"
     crossSellLinks={[
@@ -42,19 +42,18 @@ const FormationVMDTR = () => (
       { title: "VMDTR : scooter ou moto pour le transport de passagers ?", desc: "Devenir conducteur de moto-taxi ou de scooter professionnel", path: "/blog/formation-vmdtr-moto-taxi-scooter" },
       { title: "VTC, Taxi ou VMDTR : quel métier choisir en 2026 ?", desc: "Comparaison complète des 3 professions T3P", path: "/blog/vtc-taxi-vmdtr-2026-quel-metier-choisir" },
     ]}
-    premiumPrice={1190}
+    premiumPrice={tarifs.initialePremium}
     premiumLabel="PREMIUM"
     premiumFeatures={[
-      "Tout le pack Essentiel",
-      "Aide à la création d'entreprise",
-      "Coaching individuel personnalisé",
-      "Suivi post-formation 3 mois",
+      "Toutes les prestations de la formule Essentiel",
+      "Coaching individuel",
+      "Suivi pendant 3 mois après la formation",
     ]}
     essentielFeatures={[
-      "Formation complète VMDTR",
-      "Préparation intensive examen CMA",
-      "Support pédagogique",
-      "Accès aux quiz en ligne",
+      "Cours en salle et révisions sur T3P Campus",
+      "Frais du premier examen CMA",
+      "2 h de conduite et moto pour l’examen",
+      "Aide à la création d’entreprise",
     ]}
     programTotal="5 journées ou 10 soirées selon la session"
     programModules={[

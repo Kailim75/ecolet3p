@@ -40,6 +40,14 @@ const indicators: Indicator[] = [
     sourceUrl: urlAvisGoogle,
   },
   {
+    icon: Clock,
+    title: "Délai médian d’accès à la formation",
+    value: "< 15 jours ouvrés",
+    status: "published",
+    description: "Délai médian entre la première prise de contact et l'entrée effective en formation, hors contraintes de financement externe (OPCO).",
+    source: "Données internes ECOLE T3P",
+  },
+  {
     icon: Users,
     title: "Stagiaires formés (depuis 2014)",
     value: "Données en cours de consolidation",
@@ -49,10 +57,18 @@ const indicators: Indicator[] = [
   },
   {
     icon: CheckCircle2,
-    title: "Réussite à l’examen T3P · donnée historique",
-    value: "94 %",
-    status: "published",
-    description: "Le relevé du 16 avril 2026 ne précise ni la période, ni le nombre de candidats, ni les résultats séparés de l’écrit et de la conduite. Ce chiffre ne permet pas de comparer les formations.",
+    title: "Réussite à l’écrit",
+    value: "Taux en cours de vérification",
+    status: "pending",
+    description: "Le relevé du 16 avril 2026 ne distingue pas les candidats reçus à l’écrit. Pour calculer ce taux, nous devons connaître la période, le nombre de présents à l’écrit et le nombre d’admissibles.",
+    source: "Données internes ECOLE T3P",
+  },
+  {
+    icon: CheckCircle2,
+    title: "Réussite à la conduite",
+    value: "Taux en cours de vérification",
+    status: "pending",
+    description: "Pour cette épreuve, il faut préciser la période, le nombre de candidats présents à la pratique et le nombre de reçus. Ces données ne figurent pas dans le relevé du 16 avril 2026.",
     source: "Données internes ECOLE T3P",
   },
   {
@@ -72,14 +88,6 @@ const indicators: Indicator[] = [
     source: "Publication Qualiopi 2026",
   },
   {
-    icon: Clock,
-    title: "Délai médian d’accès à la formation",
-    value: "< 15 jours ouvrés",
-    status: "published",
-    description: "Délai médian entre la première prise de contact et l'entrée effective en formation, hors contraintes de financement externe (OPCO).",
-    source: "Données internes ECOLE T3P",
-  },
-  {
     icon: Accessibility,
     title: "Accessibilité aux personnes en situation de handicap",
     value: "Sur demande — étude individualisée",
@@ -94,8 +102,8 @@ const NosChiffres = () => {
     <Layout>
       <DynamicSEOHead
         pageUrl="/nos-chiffres"
-        defaultTitle="Nos chiffres — Indicateurs Qualiopi | ECOLE T3P Montrouge"
-        defaultDescription="Retrouvez les indicateurs publics de performance d'ECOLE T3P : satisfaction, réussite à l'examen, insertion, abandon, accessibilité. Transparence Qualiopi."
+        defaultTitle="Les chiffres de l’école | ECOLE T3P Montrouge"
+        defaultDescription="Consultez les avis Google datés, les indicateurs disponibles et la méthode de calcul des résultats de l’école à Montrouge."
       >
         <script type="application/ld+json">{JSON.stringify({
           "@context": "https://schema.org",
@@ -131,7 +139,7 @@ const NosChiffres = () => {
       <section className="bg-cream py-16 md:py-20">
         <div className="container-custom text-center max-w-3xl mx-auto">
           <motion.h1 className="section-title mb-4" initial="hidden" animate="visible" variants={fadeUpVariants}>
-            NOS CHIFFRES — INDICATEURS QUALIOPI
+            Les chiffres de l’école
           </motion.h1>
           <motion.p className="section-subtitle" initial="hidden" animate="visible" variants={fadeUpVariants}>
             Consultez les dates, les sources et les limites de chaque indicateur.
@@ -142,10 +150,14 @@ const NosChiffres = () => {
             animate="visible"
             variants={fadeUpVariants}
           >
+            <strong>Vous cherchez votre résultat personnel ou votre créneau de conduite ?</strong>
+            <br /><Link className="inline-flex min-h-11 items-center font-semibold text-forest underline underline-offset-4" to="/resultats">Accéder à mon espace examen</Link>
+          </motion.p>
+          <p className="mt-4 text-sm text-muted-foreground">
             <strong>Relevé de l’école du 16 avril 2026</strong>
             <br />La certification Qualiopi était en cours d’obtention à cette date.
-            Les indicateurs en cours de consolidation ne sont pas inclus dans les résultats publiés.
-          </motion.p>
+            Les indicateurs en cours de vérification sont signalés ci-dessous.
+          </p>
         </div>
       </section>
 

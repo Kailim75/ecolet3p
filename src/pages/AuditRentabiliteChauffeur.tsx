@@ -52,7 +52,8 @@ const localBusinessSchema = {
   },
   geo: { "@type": "GeoCoordinates", latitude: 48.8155, longitude: 2.3137 },
   openingHoursSpecification: [
-    { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday","Tuesday","Wednesday","Thursday","Friday"], opens: "09:30", closes: "18:00" },
+    { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday","Tuesday","Wednesday","Thursday","Friday"], opens: "09:30", closes: "12:30" },
+    { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday","Tuesday","Wednesday","Thursday","Friday"], opens: "13:30", closes: "18:00" },
   ],
 };
 
@@ -399,7 +400,7 @@ export default function AuditRentabiliteChauffeur() {
             </div>
             <div className="flex items-center gap-3">
               <Clock className="w-5 h-5 text-primary shrink-0" />
-              <p className="text-foreground">Lundi – Vendredi : 09h30 – 18h00</p>
+              <p className="text-foreground">Du lundi au vendredi, 9 h 30 – 12 h 30 et 13 h 30 – 18 h</p>
             </div>
             <div className="flex items-center gap-3">
               <MessageCircle className="w-5 h-5 text-primary shrink-0" />

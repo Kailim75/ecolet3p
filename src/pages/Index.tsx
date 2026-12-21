@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Footer from "@/components/layout/Footer";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import Storefront from "@/components/preview52/Storefront";
@@ -62,7 +62,6 @@ const coursesItemListSchema = {
 
 export default function Index() {
   const navigate = useNavigate();
-  const { search } = useLocation();
 
   return (
     <>
@@ -77,7 +76,7 @@ export default function Index() {
           <script type="application/ld+json">{JSON.stringify(coursesItemListSchema)}</script>
         </DynamicSEOHead>
       )}
-      <Storefront onSection={(id) => navigate({ search, hash: "#" + id })} />
+      <Storefront onSection={(id, search, replace) => navigate({ search, hash: "#" + id }, { replace })} />
       <div className="v52-official-footer">
         <Footer />
       </div>
