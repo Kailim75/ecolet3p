@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { COOKIE_CONSENT_KEY } from "@/lib/cookieConsent";
-import InquiryForm, { leadMode } from "./InquiryForm";
+import InquiryForm, { leadMode, trackInquiryOpen } from "./InquiryForm";
+import type { Inquiry } from "./types";
 
 const { insert } = vi.hoisted(() => ({ insert: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({
@@ -15,6 +16,7 @@ beforeEach(() => {
   vi.stubEnv("VITE_SUPABASE_URL", undefined);
   vi.stubGlobal("location", new URL("https://ecolet3p.fr/"));
   vi.stubGlobal("gtag", vi.fn());
+  vi.stubGlobal("dataLayer", []);
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Réseau interdit")));
   insert.mockResolvedValue({ error: null });
 });
@@ -69,26 +71,9 @@ it.each([
   expect(insert).not.toHaveBeenCalled();
 });
 
-it.each([true, false])("relit le consentement au retour de l’enregistrement (%s)", async (marketing) => {
-  localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing: !marketing }));
-  let done!: (response: { error: null }) => void;
-  insert.mockReturnValueOnce(
-    new Promise((resolve) => {
-      done = resolve;
-    }),
-  );
-  render(
-    <InquiryForm
-      request={{ type: "callback" }}
-      onDone={vi.fn()}
-      onChangeChoice={vi.fn()}
-      onRefresh={vi.fn()}
-    />,
-  );
-  expect(screen.getByRole("link", { name: "Confidentialité" })).toHaveAttribute(
-    "href",
-    "/politique-de-confidentialite",
-  );
+function openForm(request: Inquiry = { type: "callback" }) {
+  trackInquiryOpen(request);
+  render(<InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />);
   for (const [name, value] of Object.entries({
     Nom: "Test",
     Prénom: "Essai",
@@ -96,13 +81,107 @@ it.each([true, false])("relit le consentement au retour de l’enregistrement (%
     Téléphone: "0639980001",
   }))
     fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
+}
+
+it.each([
+  { marketing: false, analytics: false },
+  { marketing: false, analytics: true },
+  { marketing: true, analytics: false },
+  { marketing: true, analytics: true },
+])(
+  "relit les accords au succès, marketing $marketing et audience $analytics",
+  async ({ marketing, analytics }) => {
+    localStorage.setItem(
+      COOKIE_CONSENT_KEY,
+      JSON.stringify({ marketing: !marketing, analytics: !analytics }),
+    );
+    let done!: (response: { error: null }) => void;
+    insert.mockReturnValueOnce(
+      new Promise((resolve) => {
+        done = resolve;
+      }),
+    );
+    openForm();
+    expect(screen.getByRole("link", { name: "Confidentialité" })).toHaveAttribute(
+      "href",
+      "/politique-de-confidentialite",
+    );
+    const label = "Être rappelé - V5.3";
+    const open = { event: "cta_click", event_category: "CTA", event_label: label };
+    const saved = { event: "form_submit", event_category: "Forms", event_label: label };
+    fireEvent.click(screen.getByRole("button", { name: "Être rappelé" }));
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(window.gtag).not.toHaveBeenCalled();
+    expect(window.dataLayer).toEqual(analytics ? [] : [open]);
+    expect(insert.mock.calls[0][0].message).not.toContain("ESSAI V5.2");
+    localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing, analytics }));
+    done({ error: null });
+    expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+    expect(window.gtag).toHaveBeenCalledTimes(marketing ? 1 : 0);
+    if (marketing)
+      expect(window.gtag).toHaveBeenCalledWith("event", "conversion", {
+        send_to: expect.stringMatching(/^AW-/),
+        value: 1,
+        currency: "EUR",
+      });
+    expect(window.dataLayer).toEqual(analytics ? [saved] : [open]);
+    expect(fetch).not.toHaveBeenCalled();
+  },
+);
+
+it.each(["simulate", "test"])("aucune mesure de demande en mode %s, même avec les accords", async (mode) => {
+  localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing: true, analytics: true }));
+  if (mode === "simulate") vi.stubGlobal("location", new URL("https://preview--ecolet3p.lovable.app/"));
+  else vi.stubEnv("VITE_SUPABASE_URL", "https://sqnraqojjyfupblfggub.supabase.co");
+  openForm();
   fireEvent.click(screen.getByRole("button", { name: "Être rappelé" }));
-  expect(insert).toHaveBeenCalledTimes(1);
+  expect(await screen.findByRole("status")).toBeVisible();
+  expect(insert).toHaveBeenCalledTimes(mode === "test" ? 1 : 0);
   expect(window.gtag).not.toHaveBeenCalled();
-  expect(insert.mock.calls[0][0].message).not.toContain("ESSAI V5.2");
-  localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing }));
-  done({ error: null });
+  expect(window.dataLayer).toEqual([]);
+});
+
+it("distingue l’ouverture de la réussite sans doubler une demande après une erreur", async () => {
+  localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing: true, analytics: true }));
+  insert.mockRejectedValueOnce(new Error("Connexion perdue"));
+  openForm({ type: "alert", project: { kind: "renew", job: "taxi", sector: "92" }, month: "2027-03" });
+  const button = screen.getByRole("button", { name: "Recevoir les dates" });
+  fireEvent.click(button);
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(window.gtag).not.toHaveBeenCalled();
+  expect(window.dataLayer).toHaveLength(1);
+  fireEvent.click(button);
+  fireEvent.submit(button.closest("form")!);
   expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
-  expect(window.gtag).toHaveBeenCalledTimes(marketing ? 1 : 0);
-  expect(fetch).not.toHaveBeenCalled();
+  const label = "Dates de formation · Renouvellement · Taxi - V5.3";
+  expect(window.dataLayer).toEqual([
+    { event: "cta_click", event_category: "CTA", event_label: label },
+    { event: "form_submit", event_category: "Forms", event_label: label },
+  ]);
+  expect(window.gtag).toHaveBeenCalledTimes(1);
+});
+
+it("classe la demande finale comme conseil si l’inscription en ligne n’a pas lieu", async () => {
+  localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ analytics: true }));
+  openForm({ type: "online", project: { kind: "bridge", job: "vtc", format: "online" } });
+  fireEvent.change(screen.getByLabelText(/Avez-vous réussi/), { target: { value: "unknown" } });
+  fireEvent.click(screen.getByRole("button", { name: "Demander conseil" }));
+  expect(await screen.findByRole("status")).toBeVisible();
+  expect(window.dataLayer[1]).toMatchObject({
+    event: "form_submit",
+    event_label: "Demander conseil · Passerelle · VTC - V5.3",
+  });
+});
+
+it("assure l’ouverture et la confirmation même si les balises échouent", async () => {
+  localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing: true, analytics: true }));
+  const fail = () => {
+    throw new Error("Mesure bloquée");
+  };
+  vi.stubGlobal("gtag", fail);
+  window.dataLayer.push = fail;
+  openForm();
+  fireEvent.click(screen.getByRole("button", { name: "Être rappelé" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+  expect(insert).toHaveBeenCalledTimes(1);
 });
