@@ -1,3 +1,4 @@
+import { isSitePreview } from "@/lib/sitePreview";
 import React, { useState, useRef, useEffect } from "react";
 import { Lock, Check, Loader2, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,7 @@ const installmentOptions = [
   { count: 4, label: "4×" },
 ];
 
-const reassuranceItems = ["0€ de frais", "100% sécurisé", "Sous conditions d'éligibilité"];
+const reassuranceItems = ["0 € de frais", "Sous conditions d’éligibilité"];
 
 const PricingPaymentBlock = ({
   formationTitle,
@@ -58,6 +59,7 @@ const PricingPaymentBlock = ({
 }: PricingPaymentBlockProps) => {
   const [selected, setSelected] = useState(4);
   const [showCheckout, setShowCheckout] = useState(false);
+  const submitting = React.useRef(false);
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", phone: "" });
   const { toast } = useToast();
@@ -72,7 +74,7 @@ const PricingPaymentBlock = ({
       ? `${formatPrice(price)} en une fois`
       : `${monthlyFormatted}/mois pendant ${selected} mois`;
 
-  const ctaLine1 = selected === 1 ? "Réserver et payer" : "Réserver ma place";
+  const ctaLine1 = selected === 1 ? "Demander une place" : isSitePreview() ? "Simuler un paiement" : "Payer avec Alma";
   const ctaLine2 =
     selected === 1
       ? formatPrice(price)
@@ -88,10 +90,26 @@ const PricingPaymentBlock = ({
 
   const handleAlmaSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.first_name || !form.last_name || !form.email) {
+    if (submitting.current) return;
+    if (!form.first_name.trim() || !form.last_name.trim() || !form.email.trim()) {
       toast({ title: "Veuillez remplir tous les champs obligatoires", variant: "destructive" });
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+      || !/^\+?\d{9,15}$/.test(form.phone.replace(/[\s().-]/g, ""))) {
+      toast({ title: "Vérifiez votre e-mail et votre numéro de téléphone.", variant: "destructive" });
+      return;
+    }
+    if (isSitePreview()) {
+      setShowCheckout(false);
+      setForm({ first_name: "", last_name: "", email: "", phone: "" });
+      toast({
+        title: "Paiement simulé",
+        description: `${selected} échéances de ${monthlyFormatted}. Aucun paiement créé et aucune donnée transmise à Alma.`,
+      });
+      return;
+    }
+    submitting.current = true;
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("create-alma-payment", {
@@ -118,6 +136,7 @@ const PricingPaymentBlock = ({
         variant: "destructive",
       });
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
@@ -169,15 +188,15 @@ const PricingPaymentBlock = ({
         {/* Price */}
         <div className="text-center mb-6">
           <div className="flex items-baseline justify-center gap-0.5">
-            <span className="text-[52px] font-extrabold leading-none" style={{ color: "#1A5276" }}>
+            <span className="text-[52px] font-extrabold leading-none" style={{ color: "#103628" }}>
               {price >= 1000
                 ? price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "\u00A0")
                 : price}
             </span>
-            <span className="text-[32px] font-extrabold" style={{ color: "#1A5276" }}>€</span>
+            <span className="text-[32px] font-extrabold" style={{ color: "#103628" }}>€</span>
           </div>
           <p className="text-[13px] mt-1" style={{ color: "#999" }}>
-            TTC — Tout inclus
+            TTC
           </p>
         </div>
 
@@ -221,7 +240,7 @@ const PricingPaymentBlock = ({
                 className="relative flex-1 h-10 rounded-[10px] text-[15px] font-bold transition-all duration-300 cursor-pointer"
                 style={{
                   backgroundColor: isSelected ? "#FFFFFF" : "transparent",
-                  color: isSelected ? "#1A5276" : "#666",
+                  color: isSelected ? "#103628" : "#666",
                   fontWeight: isSelected ? 700 : 500,
                   boxShadow: isSelected ? "0 2px 8px rgba(0,0,0,0.1)" : "none",
                 }}
@@ -247,7 +266,7 @@ const PricingPaymentBlock = ({
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.2 }}
             className="text-center text-lg md:text-xl font-bold my-4"
-            style={{ color: "#1A5276" }}
+            style={{ color: "#103628" }}
           >
             {dynamicText}
           </motion.p>
@@ -289,7 +308,7 @@ const PricingPaymentBlock = ({
 
       {/* Alma checkout dialog */}
       <Dialog open={showCheckout} onOpenChange={setShowCheckout}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-foreground">Paiement en {selected}× avec Alma</DialogTitle>
             <DialogDescription>
@@ -312,18 +331,18 @@ const PricingPaymentBlock = ({
               <Input id="pp-email" type="email" value={form.email} onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))} required />
             </div>
             <div>
-              <Label htmlFor="pp-phone">Téléphone</Label>
-              <Input id="pp-phone" type="tel" value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
+              <Label htmlFor="pp-phone">Téléphone *</Label>
+              <Input id="pp-phone" type="tel" required maxLength={32} autoComplete="tel" value={form.phone} onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))} />
             </div>
             <Button type="submit" className="w-full btn-cta-orange text-base" size="lg" disabled={loading}>
               {loading ? (
                 <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Redirection vers Alma...</>
               ) : (
-                <><Lock className="h-4 w-4 mr-2" />Payer en {selected}× — {monthlyFormatted}/mois</>
+                <><Lock className="h-4 w-4 mr-2" />{isSitePreview() ? "Simuler" : "Payer"} en {selected}× — {monthlyFormatted}/mois</>
               )}
             </Button>
             <p className="text-xs text-muted-foreground text-center">
-              Vous serez redirigé vers la page sécurisée Alma pour finaliser votre paiement.
+              {isSitePreview() ? "Aperçu sans paiement. Utilisez des coordonnées fictives." : "Vous serez redirigé vers la page sécurisée Alma pour finaliser votre paiement."}
             </p>
           </form>
         </DialogContent>
