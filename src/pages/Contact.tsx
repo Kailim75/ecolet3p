@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { isSitePreview } from "@/lib/sitePreview";
+import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import TrustBar from "@/components/home/TrustBar";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
@@ -59,9 +60,10 @@ const contactInfo = [
 const formationChoices = [
   { id: "taxi", label: "Taxi", price: "990€", icon: CarTaxiFront },
   { id: "vtc", label: "VTC", price: "990€", icon: Car },
-  { id: "vmdtr", label: "VMDTR", price: "990€", icon: Bike },
+  { id: "vmdtr", label: "Taxi-moto (VMDTR)", price: "990€", icon: Bike },
   { id: "continue", label: "Formation continue", price: "170€ à 250€", icon: RefreshCw },
-  { id: "mobilite", label: "Passerelle", price: "665€", icon: ArrowLeftRight },
+  { id: "passerelle", label: "Passerelle", price: "665 €", icon: ArrowLeftRight },
+  { id: "mobilite-taxi", label: "Mobilité Taxi", price: "440 €", icon: MapPin },
   { id: "recup-points", label: "Récupération de points", price: "250€", icon: Shield },
 ];
 
@@ -88,10 +90,13 @@ const actionCards = [
 
 const Contact = () => {
   const { toast } = useToast();
+  const locked = useRef(false);
+  const preview = isSitePreview();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [formData, setFormData] = useState({
-    fullName: "",
+    firstName: "",
+    lastName: "",
     email: "",
     phone: "",
     formation: "",
@@ -103,11 +108,8 @@ const Contact = () => {
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
 
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = "Le nom complet est requis";
-    } else if (formData.fullName.trim().length < 3) {
-      newErrors.fullName = "Le nom doit contenir au moins 3 caractères";
-    }
+    if (!formData.firstName.trim()) newErrors.firstName = "Indiquez votre prénom.";
+    if (!formData.lastName.trim()) newErrors.lastName = "Indiquez votre nom.";
 
     if (!formData.email.trim()) {
       newErrors.email = "L'email est requis";
@@ -147,13 +149,18 @@ const Contact = () => {
   const handleSubmit = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
 
-    if (!validateForm()) return;
+    if (locked.current || !validateForm()) return;
+    if (preview) {
+      setIsSubmitted(true);
+      return;
+    }
+    locked.current = true;
 
     setIsSubmitting(true);
 
     try {
       const record = {
-        full_name: formData.fullName.trim(),
+        full_name: formData.firstName.trim() + " " + formData.lastName.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
         formation: formData.formation || null,
@@ -176,19 +183,14 @@ const Contact = () => {
         return;
       }
 
-      analytics.trackFormSubmission("contact");
-
-      try {
-        await supabase.functions.invoke("notify-contact-request", {
-          body: { record },
-        });
-      } catch (notifyErr) {
-        console.error("Contact notification failed:", notifyErr);
-      }
-
-      setIsSubmitting(false);
-      trackLeadConversion();
       setIsSubmitted(true);
+      try { trackLeadConversion(); } catch { /* Enregistrement confirmé. */ }
+      try { analytics.trackFormSubmission("contact"); } catch { /* Mesure facultative. */ }
+      try {
+        await supabase.functions.invoke("notify-contact-request", { body: { record } });
+      } catch {
+        // La demande reste disponible dans le CRM même si la notification échoue.
+      }
       toast({
         title: "Demande envoyée !",
         description: "Nous vous recontactons dans les plus brefs délais.",
@@ -200,13 +202,16 @@ const Contact = () => {
         description: "Une erreur est survenue. Veuillez réessayer ou nous appeler au 01 88 75 05 55.",
         variant: "destructive",
       });
+    } finally {
+      locked.current = false;
       setIsSubmitting(false);
     }
   };
 
   const resetForm = () => {
     setFormData({
-      fullName: "",
+      firstName: "",
+      lastName: "",
       email: "",
       phone: "",
       formation: "",
@@ -265,7 +270,7 @@ const Contact = () => {
       <DynamicSEOHead
         pageUrl="/contact"
         defaultTitle="Contact ECOLE T3P Montrouge - 01 88 75 05 55 | WhatsApp"
-        defaultDescription="Contactez ECOLE T3P pour votre formation Taxi, VTC ou VMDTR à Montrouge (92). Téléphone 01 88 75 05 55, WhatsApp 07 83 78 76 63, RDV en ligne. Réponse sous 24h."
+        defaultDescription="Contactez ECOLE T3P pour votre formation Taxi, VTC ou VMDTR à Montrouge (92). Téléphone 01 88 75 05 55, WhatsApp 07 83 78 76 63, RDV en ligne. Du lundi au vendredi."
         canonicalUrl="https://ecolet3p.fr/contact"
         ogImage="https://ecolet3p.fr/og-image.jpg"
       >
@@ -303,7 +308,7 @@ const Contact = () => {
           <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7">
               <span className="inline-flex items-center rounded-full bg-primary/8 px-3 py-1 text-xs font-semibold text-primary">
-                Contact ECOLE T3P
+                Contact École T3P
               </span>
               <h1 className="mt-4 text-4xl font-black uppercase tracking-tight text-primary md:text-5xl">
                 <SeoH1Text path="/contact" />
@@ -313,6 +318,7 @@ const Contact = () => {
                 Notre équipe vous répond rapidement par téléphone, email ou WhatsApp.
               </p>
 
+              <a className="btn-cta-orange mt-5" href="#formulaire">Écrire à l’école</a>
               <div className="mt-6 grid gap-3 md:grid-cols-3">
                 {actionCards.map((card) => {
                   const Icon = card.icon;
@@ -339,7 +345,7 @@ const Contact = () => {
 
               <div className="mt-6 flex flex-wrap gap-2 text-sm">
                 <span className="rounded-full bg-white px-3 py-1.5 font-medium text-foreground shadow-sm">
-                  Réponse sous 24h
+                  Du lundi au vendredi
                 </span>
                 <span className="rounded-full bg-white px-3 py-1.5 font-medium text-foreground shadow-sm">
                   Paiement en 4x sans frais
@@ -451,24 +457,24 @@ const Contact = () => {
               </div>
             </aside>
 
-            <div className="lg:col-span-8">
+            <div id="formulaire" className="order-first min-w-0 lg:order-none lg:col-span-8 scroll-mt-24">
               <div className="card-t3p p-5 md:p-8">
                 {isSubmitted ? (
                   <div className="text-center">
                     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
                       <CheckCircle className="h-9 w-9" />
                     </div>
-                    <h2 className="mt-5 text-2xl font-bold text-primary">Demande envoyée avec succès</h2>
+                    <h2 className="mt-5 text-2xl font-bold text-primary">{preview ? "Demande simulée" : "Demande envoyée avec succès"}</h2>
                     <p className="mt-3 text-muted-foreground">
-                      Notre équipe vous recontacte sous 24h maximum pour faire le point sur votre projet.
+                      {preview ? "Aucune donnée envoyée. L’école ne vous rappellera pas pour cet essai." : "Notre équipe vous recontactera pendant les horaires d’ouverture."}
                     </p>
-                    <div className="mx-auto mt-6 max-w-xl rounded-2xl bg-muted p-5 text-left">
+                    {!preview && <div className="mx-auto mt-6 max-w-xl rounded-2xl bg-muted p-5 text-left">
                       <p className="font-semibold text-foreground">Prochaines étapes</p>
                       <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
                         <li>1. Appel d'un conseiller pour répondre à vos questions.</li>
                         <li>2. Proposition de la formation et de la session les plus adaptées.</li>
                       </ul>
-                    </div>
+                    </div>}
                     <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
                       <a
                         href="tel:+33188750555"
@@ -488,16 +494,16 @@ const Contact = () => {
                       <span className="inline-flex w-fit items-center rounded-full bg-primary/8 px-3 py-1 text-xs font-semibold text-primary">
                         Formulaire de contact
                       </span>
-                      <h2 className="text-2xl font-bold text-primary">Recevez une réponse claire et rapide</h2>
+                      <h2 className="text-2xl font-bold text-primary">Parlez-nous de votre projet</h2>
                       <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
-                        Dites-nous ce que vous cherchez et nous vous orientons vers la bonne formation, le bon format
-                        et la prochaine session disponible.
+                        Nous vous aidons à choisir une formation et une date. Les champs marqués d’un astérisque sont obligatoires.
                       </p>
                     </div>
 
-                    <form onSubmit={handleSubmit}>
+                    <form onSubmit={handleSubmit} aria-busy={isSubmitting}>
+                      {preview && <p className="mt-4 rounded-xl bg-secondary p-3 font-semibold text-primary">Aperçu V5.3.1 · Simulation sans envoi. Utilisez des données fictives.</p>}
                       <div className="mt-6">
-                        <Label className="font-semibold text-foreground">Formation recherchée</Label>
+                        <Label className="font-semibold text-foreground">Formation recherchée (facultatif)</Label>
                         <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                           {formationChoices.map((formation) => {
                             const Icon = formation.icon;
@@ -507,6 +513,7 @@ const Contact = () => {
                               <button
                                 key={formation.id}
                                 type="button"
+                                aria-pressed={isSelected}
                                 onClick={() => toggleFormation(formation.id)}
                                 className={`rounded-xl border p-4 text-left transition ${
                                   isSelected
@@ -529,59 +536,31 @@ const Contact = () => {
                       </div>
 
                       <div className="mt-6 grid gap-5 md:grid-cols-2">
-                        <div className="space-y-2">
-                          <Label htmlFor="fullName" className="font-semibold text-foreground">
-                            Nom complet *
-                          </Label>
-                          <Input
-                            id="fullName"
-                            name="fullName"
-                            value={formData.fullName}
-                            onChange={handleChange}
-                            placeholder="Jean Dupont"
-                            className={errors.fullName ? "border-destructive" : ""}
-                          />
-                          {errors.fullName && <p className="text-sm text-destructive">{errors.fullName}</p>}
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="phone" className="font-semibold text-foreground">
-                            Téléphone *
-                          </Label>
-                          <Input
-                            id="phone"
-                            name="phone"
-                            type="tel"
-                            value={formData.phone}
-                            onChange={handleChange}
-                            placeholder="06 12 34 56 78"
-                            className={errors.phone ? "border-destructive" : ""}
-                          />
-                          {errors.phone && <p className="text-sm text-destructive">{errors.phone}</p>}
-                        </div>
-
-                        <div className="space-y-2 md:col-span-2">
-                          <Label htmlFor="email" className="font-semibold text-foreground">
-                            Email *
-                          </Label>
-                          <Input
-                            id="email"
-                            name="email"
-                            type="email"
-                            value={formData.email}
-                            onChange={handleChange}
-                            placeholder="jean.dupont@exemple.fr"
-                            className={errors.email ? "border-destructive" : ""}
-                          />
-                          {errors.email && <p className="text-sm text-destructive">{errors.email}</p>}
-                        </div>
+                        {([
+                          ["lastName", "Nom", "family-name", "text", "Dupont"],
+                          ["firstName", "Prénom", "given-name", "text", "Camille"],
+                          ["phone", "Téléphone", "tel", "tel", "06 39 98 00 01"],
+                          ["email", "Adresse e-mail", "email", "email", "camille@example.com"],
+                        ] as const).map(([field, label, completion, type, placeholder]) => (
+                          <div key={field} className="space-y-2">
+                            <Label htmlFor={field} className="font-semibold text-foreground">{label} *</Label>
+                            <Input id={field} name={field} type={type} required
+                              autoComplete={preview ? "off" : completion}
+                              maxLength={field === "email" ? 254 : field === "phone" ? 24 : 70}
+                              value={formData[field]} onChange={handleChange} placeholder={placeholder}
+                              aria-invalid={Boolean(errors[field])}
+                              aria-describedby={errors[field] ? field + "-error" : undefined}
+                              className={errors[field] ? "border-destructive" : ""} />
+                            {errors[field] && <p id={field + "-error"} role="alert" className="text-sm text-destructive">{errors[field]}</p>}
+                          </div>
+                        ))}
 
                         <div className="space-y-2 md:col-span-2">
                           <Label htmlFor="message" className="font-semibold text-foreground">
                             Votre message
                           </Label>
                           <Textarea
-                            id="message"
+                            id="message" maxLength={1600}
                             name="message"
                             value={formData.message}
                             onChange={handleChange}
@@ -616,7 +595,7 @@ const Contact = () => {
 
                       <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="text-sm text-muted-foreground">
-                          <p className="font-medium text-foreground">Réponse sous 24h</p>
+                          <p className="font-medium text-foreground">Du lundi au vendredi</p>
                           <p>Aucun spam, aucun engagement.</p>
                         </div>
                         <Button
@@ -624,7 +603,7 @@ const Contact = () => {
                           disabled={isSubmitting}
                           className="btn-cta-orange w-full sm:w-auto sm:min-w-[240px]"
                         >
-                          {isSubmitting ? "Envoi en cours..." : "Envoyer ma demande"}
+                          {isSubmitting ? "Envoi en cours..." : preview ? "Simuler ma demande" : "Envoyer ma demande"}
                           {!isSubmitting && <Send className="ml-2 h-4 w-4" />}
                         </Button>
                       </div>
