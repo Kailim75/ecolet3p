@@ -839,3 +839,14 @@
     padding-bottom: calc(94px + env(safe-area-inset-bottom));
   }
 }
+
+.v531-school-actions {
+  display: flex;
+  gap: 10px 24px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.v531-school-actions .v52-link {
+  min-height: 48px;
+  align-self: center;
+}
