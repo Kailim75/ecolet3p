@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import Layout from "@/components/layout/Layout";
 import { MapPin, Train, Clock, ArrowRight, Building2 } from "lucide-react";
 import { activeCities } from "@/data/localSeoData";
-import { nbAvisGoogle } from "@/lib/avis";
+import { GoogleReviews } from "@/components/formations/SchoolCommitments";
 
 // Group active data by department
 const getCitiesByDepartment = () => {
@@ -173,8 +173,8 @@ const FormationsVilles = () => {
               transition={{ delay: 0.2 }}
               className="p-4"
             >
-              <div className="text-3xl md:text-4xl font-black text-forest mb-2">94%</div>
-              <div className="text-sm text-muted-foreground">Taux de réussite</div>
+              <div className="text-3xl md:text-4xl font-black text-forest mb-2">3</div>
+              <div className="text-sm text-muted-foreground">Métiers préparés</div>
             </motion.div>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -337,8 +337,7 @@ const FormationsVilles = () => {
               en commun à emprunter pour rejoindre notre centre.
             </p>
             <p className="text-muted-foreground leading-relaxed">
-              Avec un taux de réussite de 94 % et {nbAvisGoogle} avis 5 étoiles sur Google, ECOLE T3P forme chaque année 
-              des dizaines de chauffeurs professionnels. Nos sessions de formation sont proposées en journée et en soirée, 
+              Nos sessions de formation sont proposées en journée et en soirée,
               pour s'adapter à toutes les contraintes. Consultez la page de votre ville pour connaître les détails d'accès 
               et inscrivez-vous à notre prochaine session.
             </p>
@@ -380,6 +379,7 @@ const FormationsVilles = () => {
           </div>
         </div>
       </section>
+      <GoogleReviews />
     </Layout>
   );
 };
