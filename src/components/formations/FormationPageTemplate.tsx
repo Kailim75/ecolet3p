@@ -1,6 +1,6 @@
 import { GoogleReviews, ExamSupport } from "@/components/formations/SchoolCommitments";
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import DynamicSEOHead, { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
 import { getPageSeo } from "@/lib/seoPages";
 import {
@@ -23,7 +23,7 @@ import ExamProgramSection from "@/components/formations/ExamProgramSection";
 import NextCMASessionBanner from "@/components/formations/NextCMASessionBanner";
 import AlmaLogo from "@/components/logo/AlmaLogo";
 import AlmaPaymentButton from "@/components/formations/AlmaPaymentButton";
-import { supabase } from "@/integrations/supabase/client";
+import tarifs from "@/data/tarifs.json";
 import DepartementLinksBlock from "@/components/formations/DepartementLinksBlock";
 import BlocT3PCampus from "@/components/formations/BlocT3PCampus";
 import t3pCampus from "@/data/t3pCampus.json";
@@ -102,37 +102,23 @@ const FormationPageTemplate = ({
 }: FormationPageProps) => {
   const pageUrl = new URL(canonical).pathname;
   const dynamicH1 = useDynamicH1(pageUrl, heading);
-  const [showPreRegistration, setShowPreRegistration] = useState(false);
-  const [formations, setFormations] = useState<Array<{ title: string; price: number | null }>>([]);
-
-  const mainFormation = formations.find(f => f.title?.toLowerCase().includes('initial')) || formations[0];
-  const soireeFormation = formations.find(f => f.title?.toLowerCase().includes('soirée'));
-
-  useEffect(() => {
-    const fetchFormations = async () => {
-      const { data } = await supabase
-        .from("formations")
-        .select("title, price")
-        .eq("category", category)
-        .eq("is_active", true)
-        .order("display_order");
-
-      setFormations(data ?? []);
-    };
-    fetchFormations();
-  }, [category]);
+  const [registration, setRegistration] = useState<"essentiel" | "premium" | null>(null);
+  const [search] = useSearchParams();
+  const rhythmParam = search.get("rythme");
+  const rhythm = rhythmParam === "journee" || rhythmParam === "soiree" ? rhythmParam : undefined;
+  const premiumTotal = premiumPrice ?? tarifs.initialePremium;
 
   // Cross-links between formations (maillage interne croisé)
   const crossFormationLinks: Record<string, { label: string; path: string; desc: string }[]> = {
     vtc: [
       { label: "Formation Taxi", path: "/formations/taxi", desc: "Maraude, borne taxi — même tarif 990€" },
       { label: "Formation VMDTR", path: "/formations/vmdtr", desc: "Moto-taxi — mobilité maximale" },
-      { label: "Passerelle VTC → Taxi", path: "/passerelle-vtc-taxi", desc: "Double carte en 14h — 665€" },
+      { label: "Passerelle VTC → Taxi", path: "/passerelle-vtc-taxi?metier=taxi", desc: "Double carte en 14h — 665€" },
     ],
     taxi: [
       { label: "Formation VTC", path: "/formations/vtc", desc: "Uber, Bolt, Heetch — même tarif 990€" },
       { label: "Formation VMDTR", path: "/formations/vmdtr", desc: "Moto-taxi — diversifiez votre activité" },
-      { label: "Passerelle Taxi → VTC", path: "/passerelle-vtc-taxi", desc: "Double carte en 7h — 665€" },
+      { label: "Passerelle Taxi → VTC", path: "/passerelle-vtc-taxi?metier=vtc", desc: "Double carte en 7h — 665€" },
     ],
     vmdtr: [
       { label: "Formation VTC", path: "/formations/vtc", desc: "Complémentaire avec le VMDTR" },
@@ -160,7 +146,7 @@ const FormationPageTemplate = ({
         "addressCountry": "FR"
       }
     },
-    "offers": { "@type": "Offer", "price": soireeFormation?.price || price, "priceCurrency": "EUR" },
+    "offers": { "@type": "Offer", "price": price, "priceCurrency": "EUR" },
     "hasCourseInstance": {
       "@type": "CourseInstance",
       "courseMode": "Onsite",
@@ -187,7 +173,7 @@ const FormationPageTemplate = ({
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://ecolet3p.fr/" },
       { "@type": "ListItem", "position": 2, "name": "Formations", "item": "https://ecolet3p.fr/formations" },
-      { "@type": "ListItem", "position": 3, "name": `Formation ${badge}`, "item": canonical },
+      { "@type": "ListItem", "position": 3, "name": badge, "item": canonical },
     ]
   };
 
@@ -259,7 +245,7 @@ const FormationPageTemplate = ({
                 <Clock className="w-4 h-4" /> {duration}
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Euro className="w-4 h-4" /> {soireeFormation?.price || price} € en salle
+                <Euro className="w-4 h-4" /> {price} € en salle
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
                 <ThirdIcon className="w-4 h-4" /> {thirdTag.label}
@@ -268,7 +254,7 @@ const FormationPageTemplate = ({
 
             <div className="flex flex-col sm:flex-row gap-3">
               <button
-                onClick={() => setShowPreRegistration(true)}
+                onClick={() => setRegistration("essentiel")}
                 className="btn-cta-orange px-8 py-4 text-base font-bold rounded-lg inline-flex items-center justify-center gap-2"
               >
                 <GraduationCap className="w-5 h-5" /> Demander une place
@@ -335,7 +321,7 @@ const FormationPageTemplate = ({
           {/* Titre formulé comme les recherches « prix formation taxi » (Search Console, 09/2026) */}
           <h2 className="section-title text-center mb-3">Prix de la {badge.split(" ").map((mot) => (mot === mot.toUpperCase() ? mot : mot.toLowerCase())).join(" ")}</h2>
           <p className="text-center text-muted-foreground mb-8">
-            La formation en salle à {soireeFormation?.price || price} € comprend deux heures de conduite et le véhicule d’examen.
+            La formation en salle à {price} € comprend deux heures de conduite et le véhicule d’examen.
             En ligne, {t3pCampus.prixFormationEnLigne} € couvrent la théorie et les frais du premier examen.
             La conduite et le véhicule pour la première épreuve pratique sont en supplément, sur devis.
           </p>
@@ -383,8 +369,8 @@ const FormationPageTemplate = ({
                 </tr>
                 <tr>
                   <td className="px-4 py-4 font-semibold text-foreground">Prix</td>
-                  <td className="px-4 py-4 text-center font-bold text-accent">{soireeFormation?.price || price}€</td>
-                  <td className="px-4 py-4 text-center font-bold text-accent">{soireeFormation?.price || price}€</td>
+                  <td className="px-4 py-4 text-center font-bold text-accent">{price}€</td>
+                  <td className="px-4 py-4 text-center font-bold text-accent">{price}€</td>
                   <td className="px-4 py-4 text-center">
                     <span className="block font-bold text-accent">{t3pCampus.prixFormationEnLigne}€</span>
                     <Link to="/preparation-examen-en-ligne" className="text-xs font-bold text-primary hover:text-accent transition-colors">
@@ -435,27 +421,30 @@ const FormationPageTemplate = ({
           {/* Pricing */}
           {premiumFeatures && essentielFeatures && (
             <>
-              <h3 className="text-xl md:text-2xl font-bold text-center mt-14 mb-8">Choisissez votre formule</h3>
+              <h3 className="text-xl md:text-2xl font-bold text-center mt-14 mb-3">Choisissez votre formule</h3>
+              <p className="text-center text-muted-foreground mb-8">Les deux formules sont proposées en journée et le soir, selon les dates disponibles.</p>
               <div className="grid md:grid-cols-2 gap-6 max-w-[900px] mx-auto">
                 <div className="md:order-2">
                   <PricingPaymentBlock
-                    formationTitle={`Formation ${badge} Journée`}
-                    price={premiumPrice || mainFormation?.price || 1190}
-                    onRegister={() => setShowPreRegistration(true)}
+                    formationTitle={badge}
+                    initial={{ job: profession, tier: "premium", rhythm }}
+                    price={premiumTotal}
+                    onRegister={() => setRegistration("premium")}
                     tier="premium"
                     tierLabel={premiumLabel || "PREMIUM"}
-                    subtitle="Formation + Accompagnement"
+                    subtitle="Cours, conduite, examen et coaching"
                     features={premiumFeatures}
                   />
                 </div>
                 <div className="md:order-1">
                   <PricingPaymentBlock
-                    formationTitle={`Formation ${badge} Soirée`}
-                    price={soireeFormation?.price || price}
-                    onRegister={() => setShowPreRegistration(true)}
+                    formationTitle={badge}
+                    initial={{ job: profession, tier: "essentiel", rhythm }}
+                    price={price}
+                    onRegister={() => setRegistration("essentiel")}
                     tier="essentiel"
                     tierLabel="ESSENTIEL"
-                    subtitle="Formation seule"
+                    subtitle="Cours, conduite et examen"
                     features={essentielFeatures}
                   />
                 </div>
@@ -515,16 +504,16 @@ const FormationPageTemplate = ({
         <div className="container-custom">
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="section-title mb-4">Financement accessible</h2>
-            <p className="text-3xl md:text-4xl font-bold text-accent mb-2">{soireeFormation?.price || price}€</p>
+            <p className="text-3xl md:text-4xl font-bold text-accent mb-2">{price}€</p>
             <p className="text-base text-muted-foreground mb-2">
-              Payez en 4× sans frais avec Alma — <span className="font-bold text-foreground">{((soireeFormation?.price || price) / 4).toFixed(2)}€/mois</span>
+              Essentiel en 4× sans frais avec Alma · <span className="font-bold text-foreground">{(price / 4).toFixed(2).replace(".", ",")} €/mois</span>
             </p>
             <div className="flex items-center justify-center gap-1.5 mb-6">
               <span className="text-xs text-muted-foreground">Propulsé par</span>
               <AlmaLogo className="h-4" />
             </div>
             <div className="max-w-xs mx-auto">
-              <AlmaPaymentButton formationTitle={badge} price={soireeFormation?.price || price} />
+              <AlmaPaymentButton formationTitle={badge} price={price} initial={{ job: profession, tier: "essentiel", rhythm }} />
             </div>
           </div>
         </div>
@@ -620,7 +609,7 @@ const FormationPageTemplate = ({
         <div className="container-custom text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">{ctaTitle || "Prêt à vous lancer ?"}</h2>
           <p className="text-white/75 mb-3 max-w-xl mx-auto">
-            {soireeFormation?.price || price} € en salle · Paiement en 4× sans frais via Alma.
+            {price} € en salle · Paiement en 4× sans frais via Alma.
           </p>
           <div className="flex flex-wrap justify-center gap-2 mb-6">
             {["Premier examen CMA inclus", "2 h de conduite", "Véhicule fourni"].map(tag => (
@@ -629,7 +618,7 @@ const FormationPageTemplate = ({
           </div>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
-              onClick={() => setShowPreRegistration(true)}
+              onClick={() => setRegistration("essentiel")}
               className="btn-cta-orange px-8 py-4 font-bold rounded-lg inline-flex items-center gap-2"
             >
               Demander une place <ArrowRight className="w-5 h-5" />
@@ -642,9 +631,12 @@ const FormationPageTemplate = ({
       </section>
 
       <StepPreRegistrationForm
-        isOpen={showPreRegistration}
-        onClose={() => setShowPreRegistration(false)}
+        isOpen={registration !== null}
+        onClose={() => setRegistration(null)}
         defaultFormation={badge}
+        offerId={rhythm ? `initiale-${profession}-${rhythm}` : `initiale-${profession}`}
+        premium={registration === "premium"}
+        formationSummary={registration === "premium" ? `Premium · ${premiumTotal} €` : undefined}
       />
     </Layout>
   );
