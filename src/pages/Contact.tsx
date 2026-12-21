@@ -1,6 +1,6 @@
 import { isSitePreview } from "@/lib/sitePreview";
 import { useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import TrustBar from "@/components/home/TrustBar";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
@@ -57,6 +57,7 @@ const contactInfo = [
   { icon: Train, title: "Accès", content: "Métro ligne 4 : Mairie de Montrouge" },
 ];
 
+const practiceQuote = "pratique-en-ligne";
 const formationChoices = [
   { id: "taxi", label: "Taxi", price: "990€", icon: CarTaxiFront },
   { id: "vtc", label: "VTC", price: "990€", icon: Car },
@@ -64,6 +65,7 @@ const formationChoices = [
   { id: "continue", label: "Formation continue", price: "170€ à 250€", icon: RefreshCw },
   { id: "passerelle", label: "Passerelle", price: "665 €", icon: ArrowLeftRight },
   { id: "mobilite-taxi", label: "Mobilité Taxi", price: "440 €", icon: MapPin },
+  { id: practiceQuote, label: "Pratique après formation en ligne", price: "Sur devis", icon: Car },
   { id: "recup-points", label: "Récupération de points", price: "250€", icon: Shield },
 ];
 
@@ -92,6 +94,7 @@ const Contact = () => {
   const { toast } = useToast();
   const locked = useRef(false);
   const preview = isSitePreview();
+  const [query] = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [formData, setFormData] = useState({
@@ -99,11 +102,12 @@ const Contact = () => {
     lastName: "",
     email: "",
     phone: "",
-    formation: "",
+    formation: query.get("projet") === practiceQuote ? practiceQuote : "",
     message: "",
     consent: false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const isPracticeQuote = formData.formation === practiceQuote;
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -163,7 +167,7 @@ const Contact = () => {
         full_name: formData.firstName.trim() + " " + formData.lastName.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
-        formation: formData.formation || null,
+        formation: isPracticeQuote ? "Devis de conduite et véhicule du premier passage · Formation en ligne" : formData.formation || null,
         message: formData.message.trim() || null,
         status: "new",
       };
@@ -250,6 +254,12 @@ const Contact = () => {
           "@type": "OpeningHoursSpecification",
           dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
           opens: "09:30",
+          closes: "12:30",
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+          opens: "13:30",
           closes: "18:00",
         },
       ],
@@ -472,7 +482,7 @@ const Contact = () => {
                       <p className="font-semibold text-foreground">Prochaines étapes</p>
                       <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
                         <li>1. Appel d'un conseiller pour répondre à vos questions.</li>
-                        <li>2. Proposition de la formation et de la session les plus adaptées.</li>
+                        <li>{isPracticeQuote ? "2. Devis pour la conduite et le véhicule du premier passage." : "2. Proposition de la formation et de la session les plus adaptées."}</li>
                       </ul>
                     </div>}
                     <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
@@ -494,45 +504,58 @@ const Contact = () => {
                       <span className="inline-flex w-fit items-center rounded-full bg-primary/8 px-3 py-1 text-xs font-semibold text-primary">
                         Formulaire de contact
                       </span>
-                      <h2 className="text-2xl font-bold text-primary">Parlez-nous de votre projet</h2>
+                      <h2 className="text-2xl font-bold text-primary">{isPracticeQuote ? "Devis pour la pratique" : "Parlez-nous de votre projet"}</h2>
                       <p className="text-sm leading-relaxed text-muted-foreground md:text-base">
-                        Nous vous aidons à choisir une formation et une date. Les champs marqués d’un astérisque sont obligatoires.
+                        {isPracticeQuote
+                          ? "Obtenez un devis pour la conduite et le véhicule de votre premier examen pratique avec la formation en ligne."
+                          : "Nous vous aidons à choisir une formation et une date."} Les champs marqués d’un astérisque sont obligatoires.
                       </p>
                     </div>
 
                     <form onSubmit={handleSubmit} aria-busy={isSubmitting}>
-                      {preview && <p className="mt-4 rounded-xl bg-secondary p-3 font-semibold text-primary">Aperçu V5.3.1 · Simulation sans envoi. Utilisez des données fictives.</p>}
+                      {preview && <p className="mt-4 rounded-xl bg-secondary p-3 font-semibold text-primary">Aperçu V5.3.2 · Simulation sans envoi. Utilisez des données fictives.</p>}
                       <div className="mt-6">
-                        <Label className="font-semibold text-foreground">Formation recherchée (facultatif)</Label>
-                        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                          {formationChoices.map((formation) => {
-                            const Icon = formation.icon;
-                            const isSelected = formData.formation === formation.id;
+                        {isPracticeQuote ? (
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/40 bg-cream px-4 py-2">
+                            <strong className="text-sm text-forest">Formation en ligne · Premier passage</strong>
+                            <button type="button" className="min-h-11 text-sm font-semibold text-forest underline underline-offset-4" onClick={() => toggleFormation(practiceQuote)}>
+                              Changer de demande
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <Label className="font-semibold text-foreground">Formation recherchée (facultatif)</Label>
+                            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                              {formationChoices.map((formation) => {
+                                const Icon = formation.icon;
+                                const isSelected = formData.formation === formation.id;
 
-                            return (
-                              <button
-                                key={formation.id}
-                                type="button"
-                                aria-pressed={isSelected}
-                                onClick={() => toggleFormation(formation.id)}
-                                className={`rounded-xl border p-4 text-left transition ${
-                                  isSelected
-                                    ? "border-primary bg-primary/5 shadow-sm"
-                                    : "border-border hover:border-primary/30 hover:bg-muted/60"
-                                }`}
-                              >
-                                <div className="flex items-center justify-between gap-3">
-                                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/8 text-primary">
-                                    <Icon className="h-5 w-5" />
-                                  </div>
-                                  {isSelected && <CheckCircle className="h-5 w-5 text-primary" />}
-                                </div>
-                                <p className="mt-3 font-semibold text-foreground">{formation.label}</p>
-                                <p className="text-sm text-accent">{formation.price}</p>
-                              </button>
-                            );
-                          })}
-                        </div>
+                                return (
+                                  <button
+                                    key={formation.id}
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() => toggleFormation(formation.id)}
+                                    className={`rounded-xl border p-4 text-left transition ${
+                                      isSelected
+                                        ? "border-primary bg-primary/5 shadow-sm"
+                                        : "border-border hover:border-primary/30 hover:bg-muted/60"
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-3">
+                                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/8 text-primary">
+                                        <Icon className="h-5 w-5" />
+                                      </div>
+                                      {isSelected && <CheckCircle className="h-5 w-5 text-primary" />}
+                                    </div>
+                                    <p className="mt-3 font-semibold text-foreground">{formation.label}</p>
+                                    <p className="text-sm text-accent">{formation.price}</p>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </>
+                        )}
                       </div>
 
                       <div className="mt-6 grid gap-5 md:grid-cols-2">
@@ -565,7 +588,7 @@ const Contact = () => {
                             value={formData.message}
                             onChange={handleChange}
                             rows={5}
-                            placeholder="Décrivez votre projet, vos contraintes d'horaires ou vos questions."
+                            placeholder={isPracticeQuote ? "Précisez le métier (VTC, Taxi ou taxi-moto), la date et le centre d’examen si vous les connaissez." : "Décrivez votre projet, vos contraintes d'horaires ou vos questions."}
                           />
                         </div>
                       </div>
