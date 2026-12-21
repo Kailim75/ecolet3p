@@ -19,10 +19,10 @@ import {
 } from "lucide-react";
 import prices from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
-import { avisGoogle, noteGoogle, libelleAvisGoogle } from "@/lib/avis";
+import { avisGoogle, noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/avis";
 import { fetchPublicSessions, type PublicSession } from "@/lib/publicSessions";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
-import TestimonialsSection from "@/components/home-v2/TestimonialsSection";
+import lesson from "@/assets/center/formation-whiteboard.jpg";
 import reception from "@/assets/center/accueil-reception.jpg";
 import room from "@/assets/center/salle-formation-equipee.jpg";
 import promotion from "@/assets/center/groupe-promotion-1.jpg";
@@ -34,7 +34,7 @@ import { Offers, Commitments, Budget } from "./Offers";
 import Campus from "./Campus";
 import Guide from "./Guide";
 import Choices, { type Topic } from "./Choices";
-import InquiryForm, { inquiryTitles, leadMode, type InquiryDraft } from "./InquiryForm";
+import InquiryForm, { inquiryTitles, leadMode, trackInquiryOpen, type InquiryDraft } from "./InquiryForm";
 import "./Storefront.css";
 
 function Motorcycle({ size = 24 }: { size?: number }) {
@@ -82,8 +82,9 @@ const sections = {
   faq: "FAQ",
 };
 const slides = [
-  { url: "/images/hero-formation-session.webp", alt: "Cours de préparation à l’examen à Montrouge" },
-  { url: promotion, alt: "Promotion de chauffeurs à l’École T3P" },
+  { url: "/images/hero-formation-session.jpg", alt: "Cours de préparation à l’examen à Montrouge" },
+  { url: lesson, alt: "Un formateur explique un exercice aux élèves en salle" },
+  { url: reception, alt: "Accueil du centre de Montrouge" },
   { url: room, alt: "Salle de formation de Montrouge" },
 ];
 const jobRates = { taxi: prices.continueTaxi, vtc: prices.continueVTC, vmdtr: prices.continueVMDTR };
@@ -210,6 +211,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
     open({ page: "choices", topic, job: preferred });
   }
   function ask(request: Inquiry) {
+    trackInquiryOpen(request);
     open({ page: "request", request });
   }
   function compare(p: Project) {
@@ -293,7 +295,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
     <div className="v52-site" id="accueil">
       {demo && (
         <Helmet>
-          <title>École T3P · Aperçu V5.2 · Montrouge</title>
+          <title>École T3P · Aperçu V5.3 · Montrouge</title>
           <meta name="robots" content="noindex,nofollow" />
         </Helmet>
       )}
@@ -329,15 +331,9 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
             className="v52-photo"
             src={slides[slide].url}
             alt={slides[slide].alt}
-            srcSet={
-              slide === 0
-                ? "/images/hero-formation-session-768.webp 768w, /images/hero-formation-session-1200.webp 1200w, /images/hero-formation-session.webp 1344w"
-                : undefined
-            }
-            sizes="100vw"
-            fetchPriority="high"
-            width="1344"
-            height="768"
+            fetchPriority={slide === 0 ? "high" : "auto"}
+            width="1600"
+            height="1200"
           />
           <div className="v52-wrap">
             <div className="v52-slides">
@@ -390,7 +386,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
                   · Conduite et véhicule sur devis
                 </p>
                 <p className="v52-hero-note">
-                  Premier examen inclus dans les deux formules · <a href="#engagements">En cas d’échec</a>
+                  Frais du premier examen inclus · <a href="#engagements">En cas d’échec</a>
                 </p>
               </>
             )}
@@ -426,7 +422,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
             </a>
           </div>
         </section>
-        <nav aria-label="Accès rapides" className="v52-wrap v52-quick">
+        <nav id="services" aria-label="Accès rapides" className="v52-wrap v52-quick">
           {quick.map(({ title, action, icon: Icon }) => (
             <button key={title} onClick={action}>
               <Icon size={28} />
@@ -452,16 +448,45 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
           onSelect={select}
           onAlert={(p, month) => ask({ type: "alert", project: p, month })}
         />
-        <section id="services" aria-label="Autres projets" className="v52-wrap v52-services">
-          {services.map(({ title, icon: Icon, action }) => (
-            <button key={title} onClick={action}>
-              <Icon />
-              {title}
-              <ChevronRight size={17} />
-            </button>
-          ))}
-        </section>
         <Commitments onGuarantee={guarantee} />
+        <section className="v52-school v52-wrap" id="ecole" aria-labelledby="titre-ecole">
+          <figure>
+            <img
+              width={1600}
+              height={1200}
+              src={promotion}
+              alt="Élèves et formateurs réunis devant le centre de Montrouge"
+              loading="lazy"
+            />
+            <figcaption>Une promotion à Montrouge, à l’époque de Drop Academy</figcaption>
+          </figure>
+          <div className="v52-stack" id="avis">
+            <p className="v52-eyebrow">L’école à Montrouge</p>
+            <h2 id="titre-ecole">Rencontrez nos formateurs</h2>
+            <p>
+              Venez visiter les salles et poser vos questions sur l’examen au{" "}
+              <strong>3 rue Corneille, 92120 Montrouge</strong>.
+            </p>
+            <div className="v53-reviews">
+              <p>
+                <Star size={19} fill="currentColor" aria-hidden />
+                <strong>{noteGoogle}/5</strong> sur {libelleAvisGoogle}
+              </p>
+              <small>Note relevée en {month}</small>
+              <div>
+                <a className="v52-link" href={urlAvisGoogle} target="_blank" rel="noopener noreferrer">
+                  Lire les avis sur Google
+                </a>
+                <a className="v52-link" href="/nos-chiffres">
+                  Résultats de l’école
+                </a>
+              </div>
+            </div>
+            <button className="v52-primary" onClick={rdv}>
+              Planifier ma visite
+            </button>
+          </div>
+        </section>
         <Campus
           job={view.job}
           onOffer={(j) => choose("online", j)}
@@ -469,27 +494,6 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
           onGuarantee={() => go("engagements")}
           onRevision={() => ask({ type: "revision" })}
         />
-        <div id="avis">
-          <TestimonialsSection />
-        </div>
-        <section className="v52-school v52-wrap" id="ecole">
-          <img
-            width={720}
-            height={480}
-            src={reception}
-            alt="Accueil de l’école de Montrouge"
-            loading="lazy"
-          />
-          <div className="v52-stack">
-            <p className="v52-eyebrow">Votre centre de formation</p>
-            <h2>Venez nous rencontrer à Montrouge</h2>
-            <p>Nos formateurs vous accompagnent de la préparation de votre dossier à l’épreuve pratique.</p>
-            <strong>3 rue Corneille, 92120 Montrouge</strong>
-            <button className="v52-primary" onClick={rdv}>
-              Planifier ma visite
-            </button>
-          </div>
-        </section>
         <section className="v52-faq v52-wrap" id="faq">
           <h2>Avant de vous inscrire</h2>
           <details>
@@ -567,18 +571,21 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
           <button className="v52-primary" onClick={callback}>
             Être rappelé
           </button>
-          <nav aria-label="Liens utiles">
-            {menu}
+          {!onSection ? (
+            <nav aria-label="Liens utiles">
+              {menu}
+              <a href="/formations#tarifs">Tous les tarifs</a>
+            </nav>
+          ) : (
             <a href="/formations#tarifs">Tous les tarifs</a>
-          </nav>
-          <p>École T3P · 3 rue Corneille, 92120 Montrouge · 01 88 75 05 55</p>
-          <p>
-            {leadMode() === "simulate"
-              ? "Aperçu V5.2 · Les demandes sont simulées, sans envoi."
-              : leadMode() === "test"
-                ? "Aperçu V5.2 · Enregistrement de demandes fictives uniquement."
-                : "École T3P · Montrouge"}
-          </p>
+          )}
+          {demo && (
+            <p className="v53-preview">
+              {leadMode() === "simulate"
+                ? "Aperçu V5.3 · Les demandes sont simulées, sans envoi."
+                : "Aperçu V5.3 · Enregistrement de demandes fictives uniquement."}
+            </p>
+          )}
         </div>
       </ContactBlock>
       {!panel && (
@@ -616,7 +623,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
               <header>
                 <Dialog.Description>
                   {leadMode() === "simulate"
-                    ? "Aperçu V5.2 · Sans envoi"
+                    ? "Aperçu V5.3 · Sans envoi"
                     : leadMode() === "test"
                       ? "Essai · Coordonnées fictives uniquement"
                       : "École T3P · Montrouge"}
