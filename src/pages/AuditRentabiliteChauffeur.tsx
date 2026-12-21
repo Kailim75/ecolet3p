@@ -60,11 +60,11 @@ const faqItems = [
   { q: "Comment estimer ma rentabilité en tant que chauffeur VTC ou Taxi ?", a: "Notre audit gratuit en ligne calcule votre chiffre d'affaires, déduit les charges (commission plateforme, charges sociales, charges fixes) et affiche votre net mensuel estimé selon votre statut juridique." },
   { q: "Quel statut juridique choisir : micro-entreprise, SASU ou EURL ?", a: "La micro-entreprise est idéale pour démarrer (charges sociales ~22% du CA après commission). La SASU convient aux revenus élevés (IS à 15%). L'EURL (TNS) offre une couverture sociale complète avec des cotisations de ~45%." },
   { q: "Combien gagne un chauffeur VTC en moyenne par mois ?", a: "Avec 22 jours travaillés, 8h/jour et un revenu horaire de 25€, le CA mensuel est d'environ 4 400€. Après déduction des charges (commission, cotisations, frais fixes), le net se situe entre 1 500€ et 2 800€ selon le statut juridique." },
-  { q: "Combien coûte la formation Taxi ou VTC à l'École T3P ?", a: `En salle à Montrouge, la formation coûte 990€ (formule Essentiel) ou 1 190€ (formule Premium), frais d'examen CMA de ${tarifs.fraisExamenCMA}€ et véhicule d'examen inclus. En ligne sur T3P Campus, elle coûte 596€, frais d'examen compris, véhicule d'examen en location. Paiement en 4× sans frais possible avec Alma.` },
+  { q: "Combien coûte la formation Taxi ou VTC à l'École T3P ?", a: `En salle à Montrouge, la formation coûte 990€ (formule Essentiel) ou 1 190€ (formule Premium), frais du premier examen CMA, conduite et véhicule inclus. En ligne sur T3P Campus, la théorie et les frais du premier examen coûtent ${t3pCampus.prixFormationEnLigne} €. La conduite et le véhicule pour le premier passage sont en supplément, sur devis. Paiement en 4× sans frais possible avec Alma.` },
   { q: "En combien de temps la formation est-elle rentabilisée ?", a: "Le délai d'amortissement dépend de votre rythme de travail, de vos charges et de votre statut juridique : utilisez le simulateur gratuit de cette page pour l'estimer à partir de vos propres paramètres." },
-  { q: "Quels sont les formats de formation disponibles ?", a: `En salle, à Montrouge, au même tarif de ${tarifs.initiale}€ : Journée (1 semaine intensive) ou Soir (2 semaines en soirée), véhicule d'examen fourni. En ligne, sur T3P Campus : à votre rythme, ${t3pCampus.prixFormationEnLigne}€ frais d'examen compris, véhicule d'examen en location.` },
-  { q: "Quel est le taux de réussite à l'examen ?", a: "Notre taux de réussite est de 94%. Plus de 2 000 chauffeurs ont été formés depuis 2014." },
-  { q: "Comment financer ma formation sans le CPF ?", a: "Le CPF n'est pas éligible pour les formations T3P. Le financement se fait en direct avec paiement en 4× sans frais via Alma, soit ~247,50€/mois." },
+  { q: "Quels sont les formats de formation disponibles ?", a: `En salle, à Montrouge, au même tarif de ${tarifs.initiale}€ : Journée (1 semaine intensive) ou Soir (2 semaines en soirée), véhicule d'examen fourni. En ligne, sur T3P Campus : à votre rythme, ${t3pCampus.prixFormationEnLigne} € pour la théorie et les frais du premier examen. La conduite et le véhicule du premier passage sont en supplément, sur devis.` },
+  { q: "Que se passe-t-il si j’échoue à l’examen ?", a: "En salle comme en ligne, nous vous accueillons à nouveau en cours après un premier échec à l’écrit ou fournissons un véhicule pour le deuxième passage après un échec à la conduite. Les nouveaux frais CMA restent à votre charge." },
+  { q: "Comment financer ma formation sans le CPF ?", a: "Notre école propose le financement personnel, hors CPF. Pour une formation en salle à 990 €, vous pouvez demander un paiement en quatre fois sans frais avec Alma, sous réserve d’acceptation." },
   { q: "Où se trouve le centre de formation ?", a: "ECOLE T3P est située au 3 rue Corneille, 92120 Montrouge, à 8 minutes à pied du métro Mairie de Montrouge (Ligne 4). Nous sommes facilement accessibles depuis Paris et toute l'Île-de-France." },
   { q: "Comment obtenir un audit personnalisé ?", a: "Utilisez notre simulateur gratuit sur cette page puis envoyez vos résultats directement sur WhatsApp. Un conseiller vous recontactera sous 24h pour un accompagnement personnalisé." },
   { q: "Puis-je exercer comme VTC et Taxi en même temps ?", a: "Oui, grâce à la passerelle VTC-Taxi. Si vous possédez déjà une carte professionnelle VTC, vous pouvez passer l'examen Taxi complémentaire (et inversement) via notre formation passerelle à 665€." },
@@ -189,10 +189,10 @@ export default function AuditRentabiliteChauffeur() {
         <div className="container-custom">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { icon: Users, value: "+2 000", label: "chauffeurs formés" },
+              { icon: Users, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
               { icon: Star, value: `${noteGoogle}/5`, label: libelleAvisGoogle },
-              { icon: Award, value: "94%", label: "taux de réussite" },
-              { icon: Shield, value: "990€", label: "à partir de" },
+              { icon: Award, value: "2014", label: "création du centre" },
+              { icon: Shield, value: "990€", label: "formule en salle" },
             ].map((s) => (
               <div key={s.label} className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-secondary flex items-center justify-center shrink-0">
@@ -220,7 +220,7 @@ export default function AuditRentabiliteChauffeur() {
           <p className="text-muted-foreground text-base leading-relaxed">
             Basé à <strong>Montrouge (92)</strong>, à 8 minutes à pied du métro Mairie de Montrouge (Ligne 4),
             ECOLE T3P forme les futurs chauffeurs professionnels de <strong>Paris et Île-de-France</strong> depuis 2014.
-            Plus de 2 000 chauffeurs formés avec un taux de réussite de 94%.
+            <Link to="/nos-chiffres" className="font-semibold text-forest underline">Consulter les indicateurs de l’école</Link>
           </p>
         </div>
       </section>
@@ -334,8 +334,8 @@ export default function AuditRentabiliteChauffeur() {
             <div className="grid gap-4 md:grid-cols-3 my-8">
               {[
                 { icon: GraduationCap, title: "À partir de 990€", desc: "En salle, frais d'examen CMA inclus. En journée ou en soirée." },
-                { icon: TrendingUp, title: "94% de réussite", desc: "Taux de réussite à l'examen T3P constaté depuis 2014." },
-                { icon: Users, title: "+2 000 formés", desc: "Une communauté active de chauffeurs professionnels en IDF." },
+                { icon: TrendingUp, title: "En ligne", desc: "Théorie et premier examen inclus. La conduite et le véhicule pour le premier passage sont en supplément, sur devis." },
+                { icon: Users, title: "3 métiers", desc: "Choisissez votre parcours Taxi, VTC ou moto-taxi." },
               ].map((item) => (
                 <div key={item.title} className="bg-secondary/50 rounded-xl p-5 border border-border text-center">
                   <div className="w-12 h-12 rounded-xl bg-primary mx-auto mb-3 flex items-center justify-center">
@@ -432,7 +432,7 @@ export default function AuditRentabiliteChauffeur() {
               Envoyez votre audit de rentabilité sur WhatsApp et recevez un accompagnement personnalisé sous 24h.
             </p>
             <p className="text-white font-semibold mb-8">
-              Formation dès 596€ en ligne, 990€ en salle • 94% de réussite • Paiement en 4× sans frais
+              Formation à {t3pCampus.prixFormationEnLigne} € en ligne hors pratique ou {tarifs.initiale} € en salle, frais du premier examen inclus.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <WhatsAppCTA />
