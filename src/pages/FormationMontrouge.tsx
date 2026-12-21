@@ -52,8 +52,8 @@ const formations = [
 
 const stats = [
   { icon: Calendar, value: "Depuis 2014", label: "Centre historique" },
-  { icon: Users, value: "+2 000", label: "Chauffeurs formés" },
-  { icon: Trophy, value: "94%", label: "Taux de réussite" },
+  { icon: Users, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
+  { icon: Trophy, value: "2 h", label: "De conduite en formule présentielle" },
   { icon: Star, value: `${noteGoogle}/5`, label: `${nbAvisGoogle} avis Google` },
 ];
 
@@ -76,17 +76,17 @@ const advantages = [
   {
     icon: CreditCard,
     title: "Paiement en 4× sans frais",
-    text: "990€ tout compris en salle, frais d'examen CMA inclus, ou 596€ en ligne. Paiement facilité en 4× sans frais via Alma.",
+    text: `${tarifs.initiale} € en salle, conduite et véhicule inclus. Paiement en 4× sans frais via Alma.`,
   },
   {
     icon: Clock,
     title: "Journée ou soirée",
-    text: `Formation en salle en journée (1 semaine) ou en soirée (2 semaines), au même tarif. Vous ne pouvez pas venir ? Elle existe aussi en ligne sur T3P Campus, à ${t3pCampus.prixFormationEnLigne}€ frais d'examen compris.`,
+    text: `Formation en salle en journée (1 semaine) ou en soirée (2 semaines), au même tarif. Vous ne pouvez pas venir ? Elle existe aussi en ligne sur T3P Campus, à ${t3pCampus.prixFormationEnLigne} € pour la théorie et les frais du premier examen. La conduite et le véhicule sont sur devis pour le premier passage.`,
   },
   {
     icon: Car,
     title: "Location véhicule examen",
-    text: `Pour les candidats libres et les élèves de la formation en ligne : location d'un véhicule pour le jour de l'examen pratique. Le véhicule d'examen est déjà inclus dans nos formations en salle à ${tarifs.initiale}€.`,
+    text: "La location seule est réservée aux candidats libres. Après un premier échec à la conduite, les élèves de nos formations avec examen bénéficient du véhicule au deuxième passage. Les nouveaux frais CMA restent à leur charge.",
   },
 ];
 
@@ -168,7 +168,7 @@ const FormationMontrouge = () => {
       <DynamicSEOHead
         pageUrl="/formations/montrouge"
         defaultTitle="Formation Taxi VTC Montrouge (92) | ECOLE T3P"
-        defaultDescription="Centre de formation Taxi VTC VMDTR à Montrouge (92120). Agrément Préfecture, 94% de réussite, 990€ tout compris en salle. Métro ligne 4."
+        defaultDescription="Centre de formation Taxi VTC VMDTR à Montrouge (92120). Agrément Préfecture, 990€ en salle avec premier examen inclus. Métro ligne 4."
         ogImage="https://ecolet3p.fr/og-image.jpg"
       >
         <meta name="geo.region" content="FR-92" />
@@ -214,7 +214,7 @@ const FormationMontrouge = () => {
             </h1>
             <p className="text-lg md:text-xl text-white/80 max-w-3xl mx-auto mb-8">
               Depuis 2014, ECOLE T3P forme les futurs chauffeurs Taxi, VTC et VMDTR au cœur de Montrouge.
-              Agrément Préfecture n° 23/005 — <strong className="text-white">94% de réussite</strong> — 990€ tout compris en salle, ou 596€ en ligne.
+              Agrément Préfecture n° 23/005 · {tarifs.initiale} € en salle ou {t3pCampus.prixFormationEnLigne} € en ligne hors pratique. Les frais du premier examen sont inclus.
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <Button asChild className="btn-cta-orange px-8 py-4 text-base font-bold">
@@ -465,13 +465,12 @@ const FormationMontrouge = () => {
           </p>
           <p className="text-muted-foreground leading-relaxed mb-6">
             Notre agrément préfectoral n° 23/005, délivré par la Préfecture des Hauts-de-Seine, garantit la conformité de nos
-            programmes avec les exigences réglementaires. Avec un taux de réussite de 94% aux examens de la Chambre des Métiers
-            et de l'Artisanat (CMA), ECOLE T3P s'impose comme l'un des centres les plus performants de la région parisienne.
+            programmes avec les exigences réglementaires.
           </p>
           <p className="text-muted-foreground leading-relaxed">
             Que vous souhaitiez devenir chauffeur de taxi, conducteur VTC ou moto-taxi VMDTR, nos formateurs
             vous accompagnent de l'inscription à l'obtention de votre carte professionnelle. La formation en salle, à {tarifs.initiale}€,
-            inclut les frais d'examen CMA ({tarifs.fraisExamenCMA}€), le véhicule d'examen et l'accès à T3P Campus pour réviser entre les cours. Le paiement en 4× sans frais
+            inclut les frais d'examen CMA, le véhicule d'examen et l'accès à T3P Campus pour réviser entre les cours. Le paiement en 4× sans frais
             via Alma rend la formation accessible à tous les budgets.
           </p>
         </div>
