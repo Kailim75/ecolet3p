@@ -176,7 +176,9 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
 
   useEffect(() => {
     const target = window.location.hash.slice(1) || entry.target;
-    if (target) document.getElementById(target)?.scrollIntoView?.({ behavior: "instant" });
+    if (target === "visite") {
+      setPanel({ page: "request", request: { type: "visit" } });
+    } else if (target) document.getElementById(target)?.scrollIntoView?.({ behavior: "instant" });
   }, [entry.target]);
   useEffect(() => {
     if (panel) dialogTitle.current?.focus();
@@ -295,7 +297,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
     <div className="v52-site" id="accueil">
       {demo && (
         <Helmet>
-          <title>École T3P · Aperçu V5.3 · Montrouge</title>
+          <title>École T3P · Aperçu V5.3.1 · Montrouge</title>
           <meta name="robots" content="noindex,nofollow" />
         </Helmet>
       )}
@@ -386,7 +388,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
                   · Conduite et véhicule sur devis
                 </p>
                 <p className="v52-hero-note">
-                  Frais du premier examen inclus · <a href="#engagements">En cas d’échec</a>
+                  Premier examen inclus · <a href="#engagements">Aide au 2ᵉ passage</a>
                 </p>
               </>
             )}
@@ -482,9 +484,10 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
                 </a>
               </div>
             </div>
-            <button className="v52-primary" onClick={rdv}>
-              Planifier ma visite
-            </button>
+            <div className="v531-school-actions">
+              <button className="v52-primary" onClick={rdv}>Planifier ma visite</button>
+              <button className="v52-link" onClick={callback}>Demander un rappel</button>
+            </div>
           </div>
         </section>
         <Campus
@@ -582,8 +585,8 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
           {demo && (
             <p className="v53-preview">
               {leadMode() === "simulate"
-                ? "Aperçu V5.3 · Les demandes sont simulées, sans envoi."
-                : "Aperçu V5.3 · Enregistrement de demandes fictives uniquement."}
+                ? "Aperçu V5.3.1 · Les demandes sont simulées, sans envoi."
+                : "Aperçu V5.3.1 · Enregistrement de demandes fictives uniquement."}
             </p>
           )}
         </div>
@@ -623,7 +626,7 @@ export default function Storefront({ onSection }: { onSection?: (id: string) => 
               <header>
                 <Dialog.Description>
                   {leadMode() === "simulate"
-                    ? "Aperçu V5.3 · Sans envoi"
+                    ? "Aperçu V5.3.1 · Sans envoi"
                     : leadMode() === "test"
                       ? "Essai · Coordonnées fictives uniquement"
                       : "École T3P · Montrouge"}
