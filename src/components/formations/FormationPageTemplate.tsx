@@ -1,3 +1,4 @@
+import { GoogleReviews, ExamSupport } from "@/components/formations/SchoolCommitments";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import DynamicSEOHead, { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
@@ -25,7 +26,6 @@ import AlmaPaymentButton from "@/components/formations/AlmaPaymentButton";
 import { supabase } from "@/integrations/supabase/client";
 import DepartementLinksBlock from "@/components/formations/DepartementLinksBlock";
 import BlocT3PCampus from "@/components/formations/BlocT3PCampus";
-import tarifs from "@/data/tarifs.json";
 import t3pCampus from "@/data/t3pCampus.json";
 import { nbAvisGoogle, noteGoogle } from "@/lib/avis";
 
@@ -34,13 +34,6 @@ interface ProgramModule {
   /** Absente tant que la répartition horaire réelle des modules n'est pas fournie */
   duration?: string;
   topics: string[];
-}
-
-interface Testimonial {
-  name: string;
-  role: string;
-  content: string;
-  rating: number;
 }
 
 interface FAQ {
@@ -81,7 +74,6 @@ interface FormationPageProps {
   profession: "taxi" | "vtc" | "vmdtr";
   programModules: ProgramModule[];
   prerequisites: Prerequisite[];
-  testimonials: Testimonial[];
   faqs: FAQ[];
   relatedLinks: RelatedLink[];
   seoContent: { title: string; text: string }[];
@@ -104,14 +96,14 @@ const FormationPageTemplate = ({
   heroImage, heroImageWebp, badge, badgeIcon: BadgeIcon, heading, subheading,
   duration, price, thirdTag,
   category, profession, programModules, prerequisites,
-  testimonials, faqs, relatedLinks, seoContent, programTotal,
+  faqs, relatedLinks, seoContent, programTotal,
   includes, crossSellLinks, blogLinks, ctaTitle,
   premiumPrice, premiumLabel, premiumFeatures, essentielFeatures,
 }: FormationPageProps) => {
   const pageUrl = new URL(canonical).pathname;
   const dynamicH1 = useDynamicH1(pageUrl, heading);
   const [showPreRegistration, setShowPreRegistration] = useState(false);
-  const [formations, setFormations] = useState<any[]>([]);
+  const [formations, setFormations] = useState<Array<{ title: string; price: number | null }>>([]);
 
   const mainFormation = formations.find(f => f.title?.toLowerCase().includes('initial')) || formations[0];
   const soireeFormation = formations.find(f => f.title?.toLowerCase().includes('soirée'));
@@ -120,7 +112,7 @@ const FormationPageTemplate = ({
     const fetchFormations = async () => {
       const { data } = await supabase
         .from("formations")
-        .select("*")
+        .select("title, price")
         .eq("category", category)
         .eq("is_active", true)
         .order("display_order");
@@ -267,7 +259,7 @@ const FormationPageTemplate = ({
                 <Clock className="w-4 h-4" /> {duration}
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Euro className="w-4 h-4" /> {soireeFormation?.price || price}€
+                <Euro className="w-4 h-4" /> {soireeFormation?.price || price} € en salle
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
                 <ThirdIcon className="w-4 h-4" /> {thirdTag.label}
@@ -279,7 +271,7 @@ const FormationPageTemplate = ({
                 onClick={() => setShowPreRegistration(true)}
                 className="btn-cta-orange px-8 py-4 text-base font-bold rounded-lg inline-flex items-center justify-center gap-2"
               >
-                <GraduationCap className="w-5 h-5" /> Réserver ma place
+                <GraduationCap className="w-5 h-5" /> Demander une place
               </button>
               <Link
                 to="/contact"
@@ -300,8 +292,8 @@ const FormationPageTemplate = ({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { icon: Calendar, value: "Depuis 2014", label: "+10 ans" },
-              { icon: Users, value: "+2 000", label: "Chauffeurs" },
-              { icon: Trophy, value: "94%", label: "Réussite" },
+              { icon: Users, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
+              { icon: Trophy, value: "2 h", label: "De conduite en formule présentielle" },
               { icon: Star, value: `${noteGoogle}/5`, label: `${nbAvisGoogle} avis` },
             ].map((s) => (
               <div key={s.value} className="flex items-center gap-3">
@@ -322,7 +314,7 @@ const FormationPageTemplate = ({
       {includes && includes.length > 0 && (
         <section className="section-padding bg-background">
           <div className="container-custom">
-            <h2 className="section-title text-center mb-10">Ce que comprend votre formation</h2>
+            <h2 className="section-title text-center mb-10">Votre formation en salle comprend</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
               {includes.map((item, i) => (
                 <div key={i} className="flex items-start gap-3 p-4 bg-card rounded-xl border border-border">
@@ -341,10 +333,11 @@ const FormationPageTemplate = ({
       <section className="section-padding bg-muted">
         <div className="container-custom">
           {/* Titre formulé comme les recherches « prix formation taxi » (Search Console, 09/2026) */}
-          <h2 className="section-title text-center mb-3">Prix de la {badge.split(" ").map((mot) => (mot === mot.toUpperCase() ? mot : mot.toLowerCase())).join(" ")} : {soireeFormation?.price || price} € tout compris</h2>
+          <h2 className="section-title text-center mb-3">Prix de la {badge.split(" ").map((mot) => (mot === mot.toUpperCase() ? mot : mot.toLowerCase())).join(" ")}</h2>
           <p className="text-center text-muted-foreground mb-8">
-            En salle à Montrouge, en journée ou en soirée, frais d'examen et véhicule d'examen inclus.
-            Ou en ligne, à votre rythme, pour {t3pCampus.prixFormationEnLigne} € frais d'examen compris.
+            La formation en salle à {soireeFormation?.price || price} € comprend deux heures de conduite et le véhicule d’examen.
+            En ligne, {t3pCampus.prixFormationEnLigne} € couvrent la théorie et les frais du premier examen.
+            La conduite et le véhicule pour la première épreuve pratique sont en supplément, sur devis.
           </p>
           <p className="md:hidden text-xs text-muted-foreground text-right mb-2">Faites glisser le tableau pour voir les 3 formules →</p>
           <div className="overflow-x-auto rounded-xl border border-border bg-card">
@@ -383,10 +376,10 @@ const FormationPageTemplate = ({
                   <td className="px-4 py-4 text-center text-muted-foreground">Loin de Montrouge, emploi du temps chargé</td>
                 </tr>
                 <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Véhicule d'examen</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Fourni</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Fourni</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">À louer en plus</td>
+                  <td className="px-4 py-4 font-semibold text-foreground">Conduite et véhicule au premier passage</td>
+                  <td className="px-4 py-4 text-center text-muted-foreground">2 h et véhicule inclus</td>
+                  <td className="px-4 py-4 text-center text-muted-foreground">2 h et véhicule inclus</td>
+                  <td className="px-4 py-4 text-center text-muted-foreground">En supplément, sur devis</td>
                 </tr>
                 <tr>
                   <td className="px-4 py-4 font-semibold text-foreground">Prix</td>
@@ -395,7 +388,7 @@ const FormationPageTemplate = ({
                   <td className="px-4 py-4 text-center">
                     <span className="block font-bold text-accent">{t3pCampus.prixFormationEnLigne}€</span>
                     <Link to="/preparation-examen-en-ligne" className="text-xs font-bold text-primary hover:text-accent transition-colors">
-                      Découvrir →
+                      Voir le détail →
                     </Link>
                   </td>
                 </tr>
@@ -403,8 +396,12 @@ const FormationPageTemplate = ({
             </table>
           </div>
           <p className="mt-4 text-center text-muted-foreground text-sm">
-            Frais d'examen T3P ({tarifs.fraisExamenCMA}€) inclus dans les trois formules — Paiement en 4x sans frais avec Alma
+            Les trois formules incluent les frais du premier examen CMA.{" "}
+            <Link to="/contact" className="font-semibold text-forest underline underline-offset-4">
+              Demander un devis pour la pratique
+            </Link>
           </p>
+          <ExamSupport />
         </div>
       </section>
 
@@ -494,26 +491,7 @@ const FormationPageTemplate = ({
       {/* L'entraînement en ligne : T3P Campus, l'autre site de l'école */}
       <BlocT3PCampus />
 
-      {/* Témoignages */}
-      <section className="section-padding bg-background">
-        <div className="container-custom">
-          <h2 className="section-title text-center mb-10">Ils ont réussi avec nous</h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
-              <div key={i} className="card-t3p">
-                <div className="flex gap-0.5 mb-3">
-                  {Array.from({ length: t.rating }).map((_, j) => (
-                    <Star key={j} className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                  ))}
-                </div>
-                <p className="text-sm text-foreground italic mb-4">"{t.content}"</p>
-                <p className="font-semibold text-sm">{t.name}</p>
-                <p className="text-xs text-muted-foreground">{t.role}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <GoogleReviews />
 
       {/* FAQ */}
       <section className="section-padding bg-muted">
@@ -642,10 +620,10 @@ const FormationPageTemplate = ({
         <div className="container-custom text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">{ctaTitle || "Prêt à vous lancer ?"}</h2>
           <p className="text-white/75 mb-3 max-w-xl mx-auto">
-            {soireeFormation?.price || price}€ tout compris — Paiement en 4× sans frais via Alma.
+            {soireeFormation?.price || price} € en salle · Paiement en 4× sans frais via Alma.
           </p>
           <div className="flex flex-wrap justify-center gap-2 mb-6">
-            {["✅ 94% de réussite", "🎓 +2000 formés", "📋 Sans engagement"].map(tag => (
+            {["Premier examen CMA inclus", "2 h de conduite", "Véhicule fourni"].map(tag => (
               <span key={tag} className="text-xs font-medium text-white/70 bg-white/10 px-3 py-1.5 rounded-full">{tag}</span>
             ))}
           </div>
@@ -654,7 +632,7 @@ const FormationPageTemplate = ({
               onClick={() => setShowPreRegistration(true)}
               className="btn-cta-orange px-8 py-4 font-bold rounded-lg inline-flex items-center gap-2"
             >
-              Réserver ma place <ArrowRight className="w-5 h-5" />
+              Demander une place <ArrowRight className="w-5 h-5" />
             </button>
             <a href="tel:+33188750555" className="text-white/80 hover:text-white font-semibold inline-flex items-center gap-2">
               <Phone className="w-5 h-5" /> 01 88 75 05 55
