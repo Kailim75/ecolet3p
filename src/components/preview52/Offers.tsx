@@ -14,6 +14,9 @@ import {
 import prices from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { jobs, type Format, type Job, type Project } from "./types";
+import { type PublicSession, publicPrice } from "@/lib/publicSessions";
+import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
+import { recommend } from "./schedule";
 import "./Offers.css";
 
 const paths = { initial: "Première carte", bridge: "Passerelle" } as const;
@@ -84,6 +87,7 @@ function rhythm(kind: Path, job: Job, format: Format) {
 }
 
 interface OffersProps {
+  rows?: PublicSession[];
   job: Job;
   kind: Path;
   active?: Format;
@@ -98,6 +102,7 @@ function OfferCard({
   kind,
   active,
   format,
+  rows = [],
   onPick,
   onCompare,
 }: Omit<OffersProps, "onBrowse" | "onGuarantee"> & { format: Format }) {
@@ -106,6 +111,7 @@ function OfferCard({
   const project = { job, kind, format };
   const online = format === "online";
   const { Icon, title, subtitle, time, detail, action } = rhythm(kind, job, format);
+  const session = online ? undefined : recommend(rows, project);
   const cost = online ? rates(kind).online : rates(kind).room;
   const compare = online ? "Estimer mon budget" : "Comparer les prix";
   const label = paths[kind] + " " + jobs[job];
@@ -130,7 +136,10 @@ function OfferCard({
           <Clock aria-hidden="true" />
           {time}
         </strong>
-        <small>{detail}</small>
+        <small>
+          {session ? formatSessionPeriod(session.start_date, session.end_date) : detail}
+          {session && (session.price_override ?? session.formations.price) !== cost && " · " + publicPrice(session)}
+        </small>
       </div>
       <ul className="v52-offer-terms">
         <li>
@@ -265,10 +274,10 @@ function GuaranteeText() {
   );
 }
 
-export function Commitments({ onGuarantee }: { onGuarantee: () => void }) {
+export function Commitments({ onGuarantee, showInitial = true }: { onGuarantee: () => void; showInitial?: boolean }) {
   return (
     <div className="v52-includes">
-      <section id="prestations" aria-labelledby="v52-includes-title">
+      {showInitial && <section id="prestations" aria-labelledby="v52-includes-title">
         <div className="v52-includes-header">
           <p className="v52-offer-kicker">Première carte en salle · Jour ou soir</p>
           <h2 id="v52-includes-title">
@@ -287,7 +296,7 @@ export function Commitments({ onGuarantee }: { onGuarantee: () => void }) {
             </article>
           ))}
         </div>
-      </section>
+      </section>}
       <section
         className="v52-offer-guarantee"
         id="engagements"
@@ -422,7 +431,9 @@ export function Budget({ project, onPick, onQuote }: BudgetProps) {
       >
         Demander un devis pour la pratique
       </button>
-      <p>Pour comparer, ajoutez le montant de votre devis aux {euro(online)} de la formation en ligne.</p>
+      <p>Ajoutez le devis de pratique aux {euro(online)} de cours en ligne.
+        Au-delà de <strong>{euro(room - online)} de pratique</strong>, la salle revient moins cher.
+        Ce seuil de comparaison ne constitue pas un devis.</p>
       <Estimate key={[kind, job, format, project.sector].join("-")} kind={kind} />
       <div className="v52-budget-choices">
         {formats(kind).map((f) => (
