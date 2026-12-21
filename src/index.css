@@ -603,3 +603,53 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Vitrine intérieure et fenêtres de demande. Les couleurs partenaires restent distinctes. */
+body:has(.t3p-interior), .t3p-interior {
+  --primary: 158 51% 19%;
+  --secondary: 125 23% 95%;
+  --secondary-foreground: 158 51% 15%;
+  --accent: 39 85% 26%;
+  --forest: 158 51% 16%;
+  --forest-hex: #103628;
+  --ring: 158 51% 22%;
+  --gold: 40 71% 68%;
+  --orange: 39 85% 26%;
+  --orange-hex: #805611;
+  --orange-light: 43 90% 94%;
+  --cta: 40 71% 68%;
+  --cta-hover: 41 83% 75%;
+  --cta-foreground: 158 54% 13%;
+  --border: 124 14% 87%;
+  --radius: 0.875rem;
+  --input: 137 10% 67%;
+}
+.t3p-interior {
+  font-family: "DM Sans", Inter, sans-serif;
+  color: #152f25;
+}
+.t3p-interior :where(h1,h2,h3) { font-family: Manrope, "Plus Jakarta Sans", sans-serif; letter-spacing: -.033em; }
+.t3p-interior :where(main, section, article, form) { min-width: 0; overflow-wrap: break-word; }
+.t3p-interior .btn-cta-orange,
+body:has(.t3p-interior) .btn-cta-orange {
+  color: #103628 !important;
+  border-radius: 12px;
+  text-wrap: balance;
+  white-space: normal;
+  height: auto;
+  box-shadow: 0 3px 9px rgb(16 54 40 / 8%);
+}
+.t3p-interior .gradient-hero {background: linear-gradient(125deg,#0d3023,#1b503a);}
+.t3p-interior header .btn-cta-orange { min-height: 44px; }
+.t3p-interior .card-t3p {border-radius: 18px; box-shadow: 0 5px 25px rgb(16 54 40 / 6%);}
+@media (max-width: 767px) {
+  .v531-prices { table-layout: fixed; }
+  .v531-prices :is(th,td) {padding: 12px 7px; overflow-wrap: anywhere; font-size: .82rem;}
+  .v531-prices :is(th,td):last-of-type {display: none;}
+  .v531-prices th:first-child { width: 42%; }
+  .v531-prices th:nth-child(3) { width: 25%; }
+  .v531-prices td:first-child span {white-space: normal;}
+  .v531-prices td:nth-child(3) span {font-size: 1rem; white-space: nowrap;}
+  .t3p-interior :is(input,textarea,select) { font-size: max(16px,1rem); }
+  .t3p-interior:has(input:focus,textarea:focus,select:focus) [aria-label="Barre d'actions mobile"] {display: none;}
+}

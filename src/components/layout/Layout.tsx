@@ -14,7 +14,7 @@ interface LayoutProps {
 
 const Layout = ({ children }: LayoutProps) => {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="t3p-interior min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 pb-[60px] lg:pb-0">{children}</main>
       <Footer />

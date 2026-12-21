@@ -226,7 +226,7 @@ export function Offers(props: OffersProps) {
       )}
       <div className="v52-offer-note">
         <ShieldCheck aria-hidden="true" />
-        <b>En cas d’échec</b>
+        <b>Échec à l’examen ? Retour en cours ou véhicule au 2ᵉ passage, hors frais CMA.</b>
         <a className="v52-offer-link" href="#engagements">
           Voir les conditions
         </a>
@@ -256,11 +256,10 @@ const inclusions = [
 function GuaranteeText() {
   return (
     <>
-      <p>
-        En première carte ou en passerelle, le <strong>retour en cours est inclus</strong> si vous échouez à
-        la théorie. Si vous échouez à la pratique, l’école{" "}
-        <strong>fournit le véhicule au deuxième passage</strong>.
-      </p>
+      <div className="v531-second">
+        <p><strong>Échec à l’écrit ?</strong>Reprenez les cours sans repayer la formation.</p>
+        <p><strong>Échec à la conduite ?</strong>Nous fournissons le véhicule pour votre deuxième passage.</p>
+      </div>
       <p className="v52-offer-fees">Les nouveaux frais CMA restent à votre charge.</p>
     </>
   );
@@ -297,8 +296,8 @@ export function Commitments({ onGuarantee }: { onGuarantee: () => void }) {
       >
         <ShieldCheck aria-hidden="true" />
         <div>
-          <p className="v52-offer-kicker">En salle comme en ligne</p>
-          <h2 id="v52-guarantee-title">En cas d’échec à l’examen</h2>
+          <p className="v52-offer-kicker">Toutes les formations avec examen, même en ligne</p>
+          <h2 id="v52-guarantee-title">Un deuxième passage accompagné</h2>
           <GuaranteeText />
         </div>
         <button
@@ -412,7 +411,7 @@ export function Budget({ project, onPick, onQuote }: BudgetProps) {
           <strong>
             En ligne <span>{euro(online)}</span>
           </strong>
-          {practiceTerms(job, true)} pour le premier passage.
+          {practiceTerms(job, true)} pour le premier passage. La location pour candidat libre est une offre distincte.
         </p>
       </div>
       {job === "taxi" && <p>En ligne pour Paris. Pour le 92, l’école doit vérifier votre secteur.</p>}
@@ -423,6 +422,7 @@ export function Budget({ project, onPick, onQuote }: BudgetProps) {
       >
         Demander un devis pour la pratique
       </button>
+      <p>Pour comparer, ajoutez le montant de votre devis aux {euro(online)} de la formation en ligne.</p>
       <Estimate key={[kind, job, format, project.sector].join("-")} kind={kind} />
       <div className="v52-budget-choices">
         {formats(kind).map((f) => (

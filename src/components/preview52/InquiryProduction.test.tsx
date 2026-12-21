@@ -106,7 +106,7 @@ it.each([
       "href",
       "/politique-de-confidentialite",
     );
-    const label = "Être rappelé - V5.3";
+    const label = "Être rappelé - V5.3.1";
     const open = { event: "cta_click", event_category: "CTA", event_label: label };
     const saved = { event: "form_submit", event_category: "Forms", event_label: label };
     fireEvent.click(screen.getByRole("button", { name: "Être rappelé" }));
@@ -153,7 +153,7 @@ it("distingue l’ouverture de la réussite sans doubler une demande après une 
   fireEvent.click(button);
   fireEvent.submit(button.closest("form")!);
   expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
-  const label = "Dates de formation · Renouvellement · Taxi - V5.3";
+  const label = "Dates de formation · Renouvellement · Taxi - V5.3.1";
   expect(window.dataLayer).toEqual([
     { event: "cta_click", event_category: "CTA", event_label: label },
     { event: "form_submit", event_category: "Forms", event_label: label },
@@ -169,7 +169,7 @@ it("classe la demande finale comme conseil si l’inscription en ligne n’a pas
   expect(await screen.findByRole("status")).toBeVisible();
   expect(window.dataLayer[1]).toMatchObject({
     event: "form_submit",
-    event_label: "Demander conseil · Passerelle · VTC - V5.3",
+    event_label: "Demander conseil · Passerelle · VTC - V5.3.1",
   });
 });
 

@@ -299,8 +299,8 @@ const FormationDepartementPage = ({ metier }: Props) => {
             {[
               `Vérifier les prérequis : permis B (3 ans, 2 ans si conduite accompagnée), casier judiciaire vierge (bulletin n°2).`,
               `Effectuer la visite médicale auprès d'un médecin agréé par la ${departement.prefectureCourte} (liens ci-dessus).`,
-              `S'inscrire à la formation ${labels.short} chez ECOLE T3P : en salle à Montrouge, en journée ou en soirée (dès ${tarifs.initiale}€), ou en ligne sur T3P Campus (${t3pCampus.prixFormationEnLigne}€, frais d'examen compris).`,
-              `Réussir l'examen T3P organisé par la Chambre de Métiers et de l'Artisanat (94% de réussite chez ECOLE T3P).`,
+              `S'inscrire à la formation ${labels.short} chez ECOLE T3P : en salle à Montrouge, en journée ou en soirée (dès ${tarifs.initiale}€), ou en ligne sur T3P Campus (${t3pCampus.prixFormationEnLigne} € pour la théorie et les frais du premier examen, conduite et véhicule du premier passage sur devis).`,
+              `Réussir l'examen T3P organisé par la Chambre de Métiers et de l'Artisanat.`,
               `Constituer et déposer votre dossier de carte professionnelle auprès de la ${departement.prefectureCourte} (lien officiel ci-dessus).`,
               `Recevoir votre carte professionnelle (délai indicatif : 4 semaines à 4 mois selon le département) et lancer votre activité.`,
             ].map((step, i) => (
@@ -407,7 +407,7 @@ const FormationDepartementPage = ({ metier }: Props) => {
               <AccordionContent className="text-muted-foreground">
                 La formation {labels.short} chez ECOLE T3P démarre à{" "}
                 <strong>990€</strong> (formule Essentiel) ou 1 190€ (formule Premium
-                avec accompagnement post-formation). Frais d'examen T3P ({tarifs.fraisExamenCMA}€) inclus.
+                avec accompagnement post-formation). Frais d'examen T3P inclus.
                 Paiement en 4 fois sans frais via Alma disponible.
               </AccordionContent>
             </AccordionItem>
@@ -422,8 +422,7 @@ const FormationDepartementPage = ({ metier }: Props) => {
             Prêt à devenir chauffeur {labels.short} {departement.dans} ?
           </h2>
           <p className="mb-6 text-primary-foreground/90">
-            Rejoignez les 94% de réussite ECOLE T3P. Formation agréée Préfecture,
-            sessions chaque mois, paiement en 4×.
+            Consultez les prochaines sessions et comparez la formation en salle avec la préparation en ligne.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg" className="bg-cta hover:bg-cta/90 text-cta-foreground">

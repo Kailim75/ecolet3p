@@ -134,7 +134,7 @@ const CGV = () => {
             <div className="card-livementor mb-8">
               <h2 className="text-xl font-bold text-forest mb-4">Article 4 — Prix et modalités de paiement</h2>
               <p className="text-muted-foreground mb-3">
-                Les prix sont indiqués en euros, TVA non applicable (article 293 B du CGI — franchise en base) ou TVA selon régime applicable. Ils incluent les supports pédagogiques remis au Stagiaire et l'accompagnement pédagogique. Pour les formations initiales à {tarifs.initiale} €, ils incluent également les frais d'examen CMA ({tarifs.fraisExamenCMA} €) et la mise à disposition du véhicule d'examen. Ils n'incluent pas les frais de déplacement ni, pour les candidats libres, la location du véhicule d'examen, facturée séparément.
+                Les prix sont indiqués en euros, TVA non applicable (article 293 B du CGI — franchise en base) ou TVA selon régime applicable. Ils incluent les supports pédagogiques remis au Stagiaire et l'accompagnement pédagogique. Pour les formations initiales à {tarifs.initiale} €, ils incluent également les frais d'examen CMA ({tarifs.fraisExamenCMA} € en 2026, {tarifs.cma2027.examenComplet} € à compter du 1er janvier 2027) et la mise à disposition du véhicule d'examen. Ils n'incluent pas les frais de déplacement ni, pour les candidats libres, la location du véhicule d'examen, facturée séparément.
               </p>
               <p className="text-muted-foreground mb-3">
                 <strong>Modalités de paiement :</strong>

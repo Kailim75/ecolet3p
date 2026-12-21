@@ -13,6 +13,7 @@ export const jobs: Record<Job, string> = { vtc: "VTC", taxi: "Taxi", vmdtr: "Mot
 export type Selection = { project: Project; row: PublicSession; registered: boolean };
 export type Inquiry =
   | { type: "place"; selection: Selection }
+  | { type: "catalogue"; title: string; summary?: string; row?: PublicSession }
   | { type: "alert"; project: Project; month: string }
   | { type: "retry"; project: Project; exam: "theory" | "practice" }
   | { type: "quote" | "online" | "rental"; project: Project }

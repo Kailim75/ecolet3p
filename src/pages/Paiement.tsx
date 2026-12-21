@@ -35,7 +35,7 @@ const steps = [
     icon: CreditCard,
     title: "Choisissez votre échéancier",
     description:
-      "Sur la fiche tarif de votre formation, sélectionnez le nombre de mensualités : 1×, 2×, 3× ou 4× sans frais. Le montant de chaque échéance s'affiche instantanément.",
+      "Choisissez le paiement en 2, 3 ou 4 fois parmi les options proposées sur la fiche de votre formation. Consultez le montant de chaque échéance avant de continuer.",
   },
   {
     number: "2",
@@ -47,9 +47,9 @@ const steps = [
   {
     number: "3",
     icon: BadgeCheck,
-    title: "Validez et démarrez votre formation",
+    title: "Attendez la confirmation de l’école",
     description:
-      "Une fois le paiement accepté, vous recevez immédiatement votre confirmation d'inscription. Votre place est réservée et votre formation peut commencer.",
+      "L’école vérifie votre dossier et les disponibilités avant de confirmer votre place. Pour les formations avec examen, la CMA valide séparément votre inscription à l’épreuve.",
   },
 ];
 
@@ -66,8 +66,8 @@ const advantages = [
   },
   {
     icon: Lock,
-    title: "100 % sécurisé",
-    description: "Le paiement est opéré sur les serveurs certifiés PCI-DSS d'Alma. Vos données bancaires ne transitent jamais par notre site.",
+    title: "Paiement chez Alma",
+    description: "Saisissez vos coordonnées bancaires uniquement sur la page de paiement d’Alma.",
   },
   {
     icon: Clock,
@@ -76,14 +76,15 @@ const advantages = [
   },
   {
     icon: CheckCircle,
-    title: "Place réservée",
-    description: "Dès la première échéance validée, votre place est réservée pour la session choisie.",
+    title: "Suivi de votre inscription",
+    description: "Vérifiez la date de votre session avec l’école. Le paiement seul ne confirme ni votre place ni votre inscription à l’examen.",
   },
 ];
 
 const pricingExamples = [
-  { formation: "Formation initiale (35 h)", price: 990, installments: 4 },
-  { formation: "Formation continue (14 h)", price: 250, installments: 4 },
+  { formation: "Formation initiale en salle", price: 990, installments: 4 },
+  { formation: "Formation continue VTC (14 h)", price: 170, installments: 4 },
+  { formation: "Formation continue Taxi ou taxi-moto (14 h)", price: 250, installments: 4 },
 ];
 
 const faqs = [
@@ -100,7 +101,7 @@ const faqs = [
   {
     question: "Comment fonctionne le prélèvement ?",
     answer:
-      "La première échéance est prélevée au moment de la validation. Les échéances suivantes sont prélevées automatiquement tous les 30 jours sur la même carte bancaire.",
+      "Alma indique les dates et les montants de vos prélèvements avant la validation. Conservez votre échéancier.",
   },
   {
     question: "Que se passe-t-il si ma demande est refusée ?",
@@ -110,7 +111,7 @@ const faqs = [
   {
     question: "Puis-je rembourser par anticipation ?",
     answer:
-      "Oui, vous pouvez à tout moment rembourser le solde restant sans pénalité. Contactez directement le service client Alma pour procéder au remboursement anticipé.",
+      "Consultez votre échéancier ou contactez Alma pour connaître les modalités de remboursement anticipé de votre dossier.",
   },
   {
     question: "Quelles formations sont éligibles au paiement en plusieurs fois ?",
@@ -218,7 +219,7 @@ const Paiement = () => {
             <Badge className="mb-4">Simple et rapide</Badge>
             <h2 className="text-2xl lg:text-4xl font-bold mb-4">Comment ça marche ?</h2>
             <p className="text-muted-foreground max-w-xl mx-auto">
-              En trois étapes simples, votre formation est financée et votre place réservée.
+              Du choix de vos échéances à la confirmation de votre inscription.
             </p>
           </motion.div>
 
@@ -313,17 +314,16 @@ const Paiement = () => {
               Exemples de mensualités
             </h2>
             <p className="text-muted-foreground max-w-xl mx-auto">
-              Voici un aperçu des échéances pour nos formations initiales. Le même tarif s'applique
-              aux parcours Taxi, VTC et VMDTR.
+              Ces exemples sont indicatifs. Les échéances peuvent varier de quelques centimes pour tenir compte des arrondis. Vérifiez le montant final et les options proposées par Alma.
             </p>
           </motion.div>
 
-          <div className="max-w-3xl mx-auto overflow-x-auto">
+          <div className="max-w-3xl mx-auto overflow-x-auto" tabIndex={0} role="region" aria-label="Exemples de mensualités">
             <table className="w-full text-sm border border-border/60 rounded-xl overflow-hidden">
               <thead>
                 <tr className="bg-primary/5">
                   <th className="text-left p-4 font-bold">Formation</th>
-                  <th className="text-center p-4 font-bold">1×</th>
+                  <th className="text-center p-4 font-bold">Total</th>
                   <th className="text-center p-4 font-bold">2×</th>
                   <th className="text-center p-4 font-bold">3×</th>
                   <th className="text-center p-4 font-bold">
@@ -339,10 +339,10 @@ const Paiement = () => {
                   <tr key={ex.formation} className="border-t border-border/40">
                     <td className="p-4 font-medium">{ex.formation}</td>
                     <td className="text-center p-4">{ex.price} €</td>
-                    <td className="text-center p-4">{(ex.price / 2).toFixed(2)} €</td>
-                    <td className="text-center p-4">{(ex.price / 3).toFixed(2)} €</td>
+                    <td className="text-center p-4">{(ex.price / 2).toFixed(2).replace(".", ",")} €</td>
+                    <td className="text-center p-4">{(ex.price / 3).toFixed(2).replace(".", ",")} €</td>
                     <td className="text-center p-4 font-bold text-primary">
-                      {(ex.price / 4).toFixed(2)} €/mois
+                      {(ex.price / 4).toFixed(2).replace(".", ",")} €/mois
                     </td>
                   </tr>
                 ))}

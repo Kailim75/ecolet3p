@@ -623,7 +623,7 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
               Demander un devis pour la pratique
             </button>
             <button type="button" onClick={onRevision}>
-              Je veux seulement réviser
+              Révisions seules · {catalog.prixAcces} € pour {catalog.dureeAccesMois} mois
             </button>
             <button type="button" onClick={onGuarantee}>
               Garantie en cas d’échec

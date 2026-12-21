@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import { noteGoogle, libelleAvisGoogle } from "@/lib/avis";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import BeforeAfterBlock from "@/components/formations/BeforeAfterBlock";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -518,18 +517,11 @@ const RecuperationPoints = () => {
         </div>
       </section>
 
-      <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Inscription — Stage Récupération de Points</DialogTitle>
-          </DialogHeader>
-          <StepPreRegistrationForm
-            isOpen={showForm}
-            onClose={() => setShowForm(false)}
-            defaultFormation="Stage Récupération de Points"
-          />
-        </DialogContent>
-      </Dialog>
+      <StepPreRegistrationForm
+        isOpen={showForm}
+        onClose={() => setShowForm(false)}
+        defaultFormation="Stage Récupération de Points"
+      />
     </Layout>
   );
 };

@@ -9,7 +9,6 @@ import {
   Shield, Award, TrendingUp, Heart, UserPlus, BookOpen
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import AlmaLogo from "@/components/logo/AlmaLogo";
 import { nbAvisGoogle, noteGoogle } from "@/lib/avis";
@@ -378,14 +377,7 @@ const FormationAccessibilitePMR = () => {
         </div>
       </section>
 
-      <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Inscription — Formation Accessibilité PMR</DialogTitle>
-          </DialogHeader>
-          <StepPreRegistrationForm isOpen={showForm} onClose={() => setShowForm(false)} defaultFormation="Formation Accessibilité / Transport PMR" />
-        </DialogContent>
-      </Dialog>
+      <StepPreRegistrationForm isOpen={showForm} onClose={() => setShowForm(false)} defaultFormation="Formation Accessibilité / Transport PMR" />
     </Layout>
   );
 };

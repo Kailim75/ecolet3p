@@ -1,3 +1,4 @@
+import { GoogleReviews } from "@/components/formations/SchoolCommitments";
 import React, { useState } from "react";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
@@ -10,7 +11,7 @@ import AlmaLogo from "@/components/logo/AlmaLogo";
 import { useQuoteModal } from "@/components/quote/QuoteModalContext";
 import {
   ArrowRight, CreditCard, Clock, Moon, Car, Key,
-  CheckCircle2, Star, Award, Shield, Users,
+  CheckCircle2,
   BookOpen, FileText, Monitor, Headphones, UserCheck,
 } from "lucide-react";
 
@@ -91,7 +92,7 @@ const FormuleSoiree = () => {
     },
     {
       q: "Que faire si je rate l'examen ?",
-      a: "ECOLE T3P vous accompagne pour repasser l'examen. Vous bénéficiez de séances de révision gratuites et d'un nouvel accès à la plateforme.",
+      a: "Si vous échouez à l’écrit, le retour en cours est inclus. Si vous échouez à la conduite, l’école fournit le véhicule pour le deuxième passage. Les nouveaux frais CMA restent à votre charge.",
     },
   ];
 
@@ -284,46 +285,7 @@ const FormuleSoiree = () => {
         </div>
       </section>
 
-      {/* BLOC 7 — Preuve sociale */}
-      <section className="bg-background py-12 md:py-16">
-        <div className="container-custom">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center max-w-3xl mx-auto">
-            {[
-              { icon: Award, value: "94%", label: "de réussite" },
-              { icon: Users, value: "+2000", label: "conducteurs formés" },
-              { icon: Shield, value: "Agréé", label: "Préfecture 92" },
-            ].map((stat) => (
-              <div key={stat.label} className="bg-card rounded-2xl p-6 border border-border/50">
-                <stat.icon className="w-8 h-8 text-gold mx-auto mb-2" />
-                <p className="text-3xl font-black text-primary">{stat.value}</p>
-                <p className="text-sm text-muted-foreground">{stat.label}</p>
-              </div>
-            ))}
-          </div>
-          {/* Reviews */}
-          <div className="mt-8 max-w-2xl mx-auto space-y-3">
-            {[
-              { name: "Karim B.", text: "Formation au top, réussie du premier coup grâce à l'équipe ECOLE T3P !", stars: 5 },
-              { name: "Sarah M.", text: "Le format soirée est parfait pour ceux qui travaillent en journée. Merci !", stars: 5 },
-            ].map((review) => (
-              <div key={review.name} className="bg-card rounded-xl p-4 border border-border/50 flex gap-3">
-                <div className="w-10 h-10 rounded-full bg-gold/10 flex items-center justify-center shrink-0">
-                  <span className="text-sm font-bold text-gold-text">{review.name[0]}</span>
-                </div>
-                <div>
-                  <div className="flex items-center gap-1 mb-1">
-                    {Array.from({ length: review.stars }).map((_, i) => (
-                      <Star key={i} className="w-3.5 h-3.5 text-gold fill-gold" />
-                    ))}
-                    <span className="text-xs font-semibold text-foreground ml-2">{review.name}</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground">{review.text}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <GoogleReviews />
 
       {/* BLOC 8 — FAQ */}
       <section className="bg-card py-12 md:py-16">

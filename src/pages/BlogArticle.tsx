@@ -1,3 +1,4 @@
+import { isSitePreview } from "@/lib/sitePreview";
 import React, { useEffect, useState } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
@@ -29,6 +30,7 @@ const BlogArticle = () => {
   const { slug } = useParams<{ slug: string }>();
   const article = slug ? getArticleBySlug(slug) : undefined;
   const relatedArticles = slug ? getRelatedArticles(slug, 3) : [];
+  const sendingGuide = React.useRef(false);
   const [readProgress, setReadProgress] = useState(0);
 
   useEffect(() => {
@@ -286,13 +288,20 @@ const BlogArticle = () => {
                     <form
                       onSubmit={async (e) => {
                         e.preventDefault();
-                        const form = e.target as HTMLFormElement;
+                        if (sendingGuide.current) return;
+                        const form = e.currentTarget;
                         const email = (form.elements.namedItem("lead-email") as HTMLInputElement)?.value?.trim();
                         if (!email) return;
                         if (!isValidEmail(email)) {
                           toast.error("Adresse e-mail invalide.");
                           return;
                         }
+                        if (isSitePreview()) {
+                          toast.success("Demande simulée. Aucune inscription et aucun guide envoyé.");
+                          form.reset();
+                          return;
+                        }
+                        sendingGuide.current = true;
                         const source = `blog-lead-magnet-${article.slug}`;
                         try {
                           const { error } = await supabase
@@ -300,11 +309,13 @@ const BlogArticle = () => {
                             .insert({ email, source });
                           if (error) {
                             if (error.code !== "23505") throw error;
+                            sendingGuide.current = false;
                             toast.success("Vous êtes déjà inscrit(e) ! Vérifiez votre boîte mail.");
                             form.reset();
                             return;
                           }
                         } catch {
+                          sendingGuide.current = false;
                           toast.error("Une erreur est survenue. Réessayez ou appelez-nous au 01 88 75 05 55.");
                           return;
                         }
@@ -319,6 +330,8 @@ const BlogArticle = () => {
                           form.reset();
                         } catch {
                           toast.error("Le guide n'a pas pu être envoyé. Appelez-nous au 01 88 75 05 55.");
+                        } finally {
+                          sendingGuide.current = false;
                         }
                       }}
                       className="flex flex-col sm:flex-row gap-2"
@@ -333,13 +346,13 @@ const BlogArticle = () => {
                       <button
                         type="submit"
                         className="px-6 py-3 rounded-lg text-sm font-bold text-white shrink-0 transition-opacity hover:opacity-90"
-                        style={{ backgroundColor: "#C2410C" }}
+                        style={{ backgroundColor: "#e7c173", color: "#103628" }}
                       >
                         Recevoir le guide →
                       </button>
                     </form>
                     <p className="mt-3 text-xs" style={{ color: "rgba(255,255,255,0.6)" }}>
-                      ✓ Gratuit ✓ Sans engagement ✓ Envoi immédiat
+                      {isSitePreview() ? "Aperçu sans envoi" : "✓ Gratuit ✓ Sans engagement ✓ Envoi immédiat"}
                     </p>
                     <p className="mt-1 text-xs" style={{ color: "rgba(255,255,255,0.6)" }}>
                       En demandant le guide, vous êtes inscrit(e) à notre newsletter. Désinscription possible à tout moment via le lien présent dans chaque e-mail.

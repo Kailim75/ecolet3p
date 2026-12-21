@@ -2,7 +2,7 @@ import type { ElementType } from "react";
 import { motion } from "framer-motion";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import Layout from "@/components/layout/Layout";
-import { noteGoogle, libelleAvisGoogle } from "@/lib/avis";
+import { noteGoogle, libelleAvisGoogle, avisGoogle, urlAvisGoogle } from "@/lib/avis";
 import { Link } from "react-router-dom";
 import { Home, Star, Users, TrendingUp, CheckCircle2, Clock, Accessibility } from "lucide-react";
 import {
@@ -26,16 +26,18 @@ type Indicator = {
   status: "published" | "pending";
   description: string;
   source?: string;
+  sourceUrl?: string;
 };
 
 const indicators: Indicator[] = [
   {
     icon: Star,
-    title: "Satisfaction stagiaires",
+    title: "Note du centre sur Google",
     value: `${noteGoogle} / 5`,
     status: "published",
-    description: "Note moyenne des avis Google recueillis sur l'ensemble des stagiaires depuis 2014.",
+    description: `Note relevée le ${new Date(avisGoogle.releveLe + "T12:00Z").toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" })} sur la fiche du centre de Montrouge.`,
     source: libelleAvisGoogle,
+    sourceUrl: urlAvisGoogle,
   },
   {
     icon: Users,
@@ -47,10 +49,10 @@ const indicators: Indicator[] = [
   },
   {
     icon: CheckCircle2,
-    title: "Taux de réussite à l'examen T3P",
+    title: "Réussite à l’examen T3P · donnée historique",
     value: "94 %",
     status: "published",
-    description: "Pourcentage de stagiaires ayant réussi l'examen T3P à l'issue de la formation.",
+    description: "Le relevé du 16 avril 2026 ne précise ni la période, ni le nombre de candidats, ni les résultats séparés de l’écrit et de la conduite. Ce chiffre ne permet pas de comparer les formations.",
     source: "Données internes ECOLE T3P",
   },
   {
@@ -71,7 +73,7 @@ const indicators: Indicator[] = [
   },
   {
     icon: Clock,
-    title: "Délai moyen d'accès à la formation",
+    title: "Délai médian d’accès à la formation",
     value: "< 15 jours ouvrés",
     status: "published",
     description: "Délai médian entre la première prise de contact et l'entrée effective en formation, hors contraintes de financement externe (OPCO).",
@@ -132,7 +134,7 @@ const NosChiffres = () => {
             NOS CHIFFRES — INDICATEURS QUALIOPI
           </motion.h1>
           <motion.p className="section-subtitle" initial="hidden" animate="visible" variants={fadeUpVariants}>
-            Transparence sur nos résultats pédagogiques. Indicateurs mis à jour semestriellement.
+            Consultez les dates, les sources et les limites de chaque indicateur.
           </motion.p>
           <motion.p
             className="text-sm text-muted-foreground mt-6 p-4 bg-white/60 rounded-lg border border-gold/30"
@@ -140,9 +142,9 @@ const NosChiffres = () => {
             animate="visible"
             variants={fadeUpVariants}
           >
-            <strong>Statut certification Qualiopi :</strong> ECOLE T3P est <em>en cours d'obtention</em> de la certification Qualiopi.
-            Les indicateurs marqués <em>« Données en cours de consolidation »</em> seront publiés dès la
-            validation de l'audit initial. Dernière mise à jour : 16 avril 2026.
+            <strong>Relevé de l’école du 16 avril 2026</strong>
+            <br />La certification Qualiopi était en cours d’obtention à cette date.
+            Les indicateurs en cours de consolidation ne sont pas inclus dans les résultats publiés.
           </motion.p>
         </div>
       </section>
@@ -170,13 +172,19 @@ const NosChiffres = () => {
                       <Icon className="w-6 h-6" aria-hidden="true" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-base font-bold text-forest mb-1">{ind.title}</h3>
-                      <p className={`text-2xl font-bold mb-2 ${isPending ? "text-gold-dark" : "text-forest-dark"}`}>
+                      <h2 className="text-base font-bold text-forest mb-1">{ind.title}</h2>
+                      <p className={`font-bold mb-2 ${isPending ? "text-base text-forest" : "text-2xl text-forest-dark"}`}>
                         {ind.value}
                       </p>
                       <p className="text-sm text-muted-foreground mb-2 leading-relaxed">{ind.description}</p>
                       {ind.source && (
-                        <p className="text-xs text-muted-foreground/80 italic">Source : {ind.source}</p>
+                        <p className="text-sm text-muted-foreground">
+                          {ind.sourceUrl ? (
+                            <a className="font-semibold text-forest underline underline-offset-4" href={ind.sourceUrl} target="_blank" rel="noopener noreferrer">
+                              Lire les {ind.source}
+                            </a>
+                          ) : ind.source}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -188,10 +196,11 @@ const NosChiffres = () => {
           <div className="mt-12 p-6 bg-muted/30 rounded-xl">
             <h2 className="text-lg font-bold text-forest mb-3">Méthodologie</h2>
             <p className="text-sm text-muted-foreground mb-3">
-              Les indicateurs sont calculés conformément au décret n° 2019-565 du 6 juin 2019 relatif au Référentiel National Qualité (RNQ) des organismes concourant au développement des compétences. Le périmètre couvre l'ensemble des formations dispensées par ECOLE T3P : Taxi, VTC, VMDTR, passerelles, formations continues et accompagnement.
+              Un taux de réussite s’interprète pour une épreuve, une période et un groupe précis.
+              La validation de l’écrit et la réussite à l’épreuve pratique correspondent à deux étapes différentes.
             </p>
             <p className="text-sm text-muted-foreground">
-              Les données sont consolidées tous les 6 mois et publiées sur cette page. Toute demande de précision méthodologique peut être adressée à <a href="mailto:montrouge@ecolet3p.fr" className="text-forest hover:text-gold font-semibold">montrouge@ecolet3p.fr</a>.
+              Toute demande de précision méthodologique peut être adressée à <a href="mailto:montrouge@ecolet3p.fr" className="text-forest hover:text-gold font-semibold">montrouge@ecolet3p.fr</a>.
             </p>
           </div>
 

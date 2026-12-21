@@ -98,8 +98,8 @@ export const blogArticlesMeta: BlogArticleMeta[] = [
   {
     slug: "formation-vmdtr-2026-devenir-conducteur-moto-taxi",
     title: "Formation VMDTR 2026 : Devenir conducteur moto-taxi",
-    metaDescription: "Guide complet 2026 pour devenir conducteur moto-taxi VMDTR : formation 35h, examen, carte professionnelle, réglementation et équipement. Toutes les étapes.",
-    excerpt: "Découvrez comment devenir conducteur moto-taxi en 2026 : formation VMDTR de 35h, prérequis, examen et création d'activité. Le guide pratique pour se lancer.",
+    metaDescription: "Guide complet 2026 pour devenir conducteur moto-taxi VMDTR : formation, examen, carte professionnelle, réglementation et équipement. Toutes les étapes.",
+    excerpt: "Découvrez comment devenir conducteur moto-taxi en 2026 : formation VMDTR, prérequis, examen et création d'activité. Le guide pratique pour se lancer.",
     category: "VMDTR",
     readTime: "11 min",
     publishDate: "2026-01-20",
