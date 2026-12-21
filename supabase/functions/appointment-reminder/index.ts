@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -5,32 +6,32 @@ const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 
-const ALLOWED_ORIGINS = [
-  "https://ecolet3p.fr",
-  "https://www.ecolet3p.fr",
-  "https://ecolet3p.lovable.app",
-  "https://id-preview--4d214708-ccf7-4a10-9cb5-0493cee9937c.lovable.app",
-  "http://localhost:8080",
-  "http://localhost:5173",
-];
-
-const buildCorsHeaders = (origin: string | null) => {
-  const allowed = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-  return {
-    "Access-Control-Allow-Origin": allowed,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-    "Vary": "Origin",
-  };
+// Tâche serveur uniquement. La clé du planificateur n’est ni la clé publique
+// Supabase ni la clé de service. Aucun accès aux données avant authentification.
+const authorized = (req: Request): boolean => {
+  const expected = Deno.env.get("APPOINTMENT_REMINDER_SECRET");
+  const supplied = req.headers.get("x-appointment-reminder-secret");
+  if (!expected || !supplied || expected.length < 32 || expected !== expected.trim() ||
+      expected === SUPABASE_SERVICE_ROLE_KEY || expected === RESEND_API_KEY ||
+      expected === Deno.env.get("SUPABASE_ANON_KEY")) return false;
+  const encoder = new TextEncoder();
+  const key = encoder.encode(expected);
+  const input = encoder.encode(supplied);
+  return input.byteLength === key.byteLength && timingSafeEqual(input, key);
 };
 
+const html = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+
+const responseHeaders = { "Content-Type": "application/json", "Cache-Control": "no-store" };
+
 const handler = async (req: Request): Promise<Response> => {
-  const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
-
-  console.log("=== appointment-reminder function called ===");
-
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") {
+    return new Response(null, { status: 405, headers: { ...responseHeaders, Allow: "POST" } });
+  }
+  if (!authorized(req)) return new Response(null, { status: 401, headers: responseHeaders });
+  if (!RESEND_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    return new Response(null, { status: 503, headers: responseHeaders });
   }
 
   try {
@@ -46,12 +47,11 @@ const handler = async (req: Request): Promise<Response> => {
     // Fetch confirmed appointments for tomorrow
     const { data: appointments, error } = await supabase
       .from('appointments')
-      .select('*')
+      .select('id, email, first_name, last_name, appointment_date, appointment_time, formation_choice')
       .eq('appointment_date', tomorrowStr)
       .eq('status', 'confirmed');
 
     if (error) {
-      console.error("Error fetching appointments:", error);
       throw error;
     }
 
@@ -60,7 +60,7 @@ const handler = async (req: Request): Promise<Response> => {
     if (!appointments || appointments.length === 0) {
       return new Response(
         JSON.stringify({ success: true, message: "No appointments to remind", count: 0 }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        { status: 200, headers: responseHeaders }
       );
     }
 
@@ -105,7 +105,7 @@ const handler = async (req: Request): Promise<Response> => {
                 </div>
                 
                 <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 25px;">
-                  Bonjour <strong>${apt.first_name} ${apt.last_name}</strong>,
+                  Bonjour <strong>${html(apt.first_name)} ${html(apt.last_name)}</strong>,
                 </p>
                 
                 <p style="color: #555; font-size: 15px; line-height: 1.6; margin-bottom: 25px;">
@@ -123,11 +123,11 @@ const handler = async (req: Request): Promise<Response> => {
                     </tr>
                     <tr>
                       <td style="padding: 8px 0; color: #666; font-size: 14px;">Heure :</td>
-                      <td style="padding: 8px 0; color: #333; font-size: 14px; font-weight: 600;">${apt.appointment_time}</td>
+                      <td style="padding: 8px 0; color: #333; font-size: 14px; font-weight: 600;">${html(apt.appointment_time)}</td>
                     </tr>
                     <tr>
                       <td style="padding: 8px 0; color: #666; font-size: 14px;">Formation :</td>
-                      <td style="padding: 8px 0; color: #333; font-size: 14px; font-weight: 600;">${apt.formation_choice}</td>
+                      <td style="padding: 8px 0; color: #333; font-size: 14px; font-weight: 600;">${html(apt.formation_choice)}</td>
                     </tr>
                   </table>
                 </div>
@@ -187,16 +187,16 @@ const handler = async (req: Request): Promise<Response> => {
         });
 
         const emailResult = await res.json();
-        console.log(`Reminder sent to ${apt.email}:`, emailResult);
+        const sent = res.ok && Boolean(emailResult.id);
 
         // Log email to database
         await supabase.from("email_logs").insert({
           email_type: "appointment_reminder",
           recipient_email: apt.email,
           subject: emailSubject,
-          status: emailResult.id ? "sent" : "failed",
+          status: sent ? "sent" : "failed",
           resend_id: emailResult.id || null,
-          error_message: emailResult.error?.message || null,
+          error_message: sent ? null : "Envoi indisponible",
           metadata: { 
             appointment_id: apt.id,
             first_name: apt.first_name,
@@ -206,27 +206,27 @@ const handler = async (req: Request): Promise<Response> => {
           },
         });
 
-        sentCount++;
-      } catch (emailError: any) {
-        console.error(`Failed to send reminder to ${apt.email}:`, emailError);
-        errors.push(`${apt.email}: ${emailError.message}`);
+        if (sent) sentCount++;
+        else errors.push("Envoi indisponible");
+      } catch {
+        errors.push("Rappel non confirmé");
       }
     }
 
     return new Response(
       JSON.stringify({ 
-        success: true, 
+        success: errors.length === 0,
         message: `Sent ${sentCount} reminders`, 
         count: sentCount,
         errors: errors.length > 0 ? errors : undefined 
       }),
-      { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      { status: 200, headers: responseHeaders }
     );
-  } catch (error: any) {
-    console.error("Error in appointment-reminder function:", error);
+  } catch {
+    console.error("appointment-reminder: service indisponible");
     return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      JSON.stringify({ error: "Rappels indisponibles" }),
+      { status: 500, headers: responseHeaders }
     );
   }
 };
