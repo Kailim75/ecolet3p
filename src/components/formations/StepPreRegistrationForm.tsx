@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import rates from "@/data/tarifs.json";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import {
   fetchPublicSessions,
@@ -33,6 +34,7 @@ interface Props {
   initialSession?: PublicSession;
   formationSummary?: string;
   offerId?: string;
+  premium?: boolean;
 }
 
 export default function StepPreRegistrationForm(props: Props) {
@@ -41,6 +43,7 @@ export default function StepPreRegistrationForm(props: Props) {
     <Registration
       key={[
         props.offerId,
+        props.premium,
         props.category,
         props.formationTitle,
         props.defaultFormation,
@@ -51,8 +54,9 @@ export default function StepPreRegistrationForm(props: Props) {
   ) : null;
 }
 
-function inquiryFor(row: PublicSession, registered: boolean): Inquiry {
-  const project = sessionProject(row);
+function inquiryFor(row: PublicSession, registered: boolean, premium = false): Inquiry {
+  const base = sessionProject(row);
+  const project = premium && base?.kind === "initial" ? { ...base, premium } : base;
   return project
     ? { type: "place", selection: { project, row, registered } }
     : { type: "catalogue", row, title: publicTitle(row) };
@@ -63,6 +67,7 @@ function Registration(props: Props) {
   const title = props.formationTitle || props.defaultFormation || "Votre formation";
   const [offer, setOffer] = useState(() => catalogueOffer(props));
   const { category, project, choose } = offer;
+  const premium = props.premium === true && project?.kind === "initial";
   const [focusId, setFocusId] = useState(initialSession ? undefined : initialSessionId);
   const [revision, setRevision] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -71,7 +76,7 @@ function Registration(props: Props) {
     initialSession && requiresCma(initialSession) ? initialSession : null,
   );
   const [request, ask] = useState<Inquiry | null>(() => {
-    if (initialSession && !gate && available(initialSession)) return inquiryFor(initialSession, false);
+    if (initialSession && !gate && available(initialSession)) return inquiryFor(initialSession, false, premium);
     if (!category && !choose) return { type: "catalogue", title, summary: formationSummary };
     return null;
   });
@@ -98,7 +103,7 @@ function Registration(props: Props) {
         const row = focusId && matching.find((item) => item.id === focusId);
         if (row && available(row)) {
           if (requiresCma(row)) setGate(row);
-          else ask(inquiryFor(row, false));
+          else ask(inquiryFor(row, false, premium));
         }
       })
       .catch(() => {
@@ -107,7 +112,7 @@ function Registration(props: Props) {
     return () => {
       active = false;
     };
-  }, [onDates, category, revision, offer, focusId]);
+  }, [onDates, category, revision, offer, focusId, premium]);
 
   function dates() {
     setStatus("loading");
@@ -123,7 +128,7 @@ function Registration(props: Props) {
       return;
     }
     if (requiresCma(row)) setGate(row);
-    else ask(inquiryFor(row, false));
+    else ask(inquiryFor(row, false, premium));
   }
 
   const categoryTitle = project ? jobs[project.job] : undefined;
@@ -146,7 +151,7 @@ function Registration(props: Props) {
           <header>
             <Dialog.Description>
               {mode === "simulate"
-                ? "Aperçu V5.3.1 · Sans envoi"
+                ? "Aperçu V5.3.2 · Sans envoi"
                 : mode === "test"
                   ? "Essai · Coordonnées fictives uniquement"
                   : "École T3P · Montrouge"}
@@ -189,7 +194,7 @@ function Registration(props: Props) {
                       dates();
                       return;
                     }
-                    ask(inquiryFor(gate, true));
+                    ask(inquiryFor(gate, true, premium));
                     setGate(null);
                   }}
                 >
@@ -239,7 +244,7 @@ function Registration(props: Props) {
                         className="rounded-xl border border-primary/25 p-4 text-left hover:bg-primary/5"
                       >
                         <strong className="block">
-                          {formatSessionPeriod(row.start_date, row.end_date)} · {publicPrice(row)}
+                          {formatSessionPeriod(row.start_date, row.end_date)} · {premium ? "Premium " + rates.initialePremium + " €" : publicPrice(row)}
                         </strong>
                         <span className="block text-sm">
                           {publicHours(row)} · {publicLocation(row)}
@@ -261,7 +266,7 @@ function Registration(props: Props) {
                     onClick={() =>
                       ask(
                         project
-                          ? { type: "alert", project, month: "" }
+                          ? { type: "alert", project: premium ? { ...project, premium } : project, month: "" }
                           : { type: "catalogue", title, summary: formationSummary },
                       )
                     }
