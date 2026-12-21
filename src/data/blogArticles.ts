@@ -103,12 +103,12 @@ Si votre résultat d'examen T3P a moins de 3 ans, la **passerelle T3P** vous per
 
 ## Comment mettre toutes les chances de votre côté
 
-L'examen T3P se prépare sérieusement : la moyenne nationale de réussite est nettement inférieure à ce qu'on imagine. Notre centre agréé Préfecture (agrément n° 23/005) affiche **94 % de réussite**, avec plus de **2 000 chauffeurs formés depuis 2014**. En salle, à Montrouge, deux formats au même tarif de 990 euros tout compris :
+Notre centre de Montrouge (agrément n° 23/005) vous prépare à l’examen T3P. Choisissez parmi deux formats en salle à 990 euros, avec les frais du premier examen, la conduite et le véhicule inclus.
 
 - **Journée** : 1 semaine intensive, 9h30-16h30
 - **Soir** : 2 semaines, 18h-21h30 — idéal si vous travaillez déjà
 
-Vous habitez loin de Montrouge ? La [formation en ligne sur T3P Campus](/preparation-examen-en-ligne) coûte 596 euros, frais d'examen compris : vous avancez à votre rythme, depuis chez vous, et seul le véhicule de l'examen pratique est à louer.
+Vous habitez loin de Montrouge ? La [formation en ligne sur T3P Campus](/preparation-examen-en-ligne) coûte 596 euros, frais du premier examen compris : vous avancez à votre rythme, depuis chez vous. La conduite et le véhicule d’examen sont en supplément sur devis.
 
 Chaque session en salle se termine par un **examen blanc en conditions réelles** le samedi suivant. Prochaines rentrées : consultez les dates directement sur nos pages [Taxi](/formations/taxi), [VTC](/formations/vtc) et [VMDTR](/formations/vmdtr).
 
@@ -120,11 +120,11 @@ Transport Public Particulier de Personnes. Le sigle désigne l'ensemble régleme
 
 ### L'examen T3P est-il difficile ?
 
-Il demande une vraie préparation, notamment en réglementation et en gestion. Avec une formation structurée et des examens blancs, nos stagiaires le réussissent à 94 %.
+Il demande une vraie préparation, notamment en réglementation et en gestion. Les examens blancs vous permettent de repérer les matières à retravailler avant l’épreuve.
 
 ### Combien coûte la formation T3P ?
 
-Chez ECOLE T3P, la formation initiale Taxi, VTC ou VMDTR en salle coûte **990 euros tout compris** : frais d'examen CMA de 241 euros inclus, 2 heures de conduite, véhicule d'examen fourni et accompagnement à la création d'entreprise. La formation en ligne sur T3P Campus coûte **596 euros**, frais d'examen compris (le véhicule d'examen est à louer). Paiement possible en 4 fois sans frais.
+Chez ECOLE T3P, la formation initiale Taxi, VTC ou VMDTR en salle coûte **990 euros tout compris** : frais du premier examen CMA inclus, 2 heures de conduite, véhicule d'examen fourni et accompagnement à la création d'entreprise. La formation en ligne sur T3P Campus coûte **596 euros**, frais du premier examen compris (conduite et véhicule en supplément sur devis). Paiement possible en 4 fois sans frais.
 
 ---
 
@@ -150,9 +150,9 @@ Voici comment décoder les tarifs, poste par poste.
 
 ## Le piège n° 1 : les frais d'examen
 
-L'examen T3P est organisé par la Chambre de Métiers et de l'Artisanat, et son inscription coûte **241 euros**. C'est un coût obligatoire, quel que soit votre centre de formation.
+L'examen T3P est organisé par la Chambre de Métiers et de l'Artisanat, et son inscription en formule complète coûte **241 euros en 2026**, puis **246 euros à partir du 1er janvier 2027**. Consultez le [barème des frais CMA](/calendrier-examens#frais-cma). C'est un coût obligatoire, quel que soit votre centre de formation.
 
-La question à poser avant de signer : **ces 241 euros sont-ils inclus dans le prix affiché ?** Beaucoup de centres les facturent en supplément. Un « 1 200 euros » hors frais d'examen coûte en réalité 1 441 euros.
+La question à poser avant de signer : **ces frais sont-ils inclus dans le prix affiché ?** Beaucoup de centres les facturent en supplément. Un « 1 200 euros » hors frais d'examen revient à 1 441 euros en 2026 et 1 446 euros avec le barème de 2027.
 
 Chez ECOLE T3P, la réponse est simple : **990 euros tout compris, frais d'examen CMA inclus**.
 
@@ -167,8 +167,8 @@ L'examen comporte une épreuve de conduite en conditions réelles. Deux question
 
 | Poste | Inclus ? |
 |---|---|
-| Formation complète en salle (35 h, en journée ou en soirée) | Oui |
-| Frais d'examen CMA (241 euros) | Oui |
+| Formation complète en salle (en journée ou en soirée) | Oui |
+| Frais d'examen CMA | Oui |
 | 2 heures de conduite | Oui |
 | Véhicule fourni le jour de l'examen | Oui |
 | Examen blanc en conditions réelles | Oui |
@@ -176,7 +176,7 @@ L'examen comporte une épreuve de conduite en conditions réelles. Deux question
 
 Une formule **Premium à 1 190 euros** existe pour ceux qui veulent un accompagnement renforcé. Et les deux formats en salle — journée sur 1 semaine, soir sur 2 semaines — sont **au même prix** : votre emploi du temps ne doit pas vous coûter plus cher.
 
-**Vous habitez loin de Montrouge ?** La [formation en ligne sur T3P Campus](/preparation-examen-en-ligne) coûte **596 euros**, frais d'examen compris. Vous avancez à votre rythme, depuis chez vous. En revanche, le véhicule de l'examen pratique n'est pas compris : il se loue à part.
+**Vous habitez loin de Montrouge ?** La [formation en ligne sur T3P Campus](/preparation-examen-en-ligne) coûte **596 euros**, frais du premier examen compris. Vous avancez à votre rythme, depuis chez vous. La conduite et le véhicule d’examen sont en supplément sur devis.
 
 ## Payer en 4 fois sans frais
 
@@ -205,11 +205,11 @@ Parfois pour un volume d'heures supérieur, parfois parce que les frais d'examen
 
 ### Le prix est-il le même pour le taxi et le VTC ?
 
-Chez ECOLE T3P, oui : 990 euros tout compris pour l'une ou l'autre formation initiale en salle, et le VMDTR (moto-taxi) est au même tarif. En ligne sur T3P Campus, la formation coûte 596 euros pour chacun des trois métiers, frais d'examen compris.
+Chez ECOLE T3P, oui : 990 euros tout compris pour l'une ou l'autre formation initiale en salle, et le VMDTR (moto-taxi) est au même tarif. En ligne sur T3P Campus, la formation coûte 596 euros pour chacun des trois métiers, frais du premier examen compris. La conduite et le véhicule du premier passage sont en supplément, sur devis.
 
 ### Que se passe-t-il si j'échoue ?
 
-Avec 94 % de réussite et un examen blanc avant chaque session, le cas est rare. Si cela arrive, nous vous accompagnons pour la nouvelle tentative — seuls les frais de réinscription à l'examen CMA sont à prévoir.
+Après un échec à l’écrit, vous pouvez reprendre les cours sans repayer la formation. Après un échec à la conduite, l’école fournit le véhicule pour votre deuxième passage. Cet accompagnement vaut pour toutes nos formations avec examen, y compris en ligne. Les nouveaux frais CMA restent à votre charge.
 
 ---
 
@@ -986,7 +986,7 @@ La maîtrise de l'anglais est un **investissement rentable** pour tout chauffeur
 
 Le secteur du Transport Public Particulier de Personnes (T3P) offre trois voies professionnelles distinctes : **VTC**, **Taxi** et **VMDTR** (moto-taxi). Face à cette diversité, comment choisir le métier qui correspond le mieux à votre profil, vos moyens et vos ambitions ?
 
-Chez **ECOLE T3P à Montrouge**, nous formons depuis plus de 10 ans des chauffeurs aux trois métiers avec un taux de réussite de **94%**. Ce guide comparatif vous aide à faire le meilleur choix en 2026.
+Chez **ECOLE T3P à Montrouge**, nous formons depuis plus de 10 ans des chauffeurs aux trois métiers. Ce guide comparatif vous aide à faire le meilleur choix en 2026.
 
 ## Tableau comparatif synthétique
 
@@ -994,7 +994,7 @@ Avant d'entrer dans les détails, voici une vue d'ensemble des trois métiers :
 
 | Critère | VTC | TAXI | VMDTR |
 |---------|-----|------|-------|
-| **Formation initiale** | Journée ou Soir | Journée ou Soir | Journée ou soir (35 h) — ou passerelle de 7 h si votre résultat d'examen T3P a moins de 3 ans |
+| **Formation initiale** | Journée ou Soir | Journée ou Soir | Journée ou soir — ou passerelle de 7 h si votre résultat d'examen T3P a moins de 3 ans |
 | **Coût formation** | 990-1 190€ | 990-1 190€ | 665-1 190€ |
 | **Investissement véhicule** | 25 000-50 000€ | 30 000-60 000€ | 10 000-20 000€ |
 | **Licence/autorisation** | Non requise | ADS obligatoire (prix selon le département, voir le tableau plus bas) | Non requise |
@@ -1174,14 +1174,14 @@ Le VMDTR (Véhicule Motorisé à Deux ou Trois Roues) transporte un passager sur
 - **Permis A** valide depuis **3 ans minimum**
 - Casier judiciaire compatible
 - Aptitude médicale préfectorale
-- **Résultat d'examen T3P de moins de 3 ans** pour la passerelle de 7h (sinon formation initiale de 35h)
+- **Résultat d'examen T3P de moins de 3 ans** pour la passerelle de 7h (sinon formation initiale en journée ou en soirée)
 
 #### Formation
 
 | Situation | Formation | Durée | Tarif ECOLE T3P |
 |-----------|-----------|-------|-----------------|
 | Avec un résultat d'examen T3P de moins de 3 ans | Passerelle VMDTR | 7h | 665€ |
-| Sans carte T3P | Formation initiale VMDTR | 35h | 990€ |
+| Sans carte T3P | Formation initiale VMDTR | 1 à 2 semaines | 990€ |
 
 #### Investissement véhicule
 
@@ -1316,10 +1316,10 @@ Si le taxi vous attire mais le budget est contraignant :
 
 1. **Démarrez en VTC** (investissement modéré)
 2. **Économisez** pendant 2-5 ans
-3. **Passerelle Taxi** (14 h, 665 € tout compris, frais d'examen de 165 € inclus) si votre résultat d'examen T3P a moins de 3 ans ; au-delà de 3 ans, formation initiale Taxi (35 h, 990 € tout compris) → présentation des modules Taxi de l'examen T3P
+3. **Passerelle Taxi** (14 h, 665 € tout compris, frais du premier examen inclus) si votre résultat d'examen T3P a moins de 3 ans ; au-delà de 3 ans, formation initiale Taxi (990 € tout compris) → présentation des modules Taxi de l'examen T3P
 4. **Acquisition ADS** (achat ou location-gérance)
 
-**Tarif passerelle ECOLE T3P** : 665 € tout compris, frais d'examen de 165 € inclus
+**Tarif passerelle ECOLE T3P** : 665 € tout compris, frais du premier examen inclus
 
 ## Timeline comparatif : du projet à la première course
 
@@ -1343,9 +1343,9 @@ Si le taxi vous attire mais le budget est contraignant :
 | VTC Initiale (soir) | 2 semaines | 990€ | Examens blancs |
 | Taxi Initiale (jour) | 1 semaine | 990€ | Examens blancs |
 | Taxi Initiale (soir) | 2 semaines | 990€ | Examens blancs |
-| VMDTR Initiale (journée ou soirée) | 35h | 990€ | Examen CMA inclus (241€) |
-| [Formation en ligne T3P Campus](/preparation-examen-en-ligne) (VTC, Taxi ou VMDTR) | À votre rythme | 596€ | Frais d'examen inclus, véhicule d'examen en location |
-| Passerelle VMDTR (résultat d'examen T3P de moins de 3 ans) | 7h | 665€ | Frais d'examen inclus (165€) |
+| VMDTR Initiale (journée ou soirée) | 1 à 2 semaines | 990€ | Examen CMA inclus |
+| [Formation en ligne T3P Campus](/preparation-examen-en-ligne) (VTC, Taxi ou VMDTR) | À votre rythme | 596€ | Frais du premier examen inclus, conduite et véhicule en supplément sur devis |
+| Passerelle VMDTR (résultat d'examen T3P de moins de 3 ans) | 7h | 665€ | Frais d'examen inclus |
 | Mobilité 92 | 14h | 440 € | - |
 | Mobilité 75 | 35h | 440 € | - |
 
@@ -1353,18 +1353,18 @@ Si le taxi vous attire mais le budget est contraignant :
 
 | Service | Description | Tarif |
 |---------|-------------|-------|
-| Location examen VTC | Véhicule double commande — candidats libres et élèves de la formation en ligne | 189€ |
-| Location examen Taxi | Véhicule équipé — candidats libres et élèves de la formation en ligne | 249€ |
-| Location examen VMDTR | Moto équipée — candidats libres et élèves de la formation en ligne | 299€ |
+| Location examen VTC | Véhicule double commande — candidats libres uniquement | 189€ |
+| Location examen Taxi | Véhicule équipé — candidats libres uniquement | 249€ |
+| Location examen VMDTR | Moto équipée — candidats libres uniquement | 299€ |
 | Formation continue VTC | Renouvellement 5 ans | 170€ |
 | Formation continue Taxi | Renouvellement 5 ans | 250€ |
 | Formation continue VMDTR | Renouvellement 5 ans | 250€ |
 
-*La location du véhicule d'examen s'adresse aux candidats libres, qui passent l'examen sans avoir suivi la formation chez nous, et aux élèves de la formation en ligne : le véhicule est déjà inclus dans nos formations en salle à 990 €.
+Ces tarifs de location concernent uniquement les candidats libres. La formation en salle à 990 € comprend la conduite et le véhicule d’examen. Pour la formation en ligne, la conduite et le véhicule du premier passage sont en supplément, sur [devis](/contact).
 
 ### Nos atouts
 
-- ✅ **94% de taux de réussite** aux examens
+- ✅ [Nos indicateurs et leurs sources](/nos-chiffres)
 - ✅ **${nbAvisGoogle} avis Google** avec note ${noteGoogle}/5
 - ✅ **10+ ans d'expérience** dans la formation T3P
 - ✅ **Formateurs professionnels** issus du métier
@@ -1399,8 +1399,8 @@ Consultez nos guides complets pour chaque profession :
   {
     slug: "formation-vmdtr-2026-devenir-conducteur-moto-taxi",
     title: "Formation VMDTR 2026 : Devenir conducteur moto-taxi",
-    metaDescription: "Guide complet 2026 pour devenir conducteur moto-taxi VMDTR : formation 35h, examen, carte professionnelle, réglementation et équipement. Toutes les étapes.",
-    excerpt: "Découvrez comment devenir conducteur moto-taxi en 2026 : formation VMDTR de 35h, prérequis, examen et création d'activité. Le guide pratique pour se lancer.",
+    metaDescription: "Guide complet 2026 pour devenir conducteur moto-taxi VMDTR : formation, examen, carte professionnelle, réglementation et équipement. Toutes les étapes.",
+    excerpt: "Découvrez comment devenir conducteur moto-taxi en 2026 : formation VMDTR, prérequis, examen et création d'activité. Le guide pratique pour se lancer.",
     category: "VMDTR",
     readTime: "11 min",
     publishDate: "2026-01-20",
@@ -1411,7 +1411,7 @@ Consultez nos guides complets pour chaque profession :
 
 Le transport de personnes à moto, encadré par le statut VMDTR (Véhicule Motorisé à Deux ou Trois Roues), connaît un essor significatif en 2026. Face aux embouteillages croissants des grandes métropoles, le moto-taxi s'impose comme une solution de mobilité rapide et prisée par une clientèle professionnelle.
 
-Chez **ECOLE T3P à Montrouge**, nous proposons la formation VMDTR initiale de **35 heures** pour obtenir votre carte professionnelle. Ce guide vous présente toutes les étapes pour exercer ce métier en 2026.
+Chez **ECOLE T3P à Montrouge**, nous proposons la formation VMDTR initiale en journée ou en soirée pour obtenir votre carte professionnelle. Ce guide vous présente toutes les étapes pour exercer ce métier en 2026.
 
 ## Qu'est-ce que le VMDTR ?
 
@@ -1435,7 +1435,7 @@ Le VMDTR désigne l'activité de **transport de personnes à titre onéreux** su
 | Véhicule | 2/3 roues | 4 roues | 4 roues |
 | Réservation | Obligatoire | Obligatoire | Facultative |
 | Nombre passagers | 1-2 max | 1-8 | 1-4 |
-| Formation initiale | 35 h | 35 h | 35 h |
+| Formation initiale | Jour ou soir | Jour ou soir | Jour ou soir |
 | Licence ADS | Non | Non | Oui |
 
 ## Les nouveautés 2026 pour les conducteurs VMDTR
@@ -1495,9 +1495,9 @@ Depuis janvier 2026 :
 
 ### Durée et organisation
 
-La formation VMDTR initiale dure **35 heures**, en salle à Montrouge : en journée (1 semaine, 9h30-16h30) ou en soirée (2 semaines, 18h-21h30), pour 990€ tout compris, moto d'examen fournie.
+La formation VMDTR initiale se déroule en salle à Montrouge : en journée (1 semaine, 9h30-16h30) ou en soirée (2 semaines, 18h-21h30), pour 990€ tout compris, moto d'examen fournie.
 
-Vous habitez loin de Montrouge ? La [formation en ligne sur T3P Campus](/preparation-examen-en-ligne) prépare au même examen, à votre rythme, pour 596€ frais d'examen compris ; la moto de l'examen pratique se loue alors à part.
+Vous habitez loin de Montrouge ? La [formation en ligne sur T3P Campus](/preparation-examen-en-ligne) prépare au même examen, à votre rythme, pour 596€ frais du premier examen compris, conduite et moto en supplément sur devis.
 
 ### Programme détaillé
 
@@ -1546,7 +1546,7 @@ Tous les 5 ans, vous devez suivre une formation continue de **14 heures** (250�
 ### Modalités de l'examen
 
 **Cas 1 : Vous avez déjà une carte VTC ou Taxi**
-→ Si votre résultat d'examen T3P a moins de 3 ans, la passerelle VMDTR de 7 heures (665 € tout compris, frais d'examen de 165 € inclus) permet d'obtenir la mention VMDTR sans repasser l'intégralité de l'examen T3P : vous ne passez que les 2 épreuves spécifiques VMDTR à la CMA. Au-delà de 3 ans, c'est la formation initiale de 35 heures (990 €).
+→ Si votre résultat d'examen T3P a moins de 3 ans, la passerelle VMDTR de 7 heures (665 € tout compris, frais du premier examen inclus) permet d'obtenir la mention VMDTR sans repasser l'intégralité de l'examen T3P : vous ne passez que les 2 épreuves spécifiques VMDTR à la CMA. Au-delà de 3 ans, c'est la formation initiale (990 €).
 
 **Cas 2 : Vous n'avez aucune carte T3P**
 → Vous devez passer l'examen T3P complet avec les épreuves spécifiques VMDTR :
@@ -1721,7 +1721,7 @@ L'inscription au registre VTC est **obligatoire** pour exercer en VMDTR :
 |-------|-------|-------|
 | Vérification éligibilité | 1 jour | 1 jour |
 | Passerelle VMDTR (résultat d'examen T3P de moins de 3 ans) | 7 h | Variable |
-| Formation initiale VMDTR (sans résultat d'examen T3P de moins de 3 ans) | 35 h | 1 à 2 semaines |
+| Formation initiale VMDTR (sans résultat d'examen T3P de moins de 3 ans) | Jour ou soir | 1 à 2 semaines |
 | Dossier préfecture | Variable | Variable |
 | Création entreprise | 1-2 semaines | Variable |
 | Équipement véhicule | 1-2 semaines | Variable |
@@ -1749,13 +1749,13 @@ L'inscription au registre VTC est **obligatoire** pour exercer en VMDTR :
 
 ## Conclusion : le VMDTR, une niche à exploiter en 2026
 
-Le métier de conducteur moto-taxi représente une opportunité intéressante pour les passionnés de deux-roues souhaitant exercer dans le transport de personnes. La formation de 35 heures et l'investissement modéré en font une activité accessible.
+Le métier de conducteur moto-taxi représente une opportunité intéressante pour les passionnés de deux-roues souhaitant exercer dans le transport de personnes. La formation en salle et l'investissement modéré en font une activité accessible.
 
 **Chez ECOLE T3P**, nous vous accompagnons dans votre projet :
-- ✅ Formation VMDTR initiale de 35 heures
+- ✅ Formation VMDTR initiale en journée ou en soirée
 - ✅ Accompagnement administratif complet
-- ✅ Formation en ligne sur T3P Campus, à votre rythme (596€, frais d'examen compris)
-- ✅ Location de la moto d'examen pour les candidats libres et les élèves de la formation en ligne (299€) — la moto est déjà incluse dans notre formation en salle à 990€
+- ✅ Formation en ligne sur T3P Campus, à votre rythme (596€, frais du premier examen compris, conduite et moto en supplément sur devis)
+- ✅ Location de la moto d'examen pour les candidats libres uniquement (299€) — la moto est déjà incluse dans notre formation en salle à 990€
 - ✅ Formation continue obligatoire (170€ VTC · 250€ Taxi/VMDTR)
 
 **Intéressé ?** Prenez rendez-vous pour un entretien gratuit et personnalisé.
@@ -1788,7 +1788,7 @@ Découvrez nos autres guides sur les métiers du transport :
 
 Le métier de chauffeur de taxi reste en 2026 une profession noble et recherchée. Malgré la concurrence des VTC, les taxis conservent des avantages exclusifs : maraude, voies de bus, stations dédiées et une clientèle fidèle. Les évolutions réglementaires de 2026, notamment les Zones à Faibles Émissions (ZFE), transforment également ce secteur.
 
-Chez **ECOLE T3P à Montrouge**, nous formons les futurs chauffeurs taxi avec un taux de réussite de **94%**. Ce guide vous présente toutes les étapes pour réussir votre reconversion en 2026.
+Chez **ECOLE T3P à Montrouge**, nous formons les futurs chauffeurs taxi. Ce guide vous présente toutes les étapes pour réussir votre reconversion en 2026.
 
 ## Les nouveautés 2026 pour les chauffeurs Taxi
 
@@ -1851,15 +1851,15 @@ La formation n'est pas légalement obligatoire pour passer l'examen, mais elle e
 
 | | Avec formation | Candidat libre |
 |---|---|---|
-| Taux de réussite | **94% chez ECOLE T3P** | Non communiqué |
-| Durée de préparation | 35 heures (1 semaine en journée ou 2 semaines en soirée) | À organiser seul |
+| Véhicule pour le premier passage | Fourni en formule présentielle | À prévoir |
+| Durée de préparation | 1 semaine en journée ou 2 semaines en soirée | À organiser seul |
 | Accompagnement | Personnalisé | Aucun |
 | Connaissance locale | Enseignée | À acquérir seul |
 | Examens blancs | Inclus | À organiser seul |
 
 ### Le programme de formation ECOLE T3P
 
-Notre formation Taxi en salle dure 35 heures et couvre tous les modules de l'examen, en journée (1 semaine) ou en soirée (2 semaines) :
+Notre formation Taxi en salle couvre tous les modules de l'examen, en journée (1 semaine) ou en soirée (2 semaines) :
 
 #### Module 1 : Réglementation T3P
 - Loi sur les taxis et VTC
@@ -1909,7 +1909,7 @@ Notre formation Taxi en salle dure 35 heures et couvre tous les modules de l'exa
 | Soirée | 2 semaines | 18h-21h30 | Salariés en poste |
 | En ligne ([T3P Campus](/preparation-examen-en-ligne)) | À votre rythme | Libres | Candidats éloignés de Montrouge, contraintes familiales |
 
-En salle (journée ou soirée), la formation coûte 990€ tout compris, véhicule d'examen fourni. En ligne sur T3P Campus, elle coûte 596€, frais d'examen compris ; le véhicule de l'examen pratique se loue à part.
+En salle (journée ou soirée), la formation coûte 990€ tout compris, véhicule d'examen fourni. En ligne sur T3P Campus, elle coûte 596€, frais du premier examen compris, conduite et véhicule en supplément sur devis.
 
 ## L'examen Taxi en 2026
 
@@ -1957,7 +1957,7 @@ Mise en situation professionnelle de **45 minutes maximum** (dont 20 min de cond
 4. **Mémorisez les tarifs** et la réglementation
 5. **Dormez bien** la veille de l'examen
 
-**Taux de réussite ECOLE T3P : 94%**
+[Consultez les indicateurs du centre et leurs sources](/nos-chiffres).
 
 ## Après l'examen : obtenir sa carte Taxi
 
@@ -2119,7 +2119,7 @@ Le métier de chauffeur taxi reste une excellente opportunité en 2026. Les excl
 
 **Chez ECOLE T3P**, nous vous accompagnons de A à Z :
 - ✅ Vérification gratuite de votre éligibilité
-- ✅ Formation complète avec 94% de réussite
+- ✅ Formation en salle avec conduite et véhicule d’examen
 - ✅ Accompagnement administratif post-formation
 - ✅ Conseils pour l'obtention de l'ADS
 - ✅ Paiement en 4x sans frais
@@ -2154,7 +2154,7 @@ Découvrez nos autres guides sur les métiers du transport :
 
 Le secteur du VTC (Voiture de Transport avec Chauffeur) connaît des évolutions majeures en 2026. Entre les nouvelles Zones à Faibles Émissions (ZFE), l'essor des véhicules électriques et les évolutions réglementaires, devenir chauffeur VTC nécessite une préparation adaptée à ces nouvelles réalités.
 
-Chez **ECOLE T3P à Montrouge**, nous formons les futurs chauffeurs VTC avec un taux de réussite de **94%**. Ce guide vous présente toutes les étapes pour réussir votre reconversion en 2026.
+Chez **ECOLE T3P à Montrouge**, nous formons les futurs chauffeurs VTC. Ce guide vous présente toutes les étapes pour réussir votre reconversion en 2026.
 
 ## Les nouveautés 2026 pour les chauffeurs VTC
 
@@ -2214,14 +2214,14 @@ La formation n'est pas légalement obligatoire pour passer l'examen, mais elle e
 
 | | Avec formation | Candidat libre |
 |---|---|---|
-| Taux de réussite | **94% chez ECOLE T3P** | Non communiqué |
-| Durée de préparation | 35 heures (1 semaine en journée ou 2 semaines en soirée) | À organiser seul |
+| Véhicule pour le premier passage | Fourni en formule présentielle | À prévoir |
+| Durée de préparation | 1 semaine en journée ou 2 semaines en soirée | À organiser seul |
 | Accompagnement | Personnalisé | Aucun |
 | Examens blancs | Inclus | À organiser seul |
 
 ### Le programme de formation ECOLE T3P
 
-Notre formation VTC en salle dure 35 heures et couvre tous les modules de l'examen, en journée (1 semaine) ou en soirée (2 semaines) :
+Notre formation VTC en salle couvre tous les modules de l'examen, en journée (1 semaine) ou en soirée (2 semaines) :
 
 #### Module 1 : Réglementation T3P
 - Loi Grandguillaume et évolutions 2026
@@ -2266,7 +2266,7 @@ Notre formation VTC en salle dure 35 heures et couvre tous les modules de l'exam
 | Soirée | 2 semaines | 18h-21h30 | Salariés en poste |
 | En ligne ([T3P Campus](/preparation-examen-en-ligne)) | À votre rythme | Libres | Candidats éloignés de Montrouge, contraintes familiales |
 
-En salle (journée ou soirée), la formation coûte 990€ tout compris, véhicule d'examen fourni. En ligne sur T3P Campus, elle coûte 596€, frais d'examen compris ; le véhicule de l'examen pratique se loue à part.
+En salle (journée ou soirée), la formation coûte 990€ tout compris, véhicule d'examen fourni. En ligne sur T3P Campus, elle coûte 596€, frais du premier examen compris, conduite et véhicule en supplément sur devis.
 
 ## L'examen VTC en 2026
 
@@ -2314,7 +2314,7 @@ Mise en situation professionnelle de **45 minutes maximum** (dont 20 min de cond
 4. **Dormez bien** la veille de l'examen
 5. **Arrivez en avance** le jour J
 
-**Taux de réussite ECOLE T3P : 94%**
+[Consultez les indicateurs du centre et leurs sources](/nos-chiffres).
 
 ## Après l'examen : obtenir sa carte VTC
 
@@ -2393,7 +2393,7 @@ Le métier de chauffeur VTC reste une excellente opportunité de reconversion en
 
 **Chez ECOLE T3P**, nous vous accompagnons de A à Z :
 - ✅ Vérification gratuite de votre éligibilité
-- ✅ Formation complète avec 94% de réussite
+- ✅ Formation en salle avec conduite et véhicule d’examen
 - ✅ Accompagnement administratif post-formation
 - ✅ Paiement en 4x sans frais
 
@@ -2437,7 +2437,7 @@ Avant de vous lancer, assurez-vous de remplir ces conditions :
 
 ## La formation VTC obligatoire
 
-La formation n'est pas obligatoire pour se présenter à l'examen, mais elle est **fortement recommandée**. Chez ECOLE T3P, notre formation de 35 heures couvre :
+La formation n'est pas obligatoire pour se présenter à l'examen, mais elle est **fortement recommandée**. Chez ECOLE T3P, notre formation couvre :
 
 ### Module théorique
 - Réglementation du transport public particulier de personnes
@@ -2466,7 +2466,7 @@ L'examen comprend **7 épreuves écrites** (tronc commun + spécifiques VTC) :
 
 Admissibilité : moyenne ≥ 10/20 sans note éliminatoire (< 6/20, sauf anglais < 4/20). Puis épreuve pratique (45 min), admission ≥ 12/20.
 
-**Taux de réussite ECOLE T3P : 94%**
+[Consultez les indicateurs du centre et leurs sources](/nos-chiffres).
 
 ## Obtenir sa carte professionnelle VTC
 
@@ -2506,8 +2506,8 @@ La carte T3P (Transport Public Particulier de Personnes) est le sésame obligato
 
 La formation n'est pas obligatoire pour passer l'examen, mais elle est **fortement recommandée**. Voici pourquoi :
 
-- **Taux de réussite ECOLE T3P** : 94 %
-- **Gain de temps** : 35 heures de formation, en 1 semaine ou en 2 semaines de cours du soir
+- [Nos chiffres et leurs sources](/nos-chiffres)
+- **Gain de temps** : 1 semaine en journée ou 2 semaines de cours du soir
 - **Accompagnement** : Suivi personnalisé par des formateurs experts
 - **Préparation complète** : Théorie + pratique
 
@@ -2683,13 +2683,13 @@ Avant tout, assurez-vous de remplir les conditions :
 La formation initiale est votre meilleur atout pour réussir l'examen.
 
 ### Chez ECOLE T3P :
-- **Durée** : 35 heures en salle
-- **Format** : en salle à Montrouge, en journée ou en soirée (990€ tout compris) — ou [en ligne sur T3P Campus](/preparation-examen-en-ligne), à votre rythme (596€, frais d'examen compris, véhicule d'examen en location)
-- **Contenu** : Théorie + pratique
+- **Durée** : 5 journées ou 10 soirées, selon la session
+- **Format** : en salle à Montrouge, en journée ou en soirée (990€ tout compris) — ou [en ligne sur T3P Campus](/preparation-examen-en-ligne), à votre rythme (596€, frais du premier examen compris, conduite et véhicule en supplément sur devis)
+- **En salle** : théorie et pratique
 - **Examens blancs** : Inclus
 
 ### Pourquoi se former ?
-- 94% de réussite avec formation
+- Examens blancs pour évaluer sa préparation
 - Accompagnement personnalisé
 - Préparation complète à l'examen
 
@@ -2758,7 +2758,7 @@ Avec votre carte en poche, vous pouvez exercer ! Mais il reste quelques démarch
 
 | Étape | Durée |
 |-------|-------|
-| Formation | 35 h en salle : 1 semaine (journée) ou 2 semaines (soirée) — ou en ligne, à votre rythme |
+| Formation | En salle : 1 semaine (journée) ou 2 semaines (soirée) — ou en ligne, à votre rythme |
 | Attente examen | 2-4 semaines |
 | Examen + résultats | 1 semaine |
 | Dossier préfecture | 2 à 4 semaines |
@@ -2872,7 +2872,7 @@ Pour vous inscrire à notre formation, vous devez :
 
 ## Le programme de formation ECOLE T3P
 
-Notre passerelle vers VMDTR dure 7 heures et s'adresse aux titulaires d'un résultat d'examen T3P (VTC ou Taxi) de moins de 3 ans, à 665 € tout compris, frais d'examen de 165 € inclus.
+Notre passerelle vers VMDTR dure 7 heures et s'adresse aux titulaires d'un résultat d'examen T3P (VTC ou Taxi) de moins de 3 ans, à 665 € tout compris, frais du premier examen inclus.
 
 ### Module 1 : Réglementation
 - Cadre légal du transport de personnes
@@ -2898,7 +2898,7 @@ Notre passerelle vers VMDTR dure 7 heures et s'adresse aux titulaires d'un résu
 
 ## L'examen VMDTR
 
-Avec un résultat d'examen T3P de moins de 3 ans, la passerelle de 7 heures vous prépare aux 2 modules spécifiques VMDTR, que vous passez à la CMA (frais d'examen de 165 € inclus dans les 665 €).
+Avec un résultat d'examen T3P de moins de 3 ans, la passerelle de 7 heures vous prépare aux 2 modules spécifiques VMDTR, que vous passez à la CMA (frais du premier examen inclus dans les 665 €).
 
 Sans carte T3P existante, vous devez passer l'examen T3P complet avec les **épreuves spécifiques VMDTR** :
 
@@ -2907,7 +2907,7 @@ Sans carte T3P existante, vous devez passer l'examen T3P complet avec les **épr
 
 Plus le tronc commun (A à E) identique à Taxi et VTC. Admissibilité : moyenne ≥ 10/20. Épreuve pratique : 45 min, admission ≥ 12/20.
 
-Notre taux de réussite est de **94%**.
+[Consultez les indicateurs du centre et leurs sources](/nos-chiffres).
 
 ## Les débouchés professionnels
 
