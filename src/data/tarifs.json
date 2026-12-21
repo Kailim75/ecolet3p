@@ -7,7 +7,13 @@
   "continueTaxi": 250,
   "continueVMDTR": 250,
   "passerelle": 665,
-  "fraisExamenPasserelle": 165,
+  "fraisExamenPasserelle": 168,
+  "fraisAdmissionSeule": 118,
+  "cma2027": {
+    "examenComplet": 246,
+    "passerelle": 171,
+    "admissionSeule": 120
+  },
   "recuperationPoints": 250,
   "pmr": 290,
   "anglais": 350,
