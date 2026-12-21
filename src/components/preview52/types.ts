@@ -6,6 +6,7 @@ export type Project = {
   job: Job;
   kind: "initial" | "bridge" | "renew" | "mobility" | "rental";
   format?: Format;
+  premium?: boolean;
   sector?: "75" | "92";
 };
 
