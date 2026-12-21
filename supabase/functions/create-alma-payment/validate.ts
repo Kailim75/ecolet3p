@@ -19,6 +19,10 @@ const initiales: readonly Offer[] = [
 
 export const almaOffers: readonly Offer[] = [
   ...initiales.flatMap(o => formats(o.id, o.title, o.amountCents)),
+  // Premium est une formule distincte des packs du catalogue, pour les deux rythmes.
+  ...formats("premium-taxi", "Formation Taxi Premium", 119000),
+  ...formats("premium-vtc", "Formation VTC Premium", 119000),
+  ...formats("premium-vmdtr", "Formation VMDTR Premium", 119000),
   { id: "continue-vtc", title: "Formation Continue VTC", amountCents: 17000 },
   { id: "continue-taxi", title: "Formation Continue Taxi", amountCents: 25000 },
   { id: "continue-vmdtr", title: "Formation Continue VMDTR", amountCents: 25000 },
@@ -40,7 +44,7 @@ export const almaOffers: readonly Offer[] = [
   ...formats("pack-accessibilite", "Pack Accessibilité", 115000),
 ];
 
-const legacyOffers = [...initiales, ...almaOffers.filter(o => !o.id.startsWith("initiale-"))];
+const legacyOffers = [...initiales, ...almaOffers.filter(o => !o.id.startsWith("initiale-") && !o.id.startsWith("premium-"))];
 const allowedFields = new Set([
   "offer_id", "amount", "formation_title", "installments_count",
   "customer_first_name", "customer_last_name", "customer_email", "customer_phone",
