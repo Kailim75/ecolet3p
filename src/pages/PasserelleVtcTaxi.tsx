@@ -25,14 +25,14 @@ const passerelleDirections = [
 
 const whyChooseUs = [
   { icon: Shield, title: "Centre agréé Préfecture 92", desc: "Agrément n° 23/005 — formation reconnue par les autorités compétentes." },
-  { icon: Award, title: "94% de réussite à l'examen", desc: "Grâce à une préparation ciblée sur les 2 modules spécifiques de la profession visée." },
-  { icon: Euro, title: "665€ tout compris, sans surprise", desc: "Frais d'examen de 165€ inclus. Paiement en 4× 166,25€ sans frais via Alma." },
+  { icon: Award, title: "En cas de premier échec", desc: "Retour en cours après un échec à l’écrit ou véhicule fourni au deuxième passage après un échec pratique, même en ligne. Les nouveaux frais CMA restent à votre charge." },
+  { icon: Euro, title: "665€ tout compris, sans surprise", desc: "Frais du premier examen CMA inclus. Paiement en 4× 166,25€ sans frais via Alma." },
   { icon: Zap, title: "Formation accélérée", desc: "Obtenez votre seconde carte professionnelle rapidement avec une préparation intensive." },
 ];
 
 const results = [
-  { value: "+2 000", label: "chauffeurs déjà formés depuis 2014" },
-  { value: "94%", label: "de réussite" },
+  { value: "2", label: "modules spécifiques à préparer" },
+  { value: "2 h", label: "de conduite en formule présentielle" },
   { value: `${noteGoogle}/5`, label: `sur ${nbAvisGoogle} avis Google` },
   { value: `${tarifs.dureePasserelleHeures} h`, label: `de formation vers VTC ou VMDTR (${tarifs.dureePasserelleTaxiHeures} h vers Taxi)` },
 ];
@@ -41,13 +41,14 @@ const programSteps = [
   { step: "1", title: "Analyse de votre situation", desc: "Vérification de vos résultats T3P et orientation vers les modules adaptés." },
   { step: "2", title: "Préparation modules spécifiques", desc: "Formation intensive aux 2 modules propres à la profession visée (VTC, Taxi ou VMDTR)." },
   { step: "3", title: "Conduite pratique incluse", desc: "2 heures de conduite avec véhicule fourni pour la présentation à l'examen pratique." },
-  { step: "4", title: "Passage de l'examen CMA", desc: "Frais d'examen inclus, accompagnement le jour J et suivi jusqu'à l'obtention de la carte." },
+  { step: "4", title: "Passage de l'examen CMA", desc: "Frais du premier examen CMA inclus, accompagnement le jour J et suivi jusqu'à l'obtention de la carte." },
 ];
 
 const faqs = [
   { question: "Quelle est la différence entre passerelle et formation initiale ?", answer: "La passerelle est réservée aux titulaires d'un résultat d'examen T3P de moins de 3 ans. Elle permet de passer d'une profession à une autre (VTC, Taxi ou VMDTR) à 665€ tout compris, contre 990€ pour une formation initiale complète. Vous ne passez que les 2 modules spécifiques à la nouvelle profession." },
-  { question: "Combien de temps dure la passerelle ?", answer: "La passerelle vers VTC ou vers VMDTR dure 7 heures ; la passerelle vers Taxi dure 14 heures, car elle ajoute les modules propres au taxi. Le tarif est le même dans les deux cas : 665€ tout compris, frais d'examen inclus." },
-  { question: "Que comprend le tarif de 665€ ?", answer: "Le tarif inclut la préparation aux 2 modules spécifiques de la profession visée, 2 heures de conduite pour la présentation à l'examen pratique, les frais d'examen de 165€ et la mise à disposition du véhicule le jour de l'examen. Paiement en 4× 166,25€ sans frais via Alma." },
+  { question: "Combien de temps dure la passerelle ?", answer: "La passerelle vers VTC ou vers VMDTR dure 7 heures ; la passerelle vers Taxi dure 14 heures, car elle ajoute les modules propres au taxi. Le tarif est le même dans les deux cas : 665€ tout compris, frais du premier examen CMA inclus." },
+  { question: "Que comprend le tarif de 665€ ?", answer: "Le tarif inclut la préparation aux 2 modules spécifiques de la profession visée, 2 heures de conduite pour la présentation à l'examen pratique, les frais du premier examen CMA et la mise à disposition du véhicule le jour de l'examen. Paiement en 4× 166,25€ sans frais via Alma." },
+  { question: "Que se passe-t-il en cas d’échec ?", answer: "En salle comme en ligne, nous vous accueillons à nouveau en cours après un premier échec à l’écrit ou fournissons un véhicule pour le deuxième passage après un échec à la conduite. Les nouveaux frais CMA restent à votre charge." },
   { question: "Quelles passerelles sont possibles ?", answer: "Toutes les directions sont possibles : Taxi vers VTC, VTC vers Taxi, VTC vers VMDTR, Taxi vers VMDTR, VMDTR vers VTC, VMDTR vers Taxi. La seule condition est d'avoir obtenu vos résultats d'examen T3P depuis moins de 3 ans." },
   { question: "Quels documents dois-je fournir ?", answer: "Vos résultats d'examen T3P datant de moins de 3 ans, une pièce d'identité en cours de validité, un justificatif de domicile de moins de 3 mois et une photo d'identité. Notre équipe vous accompagne pour le reste des démarches." },
   { question: "Combien de temps faut-il pour obtenir la seconde carte ?", answer: "La formation est accélérée. Après l'examen, les délais dépendent de la préfecture (généralement 2 à 4 semaines). Nous vous accompagnons dans toutes les démarches administratives jusqu'à l'obtention de votre carte." },
@@ -92,7 +93,7 @@ const PasserelleVtcTaxi = () => {
       <DynamicSEOHead
         pageUrl="/passerelle-vtc-taxi"
         defaultTitle="Passerelle VTC Taxi VMDTR — 665€ | ECOLE T3P"
-        defaultDescription="Formation passerelle VTC ↔ Taxi ↔ VMDTR à Montrouge (92). 665€ tout compris, frais d'examen inclus. 94% de réussite."
+        defaultDescription="Formation passerelle VTC ↔ Taxi ↔ VMDTR à Montrouge (92). 665€ tout compris, frais du premier examen CMA inclus."
         canonicalUrl="https://ecolet3p.fr/passerelle-vtc-taxi"
       >
         <script type="application/ld+json">{JSON.stringify(courseSchema)}</script>
@@ -144,7 +145,7 @@ const PasserelleVtcTaxi = () => {
               className="text-white/80 text-base md:text-lg mb-8 max-w-2xl"
             >
               Vous êtes déjà chauffeur VTC, Taxi ou VMDTR ? Obtenez une double carte professionnelle 
-              grâce à notre formation passerelle. <strong className="text-white">665€ tout compris</strong>, frais d'examen inclus, 
+              grâce à notre formation passerelle. <strong className="text-white">665€ tout compris</strong>, frais du premier examen CMA inclus, 
               paiement en 4× sans frais.
             </motion.p>
 
@@ -158,10 +159,10 @@ const PasserelleVtcTaxi = () => {
                 <Euro className="w-4 h-4" /> 665€ tout compris
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Award className="w-4 h-4" /> 94% de réussite
+                <Award className="w-4 h-4" /> 2 h de conduite
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Clock className="w-4 h-4" /> Frais d'examen inclus
+                <Clock className="w-4 h-4" /> Frais du premier examen CMA inclus
               </span>
             </motion.div>
 
@@ -175,7 +176,7 @@ const PasserelleVtcTaxi = () => {
                 onClick={() => setShowForm(true)}
                 className="btn-cta-orange px-8 py-4 text-base font-bold rounded-lg inline-flex items-center justify-center gap-2"
               >
-                <GraduationCap className="w-5 h-5" /> Réserver ma place
+                <GraduationCap className="w-5 h-5" /> Demander une place
               </button>
               <a
                 href="tel:+33188750555"
@@ -208,8 +209,8 @@ const PasserelleVtcTaxi = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { icon: Calendar, value: "Depuis 2014", label: "+10 ans d'expérience" },
-              { icon: Users, value: "+2 000", label: "Chauffeurs formés" },
-              { icon: Award, value: "94%", label: "Taux de réussite" },
+              { icon: Users, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
+              { icon: Award, value: "2 h", label: "De conduite en formule présentielle" },
               { icon: Star, value: `${noteGoogle}/5`, label: `${nbAvisGoogle} avis Google` },
             ].map((s) => (
               <div key={s.label} className="flex items-center gap-3">
@@ -263,10 +264,9 @@ const PasserelleVtcTaxi = () => {
       <section className="section-padding bg-primary/5">
         <div className="container-custom">
           <div className="text-center mb-12">
-            <h2 className="section-title">Des résultats concrets, pas des promesses</h2>
+            <h2 className="section-title">La passerelle en chiffres</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto mt-4">
-              Depuis 2014, nous accompagnons les chauffeurs d'Île-de-France vers la réussite. 
-              Nos chiffres parlent d'eux-mêmes.
+              Choisissez le métier que vous voulez préparer pour connaître la durée de votre formation.
             </p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-4xl mx-auto">
@@ -369,11 +369,11 @@ const PasserelleVtcTaxi = () => {
               features={[
                 "Préparation aux 2 modules spécifiques (Taxi, VTC ou VMDTR)",
                 "Présentation à la conduite avec 2h de conduite incluses",
-                "Frais d'examen de 165€ inclus",
+                "Frais du premier examen CMA inclus",
                 "Mise à disposition du véhicule le jour de l'examen",
                 "Condition : résultats d'examen T3P de moins de 3 ans",
               ]}
-              examFees="Frais d'examen de 165€ inclus"
+              examFees="Frais du premier examen CMA inclus"
               onRegister={() => setShowForm(true)}
             />
           </div>
@@ -429,7 +429,7 @@ const PasserelleVtcTaxi = () => {
                 ECOLE T3P prend en charge l'intégralité du processus : inscription à l'examen, préparation intensive 
                 aux 2 modules, 2 heures de conduite pratique, mise à disposition du véhicule le jour de l'examen 
                 et accompagnement administratif jusqu'à l'obtention de la nouvelle carte professionnelle. 
-                Les frais d'examen de 165€ sont inclus dans le tarif de 665€.
+                Les frais du premier examen CMA sont inclus dans le tarif de 665€.
               </p>
             </div>
           </div>
@@ -521,7 +521,7 @@ const PasserelleVtcTaxi = () => {
               Doublez vos opportunités dès maintenant
             </h2>
             <p className="text-white/80 mb-4 max-w-2xl mx-auto text-lg">
-              Rejoignez les +2 000 chauffeurs formés par ECOLE T3P. 
+              Préparez votre nouvelle carte professionnelle à Montrouge.
               Formation passerelle à 665€ tout compris — accompagnement jusqu'à l'obtention de votre carte.
             </p>
             <p className="text-white font-semibold mb-8">
@@ -532,7 +532,7 @@ const PasserelleVtcTaxi = () => {
                 onClick={() => setShowForm(true)}
                 className="btn-cta-orange px-10 py-4 text-lg font-bold rounded-lg inline-flex items-center gap-2"
               >
-                Réserver ma place <ArrowRight className="w-5 h-5" />
+                Demander une place <ArrowRight className="w-5 h-5" />
               </button>
               <a href="tel:+33188750555" className="text-white/80 hover:text-white font-semibold inline-flex items-center gap-2 text-lg">
                 <Phone className="w-5 h-5" /> 01 88 75 05 55
