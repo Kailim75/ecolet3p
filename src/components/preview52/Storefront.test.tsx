@@ -104,9 +104,14 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(quick).toHaveLength(7);
     expect(quick[1]).toHaveAccessibleName("Devenir taxi");
     expect(quick[2]).toHaveAccessibleName("Devenir taxi moto");
-    const services = within(screen.getByRole("region", { name: "Autres projets" }));
-    expect(services.getAllByRole("button")).toHaveLength(4);
-    expect(services.queryByRole("button", { name: /moto/i })).not.toBeInTheDocument();
+    expect(quick.slice(3).map((button) => button.textContent)).toEqual([
+      "Renouveler ma carte",
+      "Passerelle",
+      "Mobilité Taxi",
+      "Louer un véhicule",
+    ]);
+    expect(quick[0].closest("nav")).toHaveAttribute("id", "services");
+    expect(screen.getAllByRole("button", { name: "Louer un véhicule" })).toHaveLength(1);
 
     const goals = within(screen.getByRole("group", { name: "Objectif de formation" }));
     fireEvent.click(goals.getByRole("button", { name: "Passerelle" }));
@@ -143,6 +148,10 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(dialog()).toHaveTextContent("596 €");
     expect(dialog()).toHaveTextContent("990 €");
     expect(dialog()).not.toHaveTextContent("440 €");
+    expect(dialog()).not.toHaveTextContent("394 €");
+    expect(inDialog().getByRole("button", { name: "Demander un devis pour la pratique" })).toBeVisible();
+    expect(dialog()).toHaveTextContent("Les deux tarifs incluent les frais du premier examen.");
+    fireEvent.click(inDialog().getByText("J’ai déjà un devis"));
     fireEvent.change(inDialog().getByLabelText(/Votre devis de conduite/), { target: { value: "218,40" } });
     expect(dialog()).toHaveTextContent("814,40 €");
     close();
@@ -241,8 +250,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
 
   it("conserve l’identifiant du cours choisi en relançant le guide puis en vérifiant la demande", async () => {
     await visit("/", [february, march]);
-    fireEvent.click(screen.getByLabelText(/Choisir mes horaires · Mars 2027/));
-    fireEvent.click(screen.getByRole("button", { name: /15 mars · 990/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Demander une place · Soir · 15 mars · 990/ }));
     close();
     fireEvent.click(screen.getByRole("button", { name: "Trouver ma formation" }));
     press("Devenir chauffeur");
@@ -298,6 +306,7 @@ it("calcule le budget de la passerelle, sans hériter du seuil de la première c
   fireEvent.click(screen.getByRole("button", { name: "Comparer les budgets" }));
   press("Passerelle");
   press("Comparer les budgets · VTC");
+  fireEvent.click(inDialog().getByText("J’ai déjà un devis"));
   const input = inDialog().getByLabelText(/Votre devis de conduite/);
   fireEvent.change(input, { target: { value: "218,40" } });
   expect(dialog()).toHaveTextContent("614,40 €");
@@ -325,7 +334,7 @@ it("affiche les formules puis les cours de février avant un dossier clos, avec 
   expect(window.location.hash).toBe("#planning");
   expect(agenda.querySelector("h3")).toHaveTextContent("Février 2027");
   expect(agenda.querySelector(".calendar-closed")).not.toHaveAttribute("open");
-  expect(agenda.querySelector(".calendar-options")).not.toHaveAttribute("open");
+  expect(calendar.queryByText("Choisir mes horaires")).not.toBeInTheDocument();
   expect(agenda).toHaveTextContent("8 au 19 février");
   expect(agenda).toHaveTextContent("15 au 19 février");
   expect(agenda).toHaveTextContent("23 février");
@@ -333,8 +342,9 @@ it("affiche les formules puis les cours de février avant un dossier clos, avec 
   fireEvent.click(calendar.getByText("Modifier"));
   fireEvent.click(calendar.getByRole("button", { name: "Journée" }));
   expect(agenda.querySelector(".month-grid")).not.toHaveTextContent("8 au 19 février");
-  fireEvent.click(calendar.getByLabelText(/Choisir mes horaires · Février/));
-  fireEvent.click(calendar.getByRole("button", { name: /15 au 19 février · 990/ }));
+  fireEvent.click(
+    calendar.getByRole("button", { name: /Demander une place · Journée · 15 au 19 février · 990/ }),
+  );
   expect(dialog()).toHaveTextContent(/15 au 19 février 2027/);
   expect(dialog()).toHaveTextContent(/09:30 – 16:30/);
   close();
@@ -354,3 +364,46 @@ it("relie le métier comparé au calendrier et ne propose aucune date VTC à un 
     within(agenda).getByRole("button", { name: /Recevoir les dates · Février 2027 · Première carte · Taxi/ }),
   ).toBeVisible();
 });
+
+it("montre le cours, les avis datés et les résultats avant la démonstration Campus", async () => {
+  await visit();
+  expect(screen.getByAltText(/Cours de préparation/)).toHaveAttribute(
+    "src",
+    "/images/hero-formation-session.jpg",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Photo suivante" }));
+  expect(screen.getByAltText(/Un formateur explique/)).toBeVisible();
+  expect(document.getElementById("avis")).toHaveTextContent(/Note relevée en/);
+  expect(screen.getByRole("link", { name: "Lire les avis sur Google" })).toHaveAttribute(
+    "href",
+    expect.stringContaining("google.com/maps"),
+  );
+  expect(screen.getByRole("link", { name: "Résultats de l’école" })).toHaveAttribute("href", "/nos-chiffres");
+  expect(
+    document.getElementById("avis")!.compareDocumentPosition(document.getElementById("campus")!) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+it.each(["Mobilité Taxi", "Renouveler ma carte"])(
+  "propose une alerte sans inventer de mois en l’absence de date pour %s",
+  async (action) => {
+    await visit("/", [february]);
+    const quick = within(screen.getByRole("navigation", { name: "Accès rapides" }));
+    fireEvent.click(quick.getByRole("button", { name: action }));
+    if (action === "Mobilité Taxi") press(/Paris · 75/);
+    else {
+      press("Taxi");
+      press("Voir les sessions · Taxi");
+    }
+    const planning = within(screen.getByRole("region", { name: "Prochaines sessions" }));
+    expect(planning.getByText("Aucune date publiée pour le moment.")).toBeVisible();
+    fireEvent.click(planning.getByRole("button", { name: /Recevoir les dates .*Taxi/ }));
+    expect(dialog()).toHaveTextContent("Prochaine session");
+    expect(dialog()).not.toHaveTextContent("février 2027");
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+    fillContact();
+    press("Recevoir les dates");
+    expectConfirmation();
+  },
+);
