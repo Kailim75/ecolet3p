@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import { noteGoogle, libelleAvisGoogle } from "@/lib/avis";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import AlmaLogo from "@/components/logo/AlmaLogo";
 import BeforeAfterBlock from "@/components/formations/BeforeAfterBlock";
@@ -380,14 +379,7 @@ const AccompagnementGestionActivite = () => {
         </div>
       </section>
 
-      <Dialog open={showForm} onOpenChange={setShowForm}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Inscription — Gestion d'activité</DialogTitle>
-          </DialogHeader>
-          <StepPreRegistrationForm isOpen={showForm} onClose={() => setShowForm(false)} defaultFormation="Formation Gestion & Création d'Entreprise" />
-        </DialogContent>
-      </Dialog>
+      <StepPreRegistrationForm isOpen={showForm} onClose={() => setShowForm(false)} defaultFormation="Formation Gestion & Création d'Entreprise" />
     </Layout>
   );
 };
