@@ -1,3 +1,4 @@
+import { isSitePreview } from "@/lib/sitePreview";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
@@ -5,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import {
   Loader2, Upload, Trash2, FileText, Eye, EyeOff, Link2, Plus, X, AlertTriangle,
@@ -59,7 +61,101 @@ const emptyManual = {
   dossier: "", birth: "", civility: "Monsieur", fullName: "", examType: "VTC Complète", score: "", result: "non_admis", comment: "",
 };
 
-const ExamResultsManager = () => {
+// Le contenu est démonté dès la fermeture, y compris si une requête se termine plus tard.
+const ExamAccess = ({ row }: { row: ExamResultRow }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button type="button" variant="outline" size="sm">
+          Code d’accès<span className="sr-only"> de {row.full_name} · {row.session_label}</span>
+        </Button>
+      </DialogTrigger>
+      {open && <AccessDetails row={row} setOpen={setOpen} />}
+    </Dialog>
+  );
+};
+
+const AccessDetails = ({ row, setOpen }: { row: ExamResultRow; setOpen: (open: boolean) => void }) => {
+  const [verified, setVerified] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState("");
+  const [failed, setFailed] = useState(false);
+  const active = row.is_published && row.expires_at >= new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
+
+  useEffect(() => {
+    const close = () => setOpen(false);
+    const onVisibility = () => { if (document.hidden) close(); };
+    const timeout = code ? window.setTimeout(close, 60_000) : undefined;
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", close);
+    return () => {
+      window.clearTimeout(timeout);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", close);
+    };
+  }, [code, setOpen]);
+
+  const manage = async (revoke: boolean) => {
+    if (busy || (!revoke && (!active || !verified))) return;
+    if (revoke && !window.confirm("Révoquer le code de ce résultat et fermer la session du candidat ?")) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      const { data, error } = await supabase.rpc("manage_exam_access", { p_result_id: row.id, p_revoke: revoke });
+      if (error || !data || (revoke ? data !== "revoked" : !/^[0-9A-F]{4}(-[0-9A-F]{4}){4}$/.test(data))) {
+        setFailed(true);
+      } else if (revoke) {
+        toast.success("Accès révoqué pour ce résultat.");
+        setOpen(false);
+      } else {
+        setCode(data);
+      }
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>Code d’accès au résultat</DialogTitle>
+        <DialogDescription>
+          {row.full_name} · dossier {row.dossier_number} · {row.exam_type} · {row.session_label}
+        </DialogDescription>
+      </DialogHeader>
+      {code ? (
+        <div className="space-y-3 text-sm">
+          <p>Remettez ce code au candidat en privé. Aucun message automatique ne lui sera envoyé.</p>
+          <code className="block rounded-md bg-muted p-3 text-center font-bold select-all" translate="no">{code}</code>
+          <p role="status">Ce code s’affiche une seule fois. La fenêtre se fermera dans une minute ou si vous changez d’onglet.</p>
+          <Button type="button" onClick={() => setOpen(false)}>Fermer et masquer le code</Button>
+        </div>
+      ) : (
+        <div className="space-y-4 text-sm">
+          {active ? (
+            <>
+              <p>Ce code est valable 30 jours maximum, tant que le résultat reste publié. Un nouveau code remplace le précédent et ferme la session en cours.</p>
+              <label className="flex items-start gap-2">
+                <input type="checkbox" className="mt-1" checked={verified} onChange={(e) => setVerified(e.target.checked)} disabled={busy} />
+                J’ai vérifié l’identité du candidat avant de lui remettre le code.
+              </label>
+            </>
+          ) : <p>Ce résultat est masqué ou expiré. Aucun nouveau code ne peut être émis.</p>}
+          {failed && <p role="alert" className="text-destructive">Opération non confirmée. Vérifiez vos droits et la publication du résultat avant de réessayer.</p>}
+          <div className="flex flex-wrap gap-2">
+            {active && <Button type="button" disabled={!verified || busy} onClick={() => manage(false)}>Générer un nouveau code</Button>}
+            <Button type="button" variant="outline" className="text-destructive" disabled={busy} onClick={() => manage(true)}>Révoquer le code</Button>
+          </div>
+        </div>
+      )}
+    </DialogContent>
+  );
+};
+
+const LiveExamResults = () => {
   const [rows, setRows] = useState<ExamResultRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [sessionFilter, setSessionFilter] = useState("all");
@@ -229,7 +325,7 @@ const ExamResultsManager = () => {
         <div>
           <h2 className="text-xl font-bold text-foreground">Résultats d'examen</h2>
           <p className="text-sm text-muted-foreground">
-            Les candidats consultent leur résultat sur <strong>ecolet3p.fr/resultats</strong> avec leur n° de dossier et leur date de naissance.
+            Sur <strong>ecolet3p.fr/resultats</strong>, le candidat saisit son n° de dossier, sa date de naissance et le code confidentiel remis par l’école après vérification de son identité.
           </p>
         </div>
         <div className="flex gap-2">
@@ -397,6 +493,7 @@ const ExamResultsManager = () => {
                       </td>
                       <td className="p-3">
                         <div className="flex justify-end gap-1">
+                          <ExamAccess row={r} />
                           {r.attestation_path && (
                             <Button variant="ghost" size="icon" title="Voir l'attestation" onClick={() => openAttestation(r.attestation_path!)}>
                               <FileText className="w-4 h-4" />
@@ -421,5 +518,10 @@ const ExamResultsManager = () => {
     </div>
   );
 };
+
+// L’aperçu ne doit ni charger les dossiers réels ni gérer les codes.
+const ExamResultsManager = () => isSitePreview()
+  ? <p role="status">Aperçu de test. L’administration des résultats est désactivée. <a className="underline" href="/resultats">Tester un dossier fictif</a></p>
+  : <LiveExamResults />;
 
 export default ExamResultsManager;
