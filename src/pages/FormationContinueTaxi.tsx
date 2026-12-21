@@ -111,7 +111,7 @@ const FormationContinueTaxi = () => (
     relatedLinks={[
       { title: "Formation Taxi Initiale", desc: "Obtenez votre carte professionnelle Taxi — 990€ en salle, 596€ en ligne", path: "/formations/taxi" },
       { title: "Formation Continue VTC", desc: "Renouvelez votre carte VTC — 170€", path: "/formations/continue-vtc" },
-      { title: "Passerelle Taxi ↔ VTC", desc: "Doublez vos revenus avec une seconde carte", path: "/passerelle-vtc-taxi" },
+      { title: "Passerelle Taxi → VTC", desc: "7 h de préparation à l’examen VTC pour 665 €", path: "/passerelle-vtc-taxi?metier=vtc" },
       { title: "Renouvellement carte pro", desc: "Tout savoir sur le renouvellement de carte", path: "/renouvellement-carte-professionnelle" },
     ]}
   />
