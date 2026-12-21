@@ -137,6 +137,24 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(screen.getByRole("contentinfo")).not.toHaveTextContent("Mobilité Taxi 92");
   });
 
+  it("annonce la théorie sur chaque formule, même avant d’ouvrir les prestations", async () => {
+    await visit();
+    const offers = within(document.getElementById("formules")!);
+    for (const job of ["VTC", "Taxi", "Moto-taxi"]) {
+      fireEvent.click(offers.getByRole("button", { name: job }));
+      for (const goal of ["Première carte", "Passerelle"]) {
+        fireEvent.click(offers.getByRole("button", { name: goal }));
+        const cards = offers.getAllByRole("article");
+        expect(cards).toHaveLength(goal === "Première carte" ? 3 : 2);
+        for (const card of cards) {
+          expect(within(card).getByText(goal === "Première carte"
+            ? "Formation théorique incluse"
+            : "Formation théorique incluse pour les épreuves spécifiques")).toBeVisible();
+        }
+      }
+    }
+  });
+
   it("ouvre le budget de la formation en ligne depuis la FAQ puis restitue le projet Mobilité 92", async () => {
     await visit();
     chooseMobility();
@@ -150,7 +168,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(dialog()).not.toHaveTextContent("440 €");
     expect(dialog()).toHaveTextContent("394 € de pratique");
     expect(inDialog().getByRole("button", { name: "Demander un devis pour la pratique" })).toBeVisible();
-    expect(dialog()).toHaveTextContent("Les deux tarifs incluent les frais du premier examen.");
+    expect(dialog()).toHaveTextContent("Les deux tarifs incluent la formation théorique et les frais du premier examen.");
     fireEvent.click(inDialog().getByText("J’ai déjà un devis"));
     fireEvent.change(inDialog().getByLabelText(/Votre devis de conduite/), { target: { value: "218,40" } });
     expect(dialog()).toHaveTextContent("814,40 €");
