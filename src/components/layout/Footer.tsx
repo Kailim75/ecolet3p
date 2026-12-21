@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Phone, Mail, MapPin, Clock, Star, ChevronDown } from "lucide-react";
-import { noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/avis";
+import { avisGoogle, noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/avis";
 import { openCookieSettings } from "@/lib/cookieConsent";
 
 
@@ -46,7 +46,8 @@ const siloBlog = [
 const siloInstitutionnel = [
   { name: "Paiement en plusieurs fois", path: "/paiement" },
   { name: "À propos d'ECOLE T3P", path: "/a-propos" },
-  { name: "Nos chiffres", path: "/nos-chiffres" },
+  { name: "Les chiffres de l’école", path: "/nos-chiffres" },
+  { name: "Mes résultats et ma conduite", path: "/resultats" },
   { name: "Contact", path: "/contact" },
   { name: "Mentions légales", path: "/mentions-legales" },
   { name: "CGV", path: "/cgv" },
@@ -102,7 +103,7 @@ const Footer = () => {
               </li>
               <li className="flex items-start gap-3">
                 <Clock className="w-4 h-4 text-accent mt-1 shrink-0" />
-                <span className="text-white/85 text-sm">Lun-Ven: 9h30-18h00</span>
+                <span className="text-white/85 text-sm">Du lundi au vendredi<br />9 h 30 – 12 h 30<br />13 h 30 – 18 h</span>
               </li>
             </ul>
             {/* Google Reviews */}
@@ -111,7 +112,7 @@ const Footer = () => {
                 {[1,2,3,4,5].map(i => <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />)}
                 <span className="text-white font-bold text-sm">{noteGoogle}/5</span>
               </div>
-              <p className="text-white/80 text-xs">{libelleAvisGoogle}</p>
+              <p className="text-white/80 text-xs">{libelleAvisGoogle}<br />Relevé du {new Date(avisGoogle.releveLe + "T12:00Z").toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" })}</p>
               <a
                 href={urlAvisGoogle}
                 target="_blank"
