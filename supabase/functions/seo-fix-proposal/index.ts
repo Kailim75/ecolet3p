@@ -1,9 +1,11 @@
+import { checkSeoAdmin } from "../_shared/seoAdmin.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
   "https://www.ecolet3p.fr",
+  "https://preview--ecolet3p.lovable.app",
   "https://ecolet3p.lovable.app",
   "https://id-preview--4d214708-ccf7-4a10-9cb5-0493cee9937c.lovable.app",
   "http://localhost:8080",
@@ -15,7 +17,7 @@ const buildCorsHeaders = (origin: string | null) => {
   return {
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
 };
@@ -27,13 +29,20 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const jsonHeaders = { ...corsHeaders, "Content-Type": "application/json" };
+  const denial = await checkSeoAdmin(req, jsonHeaders);
+  if (denial) return denial;
+
   try {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
     const { pageAudit, auditId } = await req.json();
+    if (JSON.stringify(pageAudit ?? null).length > 100_000) {
+      return new Response(JSON.stringify({ error: "Données trop volumineuses." }), { status: 413, headers: jsonHeaders });
+    }
 
-    if (!pageAudit || !pageAudit.url) {
+    if (typeof pageAudit?.url !== "string" || !pageAudit.url.trim() || pageAudit.url.length > 2048) {
       return new Response(
         JSON.stringify({ error: "pageAudit with url is required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -166,7 +175,7 @@ Format de réponse attendu:
   } catch (e) {
     console.error("seo-fix-proposal error:", e);
     return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
+      JSON.stringify({ error: "Service SEO indisponible." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

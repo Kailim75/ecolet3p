@@ -83,6 +83,10 @@ export function sessionLabel(session: Row | null | undefined): string | null {
 function splitName(full: unknown): [string | null, string | null] {
   const s = str(full);
   if (!s) return [null, null];
+  // Le contact V5.3.3 sépare explicitement un prénom composé du nom.
+  // Les contacts historiques et les noms à particule gardent leur format.
+  const parts = s.split(" · ");
+  if (parts.length === 2 && parts.every((part) => part.trim())) return [parts[0].trim(), parts[1].trim()];
   const [first, ...rest] = s.split(/\s+/);
   return [first, rest.length ? rest.join(" ") : null];
 }

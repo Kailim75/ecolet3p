@@ -1,9 +1,12 @@
+import { checkSeoAdmin } from "../_shared/seoAdmin.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+const ALERT_RECIPIENT = "montrouge@ecolet3p.fr";
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
   "https://www.ecolet3p.fr",
+  "https://preview--ecolet3p.lovable.app",
   "https://ecolet3p.lovable.app",
   "https://id-preview--4d214708-ccf7-4a10-9cb5-0493cee9937c.lovable.app",
   "http://localhost:8080",
@@ -15,7 +18,7 @@ const buildCorsHeaders = (origin: string | null) => {
   return {
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
 };
@@ -183,34 +186,8 @@ serve(async (req) => {
   }
 
   const jsonHeaders = { ...corsHeaders, "Content-Type": "application/json" };
-  if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers: jsonHeaders });
-  }
-
-  // Réservé aux administrateurs : l'audit consomme des crédits IA, écrit en base et envoie des e-mails.
-  let isAdmin = false;
-  try {
-    const authHeader = req.headers.get("Authorization") ?? "";
-    if (authHeader.startsWith("Bearer ")) {
-      const authClient = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-        { auth: { persistSession: false } },
-      );
-      const { data, error } = await authClient.auth.getClaims(authHeader.slice(7));
-      const sub = data?.claims?.sub;
-      if (!error && sub && data.claims.role === "authenticated") {
-        const { data: role } = await authClient
-          .from("user_roles").select("id").eq("user_id", sub).eq("role", "admin").maybeSingle();
-        isAdmin = !!role;
-      }
-    }
-  } catch (authErr) {
-    console.error("seo-audit auth error:", authErr);
-  }
-  if (!isAdmin) {
-    return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: jsonHeaders });
-  }
+  const denial = await checkSeoAdmin(req, jsonHeaders);
+  if (denial) return denial;
 
   try {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -218,25 +195,17 @@ serve(async (req) => {
 
     const { pages, alertConfig: rawAlertConfig } = await req.json();
 
-    if (!pages || !Array.isArray(pages) || pages.length > 300) {
+    if (!Array.isArray(pages) || !pages.length || pages.length > 300 || pages.some(page => typeof page?.url !== "string")) {
       return new Response(
         JSON.stringify({ error: "pages array is required (300 max)" }),
         { status: 400, headers: jsonHeaders }
       );
     }
 
-    // Alerte : seuil numérique borné et adresse e-mail bien formée, sinon aucune alerte
-    let alertConfig: { threshold: number; email: string } | null = null;
-    if (rawAlertConfig && typeof rawAlertConfig === "object") {
-      const threshold = Number(rawAlertConfig.threshold);
-      const email = String(rawAlertConfig.email ?? "").trim();
-      if (
-        Number.isFinite(threshold) && threshold >= 0 && threshold <= 100 &&
-        email.length <= 254 && /^[^\s@<>,;"']+@[^\s@<>,;"']+\.[^\s@<>,;"']{2,}$/.test(email)
-      ) {
-        alertConfig = { threshold, email };
-      }
-    }
+    // Ignorer toute ancienne préférence de destinataire envoyée par le navigateur.
+    const threshold = rawAlertConfig?.threshold;
+    const alertConfig = Number.isInteger(threshold) && threshold >= 30 && threshold <= 95
+      ? { threshold } : null;
 
     // ── Step 1: Run deterministic checks on all pages ──
     const deterministicResults = new Map<string, DeterministicResult>();
@@ -463,7 +432,7 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
     if (alertConfig && parsed.overallScore < alertConfig.threshold) {
       try {
         const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
-        if (RESEND_API_KEY && alertConfig.email) {
+        if (RESEND_API_KEY) {
           const topErrors = mergedPages
             .filter((p: any) => p.issues?.some((i: any) => i.type === "error"))
             .slice(0, 5)
@@ -478,7 +447,7 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
             },
             body: JSON.stringify({
               from: "ECOLE T3P SEO <montrouge@ecolet3p.fr>",
-              to: [alertConfig.email],
+              to: [ALERT_RECIPIENT],
               subject: `⚠️ Alerte SEO — Score ${parsed.overallScore}/100 (seuil : ${alertConfig.threshold})`,
               html: `
                 <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto;">
@@ -496,7 +465,7 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
                     </tr>
                   </table>
                   <h3 style="margin-top: 24px;">Pages les plus impactées :</h3>
-                  <pre style="background: #f9fafb; padding: 16px; border-radius: 8px; font-size: 12px; line-height: 1.6; white-space: pre-wrap;">${topErrors}</pre>
+                  <pre style="background: #f9fafb; padding: 16px; border-radius: 8px; font-size: 12px; line-height: 1.6; white-space: pre-wrap;">${topErrors.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</pre>
                   <p style="color: #6b7280; font-size: 13px; margin-top: 24px;">
                     ${mergedPages.length} pages analysées le ${new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                   </p>
@@ -511,7 +480,7 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
             try {
               await supabaseAdmin.from("email_logs").insert({
                 email_type: "seo_alert",
-                recipient_email: alertConfig.email,
+                recipient_email: ALERT_RECIPIENT,
                 subject: `⚠️ Alerte SEO — Score ${parsed.overallScore}/100`,
                 status: "sent",
                 metadata: { score: parsed.overallScore, threshold: alertConfig.threshold, totalErrors, totalWarnings },
@@ -532,7 +501,7 @@ Si aucune cannibalisation n'est détectée, retourne { "groups": [] }.`;
   } catch (e) {
     console.error("seo-audit error:", e);
     return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
+      JSON.stringify({ error: "Service SEO indisponible." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
