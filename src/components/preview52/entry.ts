@@ -35,7 +35,7 @@ export function previewEntry(location: Pick<Location, "search" | "pathname">) {
   return routes()[location.pathname.replace(/\/+$/, "") || "/"];
 }
 
-// Seuls les choix publics du calendrier sont partageables. Les champs du formulaire
+// Seuls les choix publics de la vitrine sont partageables. Les champs du formulaire
 // et les identifiants de dossier ne font jamais partie du lien.
 const objectives = {
   initial: "premiere-carte",
@@ -46,8 +46,13 @@ const objectives = {
 } as const;
 const rhythms = { night: "soir", day: "journee", online: "en-ligne" } as const;
 
+const storefrontSections = new Set([
+  "#planning", "#sessions", "#formules", "#formations", "#accueil", "#avis",
+  "#ecole", "#campus", "#faq", "#engagements", "#services", "#contenu",
+]);
+
 export function planningProject({ hash, search }: Pick<Location, "hash" | "search">): Project | undefined {
-  if (hash !== "#planning" && hash !== "#sessions") return;
+  if (!storefrontSections.has(hash)) return;
   const query = new URLSearchParams(search);
   const job = query.get("metier");
   if (job !== "taxi" && job !== "vtc" && job !== "vmdtr") return;
