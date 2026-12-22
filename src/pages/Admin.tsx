@@ -1,6 +1,6 @@
 import { secureCsv } from "@/lib/secureCsv";
 import { Helmet } from "react-helmet-async";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { 
@@ -91,13 +91,41 @@ const Admin = () => {
     }
   }, [user, isAdmin, isLoading, navigate]);
 
+  const fetchData = useCallback(async () => {
+    setIsDataLoading(true);
+    try {
+      if (activeTab === "newsletter") {
+        const { data, error } = await supabase
+          .from("newsletter_subscribers")
+          .select("*")
+          .order("subscribed_at", { ascending: false });
+
+        if (error) throw error;
+        setSubscribers(data || []);
+      } else {
+        const { data, error } = await supabase
+          .from("pre_registrations")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+        setPreRegistrations(data || []);
+      }
+    } catch (err) {
+      console.error("Error fetching data:", err);
+      toast.error("Erreur lors du chargement des données");
+    } finally {
+      setIsDataLoading(false);
+    }
+  }, [activeTab]);
+
   // Initial data fetch
   useEffect(() => {
     if (user && isAdmin) {
       fetchData();
       fetchAppointmentsStats();
     }
-  }, [user, isAdmin, activeTab]);
+  }, [user, isAdmin, activeTab, fetchData]);
 
   // Real-time subscriptions for live updates
   useEffect(() => {
@@ -165,7 +193,7 @@ const Admin = () => {
       supabase.removeChannel(preRegChannel);
       supabase.removeChannel(appointmentsChannel);
     };
-  }, [user, isAdmin, activeTab]);
+  }, [user, isAdmin, activeTab, fetchData]);
 
   const fetchAppointmentsStats = async () => {
     try {
@@ -177,34 +205,6 @@ const Admin = () => {
       setAppointments(data || []);
     } catch (err) {
       console.error("Error fetching appointments stats:", err);
-    }
-  };
-
-  const fetchData = async () => {
-    setIsDataLoading(true);
-    try {
-      if (activeTab === "newsletter") {
-        const { data, error } = await supabase
-          .from("newsletter_subscribers")
-          .select("*")
-          .order("subscribed_at", { ascending: false });
-
-        if (error) throw error;
-        setSubscribers(data || []);
-      } else {
-        const { data, error } = await supabase
-          .from("pre_registrations")
-          .select("*")
-          .order("created_at", { ascending: false });
-
-        if (error) throw error;
-        setPreRegistrations(data || []);
-      }
-    } catch (err) {
-      console.error("Error fetching data:", err);
-      toast.error("Erreur lors du chargement des données");
-    } finally {
-      setIsDataLoading(false);
     }
   };
 
