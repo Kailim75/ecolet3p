@@ -69,6 +69,13 @@ const formationChoices = [
   { id: "recup-points", label: "Récupération de points", price: "250€", icon: Shield },
 ];
 
+// contact_requests ne possède qu’une colonne full_name. Distinguer uniquement
+// les prénoms composés avec un séparateur lisible aussi dans les notifications.
+function contactName(first: string, last: string) {
+  const given = first.trim().replace(/\s+/g, " ");
+  return given + (given.includes(" ") ? " · " : " ") + last.trim().replace(/\s+/g, " ");
+}
+
 const actionCards = [
   {
     title: "Appeler maintenant",
@@ -102,7 +109,7 @@ const Contact = () => {
     lastName: "",
     email: "",
     phone: "",
-    formation: query.get("projet") === practiceQuote ? practiceQuote : "",
+    formation: formationChoices.find(({ id }) => id === query.get("projet"))?.id ?? "",
     message: "",
     consent: false,
   });
@@ -164,7 +171,7 @@ const Contact = () => {
 
     try {
       const record = {
-        full_name: formData.firstName.trim() + " " + formData.lastName.trim(),
+        full_name: contactName(formData.firstName, formData.lastName),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
         formation: isPracticeQuote ? "Devis de conduite et véhicule du premier passage · Formation en ligne" : formData.formation || null,
@@ -328,7 +335,7 @@ const Contact = () => {
                 Notre équipe vous répond rapidement par téléphone, email ou WhatsApp.
               </p>
 
-              <a className="btn-cta-orange mt-5" href="#formulaire">Écrire à l’école</a>
+              <a className="mt-5 inline-flex items-center rounded-xl bg-forest px-5 py-3 font-semibold text-white" href="#formulaire">Écrire à l’école</a>
               <div className="mt-6 grid gap-3 md:grid-cols-3">
                 {actionCards.map((card) => {
                   const Icon = card.icon;
@@ -358,7 +365,7 @@ const Contact = () => {
                   Du lundi au vendredi
                 </span>
                 <span className="rounded-full bg-white px-3 py-1.5 font-medium text-foreground shadow-sm">
-                  Paiement en 4x sans frais
+                  Paiement en 4 fois sous réserve d’acceptation par Alma
                 </span>
                 <span className="rounded-full bg-white px-3 py-1.5 font-medium text-foreground shadow-sm">
                   Centre agréé Préfecture 92
@@ -513,7 +520,7 @@ const Contact = () => {
                     </div>
 
                     <form onSubmit={handleSubmit} aria-busy={isSubmitting}>
-                      {preview && <p className="mt-4 rounded-xl bg-secondary p-3 font-semibold text-primary">Aperçu V5.3.2 · Simulation sans envoi. Utilisez des données fictives.</p>}
+                      {preview && <p className="mt-4 rounded-xl bg-secondary p-3 font-semibold text-primary">Aperçu V5.3.3 · Simulation sans envoi. Utilisez des données fictives.</p>}
                       <div className="mt-6">
                         {isPracticeQuote ? (
                           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/40 bg-cream px-4 py-2">
@@ -624,7 +631,7 @@ const Contact = () => {
                         <Button
                           type="submit"
                           disabled={isSubmitting}
-                          className="btn-cta-orange w-full sm:w-auto sm:min-w-[240px]"
+                          className="min-h-11 w-full rounded-xl bg-forest text-white hover:bg-forest/90 sm:w-auto sm:min-w-[240px]"
                         >
                           {isSubmitting ? "Envoi en cours..." : preview ? "Simuler ma demande" : "Envoyer ma demande"}
                           {!isSubmitting && <Send className="ml-2 h-4 w-4" />}

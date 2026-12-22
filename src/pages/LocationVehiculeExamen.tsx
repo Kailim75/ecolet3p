@@ -1,4 +1,6 @@
-import React from "react";
+import { useState } from "react";
+import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
+import type { Job } from "@/components/preview52/types";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
 import { motion } from "framer-motion";
@@ -64,7 +66,7 @@ const vehicleServices = [
       "Accompagnement par un professionnel"
     ],
   },
-];
+] as const;
 
 const faqItems = [
   {
@@ -94,6 +96,7 @@ const faqItems = [
 ];
 
 const LocationVehiculeExamen = () => {
+  const [vehicle, setVehicle] = useState<Job | null>(null);
   const serviceSchema = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -295,7 +298,7 @@ const LocationVehiculeExamen = () => {
       </section>
 
       {/* Offres */}
-      <section className="py-16 bg-cream">
+      <section id="vehicules" className="scroll-mt-24 py-16 bg-cream">
         <div className="container mx-auto px-4">
           <div className="max-w-5xl mx-auto">
             <h2 className="text-2xl font-bold text-forest mb-8 text-center">Nos offres de location pour les candidats libres</h2>
@@ -319,7 +322,7 @@ const LocationVehiculeExamen = () => {
                           <IconComponent className="w-7 h-7 text-gold" />
                         </div>
                         <CardTitle className="text-xl">{service.title}</CardTitle>
-                        {service.subtitle && (
+                        {"subtitle" in service && (
                           <p className="text-sm text-muted-foreground">{service.subtitle}</p>
                         )}
                       </CardHeader>
@@ -337,8 +340,11 @@ const LocationVehiculeExamen = () => {
                           ))}
                         </ul>
                         
-                        <Button asChild className="w-full mt-6 btn-accent">
-                          <Link to="/contact">Demander une réservation</Link>
+                        <Button type="button" className="mt-6 h-auto min-h-11 w-full whitespace-normal bg-forest text-white hover:bg-forest/90"
+                          aria-haspopup="dialog"
+                          aria-label={`Demander une réservation · ${service.title} · ${service.price} €`}
+                          onClick={() => setVehicle(service.id)}>
+                          Demander une réservation
                         </Button>
                       </CardContent>
                     </Card>
@@ -461,10 +467,10 @@ const LocationVehiculeExamen = () => {
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <Button asChild size="lg" className="bg-gold hover:bg-gold/90 text-forest font-semibold">
-                <Link to="/contact">
-                  <Phone className="mr-2 h-5 w-5" />
-                  Nous contacter
-                </Link>
+                <a href="#vehicules">
+                  <Car className="mr-2 h-5 w-5" />
+                  Choisir mon véhicule
+                </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="bg-transparent border-white/30 text-white hover:bg-white/10">
                 <a href="tel:+33188750555">
@@ -476,6 +482,9 @@ const LocationVehiculeExamen = () => {
           </div>
         </div>
       </section>
+      {vehicle && (
+        <StepPreRegistrationForm isOpen service={{ type: "rental", job: vehicle }} onClose={() => setVehicle(null)} />
+      )}
     </Layout>
   );
 };

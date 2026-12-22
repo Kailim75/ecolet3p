@@ -92,7 +92,9 @@ const LegalMentions = () => {
             <div className="card-livementor mb-8">
               <h2 className="text-xl font-bold text-forest mb-4">1. Éditeur du site</h2>
               <p className="text-muted-foreground mb-2">
-                <strong>Raison sociale :</strong> ECOLE T3P<br />
+                <strong>Raison sociale :</strong> DROP ACADEMY<br />
+                <strong>Nom commercial :</strong> École T3P<br />
+                <strong>RCS :</strong> Nanterre 948 564 802<br />
                 <strong>Forme juridique :</strong> EURL<br />
                 <strong>Capital social :</strong> 2 000 €<br />
                 <strong>Siège social :</strong> 3 rue Corneille, 92120 Montrouge<br />
@@ -109,24 +111,24 @@ const LegalMentions = () => {
               <h2 className="text-xl font-bold text-forest mb-4">1 bis. Organisme de formation</h2>
               <p className="text-muted-foreground mb-3">
                 <strong>Agréments préfectoraux :</strong> n° 23/005 (taxi et VTC, valable jusqu’au 12/06/2028) et n° 23/006 (VMDTR, valable jusqu’au 17/10/2028) — Préfecture des Hauts-de-Seine<br />
-                <strong>Numéro de déclaration d'activité (NDA/DREETS) :</strong> <em>en cours de demande auprès de la DREETS Île-de-France</em><br />
-                <strong>Certification Qualiopi :</strong> <em>en cours d'obtention — audit initial planifié</em>
+                <strong>Financement :</strong> personnel. Nous ne proposons pas de financement CPF, OPCO, France Travail ou Région.<br />
+                Pour toute demande concernant le statut administratif du centre, contactez le secrétariat avant votre inscription.
               </p>
               <p className="text-muted-foreground text-sm italic">
-                Conformément à l'article L.6351-1 du Code du travail, le numéro de déclaration d'activité ne vaut pas agrément de l'État. La certification Qualiopi sera requise pour les formations financées par un OPCO, le CPF, Pôle Emploi ou les Régions.
+                Les agréments préfectoraux concernent la formation des conducteurs. Consultez le programme de votre métier et les conditions de règlement avant de signer.
               </p>
             </div>
 
             <div className="card-livementor mb-8">
               <h2 className="text-xl font-bold text-forest mb-4">1 ter. Référents</h2>
               <p className="text-muted-foreground mb-2">
-                <strong>Référent pédagogique & Qualiopi :</strong> Karim KATI — <a href="mailto:montrouge@ecolet3p.fr" className="text-forest hover:text-gold">montrouge@ecolet3p.fr</a>
+                <strong>Référent pédagogique :</strong> Karim KATI — <a href="mailto:montrouge@ecolet3p.fr" className="text-forest hover:text-gold">montrouge@ecolet3p.fr</a>
               </p>
               <p className="text-muted-foreground mb-2">
                 <strong>Référent handicap :</strong> <em>en cours de désignation</em> — en attendant, toute demande d'adaptation peut être adressée au référent pédagogique. Nous nous engageons à étudier chaque demande dans un délai de 7 jours ouvrés et à mettre en place les aménagements raisonnables en lien avec l'Agefiph et Cap Emploi.
               </p>
               <p className="text-muted-foreground">
-                <strong>Médiateur de la consommation :</strong> conformément aux articles L.612-1 et suivants du Code de la consommation, un médiateur sera désigné à l'issue de la certification Qualiopi.
+                <strong>Médiateur de la consommation :</strong> après une réclamation écrite restée sans solution, vous pouvez recourir gratuitement à la médiation de la consommation. Consultez les modalités figurant dans votre contrat.
               </p>
             </div>
 
@@ -204,7 +206,7 @@ const LegalMentions = () => {
                   → Règlement intérieur
                 </Link>
                 <Link to="/nos-chiffres" className="text-forest hover:text-gold font-semibold flex items-center gap-2">
-                  → Nos chiffres (Qualiopi)
+                  → Nos chiffres
                 </Link>
                 <Link to="/contact" className="text-forest hover:text-gold font-semibold flex items-center gap-2">
                   → Nous contacter

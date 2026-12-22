@@ -35,6 +35,7 @@ interface Props {
   formationSummary?: string;
   offerId?: string;
   premium?: boolean;
+  service?: { type: "quote" | "rental"; job: Job };
 }
 
 export default function StepPreRegistrationForm(props: Props) {
@@ -42,6 +43,8 @@ export default function StepPreRegistrationForm(props: Props) {
   return props.isOpen ? (
     <Registration
       key={[
+        props.service?.type,
+        props.service?.job,
         props.offerId,
         props.premium,
         props.category,
@@ -76,6 +79,13 @@ function Registration(props: Props) {
     initialSession && requiresCma(initialSession) ? initialSession : null,
   );
   const [request, ask] = useState<Inquiry | null>(() => {
+    // Les prestations seules ne nécessitent ni session de cours ni dossier CMA.
+    if (props.service) {
+      const { type, job } = props.service;
+      return type === "rental"
+        ? { type, project: { job, kind: "rental" } }
+        : { type, project: { job, kind: "initial", format: "online" } };
+    }
     if (initialSession && !gate && available(initialSession)) return inquiryFor(initialSession, false, premium);
     if (!category && !choose) return { type: "catalogue", title, summary: formationSummary };
     return null;
@@ -151,7 +161,7 @@ function Registration(props: Props) {
           <header>
             <Dialog.Description>
               {mode === "simulate"
-                ? "Aperçu V5.3.2 · Sans envoi"
+                ? "Aperçu V5.3.3 · Sans envoi"
                 : mode === "test"
                   ? "Essai · Coordonnées fictives uniquement"
                   : "École T3P · Montrouge"}

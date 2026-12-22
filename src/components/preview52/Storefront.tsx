@@ -650,7 +650,7 @@ export default function Storefront({
             <p>
               La première carte à {campus.prixFormationEnLigne} € et la passerelle à{" "}
               {campus.prixPasserelleEnLigne} € comprennent les frais du premier passage. La conduite et le
-              véhicule sont sur devis pour cette première présentation.
+              véhicule font l’objet d’un devis séparé pour le premier passage pratique.
             </p>
             <button className="v52-link" onClick={() => choose("comparison")}>
               Comparer les budgets

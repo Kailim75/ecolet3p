@@ -30,14 +30,14 @@ const PreparationExamenEnLigne = () => {
     "Vous vous testez gratuitement sur dix questions, sans créer de compte.",
     "Vous créez votre compte et choisissez votre parcours : Taxi, VTC, VMDTR ou passerelle.",
     "Le centre vous appelle pour signer votre contrat de formation. Rien n'est prélevé à l'inscription.",
-    "Votre formation s'ouvre après le délai de renonciation prévu par le code du travail, ou tout de suite si vous le demandez.",
-    "Les frais du premier examen sont inclus. Demandez votre devis pour la conduite et le véhicule avant de vous inscrire.",
+    "Le contrat précise la date de début, le délai de rétractation et la date du premier règlement.",
+    "La théorie et les frais du premier examen sont inclus. Demandez votre devis pour la conduite et le véhicule du premier passage avant de signer.",
   ];
 
   const faqs = [
     {
       question: "Faut-il être élève du centre de Montrouge ?",
-      reponse: "Non. Les élèves du centre y ont accès pendant leur formation, et toute personne qui prépare l'examen peut s'y inscrire, où qu'elle habite. La préparation Taxi porte sur la réglementation et le territoire parisiens.",
+      reponse: "Non. Les élèves du centre y ont accès pendant leur formation, et toute personne qui prépare l'examen peut s'y inscrire, où qu'elle habite. Pour le Taxi, la préparation couvre Paris. Pour les Hauts-de-Seine, faites confirmer par écrit le secteur préparé avant de signer.",
     },
     {
       question: "Les questions ressemblent-elles à celles de l'examen ?",

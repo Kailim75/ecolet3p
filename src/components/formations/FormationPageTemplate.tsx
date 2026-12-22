@@ -102,11 +102,28 @@ const FormationPageTemplate = ({
 }: FormationPageProps) => {
   const pageUrl = new URL(canonical).pathname;
   const dynamicH1 = useDynamicH1(pageUrl, heading);
-  const [registration, setRegistration] = useState<"essentiel" | "premium" | null>(null);
+  const [registration, setRegistration] = useState<"essentiel" | "premium" | "quote" | null>(null);
   const [search] = useSearchParams();
   const rhythmParam = search.get("rythme");
   const rhythm = rhythmParam === "journee" || rhythmParam === "soiree" ? rhythmParam : undefined;
   const premiumTotal = premiumPrice ?? tarifs.initialePremium;
+  const instalment = (price / 4).toFixed(2).replace(".", ",") + " €";
+  const room = {
+    where: "En salle à Montrouge", price, practice: "2 h de conduite et véhicule inclus", online: false,
+  };
+  const formats = [
+    { ...room, name: "Journée", duration: "5 jours", hours: "9 h 30 – 16 h 30", audience: "Disponible en journée" },
+    { ...room, name: "Soir", duration: "10 soirées", hours: "18 h – 21 h 30", audience: "Après le travail" },
+    {
+      name: "En ligne", where: "Sur T3P Campus", duration: "À votre rythme", hours: "Libres",
+      audience: "À distance", price: t3pCampus.prixFormationEnLigne,
+      practice: "Conduite et véhicule en supplément, sur devis", online: true,
+    },
+  ];
+  const comparisonRows = [
+    ["where", "Lieu"], ["duration", "Durée"], ["hours", "Horaires"],
+    ["audience", "Idéal pour"], ["practice", "Premier passage pratique"],
+  ] as const;
 
   // Cross-links between formations (maillage interne croisé)
   const crossFormationLinks: Record<string, { label: string; path: string; desc: string }[]> = {
@@ -245,7 +262,8 @@ const FormationPageTemplate = ({
                 <Clock className="w-4 h-4" /> {duration}
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Euro className="w-4 h-4" /> {price} € en salle
+                <Euro className="w-4 h-4 shrink-0" />
+                <span>{price} € en salle · {t3pCampus.prixFormationEnLigne} € en ligne, pratique sur devis</span>
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
                 <ThirdIcon className="w-4 h-4" /> {thirdTag.label}
@@ -260,7 +278,7 @@ const FormationPageTemplate = ({
                 <GraduationCap className="w-5 h-5" /> Demander une place
               </button>
               <Link
-                to="/contact"
+                to={`/contact?projet=${profession}#formulaire`}
                 className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-lg border-2 border-white text-white font-bold hover:bg-white hover:text-primary transition-all"
               >
                 <Phone className="w-5 h-5" /> Nous contacter
@@ -287,7 +305,7 @@ const FormationPageTemplate = ({
                   <s.icon className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <span className="stat-number text-lg leading-tight">{s.value}</span>
+                  <span className="stat-number text-lg leading-tight whitespace-nowrap">{s.value}</span>
                   <span className="block text-xs text-muted-foreground">{s.label}</span>
                 </div>
               </div>
@@ -302,7 +320,7 @@ const FormationPageTemplate = ({
           <div className="container-custom">
             <h2 className="section-title text-center mb-10">Votre formation en salle comprend</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
-              {includes.map((item, i) => (
+              {["Formation théorique incluse", ...includes].map((item, i) => (
                 <div key={i} className="flex items-start gap-3 p-4 bg-card rounded-xl border border-border">
                   <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
                     <Check className="w-4 h-4 text-primary" />
@@ -320,73 +338,73 @@ const FormationPageTemplate = ({
         <div className="container-custom">
           {/* Titre formulé comme les recherches « prix formation taxi » (Search Console, 09/2026) */}
           <h2 className="section-title text-center mb-3">Prix de la {badge.split(" ").map((mot) => (mot === mot.toUpperCase() ? mot : mot.toLowerCase())).join(" ")}</h2>
-          <p className="text-center text-muted-foreground mb-8">
-            La formation en salle à {price} € comprend deux heures de conduite et le véhicule d’examen.
-            En ligne, {t3pCampus.prixFormationEnLigne} € couvrent la théorie et les frais du premier examen.
-            La conduite et le véhicule pour la première épreuve pratique sont en supplément, sur devis.
+          <p className="mx-auto mb-6 max-w-2xl text-center text-muted-foreground">
+            Les trois formules incluent la formation théorique et les frais du premier examen CMA.
           </p>
-          <p className="md:hidden text-xs text-muted-foreground text-right mb-2">Faites glisser le tableau pour voir les 3 formules →</p>
-          <div className="overflow-x-auto rounded-xl border border-border bg-card">
-            <table className="w-full text-sm md:text-base">
+          <ul className="grid gap-3 md:hidden" aria-label="Comparatif des trois formules">
+            {formats.map((format) => (
+              <li key={format.name} className="min-w-0 rounded-xl border border-border bg-card p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-forest">
+                  <h3 className="text-lg font-bold">{format.name}</h3>
+                  <span className="whitespace-nowrap text-xl font-black">{format.price} €</span>
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">{format.where}</p>
+                <p className="mt-1 text-sm">
+                  {format.duration}{!format.online && <> · <span className="whitespace-nowrap">{format.hours}</span></>}
+                </p>
+                <p className="mt-3 border-t border-gold/40 pt-2 text-sm font-semibold text-forest">
+                  {format.practice} au premier passage.
+                </p>
+                {!format.online && (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    <span className="whitespace-nowrap">4 × {instalment}</span> sous réserve d’acceptation par Alma.
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
+            <table className="w-full table-fixed text-sm lg:text-base" aria-label="Comparatif des trois formules">
               <thead>
                 <tr className="bg-primary text-primary-foreground">
-                  <th className="px-4 py-4 text-left font-semibold" />
-                  <th className="px-4 py-4 text-center font-semibold">Journée</th>
-                  <th className="px-4 py-4 text-center font-semibold">Soir</th>
-                  <th className="px-4 py-4 text-center font-semibold">En ligne</th>
+                  <th scope="col" className="p-3 text-left">Formule</th>
+                  {formats.map(({ name }) => <th key={name} scope="col" className="p-3">{name}</th>)}
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Où</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">En salle à Montrouge</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">En salle à Montrouge</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Sur T3P Campus, partout en France</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Durée</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">1 semaine</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">2 semaines</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">À votre rythme</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Horaires</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">9h30 – 16h30</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">18h – 21h30</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Libres</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Idéal pour</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">En reconversion, disponible</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Salarié, temps partiel</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Loin de Montrouge, emploi du temps chargé</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Conduite et véhicule au premier passage</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">2 h et véhicule inclus</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">2 h et véhicule inclus</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">En supplément, sur devis</td>
-                </tr>
+                {comparisonRows.map(([key, label]) => (
+                  <tr className="border-b border-border" key={key}>
+                    <th scope="row" className="p-3 text-left font-semibold">{label}</th>
+                    {formats.map((format) => (
+                      <td className="p-3 text-center text-muted-foreground" key={format.name}>{format[key]}</td>
+                    ))}
+                  </tr>
+                ))}
                 <tr>
-                  <td className="px-4 py-4 font-semibold text-foreground">Prix</td>
-                  <td className="px-4 py-4 text-center font-bold text-accent">{price}€</td>
-                  <td className="px-4 py-4 text-center font-bold text-accent">{price}€</td>
-                  <td className="px-4 py-4 text-center">
-                    <span className="block font-bold text-accent">{t3pCampus.prixFormationEnLigne}€</span>
-                    <Link to="/preparation-examen-en-ligne" className="text-xs font-bold text-primary hover:text-accent transition-colors">
-                      Voir le détail →
-                    </Link>
-                  </td>
+                  <th scope="row" className="p-3 text-left font-semibold">Prix</th>
+                  {formats.map((format) => (
+                    <td key={format.name} className="p-3 text-center align-top">
+                      <strong className="whitespace-nowrap text-lg text-forest">{format.price} €</strong>
+                      {!format.online && (
+                        <span className="block text-sm text-muted-foreground">
+                          <span className="whitespace-nowrap">4 × {instalment}</span> sous réserve d’acceptation par Alma
+                        </span>
+                      )}
+                    </td>
+                  ))}
                 </tr>
               </tbody>
             </table>
           </div>
-          <p className="mt-4 text-center text-muted-foreground text-sm">
-            Les trois formules incluent la formation théorique et les frais du premier examen CMA.{" "}
-            <Link to="/contact" className="font-semibold text-forest underline underline-offset-4">
-              Demander un devis pour la pratique
+          <div className="my-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center">
+            <Link to="/preparation-examen-en-ligne" className="inline-flex min-h-11 items-center font-semibold text-forest underline underline-offset-4">
+              Découvrir la formation en ligne
             </Link>
-          </p>
+            <button type="button" aria-haspopup="dialog" onClick={() => setRegistration("quote")}
+              className="min-h-11 rounded-xl bg-forest px-5 py-3 font-semibold text-white hover:bg-forest/90">
+              Demander un devis pour la pratique
+            </button>
+          </div>
           <ExamSupport />
         </div>
       </section>
@@ -506,7 +524,7 @@ const FormationPageTemplate = ({
             <h2 className="section-title mb-4">Financement accessible</h2>
             <p className="text-3xl md:text-4xl font-bold text-accent mb-2">{price}€</p>
             <p className="text-base text-muted-foreground mb-2">
-              Essentiel en 4× sans frais avec Alma · <span className="font-bold text-foreground">{(price / 4).toFixed(2).replace(".", ",")} €/mois</span>
+              Essentiel en <span className="whitespace-nowrap font-bold text-foreground">4 × {instalment}</span> sous réserve d’acceptation par Alma.
             </p>
             <div className="flex items-center justify-center gap-1.5 mb-6">
               <span className="text-xs text-muted-foreground">Propulsé par</span>
@@ -609,10 +627,10 @@ const FormationPageTemplate = ({
         <div className="container-custom text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">{ctaTitle || "Prêt à vous lancer ?"}</h2>
           <p className="text-white/75 mb-3 max-w-xl mx-auto">
-            {price} € en salle · Paiement en 4× sans frais via Alma.
+            {price} € en salle · <span className="whitespace-nowrap">4 × {instalment}</span> sous réserve d’acceptation par Alma.
           </p>
           <div className="flex flex-wrap justify-center gap-2 mb-6">
-            {["Premier examen CMA inclus", "2 h de conduite", "Véhicule fourni"].map(tag => (
+            {["Formation théorique incluse", "Premier examen CMA inclus", "2 h de conduite", "Véhicule fourni"].map(tag => (
               <span key={tag} className="text-xs font-medium text-white/70 bg-white/10 px-3 py-1.5 rounded-full">{tag}</span>
             ))}
           </div>
@@ -632,6 +650,7 @@ const FormationPageTemplate = ({
 
       <StepPreRegistrationForm
         isOpen={registration !== null}
+        service={registration === "quote" ? { type: "quote", job: profession } : undefined}
         onClose={() => setRegistration(null)}
         defaultFormation={badge}
         offerId={rhythm ? `initiale-${profession}-${rhythm}` : `initiale-${profession}`}

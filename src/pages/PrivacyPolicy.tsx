@@ -92,7 +92,7 @@ const PrivacyPolicy = () => {
             <div className="card-livementor mb-8">
               <h2 className="text-xl font-bold text-forest mb-4">1. Responsable du traitement</h2>
               <p className="text-muted-foreground">
-                ECOLE T3P, centre de formation professionnelle spécialisé dans les métiers du transport de personnes 
+                DROP ACADEMY, qui exerce sous le nom commercial École T3P, centre de formation aux métiers du transport de personnes
                 (Taxi, VTC, VMDTR), est responsable du traitement de vos données personnelles collectées sur le site 
                 ecolet3p.fr. Notre centre est situé au 3 rue Corneille, 92120 Montrouge, dans les Hauts-de-Seine. 
                 Nous sommes agréés par la Préfecture des Hauts-de-Seine pour la délivrance de formations menant à 
@@ -115,7 +115,7 @@ const PrivacyPolicy = () => {
                 <li><strong>Données d'identification :</strong> nom, prénom, civilité</li>
                 <li><strong>Données de contact :</strong> adresse email, numéro de téléphone</li>
                 <li><strong>Données relatives à votre projet professionnel :</strong> formation souhaitée (Taxi, VTC, VMDTR), message, statut professionnel</li>
-                <li><strong>Données de pré-inscription :</strong> informations nécessaires à la constitution de votre dossier de formation</li>
+                <li><strong>Données de pré-inscription :</strong> adresse postale pour une préinscription, numéro de carte professionnelle pour la formation continue et la mobilité, métier et session choisis</li>
                 <li><strong>Données de navigation :</strong> cookies techniques, cookies de préférences, cookies analytiques (si consentement)</li>
                 <li><strong>Données de rendez-vous :</strong> dates et horaires choisis, notes éventuelles</li>
               </ul>
@@ -234,7 +234,7 @@ const PrivacyPolicy = () => {
                 les modifications de la réglementation applicable. Nous vous invitons à la consulter régulièrement.
               </p>
               <p className="text-muted-foreground mt-4">
-                <strong>Dernière mise à jour :</strong> {new Date().toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' })}
+                <strong>Dernière mise à jour :</strong> 22 décembre 2026
               </p>
             </div>
 

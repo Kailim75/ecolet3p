@@ -181,3 +181,68 @@ it("synchronise le lien et le choix d’horaire avec la navigation réelle de l�
   expect(field("Nom")).toHaveValue("Essai");
   expect(insert).not.toHaveBeenCalled();
 });
+
+it("conserve le raccourci moto-taxi avant même le choix d’un horaire", async () => {
+  await load("/?utm_source=exemple");
+  click("Devenir taxi moto");
+  const path = window.location.href;
+  expect(path).toContain("?utm_source=exemple&objectif=premiere-carte&metier=vmdtr#formules");
+  cleanup();
+  await load(path);
+  expect(screen.getByRole("heading", { name: /première carte Moto-taxi/ })).toBeVisible();
+  click("Demander un rappel");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Première carte Moto-taxi");
+});
+
+it("suit le métier comparé jusqu’au rappel pédagogique, sans coordonnées dans le lien", async () => {
+  await load("/?utm_source=exemple");
+  const jobs = within(screen.getByRole("group", { name: "Métier à comparer" }));
+  fireEvent.click(jobs.getByRole("button", { name: "Taxi" }));
+  const nav = within(screen.getByRole("navigation", { name: "Navigation principale" }));
+  fireEvent.click(nav.getByRole("button", { name: "L’école" }));
+  const path = window.location.href;
+  expect(path).toContain("?utm_source=exemple&objectif=premiere-carte&metier=taxi#ecole");
+  cleanup();
+  await load(path);
+  click("Demander un rappel");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Première carte Taxi");
+  fill();
+  fireEvent.click(dialog().getByRole("button", { name: "Être rappelé" }));
+  await screen.findByText("Demande enregistrée");
+  expect(insert.mock.calls[0][0]).toMatchObject({ formation_title: "TAXI", session_id: null });
+  expect(window.location.href).toBe(path);
+});
+
+it("garde le tarif de session de la carte au comparatif, au devis et à la demande", async () => {
+  await load("/", [morning, { ...evening, price_override: 950 }]);
+  const cards = within(document.getElementById("formules")!).getAllByRole("article");
+  expect(cards[0]).toHaveTextContent("4 × 247,50 € avec Alma");
+  expect(cards[1]).toHaveTextContent("950 €");
+  expect(cards[1]).not.toHaveTextContent(/990|Alma/);
+  expect(cards[2]).not.toHaveTextContent("Alma");
+  for (const card of cards) expect(card).toHaveTextContent("2ᵉ passage · Retour en cours ou véhicule, hors nouveaux frais CMA");
+  click("Comparer les prix · Première carte VTC · Le soir");
+  expect(screen.getByRole("dialog")).toHaveTextContent("354 € de pratique");
+  expect(dialog().getByRole("button", { name: /Garder · Le soir · 950\s€/ })).toBeVisible();
+  expect(dialog().getByRole("button", { name: /Choisir · En journée · 990\s€/ })).toBeVisible();
+  fireEvent.click(dialog().getByText("J’ai déjà un devis"));
+  fireEvent.change(dialog().getByLabelText(/Votre devis/), { target: { value: "354" } });
+  expect(screen.getByRole("dialog")).toHaveTextContent("Même prix pour les deux formules.");
+  click(/Garder · Le soir · 950\s€/);
+  click(/Demander une place · Soir · 8/);
+  expect(screen.getByRole("dialog")).toHaveTextContent("950 €");
+  fill();
+  click("Demander une place");
+  await screen.findByText("Demande enregistrée");
+  expect(insert.mock.calls[0][0].message).toMatch(/Prix affiché 950\s€/);
+});
+
+it("n’invente aucun échéancier pour un tarif à confirmer", async () => {
+  await load("/", [{ ...evening, formations: { ...evening.formations, price: null } }]);
+  const card = within(document.getElementById("formules")!).getAllByRole("article")[1];
+  expect(card).toHaveTextContent("Tarif sur demande");
+  expect(card).not.toHaveTextContent(/990|Alma/);
+  click("Comparer les prix · Première carte VTC · Le soir");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Demandez le tarif");
+  expect(dialog().queryByText("J’ai déjà un devis")).toBeNull();
+});

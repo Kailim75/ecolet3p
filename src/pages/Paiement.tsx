@@ -1,8 +1,8 @@
-import React from "react";
+import tarifs from "@/data/tarifs.json";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Shield, CreditCard, CheckCircle, Lock,
   ArrowRight, Clock, Smartphone, Home, BadgeCheck
@@ -42,7 +42,7 @@ const steps = [
     icon: Smartphone,
     title: "Remplissez le formulaire sécurisé",
     description:
-      "Entrez vos coordonnées (nom, e-mail, téléphone). Alma étudie votre demande, sous conditions d'éligibilité.",
+      "Indiquez votre prénom, votre nom, votre e-mail et votre téléphone. Alma examine votre demande et précise les dates avant validation.",
   },
   {
     number: "3",
@@ -57,7 +57,7 @@ const advantages = [
   {
     icon: Shield,
     title: "0 € de frais",
-    description: "Aucun surcoût : le prix affiché est le prix payé. Pas de frais de dossier, pas d'intérêts.",
+    description: "Les paiements en plusieurs fois proposés par l’école sont sans frais. Vérifiez le montant total avant de valider.",
   },
   {
     icon: BadgeCheck,
@@ -72,7 +72,7 @@ const advantages = [
   {
     icon: Clock,
     title: "Prélèvement automatique",
-    description: "Chaque échéance est prélevée automatiquement à date fixe. Vous n'avez rien à faire après la validation initiale.",
+    description: "Les prélèvements suivent votre échéancier. Vérifiez les dates prévues dans votre contrat et sur la page Alma.",
   },
   {
     icon: CheckCircle,
@@ -82,9 +82,10 @@ const advantages = [
 ];
 
 const pricingExamples = [
-  { formation: "Formation initiale en salle", price: 990, installments: 4 },
-  { formation: "Formation continue VTC (14 h)", price: 170, installments: 4 },
-  { formation: "Formation continue Taxi ou taxi-moto (14 h)", price: 250, installments: 4 },
+  { formation: "Formation initiale en salle", price: tarifs.initiale },
+  { formation: "Formation initiale Premium", price: tarifs.initialePremium },
+  { formation: "Formation continue VTC (14 h)", price: tarifs.continueVTC },
+  { formation: "Formation continue Taxi ou taxi-moto (14 h)", price: tarifs.continueTaxi },
 ];
 
 const faqs = [
@@ -101,7 +102,7 @@ const faqs = [
   {
     question: "Comment fonctionne le prélèvement ?",
     answer:
-      "Alma indique les dates et les montants de vos prélèvements avant la validation. Conservez votre échéancier.",
+      "Alma indique les dates et les montants de vos prélèvements avant la validation. Conservez votre échéancier. Pour une formation que vous financez à titre individuel, suivez le contrat signé avec le centre. Aucun règlement n’est exigé pendant les dix premiers jours. Le premier versement est ensuite limité à 30 % du prix et le solde suit le déroulement de la formation.",
   },
   {
     question: "Que se passe-t-il si ma demande est refusée ?",
@@ -119,6 +120,24 @@ const faqs = [
       "Toutes nos formations initiales (Taxi, VTC, VMDTR) en formule Journée ou Soirée sont éligibles au paiement en 2×, 3× ou 4× sans frais via Alma.",
   },
 ];
+
+const installmentLabel = (price: number, count: number) =>
+  ((price * 100) % count ? "≈ " : "") + (price / count).toFixed(2).replace(".", ",") + " €";
+
+// Le retour navigateur est informatif. Il ne valide aucun paiement ni aucune inscription.
+function CheckoutReturn() {
+  const [query] = useSearchParams();
+  const status = query.get("payment");
+  if (!["return", "cancelled", "refused"].includes(status ?? "")) return null;
+  const title = status === "cancelled" ? "Paiement interrompu"
+    : status === "refused" ? "Demande non acceptée" : "Retour depuis Alma";
+  return (
+    <section role="status" className="mx-auto mt-6 w-[calc(100%_-_2rem)] max-w-2xl rounded-xl border border-gold/60 bg-cream p-5 text-forest">
+      <h2 className="mb-2 text-xl font-bold">{title}</h2>
+      <p>Cette page ne confirme ni votre règlement ni votre inscription. Avant toute nouvelle tentative, vérifiez le statut dans votre espace Alma ou contactez l’école au <a href="tel:+33188750555" className="whitespace-nowrap font-bold underline">01 88 75 05 55</a>.</p>
+    </section>
+  );
+}
 
 const Paiement = () => {
   const faqSchema = {
@@ -162,6 +181,8 @@ const Paiement = () => {
           </Breadcrumb>
         </div>
       </div>
+
+      <CheckoutReturn />
 
       {/* Hero */}
       <section className="py-16 lg:py-24 bg-gradient-to-br from-primary/5 via-background to-secondary/5 overflow-hidden relative">
@@ -237,13 +258,13 @@ const Paiement = () => {
                 >
                   <div
                     className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
-                    style={{ backgroundColor: "#FA5022" }}
+                    style={{ backgroundColor: "hsl(var(--forest))" }}
                   >
                     {step.number}
                   </div>
                   <div
                     className="w-14 h-14 rounded-xl flex items-center justify-center mx-auto mt-4 mb-4"
-                    style={{ backgroundColor: "rgba(250,80,34,0.08)" }}
+                    style={{ backgroundColor: "hsl(var(--gold) / .18)" }}
                   >
                     <Icon className="w-7 h-7 text-primary" />
                   </div>
@@ -286,7 +307,7 @@ const Paiement = () => {
                 >
                   <div
                     className="w-12 h-12 rounded-lg flex items-center justify-center mb-4"
-                    style={{ backgroundColor: "rgba(250,80,34,0.08)" }}
+                    style={{ backgroundColor: "hsl(var(--gold) / .18)" }}
                   >
                     <Icon className="w-6 h-6 text-primary" />
                   </div>
@@ -318,7 +339,23 @@ const Paiement = () => {
             </p>
           </motion.div>
 
-          <div className="max-w-3xl mx-auto overflow-x-auto" tabIndex={0} role="region" aria-label="Exemples de mensualités">
+          <ul className="space-y-3 md:hidden">
+            {pricingExamples.map(ex => (
+              <li key={ex.formation} className="rounded-xl border border-gold/50 bg-card p-3">
+                <h3 className="font-bold text-forest">{ex.formation}</h3>
+                <p className="mb-2 text-sm">Total de {ex.price} €</p>
+                <dl className="grid gap-1">
+                  {[2, 3, 4].map(count => (
+                    <div className="flex items-center justify-between rounded-lg bg-primary/5 px-3 py-2" key={count}>
+                      <dt>En {count} fois</dt>
+                      <dd className="font-bold text-forest tabular-nums whitespace-nowrap">{installmentLabel(ex.price, count)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block max-w-3xl mx-auto overflow-x-auto" tabIndex={0} role="region" aria-label="Exemples de mensualités">
             <table className="w-full text-sm border border-border/60 rounded-xl overflow-hidden">
               <thead>
                 <tr className="bg-primary/5">
@@ -326,12 +363,7 @@ const Paiement = () => {
                   <th className="text-center p-4 font-bold">Total</th>
                   <th className="text-center p-4 font-bold">2×</th>
                   <th className="text-center p-4 font-bold">3×</th>
-                  <th className="text-center p-4 font-bold">
-                    4×{" "}
-                    <span className="text-xs text-white px-1.5 py-0.5 rounded ml-1" style={{ backgroundColor: "#FA5022" }}>
-                      populaire
-                    </span>
-                  </th>
+                  <th className="text-center p-4 font-bold">4×</th>
                 </tr>
               </thead>
               <tbody>
@@ -339,10 +371,10 @@ const Paiement = () => {
                   <tr key={ex.formation} className="border-t border-border/40">
                     <td className="p-4 font-medium">{ex.formation}</td>
                     <td className="text-center p-4">{ex.price} €</td>
-                    <td className="text-center p-4">{(ex.price / 2).toFixed(2).replace(".", ",")} €</td>
-                    <td className="text-center p-4">{(ex.price / 3).toFixed(2).replace(".", ",")} €</td>
+                    <td className="text-center p-4">{installmentLabel(ex.price, 2)}</td>
+                    <td className="text-center p-4">{installmentLabel(ex.price, 3)}</td>
                     <td className="text-center p-4 font-bold text-primary">
-                      {(ex.price / 4).toFixed(2).replace(".", ",")} €/mois
+                      {installmentLabel(ex.price, 4)}
                     </td>
                   </tr>
                 ))}

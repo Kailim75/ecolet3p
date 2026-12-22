@@ -8,15 +8,15 @@ import agrements from "@/data/agrements.json";
 
 const FormationVMDTR = () => (
   <FormationPageTemplate
-    title="Formation Moto-Taxi VMDTR Paris 92 - Carte Pro | dès 596€"
-    description="Formation VMDTR (taxi moto) agréée Préfecture à Montrouge (92). L'un des 2 centres agréés VMDTR des Hauts-de-Seine. 990€ en salle, paiement 4x sans frais."
+    title="Formation moto-taxi à Montrouge 990 € ou en ligne 596 €"
+    description="Formation VMDTR (taxi moto) agréée Préfecture à Montrouge (92). En salle à 990 € ou théorie en ligne à 596 €. Premier examen CMA inclus, pratique sur devis en ligne."
     canonical="https://ecolet3p.fr/formations/vmdtr"
     heroImage={heroImageVMDTR}
     heroImageWebp={heroImageVMDTRWebp}
     badge="Formation VMDTR"
     badgeIcon={Bike}
-    heading="Formation VMDTR Moto-Taxi à Montrouge"
-    subheading={`Une formation rare : dans les Hauts-de-Seine, seuls ${agrements.vmdtrCentresAgreesDepartement} centres sont agréés par la préfecture pour le moto-taxi, et ECOLE T3P en fait partie (agrément n°\u00a0${agrements.vmdtr}). En salle à Montrouge, ou en ligne.`}
+    heading="Formation moto-taxi à Montrouge (990 €) ou en ligne (596 €)"
+    subheading={`En salle à ${tarifs.initiale} €, 5 journées ou 10 soirées avec 2 h de conduite et le véhicule d’examen. En ligne à ${t3pCampus.prixFormationEnLigne} €, la pratique est sur devis. La théorie et le premier examen sont inclus dans les deux formules.`}
     duration="Journée ou soir, en salle"
     price={tarifs.initiale}
     thirdTag={{ icon: Award, label: `Agrément VMDTR n° ${agrements.vmdtr}` }}

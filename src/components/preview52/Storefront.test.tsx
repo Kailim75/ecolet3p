@@ -27,7 +27,7 @@ function session(id: string, date: string, category = "vtc"): PublicSession {
     formations: {
       title: "Test",
       category,
-      price: category === "continue-taxi" ? 239 : category.startsWith("continue-") ? 170 : 990,
+      price: category === "continue-taxi" ? 250 : category.startsWith("continue-") ? 170 : 990,
     },
   };
 }
@@ -182,6 +182,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     const jobs = within(screen.getByRole("group", { name: "Métier à comparer" }));
     fireEvent.click(jobs.getByRole("button", { name: "Moto-taxi" }));
     fireEvent.click(screen.getByRole("link", { name: "Voir les conditions" }));
+    await vi.waitFor(() => expect(window.location.hash).toBe("#engagements"));
     fireEvent.click(screen.getByRole("button", { name: "Être rappelé après un échec à l’examen" }));
     expect(inDialog().getByRole("button", { name: "Moto-taxi" })).toHaveAttribute("aria-pressed", "true");
     press(/Pratique · Véhicule/);
@@ -288,7 +289,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     ["/formations/vtc", "vtc", "990 €", /Devenez chauffeur/],
     ["/formations/taxi", "taxi", "990 €", /Devenez chauffeur/],
     ["/formations/continue-vtc", "continue-vtc", "170 €", /Renouvelez votre carte/],
-    ["/formations/continue-taxi", "continue-taxi", "239 €", /Renouvelez votre carte/],
+    ["/formations/continue-taxi", "continue-taxi", "250 €", /Renouvelez votre carte/],
   ] as const)("privilégie une session ouverte sur %s", async (path, category, price, title) => {
     const full = { ...session("full", "2027-02-08", category), current_participants: 10 };
     const open = session("open", "2027-03-15", category);

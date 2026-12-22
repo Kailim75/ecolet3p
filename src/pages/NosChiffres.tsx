@@ -41,15 +41,15 @@ const indicators: Indicator[] = [
   },
   {
     icon: Clock,
-    title: "Délai médian d’accès à la formation",
+    title: "Délai d’accès médian au 16 avril 2026",
     value: "< 15 jours ouvrés",
     status: "published",
-    description: "Délai médian entre la première prise de contact et l'entrée effective en formation, hors contraintes de financement externe (OPCO).",
+    description: "Du premier contact à l’entrée en formation, hors délais de financement externe. Ce relevé historique ne garantit pas de place à une date précise.",
     source: "Données internes ECOLE T3P",
   },
   {
     icon: Users,
-    title: "Stagiaires formés (depuis 2014)",
+    title: "Stagiaires formés à Montrouge",
     value: "Données en cours de consolidation",
     status: "pending",
     description: "Nombre de stagiaires ayant suivi une formation Taxi, VTC ou VMDTR au sein du centre.",
@@ -60,7 +60,7 @@ const indicators: Indicator[] = [
     title: "Réussite à l’écrit",
     value: "Taux en cours de vérification",
     status: "pending",
-    description: "Le relevé du 16 avril 2026 ne distingue pas les candidats reçus à l’écrit. Pour calculer ce taux, nous devons connaître la période, le nombre de présents à l’écrit et le nombre d’admissibles.",
+    description: "Sur une même période, nous divisons le nombre de candidats admissibles par le nombre de présents aux épreuves écrites. Les absents sont exclus.",
     source: "Données internes ECOLE T3P",
   },
   {
@@ -68,7 +68,7 @@ const indicators: Indicator[] = [
     title: "Réussite à la conduite",
     value: "Taux en cours de vérification",
     status: "pending",
-    description: "Pour cette épreuve, il faut préciser la période, le nombre de candidats présents à la pratique et le nombre de reçus. Ces données ne figurent pas dans le relevé du 16 avril 2026.",
+    description: "Sur une même période, nous divisons le nombre de candidats reçus à la pratique par le nombre de présents à cette épreuve. Les absents sont exclus.",
     source: "Données internes ECOLE T3P",
   },
   {
@@ -77,7 +77,7 @@ const indicators: Indicator[] = [
     value: "Données en cours de consolidation",
     status: "pending",
     description: "Proportion de stagiaires ayant démarré leur activité professionnelle (salarié ou indépendant) dans les 6 mois suivant l'obtention de la carte.",
-    source: "Enquête post-formation — publication Qualiopi 2026",
+    source: "Enquête de suivi des stagiaires",
   },
   {
     icon: Clock,
@@ -85,7 +85,7 @@ const indicators: Indicator[] = [
     value: "Données en cours de consolidation",
     status: "pending",
     description: "Part des stagiaires n'ayant pas terminé le parcours pour lequel ils étaient inscrits (hors cas de force majeure et reports validés).",
-    source: "Publication Qualiopi 2026",
+    source: "Suivi pédagogique du centre",
   },
   {
     icon: Accessibility,
@@ -155,8 +155,7 @@ const NosChiffres = () => {
           </motion.p>
           <p className="mt-4 text-sm text-muted-foreground">
             <strong>Relevé de l’école du 16 avril 2026</strong>
-            <br />La certification Qualiopi était en cours d’obtention à cette date.
-            Les indicateurs en cours de vérification sont signalés ci-dessous.
+            <br />Nous publions les taux de réussite après vérification de la période et des effectifs de chaque épreuve.
           </p>
         </div>
       </section>
@@ -208,8 +207,7 @@ const NosChiffres = () => {
           <div className="mt-12 p-6 bg-muted/30 rounded-xl">
             <h2 className="text-lg font-bold text-forest mb-3">Méthodologie</h2>
             <p className="text-sm text-muted-foreground mb-3">
-              Un taux de réussite s’interprète pour une épreuve, une période et un groupe précis.
-              La validation de l’écrit et la réussite à l’épreuve pratique correspondent à deux étapes différentes.
+              Le relevé du 16 avril 2026 ne permet pas de distinguer les présents et les reçus à chaque épreuve. Les futurs bilans préciseront la période, le nombre de présents et de reçus, ainsi que la date de mise à jour.
             </p>
             <p className="text-sm text-muted-foreground">
               Toute demande de précision méthodologique peut être adressée à <a href="mailto:montrouge@ecolet3p.fr" className="text-forest hover:text-gold font-semibold">montrouge@ecolet3p.fr</a>.

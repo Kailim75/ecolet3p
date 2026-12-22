@@ -7,15 +7,15 @@ import t3pCampus from "@/data/t3pCampus.json";
 
 const FormationTaxi = () => (
   <FormationPageTemplate
-    title="Formation Taxi Montrouge 92 | dès 596€"
+    title="Formation Taxi à Montrouge 990 € ou en ligne 596 €"
     description="Formation Taxi agréée Préfecture à Montrouge (92). En salle à 990 € ou théorie en ligne à 596 €. Premier examen CMA inclus, pratique sur devis en ligne."
     canonical="https://ecolet3p.fr/formations/taxi"
     heroImage={heroImageTaxi}
     heroImageWebp={heroImageTaxiWebp}
     badge="Formation Taxi"
     badgeIcon={CarTaxiFront}
-    heading="Formation Taxi à Montrouge — Carte Professionnelle"
-    subheading="Préparez votre examen en 5 journées ou 10 soirées à Montrouge. Dès 990 € en salle, premier examen, 2 h de conduite et taxi équipé inclus."
+    heading="Formation Taxi à Montrouge (990 €) ou en ligne (596 €)"
+    subheading={`En salle à ${tarifs.initiale} €, 5 journées ou 10 soirées avec 2 h de conduite et le véhicule d’examen. En ligne à ${t3pCampus.prixFormationEnLigne} €, la pratique est sur devis. La théorie et le premier examen sont inclus dans les deux formules.`}
     duration="Journée ou soir, en salle"
     price={tarifs.initiale}
     thirdTag={{ icon: Award, label: "Premier examen inclus" }}
