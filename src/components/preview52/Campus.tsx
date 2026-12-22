@@ -489,7 +489,7 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
               ? "Deux questions en une minute, avec la correction à la fin."
               : mode === "guide"
                 ? "Relisez la règle et son exemple avant de reprendre le quiz."
-                : "Essayez une question du quiz. Dès que vous répondez, vous pouvez lire la correction."}
+                : "Choisissez votre métier et répondez à une question. La correction s’affiche aussitôt."}
           </p>
           <div className="cp-jobs" role="group" aria-label="Métier de démonstration">
             {jobs.map((j) => (
@@ -547,8 +547,7 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
         <div className="cp-offer">
           <strong>Première carte en ligne · {catalog.prixFormationEnLigne} €</strong>
           <p>
-            Cours, suivi jusqu’à l’examen et frais du premier passage inclus. Conduite et véhicule sur
-            devis pour le premier passage.
+            Les cours, le suivi et le premier examen sont inclus. La conduite et le véhicule sont sur devis.
           </p>
           <div className="cp-links">
             <button type="button" onClick={() => onOffer(subject)}

@@ -207,7 +207,7 @@ export function Offers(props: OffersProps) {
         </div>
       </div>
       <p className="v52-offer-common">
-        Frais du premier examen inclus pour tous. En salle, <strong>2 h de conduite et {job === "vmdtr" ? "moto d’examen incluses" : "véhicule d’examen inclus"}</strong>.
+        Le prix comprend le premier examen. En salle, il couvre aussi <strong>2 h de conduite et {job === "vmdtr" ? "la moto" : "le véhicule"} d’examen</strong>.
       </p>
       <div className="v52-offer-grid">
         {formats(kind).map((format) => (
