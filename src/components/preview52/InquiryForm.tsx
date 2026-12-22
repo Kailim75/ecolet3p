@@ -211,7 +211,7 @@ export function leadMode() {
 }
 
 // Libellés de catalogue uniquement, sans texte saisi, créneau, identifiant ni résultat d’examen.
-const storefront = "V5.3.2";
+const storefront = "V5.3.3";
 function inquiryLabel(type: Inquiry["type"], project?: Project) {
   if (type === "retry") return "Service élèves";
   const title = inquiryTitles[type];
@@ -907,7 +907,7 @@ function ContactRequest({
           advice && "Conseil uniquement, sans inscription",
           rental && "Convocation le " + readable(examDate) + " à " + examTime + " · " + centre.trim(),
           price && "Prix affiché " + price,
-          type === "quote" && !advice && "Conduite et véhicule pour l’examen",
+          type === "quote" && !advice && "Conduite et véhicule pour le premier passage pratique",
         ],
       });
       if (!mounted.current) return;
@@ -969,7 +969,7 @@ function ContactRequest({
         )}
         {visit && <span>3 rue Corneille, 92120 Montrouge</span>}
         {type === "revision" && <span>{campus.prixAcces} € pour {campus.dureeAccesMois} mois, sans inscription à l’examen.</span>}
-        {type === "quote" && !advice && <span>Conduite et véhicule pour l’examen</span>}
+        {type === "quote" && !advice && <span>Conduite et véhicule pour le premier passage pratique</span>}
         {request.type === "retry" && (
           <span>{request.exam === "theory" ? "Repasser la théorie" : "Repasser la pratique"}</span>
         )}
