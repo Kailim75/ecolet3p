@@ -240,6 +240,7 @@ export default function Storefront({
   const draft = useRef<InquiryDraft | null>(null);
   const returnTo = useRef<HTMLElement | null>(null);
   const dialogTitle = useRef<HTMLHeadingElement>(null);
+  const activeSearch = useRef(window.location.search);
   const calendarProject = project ?? view;
   const job = calendarProject.job;
   const isRenew = entry.project?.kind === "renew";
@@ -266,13 +267,16 @@ export default function Storefront({
 
   useEffect(() => {
     const restore = () => {
+      // Une ancre (avis, engagements) ne remplace pas un projet déjà choisi
+      // dans le calendrier par la formule que l'élève est en train de comparer.
+      if (window.location.search === activeSearch.current) return;
+      activeSearch.current = window.location.search;
       draft.current = null;
       setPanel(null);
-      if (window.location.hash !== "#planning" && window.location.hash !== "#sessions") return;
       const previous = planningProject(window.location) ?? previewEntry(window.location)?.project;
       setProject(previous);
       setView({ job: previous?.job ?? "vtc", kind: previous?.kind === "bridge" ? "bridge" : "initial" });
-      setSelected(undefined);
+      setSelected((choice) => choice && previous && compatible(choice.row, previous) ? choice : undefined);
     };
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
@@ -287,9 +291,10 @@ export default function Storefront({
     setPanel(null);
   }
   function linkSection(id: string, filters?: Project) {
-    const search = planningSearch(window.location.search, id === "planning" ? filters ?? calendarProject : undefined);
+    const search = planningSearch(window.location.search, filters ?? (id === "planning" ? calendarProject : project));
     const replace = window.location.hash === "#" + id;
     if (replace && window.location.search === search) return;
+    activeSearch.current = search;
     if (onSection) onSection(id, search, replace);
     else window.history[replace ? "replaceState" : "pushState"](window.history.state, "", search + "#" + id);
   }
@@ -318,15 +323,17 @@ export default function Storefront({
     open({ page: "budget", project: p });
   }
   function compareView(job: Job, kind: View["kind"]) {
-    setView({ job, kind });
-    // Preserve a separate renewal/mobility project while comparing initial offers.
-    if (project && needsExam(project) && !sameOffer(project, { job, kind })) {
-      selectProject({ job, kind });
-    }
+    // Un comparatif ne doit pas annuler un stage déjà choisi dans le planning.
+    const comparison = { job, kind };
+    const next = project && sameOffer(project, comparison) ? project : comparison;
+    if (!project || needsExam(project)) selectProject(next);
+    else setView(comparison);
+    linkSection("formules", next);
   }
   function browse(p: Project) {
-    selectProject(p);
-    go("formules", sameOffer(project, p));
+    const next = project && sameOffer(project, p) ? project : p;
+    selectProject(next);
+    go("formules", sameOffer(project, p), next);
   }
   function selectProject(p: Project) {
     if (!sameOffer(project, p) || (project?.format === "online") !== (p.format === "online") || project?.sector !== p.sector)
@@ -349,7 +356,7 @@ export default function Storefront({
   function reserve(selection: Selection, action: "place" | "callback" = "place") {
     selectProject(selection.project);
     setSelected(selection);
-    if (window.location.hash === "#planning") linkSection("planning", selection.project);
+    linkSection("planning", selection.project);
     if (action === "callback") ask({ type: "callback", project: selection.project, selection });
     else ask({ type: "place", selection });
   }
@@ -401,7 +408,7 @@ export default function Storefront({
     <div className="v52-site" id="accueil">
       {demo && (
         <Helmet>
-          <title>École T3P · Aperçu V5.3.2 · Montrouge</title>
+          <title>École T3P · Aperçu V5.3.3 · Montrouge</title>
           <meta name="robots" content="noindex,nofollow" />
         </Helmet>
       )}
@@ -525,7 +532,7 @@ export default function Storefront({
                   <Star key={i} size={15} fill="currentColor" aria-hidden />
                 ))}
               </span>
-              <b>{noteGoogle}/5</b> {libelleAvisGoogle} · {month}
+              <b>{noteGoogle}/5</b> <span className="v533-rating-source">{libelleAvisGoogle} · {month}</span>
             </a>
           </div>
         </section>
@@ -541,6 +548,8 @@ export default function Storefront({
         <Offers
           {...view}
           rows={data.status === "ready" ? data.rows : []}
+          selectedId={selected?.row.id}
+          sector={sameOffer(project, view) ? project?.sector : undefined}
           active={sameOffer(project, view) ? project?.format : undefined}
           onBrowse={compareView}
           onCompare={compare}
@@ -722,8 +731,8 @@ export default function Storefront({
           {demo && (
             <p className="v53-preview">
               {leadMode() === "simulate"
-                ? "Aperçu V5.3.2 · Les demandes sont simulées, sans envoi."
-                : "Aperçu V5.3.2 · Enregistrement de demandes fictives uniquement."}
+                ? "Aperçu V5.3.3 · Les demandes sont simulées, sans envoi."
+                : "Aperçu V5.3.3 · Enregistrement de demandes fictives uniquement."}
             </p>
           )}
         </div>
@@ -763,7 +772,7 @@ export default function Storefront({
               <header>
                 <Dialog.Description>
                   {leadMode() === "simulate"
-                    ? "Aperçu V5.3.2 · Sans envoi"
+                    ? "Aperçu V5.3.3 · Sans envoi"
                     : leadMode() === "test"
                       ? "Essai · Coordonnées fictives uniquement"
                       : "École T3P · Montrouge"}
@@ -799,6 +808,8 @@ export default function Storefront({
                 {panel.page === "budget" && (
                   <Budget
                     project={panel.project}
+                    rows={data.status === "ready" ? data.rows : []}
+                    selectedId={selected?.row.id}
                     onPick={pick}
                     onQuote={(p) => ask({ type: "quote", project: p })}
                   />
