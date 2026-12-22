@@ -144,8 +144,8 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
         {admis ? (
           <p className="text-foreground">
             Félicitations ! Vous avez réussi les épreuves théoriques
-            {r.exam_date ? ` du ${isoDateToFr(r.exam_date)}` : ""}. Vous êtes admissible à l'épreuve pratique ;
-            {planner.demoStartsAt ? "les dates affichées sont fictives." : "la CMA vous enverra votre convocation."}
+            {r.exam_date ? ` du ${isoDateToFr(r.exam_date)}` : ""}. Vous êtes admissible à l'épreuve pratique.{" "}
+            {planner.demoStartsAt ? "Les dates affichées sont fictives." : "La CMA vous enverra votre convocation."}
           </p>
         ) : (
           <p className="text-foreground">

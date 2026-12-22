@@ -263,7 +263,7 @@ const FormationPageTemplate = ({
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
                 <Euro className="w-4 h-4 shrink-0" />
-                <span>{price} € en salle · {t3pCampus.prixFormationEnLigne} € en ligne, pratique sur devis</span>
+                <span>En salle, <strong className="whitespace-nowrap">4 × {instalment}</strong> sous réserve d’acceptation par Alma</span>
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
                 <ThirdIcon className="w-4 h-4" /> {thirdTag.label}
@@ -295,17 +295,17 @@ const FormationPageTemplate = ({
         <div className="container-custom">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { icon: Calendar, value: "Depuis 2014", label: "+10 ans" },
+              { icon: Calendar, value: "Depuis 2014", label: "Expérience des formateurs" },
               { icon: Users, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
-              { icon: Trophy, value: "2 h", label: "De conduite en formule présentielle" },
+              { icon: Trophy, value: "2 h", label: "De conduite avec la formule en salle" },
               { icon: Star, value: `${noteGoogle}/5`, label: `${nbAvisGoogle} avis` },
             ].map((s) => (
-              <div key={s.value} className="flex items-center gap-3">
+              <div key={s.value} className="flex min-w-0 flex-col items-center gap-2 text-center lg:flex-row lg:gap-3 lg:text-left">
                 <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
                   <s.icon className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <span className="stat-number text-lg leading-tight whitespace-nowrap">{s.value}</span>
+                  <span className="stat-number text-base leading-tight whitespace-nowrap sm:text-lg">{s.value}</span>
                   <span className="block text-xs text-muted-foreground">{s.label}</span>
                 </div>
               </div>

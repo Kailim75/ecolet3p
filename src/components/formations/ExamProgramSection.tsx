@@ -68,6 +68,55 @@ const professionColors: Record<Profession, { header: string; accent: string; bad
   vmdtr: { header: "bg-orange-600", accent: "text-orange-600", badge: "bg-orange-50 text-orange-700 border-orange-200" },
 };
 
+function WrittenExams({ items, label, headerClass = "bg-muted/80 border-b" }: {
+  items: typeof troncCommun;
+  label: string;
+  headerClass?: string;
+}) {
+  return (
+    <Card className="overflow-hidden">
+      <ul className="divide-y md:hidden" aria-label={label}>
+        {items.map(ep => (
+          <li key={ep.code} className="p-4 text-sm">
+            <p className="font-semibold"><span className="mr-2 text-primary">{ep.code}</span>{ep.label}</p>
+            <p className="mt-1 text-muted-foreground">{ep.composition} · {ep.duree} · Coef. {ep.coef}</p>
+            <p className="mt-1">Note éliminatoire <strong className="text-destructive whitespace-nowrap">&lt; {ep.eliminatoire}</strong></p>
+          </li>
+        ))}
+      </ul>
+      <div className="hidden md:block">
+        <table aria-label={label} className="w-full text-sm">
+          <thead>
+            <tr className={headerClass}>
+              <th scope="col" className="text-left px-4 py-3 font-semibold">Épreuve</th>
+              <th scope="col" className="text-center px-3 py-3 font-semibold">Composition</th>
+              <th scope="col" className="text-center px-3 py-3 font-semibold">Durée</th>
+              <th scope="col" className="text-center px-3 py-3 font-semibold">Note éliminatoire</th>
+              <th scope="col" className="text-center px-3 py-3 font-semibold">Coef.</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((ep, i) => (
+              <tr key={ep.code} className={i % 2 === 0 ? "bg-background" : "bg-muted/30"}>
+                <td className="px-4 py-3">
+                  <span className="font-bold mr-2">{ep.code} —</span>
+                  {ep.label}
+                </td>
+                <td className="text-center px-3 py-3 whitespace-nowrap">{ep.composition}</td>
+                <td className="text-center px-3 py-3 font-medium">{ep.duree}</td>
+                <td className="text-center px-3 py-3">
+                  <span className="text-destructive font-semibold">&lt; {ep.eliminatoire}</span>
+                </td>
+                <td className="text-center px-3 py-3 font-bold">{ep.coef}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  );
+}
+
 const ExamProgramSection = ({ profession }: ExamProgramSectionProps) => {
   const specifiques = epreuvesSpecifiques[profession];
   const pratique = epreuvePratique[profession];
@@ -106,37 +155,7 @@ const ExamProgramSection = ({ profession }: ExamProgramSectionProps) => {
             <span className="w-2 h-6 bg-foreground rounded-full" />
             Tronc commun — 5 épreuves
           </h3>
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-muted/80 border-b">
-                    <th className="text-left px-4 py-3 font-semibold">Épreuve</th>
-                    <th className="text-center px-3 py-3 font-semibold">Composition</th>
-                    <th className="text-center px-3 py-3 font-semibold">Durée</th>
-                    <th className="text-center px-3 py-3 font-semibold">Note éliminatoire</th>
-                    <th className="text-center px-3 py-3 font-semibold">Coef.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {troncCommun.map((ep, i) => (
-                    <tr key={ep.code} className={i % 2 === 0 ? "bg-background" : "bg-muted/30"}>
-                      <td className="px-4 py-3">
-                        <span className="font-bold mr-2">{ep.code} —</span>
-                        {ep.label}
-                      </td>
-                      <td className="text-center px-3 py-3 whitespace-nowrap">{ep.composition}</td>
-                      <td className="text-center px-3 py-3 font-medium">{ep.duree}</td>
-                      <td className="text-center px-3 py-3">
-                        <span className="text-destructive font-semibold">&lt; {ep.eliminatoire}</span>
-                      </td>
-                      <td className="text-center px-3 py-3 font-bold">{ep.coef}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+          <WrittenExams items={troncCommun} label="Tronc commun" />
         </motion.div>
 
         {/* Épreuves spécifiques */}
@@ -150,37 +169,7 @@ const ExamProgramSection = ({ profession }: ExamProgramSectionProps) => {
             <span className={`w-2 h-6 rounded-full ${colors.header}`} />
             {specifiques.label}
           </h3>
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className={`${colors.header} text-white`}>
-                    <th className="text-left px-4 py-3 font-semibold">Épreuve</th>
-                    <th className="text-center px-3 py-3 font-semibold">Composition</th>
-                    <th className="text-center px-3 py-3 font-semibold">Durée</th>
-                    <th className="text-center px-3 py-3 font-semibold">Note éliminatoire</th>
-                    <th className="text-center px-3 py-3 font-semibold">Coef.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {specifiques.items.map((ep, i) => (
-                    <tr key={ep.code} className={i % 2 === 0 ? "bg-background" : "bg-muted/30"}>
-                      <td className="px-4 py-3">
-                        <span className="font-bold mr-2">{ep.code} —</span>
-                        {ep.label}
-                      </td>
-                      <td className="text-center px-3 py-3 whitespace-nowrap">{ep.composition}</td>
-                      <td className="text-center px-3 py-3 font-medium">{ep.duree}</td>
-                      <td className="text-center px-3 py-3">
-                        <span className="text-destructive font-semibold">&lt; {ep.eliminatoire}</span>
-                      </td>
-                      <td className="text-center px-3 py-3 font-bold">{ep.coef}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
+          <WrittenExams items={specifiques.items} label={specifiques.label} headerClass={colors.header + " text-white"} />
         </motion.div>
 
         {/* Conditions d'admissibilité */}
