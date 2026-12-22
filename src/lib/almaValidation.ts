@@ -118,8 +118,8 @@ export function validateAlmaRequest(
       offer,
       amountCents: offer.amountCents,
       formationTitle: offer.title,
-      returnUrl: "https://ecolet3p.fr/formations?payment=success",
-      cancelUrl: "https://ecolet3p.fr/formations?payment=cancelled",
+      returnUrl: "https://ecolet3p.fr/paiement?payment=return",
+      cancelUrl: "https://ecolet3p.fr/paiement?payment=cancelled",
       installments: installments_count,
       firstName: customer_first_name.trim(),
       lastName: customer_last_name.trim(),
@@ -127,4 +127,16 @@ export function validateAlmaRequest(
       phone,
     },
   };
+}
+
+// Aucune redirection hors des domaines du prestataire ou vers une URL avec identifiants.
+export function isAlmaCheckoutURL(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.port && !url.username && !url.password
+      && (url.hostname.endsWith(".getalma.eu") || url.hostname.endsWith(".almapay.com"));
+  } catch {
+    return false;
+  }
 }
