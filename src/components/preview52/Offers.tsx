@@ -14,7 +14,8 @@ import {
 import prices from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { jobs, type Format, type Job, type Project } from "./types";
-import { type PublicSession, publicPrice } from "@/lib/publicSessions";
+import { type PublicSession, publicHours, publicPrice } from "@/lib/publicSessions";
+import { almaOffers } from "@/lib/almaValidation";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import { recommend } from "./schedule";
 import "./Offers.css";
@@ -39,6 +40,26 @@ function euro(value: number) {
 
 function formats(kind: Path): Format[] {
   return kind === "bridge" ? ["day", "online"] : ["day", "night", "online"];
+}
+
+// La date affichée, le prix principal et le comparatif partagent le même tarif.
+// Le catalogue n'est utilisé qu'en l'absence de session publiée pour ce rythme.
+function quoteFor(job: Job, kind: Path, format: Format, rows: PublicSession[], selectedId?: string) {
+  const session = format === "online" ? undefined : recommend(rows, { job, kind, format }, selectedId);
+  const standard = format === "online" ? rates(kind).online : rates(kind).room;
+  const raw = session ? session.price_override ?? session.formations.price : standard;
+  const cost = raw != null && Number.isFinite(raw) && raw >= 0 ? raw : null;
+  return { format, session, cost, label: session ? publicPrice(session) : euro(standard) };
+}
+
+function paymentEstimate(job: Job, kind: Path, format: Format, cost: number | null) {
+  if (format === "online" || cost == null) return;
+  const id = kind === "bridge"
+    ? "passerelle-" + job
+    : "initiale-" + job + (format === "night" ? "-soiree" : "-journee");
+  if (almaOffers.some(offer => offer.id === id && offer.amountCents === cost * 100)) {
+    return euro(cost / 4);
+  }
 }
 
 function practiceTerms(job: Job, online: boolean) {
@@ -88,6 +109,8 @@ function rhythm(kind: Path, job: Job, format: Format) {
 
 interface OffersProps {
   rows?: PublicSession[];
+  selectedId?: string;
+  sector?: Project["sector"];
   job: Job;
   kind: Path;
   active?: Format;
@@ -103,16 +126,18 @@ function OfferCard({
   active,
   format,
   rows = [],
+  selectedId,
+  sector,
   onPick,
   onCompare,
 }: Omit<OffersProps, "onBrowse" | "onGuarantee"> & { format: Format }) {
   const [expanded, setExpanded] = useState(false);
   const details = useId();
-  const project = { job, kind, format };
+  const project = { job, kind, format, sector };
   const online = format === "online";
   const { Icon, title, subtitle, time, detail, action } = rhythm(kind, job, format);
-  const session = online ? undefined : recommend(rows, project);
-  const cost = online ? rates(kind).online : rates(kind).room;
+  const { session, cost, label: price } = quoteFor(job, kind, format, rows, selectedId);
+  const installment = paymentEstimate(job, kind, format, cost);
   const compare = online ? "Estimer mon budget" : "Comparer les prix";
   const label = paths[kind] + " " + jobs[job];
   const features = online
@@ -129,16 +154,20 @@ function OfferCard({
           <h3>{title}</h3>
           <p>{subtitle}</p>
         </div>
-        <strong className="v52-offer-price">{euro(cost)}</strong>
+        <strong className={cost == null ? "v533-no-price" : "v52-offer-price"}>{price}</strong>
       </div>
+      <p className="v533-payment">
+        {installment ? (
+          <><strong>4 × {installment} avec Alma</strong> · Sous réserve d’acceptation</>
+        ) : online ? "Prix avant le devis de pratique" : "Modalités de paiement à vérifier avec l’école"}
+      </p>
       <div className="v52-offer-time">
         <strong>
           <Clock aria-hidden="true" />
-          {time}
+          {session ? publicHours(session) : time}
         </strong>
         <small>
           {session ? formatSessionPeriod(session.start_date, session.end_date) : detail}
-          {session && (session.price_override ?? session.formations.price) !== cost && " · " + publicPrice(session)}
         </small>
       </div>
       <ul className="v52-offer-terms">
@@ -153,6 +182,10 @@ function OfferCard({
         <li>
           {online ? <FileText aria-hidden="true" /> : <Check aria-hidden="true" />}
           {practiceTerms(job, online)}
+        </li>
+        <li>
+          <ShieldCheck aria-hidden="true" />
+          2ᵉ passage · Retour en cours ou véhicule, hors nouveaux frais CMA
         </li>
       </ul>
       <button
@@ -174,7 +207,6 @@ function OfferCard({
             </li>
           ))}
         </ul>
-        <p>4 × {euro(cost / 4)} avec Alma, sous réserve d’éligibilité.</p>
       </div>
       <div className="v52-offer-actions">
         <button
@@ -239,9 +271,12 @@ export function Offers(props: OffersProps) {
       )}
       <div className="v52-offer-note">
         <ShieldCheck aria-hidden="true" />
-        <b>Échec à l’examen ? Retour en cours ou véhicule au 2ᵉ passage, hors frais CMA.</b>
+        <b>Un accompagnement après un échec, même en ligne.</b>
         <a className="v52-offer-link" href="#engagements">
           Voir les conditions
+        </a>
+        <a className="v52-offer-link" href="#avis">
+          Lire les témoignages des élèves
         </a>
       </div>
     </section>
@@ -285,7 +320,7 @@ export function Commitments({ onGuarantee, showInitial = true }: { onGuarantee: 
         <div className="v52-includes-header">
           <p className="v52-offer-kicker">Première carte en salle · Jour ou soir</p>
           <h2 id="v52-includes-title">
-            Ce qui est inclus <em>à {euro(prices.initiale)}</em>
+            Ce qui est inclus <em>dans votre formation</em>
           </h2>
         </div>
         <div className="v52-offer-grid">
@@ -328,6 +363,8 @@ export function Commitments({ onGuarantee, showInitial = true }: { onGuarantee: 
 
 interface BudgetProps {
   project: Project;
+  rows?: PublicSession[];
+  selectedId?: string;
   onPick: Action;
   onQuote: Action;
 }
@@ -341,14 +378,13 @@ function quoteCents(value: string) {
   return cents > 0 ? cents : NaN;
 }
 
-function Estimate({ kind }: { kind: Path }) {
+function Estimate({ room, online }: { room: number; online: number }) {
   const [input, setInput] = useState("");
   const ref = useRef<HTMLInputElement>(null);
   const id = useId();
-  const { room, online } = rates(kind);
   const quote = quoteCents(input);
   const invalid = Number.isNaN(quote);
-  const delta = (room - online) * 100 - (quote ?? 0);
+  const delta = Math.round((room - online) * 100) - (quote ?? 0);
   return (
     <details className="v52-budget-estimate">
       <summary>
@@ -403,10 +439,16 @@ function Estimate({ kind }: { kind: Path }) {
   );
 }
 
-export function Budget({ project, onPick, onQuote }: BudgetProps) {
+export function Budget({ project, onPick, onQuote, rows = [], selectedId }: BudgetProps) {
   const { job, kind, format } = project;
   if (kind !== "bridge" && kind !== "initial") return null;
-  const { online, room } = rates(kind);
+  const { online } = rates(kind);
+  const options = formats(kind).map(f => quoteFor(job, kind, f, rows, selectedId));
+  const reference = options.find(o => o.format !== "online" && o.format === format)
+    ?? options.find(o => o.session && o.session.id === selectedId)
+    ?? options.find(o => o.session)
+    ?? options[0];
+  const { cost: room, session } = reference;
   return (
     <div className="v52-budget">
       <p className="v52-offer-kicker">
@@ -416,8 +458,9 @@ export function Budget({ project, onPick, onQuote }: BudgetProps) {
       <div className="v52-budget-rates">
         <p>
           <strong>
-            En salle <span>{euro(room)}</span>
+            En salle <span>{reference.label}</span>
           </strong>
+          {session && <small className="v533-reference">{rhythm(kind, job, reference.format).title} · {formatSessionPeriod(session.start_date, session.end_date)}</small>}
           {practiceTerms(job, false)}.
         </p>
         <p>
@@ -435,15 +478,18 @@ export function Budget({ project, onPick, onQuote }: BudgetProps) {
       >
         Demander un devis pour la pratique
       </button>
-      <p>Ajoutez le devis de pratique aux {euro(online)} de cours en ligne.
-        Au-delà de <strong>{euro(room - online)} de pratique</strong>, la salle revient moins cher.
-        Ce seuil de comparaison ne constitue pas un devis.</p>
-      <Estimate key={[kind, job, format, project.sector].join("-")} kind={kind} />
+      <p>Ajoutez le devis de pratique aux {euro(online)} de cours en ligne.{" "}
+        {room == null ? "Demandez le tarif de la session en salle avant de comparer."
+          : room <= online ? "La salle est déjà au même prix ou moins chère avant le devis."
+          : <>Au-delà de <strong>{euro(room - online)} de pratique</strong>, la salle revient moins cher.
+            Ce seuil de comparaison ne constitue pas un devis.</>}
+      </p>
+      {room != null && <Estimate key={[kind, job, format, project.sector].join("-")} room={room} online={online} />}
       <div className="v52-budget-choices">
-        {formats(kind).map((f) => (
+        {options.map(({ format: f, label }) => (
           <button type="button" key={f} onClick={() => onPick({ ...project, format: f })}>
             {f === format ? "Garder" : "Choisir"} · {rhythm(kind, job, f).title} ·{" "}
-            {euro(f === "online" ? online : room)}
+            {label}
           </button>
         ))}
       </div>
