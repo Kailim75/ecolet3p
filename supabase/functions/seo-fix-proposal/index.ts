@@ -116,8 +116,7 @@ Format de réponse attendu:
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      const t = await response.text();
-      console.error("AI gateway error:", response.status, t);
+      console.error("seo-fix-proposal: service indisponible", response.status);
       return new Response(
         JSON.stringify({ error: "Erreur du service IA" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -139,21 +138,21 @@ Format de réponse attendu:
       const cleaned = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
       parsed = JSON.parse(cleaned);
     } catch {
-      console.error("Failed to parse AI fix response:", content);
+      console.error("seo-fix-proposal: réponse illisible");
       return new Response(
-        JSON.stringify({ error: "Impossible de parser la réponse IA", raw: content }),
+        JSON.stringify({ error: "Réponse IA illisible." }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     // Save fixes to database
-    if (parsed.fixes?.length && auditId) {
+    if (Array.isArray(parsed?.fixes) && parsed.fixes.length && auditId) {
       const supabaseAdmin = createClient(
         Deno.env.get("SUPABASE_URL")!,
         Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
       );
 
-      const rows = parsed.fixes.map((f: any) => ({
+      const rows = parsed.fixes.map((f: Record<string, unknown>) => ({
         audit_id: auditId,
         page_url: pageAudit.url,
         fix_type: f.fix_type,
@@ -166,14 +165,14 @@ Format de réponse attendu:
       }));
 
       const { error: insertErr } = await supabaseAdmin.from("seo_fixes").insert(rows);
-      if (insertErr) console.error("Failed to save fixes:", insertErr);
+      if (insertErr) console.error("seo-fix-proposal: enregistrement indisponible");
     }
 
     return new Response(JSON.stringify(parsed), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (e) {
-    console.error("seo-fix-proposal error:", e);
+  } catch {
+    console.error("seo-fix-proposal: traitement indisponible");
     return new Response(
       JSON.stringify({ error: "Service SEO indisponible." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

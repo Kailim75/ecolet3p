@@ -98,3 +98,30 @@ it("autorise le dossier vérifié et revalide le même jeton avant restitution",
   expect(reply.results).toEqual([expect.objectContaining({ full_name: "FICTIF", attestationUrl: "https://test.invalid/document" })]);
   expect(reply.results[0]).not.toHaveProperty("attestation_path");
 });
+
+it.each(["exam-result-lookup", "confirm-appointment"])(
+  "la route retirée %s ne lit rien et ne déclenche aucun envoi",
+  async route => {
+    const config = readFileSync("supabase/config.toml", "utf8");
+    const section = config.split(`[functions.${route}]`)[1]?.split("[")[0];
+    expect(section).toMatch(/verify_jwt\s*=\s*true/);
+    const file = `supabase/functions/${route}/index.ts`;
+    const program = new Script(transpileModule(readFileSync(file, "utf8"), {
+      compilerOptions: { module: ModuleKind.CommonJS, target: ScriptTarget.ES2022 },
+    }).outputText, { filename: file });
+    const readSecret = vi.fn(), send = vi.fn();
+    let serve!: (req: Request) => Response;
+    program.runInNewContext({
+      exports: {}, Response, fetch: send,
+      Deno: { env: { get: readSecret }, serve: (fn: typeof serve) => { serve = fn; } },
+    });
+    const req = new Request("https://test.invalid/", { method: "POST", body: "{}" });
+    const response = await serve(req);
+    expect(response.status).toBe(410);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.text()).toBe("");
+    expect(req.bodyUsed).toBe(false);
+    expect(readSecret).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  },
+);
