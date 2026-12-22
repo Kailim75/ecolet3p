@@ -77,8 +77,12 @@ const confirmationHtml = (d: ConfirmationData) => {
 </body></html>`;
 };
 
-// deno-lint-ignore no-explicit-any
-const sendEmail = async (supabaseAdmin: any, emailType: string, to: string, subject: string, html: string, metadata: Record<string, unknown>) => {
+const createAdminClient = () => createClient(
+  Deno.env.get("SUPABASE_URL")!,
+  Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+);
+
+const sendEmail = async (supabaseAdmin: ReturnType<typeof createAdminClient>, emailType: string, to: string, subject: string, html: string, metadata: Record<string, unknown>) => {
   const apiKey = Deno.env.get("RESEND_API_KEY");
   if (!apiKey) return false;
   try {
@@ -134,10 +138,7 @@ Deno.serve(async (req) => {
     }
     const allowed = action === "book" ? ["action", "sessionToken", "slotId", "phone"] : ["action", "sessionToken"];
     if (Object.keys(body).some(key => !allowed.includes(key))) return reply({ status: "invalid" });
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+    const supabaseAdmin = createAdminClient();
     // L'identité provient exclusivement de la session émise après contrôle du code.
     const tokenHash = await sha256(sessionToken);
     const { data: resultId, error: sessionError } = await supabaseAdmin.rpc("driving_session_result", {
