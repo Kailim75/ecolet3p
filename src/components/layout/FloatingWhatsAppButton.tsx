@@ -1,5 +1,6 @@
 import React from "react";
 import { MessageCircle, X, Send, Copy, Check } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
 import { analytics } from "@/lib/analytics";
 
@@ -11,7 +12,7 @@ const FloatingWhatsAppButton: React.FC = () => {
   const [message, setMessage] = React.useState(DEFAULT_MESSAGE);
   const [copied, setCopied] = React.useState(false);
   const { toast } = useToast();
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+  const isMobile = useIsMobile();
 
   const isEmbeddedPreview = React.useMemo(() => {
     try {
@@ -81,7 +82,7 @@ const FloatingWhatsAppButton: React.FC = () => {
       {/* WhatsApp Button — CSS transitions instead of framer-motion */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-[84px] lg:bottom-6 left-4 lg:left-6 z-[45] flex items-center justify-center w-14 h-14 rounded-full shadow-lg bg-forest transition-transform duration-200 hover:scale-110 active:scale-95"
+        className="fixed bottom-[84px] lg:bottom-6 left-4 lg:left-6 z-[45] hidden md:flex items-center justify-center w-14 h-14 rounded-full shadow-lg bg-forest transition-transform duration-200 hover:scale-110 active:scale-95"
         aria-label="Contacter via WhatsApp"
       >
         <span className={`transition-all duration-200 ${isOpen ? "rotate-90 opacity-0 scale-0 absolute" : "rotate-0 opacity-100 scale-100"}`}>
