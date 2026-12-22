@@ -2,18 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
-  ArrowLeftRight,
   CalendarDays,
-  CarFront,
   ChevronLeft,
   ChevronRight,
-  CreditCard,
-  KeyRound,
   MapPin,
   Menu,
   MessageCircle,
   Phone,
-  Route,
+  Play,
   Star,
   X,
 } from "lucide-react";
@@ -37,28 +33,9 @@ import Choices, { type Topic } from "./Choices";
 import InquiryForm, { inquiryTitles, leadMode, trackInquiryOpen, type InquiryDraft } from "./InquiryForm";
 import "./Storefront.css";
 
-function Motorcycle({ size = 24 }: { size?: number }) {
-  return (
-    <svg
-      aria-hidden="true"
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="5" cy="16" r="3.5" />
-      <circle cx="19" cy="16" r="3.5" />
-      <path d="M19 16 15 5h-3m4 3h3v2h-2.3M2 9h6l2-1h6m-1 2-4 6H5l4-6" />
-    </svg>
-  );
-}
-
 type View = { kind: "initial" | "bridge"; job: Job };
 type Panel =
-  | { page: "guide" | "menu" }
+  | { page: "guide" | "menu" | "tour" }
   | { page: "choices"; topic: Topic; job: Job }
   | { page: "budget"; project: Project }
   | { page: "register"; selection: Selection }
@@ -82,16 +59,22 @@ const sections = {
   ecole: "L’école",
   faq: "FAQ",
 };
-// Synthèses des avis publics du centre sous son ancienne enseigne.
-// Les témoignages restent distincts du relevé de note Google.
+// Les dates et les extraits proviennent de la fiche de l’ancienne enseigne.
+// Le relevé chiffré de Google est indépendant des témoignages.
 const reviewPage = "https://centre.contact/f/drop-academy-montrouge-formations-taxi-vtc-vmdtr-stage-recuperation-de-points-13810764/";
 const reviews = [
-  { path: "Taxi parisien", author: "Wissem B.", date: "2026-10-28", day: 28, fragment: "wissem%20benyounes",
-    body: "Wissem raconte avoir réussi l’écrit du premier coup, puis la conduite au deuxième passage. Il remercie ses formateurs pour leur écoute." },
-  { path: "VTC", author: "Ahmed A.", date: "2026-10-02", day: 2, fragment: "Ahmed%20Achour",
-    body: "Ahmed a particulièrement apprécié les supports de cours clairs et le suivi personnalisé tout au long de sa préparation." },
-  { path: "Mobilité Taxi", author: "Zineddine N.", date: "2026-10-02", day: 2, fragment: "zineddine%20nehlil",
-    body: "Zineddine retient la patience de son formateur, sa façon d’expliquer et la disponibilité de l’équipe à Montrouge." },
+  {
+    path: "Taxi parisien", author: "Wissem B.", date: "2026-10-28", fragment: "wissem%20benyounes",
+    body: "Examen conduite réussi au deuxième passage",
+  },
+  {
+    path: "VTC", author: "Joseph M.", date: "2026-10-02", fragment: "Joseph%20MANARI",
+    body: "Dès l’accueil, on se sent accompagné et considéré.",
+  },
+  {
+    path: "Mobilité Taxi", author: "Zineddine N.", date: "2026-10-02", fragment: "zineddine%20nehlil",
+    body: "Merci également à Karim pour sa disponibilité et sa gentillesse.",
+  },
 ];
 const slides = [
   { url: "/images/hero-formation-session.jpg", alt: "Cours de préparation à l’examen à Montrouge" },
@@ -137,6 +120,8 @@ function useSchedule() {
 
 function heading(panel: Panel) {
   switch (panel.page) {
+    case "tour":
+      return "Visite de l’école en photos";
     case "guide":
       return "Trouver ma formation";
     case "menu":
@@ -383,17 +368,14 @@ export default function Storefront({
     if (next) return select(sessionProject(next) ?? landing, next, false);
     pick(landing);
   }
-  const services = [
-    { title: "Renouveler ma carte", icon: CreditCard, action: () => choose("renew", job) },
-    { title: "Passerelle", icon: ArrowLeftRight, action: () => choose("bridge", job) },
-    { title: "Mobilité Taxi", icon: Route, action: () => choose("mobility", "taxi") },
-    { title: "Louer un véhicule", icon: KeyRound, action: () => choose("rental", job) },
-  ];
   const quick = [
-    { title: "Devenir VTC", icon: CarFront, action: () => browse({ job: "vtc", kind: "initial" }) },
-    { title: "Devenir taxi", icon: CarFront, action: () => browse({ job: "taxi", kind: "initial" }) },
-    { title: "Devenir taxi moto", icon: Motorcycle, action: () => browse({ job: "vmdtr", kind: "initial" }) },
-    ...services,
+    { title: "Devenir VTC", action: () => browse({ job: "vtc", kind: "initial" }) },
+    { title: "Devenir taxi", action: () => browse({ job: "taxi", kind: "initial" }) },
+    { title: "Devenir taxi moto", action: () => browse({ job: "vmdtr", kind: "initial" }) },
+    { title: "Renouveler ma carte", action: () => choose("renew", job) },
+    { title: "Passerelle", action: () => choose("bridge", job) },
+    { title: "Mobilité Taxi", action: () => choose("mobility", "taxi") },
+    { title: "Louer un véhicule", action: () => choose("rental", job) },
   ];
   const menu = Object.entries(sections).map(([id, title]) => (
     <button key={id} onClick={() => go(id)}>
@@ -439,26 +421,35 @@ export default function Storefront({
       </header>
       <main id="contenu">
         <section className="v52-hero" aria-labelledby="titre-formation">
-          <img
-            key={slide}
-            className="v52-photo"
-            src={slides[slide].url}
-            alt={slides[slide].alt}
-            fetchPriority={slide === 0 ? "high" : "auto"}
-            width="1600"
-            height="1200"
-          />
-          <div className="v52-wrap">
+          <div className="v52-classroom">
+            <img
+              key={slide}
+              className="v52-photo"
+              src={slides[slide].url}
+              alt={slides[slide].alt}
+              fetchPriority={slide === 0 ? "high" : "auto"}
+              width="1600"
+              height="1200"
+            />
             <div className="v52-slides">
+              <button className="v52-tour" onClick={() => open({ page: "tour" })}>
+                <Play size={16} aria-hidden fill="currentColor" />
+                Visiter l’école <span>20 s</span>
+              </button>
               <button aria-label="Photo précédente" onClick={() => changeSlide(-1)}>
                 <ChevronLeft />
               </button>
+              <span className="v52-photo-count" aria-live="polite" aria-atomic="true">
+                <span className="sr-only">Photo </span>{slide + 1} / {slides.length}
+              </span>
               <button aria-label="Photo suivante" onClick={() => changeSlide(1)}>
                 <ChevronRight />
               </button>
             </div>
+          </div>
+          <div className="v52-wrap">
             <div className="v52-eyebrow">
-              <MapPin size={16} /> Montrouge (92) <span>•</span> Centre agréé
+              <MapPin size={16} aria-hidden /> 3 rue Corneille, Montrouge (92)
             </div>
             <h1 id="titre-formation">
               {isRenew
@@ -499,9 +490,6 @@ export default function Storefront({
                   </b>{" "}
                   · Conduite et véhicule sur devis
                 </p>
-                <p className="v52-hero-note">
-                  <a href="#engagements">Aide au 2ᵉ passage</a> · Nouveaux frais CMA à votre charge
-                </p>
               </>
             )}
             {next && (
@@ -537,9 +525,8 @@ export default function Storefront({
           </div>
         </section>
         <nav id="services" aria-label="Accès rapides" className="v52-wrap v52-quick">
-          {quick.map(({ title, action, icon: Icon }) => (
+          {quick.map(({ title, action }) => (
             <button key={title} onClick={action}>
-              <Icon size={28} />
               {title}
             </button>
           ))}
@@ -578,22 +565,21 @@ export default function Storefront({
               alt="Élèves et formateurs réunis devant le centre de Montrouge"
               loading="lazy"
             />
-            <figcaption>Une promotion à Montrouge, à l’époque de Drop Academy</figcaption>
+            <figcaption>Une promotion devant l’école, à l’époque de Drop Academy.</figcaption>
           </figure>
           <div className="v52-stack">
-            <p className="v52-eyebrow">L’école à Montrouge</p>
-            <h2 id="titre-ecole">Votre équipe pédagogique</h2>
-            <p><strong>Karim Kati</strong>, référent pédagogique, vous oriente tout au long de votre formation.</p>
-            <dl className="v532-subjects">
-              <div><dt>Réglementation et sécurité</dt><dd>Appliquer les règles du transport de personnes.</dd></div>
-              <div><dt>Français et anglais</dt><dd>Comprendre une consigne et accueillir un client.</dd></div>
-              <div><dt>Gestion</dt><dd>Calculer vos charges et vos recettes.</dd></div>
-              <div><dt>Spécialité Taxi</dt><dd>Travailler la réglementation locale et les itinéraires.</dd></div>
-            </dl>
+            <h2 id="titre-ecole">En cours à Montrouge</h2>
             <p>
-              Venez visiter les salles et poser vos questions sur l’examen au{" "}
-              <strong>3 rue Corneille, 92120 Montrouge</strong>.
+              <strong>Karim Kati</strong>, ancien artisan taxi et référent pédagogique de l’école,
+              vous aide à choisir votre formation et à préparer votre dossier d’examen.
             </p>
+            <p>En salle, les formateurs partent de situations que vous rencontrerez au volant.</p>
+            <dl className="v532-subjects">
+              <div><dt>Réglementation et sécurité</dt><dd>Quels documents présenter lors d’un contrôle ?</dd></div>
+              <div><dt>Français et anglais</dt><dd>Comment confirmer une adresse avec un passager ?</dd></div>
+              <div><dt>Gestion</dt><dd>Que vous reste-t-il sur une course après les frais ?</dd></div>
+              <div><dt>Spécialité Taxi</dt><dd>Quel itinéraire proposer à votre client et pourquoi ?</dd></div>
+            </dl>
             <div className="v531-school-actions">
               <button className="v52-primary" onClick={rdv}>Planifier ma visite</button>
               <button className="v52-link" onClick={callback}>Demander un rappel</button>
@@ -603,12 +589,12 @@ export default function Storefront({
         <section className="v532-stories" id="avis" aria-labelledby="titre-avis">
           <div className="v52-wrap">
             <div className="v532-stories-head">
-              <div>
-                <p className="v52-eyebrow">Avis des élèves</p>
-                <h2 id="titre-avis">Leur expérience à Montrouge</h2>
-              </div>
+              <h2 id="titre-avis">Les mots de nos élèves</h2>
               <div className="v53-reviews">
-                <p><Star size={19} fill="currentColor" aria-hidden /><strong>{noteGoogle}/5</strong> sur {libelleAvisGoogle}</p>
+                <p>
+                  <Star size={16} fill="currentColor" aria-hidden />
+                  <strong>{noteGoogle}/5</strong> sur {libelleAvisGoogle}
+                </p>
                 <small>Note relevée en {month}</small>
                 <a className="v52-link" href={urlAvisGoogle} target="_blank" rel="noopener noreferrer">
                   Lire les avis sur Google
@@ -617,19 +603,23 @@ export default function Storefront({
             </div>
             <div className="v532-stories-grid">
               {reviews.map(review => (
-                <article key={review.author}>
-                  <h3>{review.path}</h3>
-                  <p>{review.body}</p>
-                  <a href={reviewPage + "#:~:text=" + review.fragment} target="_blank" rel="noopener noreferrer"
-                     aria-label={"Lire l’avis original de " + review.author}>
-                    <strong>{review.author}</strong>
-                    <time dateTime={review.date}>{review.day} octobre 2026</time>
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                </article>
+                <figure key={review.author}>
+                  <blockquote cite={reviewPage + "#:~:text=" + review.fragment}>
+                    «&nbsp;{review.body}&nbsp;»
+                  </blockquote>
+                  <figcaption>
+                    <a href={reviewPage + "#:~:text=" + review.fragment} target="_blank" rel="noopener noreferrer"
+                      aria-label={"Lire l’avis original de " + review.author}>
+                      <strong>{review.author}</strong><span aria-hidden> ↗</span>
+                    </a>
+                    <span>{review.path} · <time dateTime={review.date}>{new Date(review.date).toLocaleDateString(
+                      "fr-FR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
+                    )}</time></span>
+                  </figcaption>
+                </figure>
               ))}
             </div>
-            <p className="v532-source">Avis résumés d’après Centre.contact, où le centre est référencé sous le nom Drop Academy Montrouge.</p>
+            <p className="v532-source">Extraits d’avis Google repris par Centre.contact sous le nom Drop Academy Montrouge.</p>
             <div className="v532-results">
               <a className="v52-link" href="/nos-chiffres">Résultats de l’école</a>
               <a className="v52-link" href="/resultats">Espace élève · Mes résultats et ma conduite</a>
@@ -709,7 +699,7 @@ export default function Storefront({
       <ContactBlock className="v52-footer">
         <div className="v52-wrap">
           <div>
-            <h2>Parlons de votre projet</h2>
+            <h2>Une question sur votre formation ?</h2>
             {project && (
               <p>
                 {label[project.kind]} {jobs[job]} {project.sector}{" "}
@@ -785,6 +775,27 @@ export default function Storefront({
                 <Dialog.Title ref={dialogTitle} tabIndex={-1}>
                   {heading(panel)}
                 </Dialog.Title>
+                {panel.page === "tour" && (
+                  <div className="v52-tour-content">
+                    <video
+                      controls
+                      playsInline
+                      autoPlay
+                      muted
+                      width={1080}
+                      height={864}
+                      aria-label="Visite en photos de l’école à Montrouge, 20 secondes, sans son"
+                      aria-describedby="tour-description"
+                      src="/videos/montrouge.mp4"
+                    />
+                    <p id="tour-description">
+                      L’accueil, les salles et deux moments de cours au 3 rue Corneille, 92120 Montrouge.
+                    </p>
+                    <a className="v52-link" href="/videos/montrouge.mp4" target="_blank" rel="noopener noreferrer">
+                      Ouvrir la vidéo dans un nouvel onglet
+                    </a>
+                  </div>
+                )}
                 {panel.page === "menu" && (
                   <nav className="v52-stack">
                     {menu}

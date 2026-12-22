@@ -98,6 +98,37 @@ afterEach(() => {
 });
 
 describe("Parcours de la vitrine dans l’éditeur", () => {
+  it("charge la visite du centre uniquement à la demande et ferme le lecteur", async () => {
+    await visit();
+    expect(document.querySelector("video")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Visiter l’école/ }));
+    const film = inDialog().getByLabelText(/Visite en photos/);
+    expect(film).toHaveAttribute("controls");
+    expect(film).toHaveAttribute("playsinline");
+    expect(film).toHaveAttribute("src", "/videos/montrouge.mp4");
+    expect(inDialog().getByRole("link", { name: /Ouvrir la vidéo/ })).toHaveAttribute("href", film.getAttribute("src"));
+    close();
+    expect(document.querySelector("video")).toBeNull();
+  });
+
+  it("présente le référent et les spécialités, avec trois avis datés et reliés à leur source", async () => {
+    await visit();
+    const school = screen.getByRole("region", { name: "En cours à Montrouge" });
+    expect(school).toHaveTextContent("Karim Kati");
+    expect([...school.querySelectorAll("dt")].map((e) => e.textContent)).toEqual([
+      "Réglementation et sécurité", "Français et anglais", "Gestion", "Spécialité Taxi",
+    ]);
+    const stories = screen.getByRole("region", { name: "Les mots de nos élèves" });
+    const figures = within(stories).getAllByRole("figure");
+    expect(figures).toHaveLength(3);
+    for (const figure of figures) {
+      const link = within(figure).getByRole("link", { name: /Lire l’avis/ });
+      expect(link.getAttribute("href")).toMatch(/^https:\/\/centre\.contact\//);
+      expect(figure.querySelector("blockquote")).toHaveAttribute("cite", link.getAttribute("href"));
+      expect(figure.querySelector("time")?.dateTime).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
   it("ouvre la première carte moto-taxi depuis le troisième accès rapide et filtre les dates", async () => {
     await visit("/", [february, session("moto-soir", "2027-02-15", "vmdtr")]);
     const quick = within(screen.getByRole("navigation", { name: "Accès rapides" })).getAllByRole("button");

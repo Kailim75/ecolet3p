@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Award, BatteryFull, BookOpen, Check, Clock, Signal, Wifi } from "lucide-react";
+import { Check } from "lucide-react";
 import catalog from "@/data/t3pCampus.json";
 import type { Job } from "./types";
 import "./Campus.css";
@@ -280,13 +280,6 @@ const common: Exercise[] = [
 
 const jobs = Object.keys(lessons) as Job[];
 const tabs = { practice: "Quiz", guide: "Fiche", timed: "Mini-examen" };
-const benefits = [
-  { icon: BookOpen, label: "Fiches de cours", body: "Une règle et son exemple." },
-  { icon: Check, label: "Quiz corrigé", body: "3 questions expliquées." },
-  { icon: Clock, label: "Mini-examen", body: "2 questions en une minute." },
-  { icon: Award, label: "Résultats", body: "Votre score et les points à revoir." },
-];
-
 function trial(job: Job): Exercise[] {
   const [a, b, c] = specialized[job];
   return [a, ...common.slice(0, 3), b, ...common.slice(3, 6), c, common[6]];
@@ -432,11 +425,6 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
           <button type="button" className="cp-next" onClick={() => update(blank)}>
             Recommencer
           </button>
-          {mode !== "trial" && (
-            <button type="button" className="cp-link" onClick={() => select("trial")}>
-              {trialLabel}
-            </button>
-          )}
         </>
       );
     }
@@ -454,7 +442,7 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
         <h3 id="cp-question" data-focus={!feedback || undefined} tabIndex={-1}>
           {text}
         </h3>
-        <div role="group" aria-labelledby="cp-question" className="cp-answers">
+        <div role="group" aria-labelledby="cp-question" className="cp-answers" data-short={options.every(option => option.length <= 8)}>
           {options.map((option, i) => (
             <button
               type="button"
@@ -484,11 +472,6 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
             <button type="button" className="cp-next" onClick={() => update({ answers, step: step + 1 })}>
               {step + 1 === count ? "Voir le résultat" : "Question suivante"}
             </button>
-            {mode === "practice" && (
-              <button type="button" className="cp-link" onClick={() => select("trial")}>
-                {trialLabel}
-              </button>
-            )}
           </>
         )}
       </>
@@ -500,22 +483,14 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
       <div className="cp-grid">
         <div className="cp-intro">
           <div className="cp-eyebrow">T3P Campus</div>
-          <h2 id="cp-title">
-            Révisez <span>à votre rythme</span>
-          </h2>
-          <p>Entraînez-vous sur votre téléphone et comprenez vos erreurs, une question à la fois.</p>
-          <ul className="cp-benefits">
-            {benefits.map(({ icon: Icon, label, body }) => (
-              <li key={label}>
-                <strong>
-                  <Icon size={18} aria-hidden />
-                  {label}
-                </strong>
-                {body}
-              </li>
-            ))}
-          </ul>
-          <strong>Quel métier voulez-vous essayer ?</strong>
+          <h2 id="cp-title">À vous de répondre</h2>
+          <p>
+            {timed
+              ? "Deux questions en une minute, avec la correction à la fin."
+              : mode === "guide"
+                ? "Relisez la règle et son exemple avant de reprendre le quiz."
+                : "Essayez une question du quiz. Dès que vous répondez, vous pouvez lire la correction."}
+          </p>
           <div className="cp-jobs" role="group" aria-label="Métier de démonstration">
             {jobs.map((j) => (
               <button
@@ -529,44 +504,8 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
             ))}
           </div>
         </div>
-        <div className="cp-art">
-          <svg
-            className="cp-map"
-            aria-hidden="true"
-            viewBox="0 0 480 640"
-            preserveAspectRatio="xMidYMid slice"
-          >
-            <path
-              d="M-20 312L524 38M-40 426L415 4M132 -10L477 584M-40 575L500 337M220 650L355 -20"
-              stroke="#fff"
-              opacity=".09"
-              strokeWidth="8"
-            />
-            <path
-              d="M-5 537Q107 500 122 345L391 198Q423 183 423 104L500 48"
-              stroke="#e7c173"
-              strokeWidth="2"
-            />
-            <circle cx="423" cy="104" r="7" stroke="#e7c173" strokeWidth="3" fill="#103628" />
-          </svg>
-          <div className="cp-phone">
-            <div className="cp-status" aria-hidden="true">
-              <strong>9:41</strong>
-              <i />
-              <span>
-                <Signal />
-                <Wifi />
-                <BatteryFull />
-              </span>
-            </div>
-            <div className="cp-bar">
-              <strong>
-                T3P <span>Campus</span>
-              </strong>
-              <small>
-                {mode === "trial" ? "Essai" : "Aperçu"} · {lesson.name}
-              </small>
-            </div>
+        <div className="cp-exercise">
+          <div className="cp-quiz">
             <div className="cp-tabs" role="group" aria-label="Activité Campus">
               {(Object.keys(tabs) as (keyof typeof tabs)[]).map((tab) => (
                 <button type="button" key={tab} aria-pressed={mode === tab} onClick={() => select(tab)}>
@@ -598,35 +537,32 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
               </div>
             )}
           </div>
-        </div>
-        <div className="cp-trial">
-          <button
-            type="button"
-            className="cp-start"
-            onClick={() => select(mode === "trial" ? "practice" : "trial")}
-          >
-            {mode === "trial" ? "Retour à l’aperçu" : trialLabel}
-          </button>
-          <span>Gratuit, sans inscription</span>
+          <div className="cp-trial">
+            <button type="button" className="cp-start" onClick={() => select(mode === "trial" ? "practice" : "trial")}>
+              {mode === "trial" ? "Retour à l’aperçu" : trialLabel}
+            </button>
+            <span>Gratuit, sans inscription</span>
+          </div>
         </div>
         <div className="cp-offer">
           <strong>Première carte en ligne · {catalog.prixFormationEnLigne} €</strong>
           <p>
-            Théorie, suivi jusqu’à l’examen et frais du premier passage inclus. Au premier passage, conduite
-            et véhicule sur devis.
+            Cours, suivi jusqu’à l’examen et frais du premier passage inclus. Conduite et véhicule sur
+            devis pour le premier passage.
           </p>
           <div className="cp-links">
-            <button type="button" onClick={() => onOffer(subject)}>
-              Choisir la formation à {catalog.prixFormationEnLigne} €
+            <button type="button" onClick={() => onOffer(subject)}
+              aria-label={`Choisir la formation à ${catalog.prixFormationEnLigne} €`}>
+              Choisir la formation
             </button>
-            <button type="button" onClick={() => onQuote(subject)}>
-              Demander un devis pour la pratique
+            <button type="button" onClick={() => onQuote(subject)} aria-label="Demander un devis pour la pratique">
+              Demander un devis
             </button>
             <button type="button" onClick={onRevision}>
               Révisions seules · {catalog.prixAcces} € pour {catalog.dureeAccesMois} mois
             </button>
             <button type="button" onClick={onGuarantee}>
-              Garantie en cas d’échec
+              Aide au 2ᵉ passage
             </button>
           </div>
         </div>

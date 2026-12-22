@@ -78,7 +78,7 @@ export default function Index() {
       )}
       <Storefront onSection={(id, search, replace) => navigate({ search, hash: "#" + id }, { replace })} />
       <div className="v52-official-footer">
-        <Footer />
+        <Footer home />
       </div>
     </>
   );

@@ -1,16 +1,5 @@
 import { useId, useRef, useState } from "react";
-import {
-  BookOpen,
-  CarFront,
-  Check,
-  ChevronDown,
-  Clock,
-  FileText,
-  Monitor,
-  Moon,
-  ShieldCheck,
-  Sun,
-} from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import prices from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { jobs, type Format, type Job, type Project } from "./types";
@@ -72,7 +61,6 @@ function practiceTerms(job: Job, online: boolean) {
 function rhythm(kind: Path, job: Job, format: Format) {
   if (format === "online")
     return {
-      Icon: Monitor,
       title: "En ligne",
       subtitle: "T3P Campus",
       time: "À votre rythme",
@@ -81,7 +69,6 @@ function rhythm(kind: Path, job: Job, format: Format) {
     };
   if (kind === "bridge")
     return {
-      Icon: Sun,
       title: "En salle",
       subtitle: "À Montrouge",
       time: (job === "taxi" ? prices.dureePasserelleTaxiHeures : prices.dureePasserelleHeures) + " h",
@@ -90,7 +77,6 @@ function rhythm(kind: Path, job: Job, format: Format) {
     };
   return format === "night"
     ? {
-        Icon: Moon,
         title: "Le soir",
         subtitle: "10 soirées en salle",
         time: "18 h – 21 h 30",
@@ -98,7 +84,6 @@ function rhythm(kind: Path, job: Job, format: Format) {
         action: "Voir les dates du soir",
       }
     : {
-        Icon: Sun,
         title: "En journée",
         subtitle: "5 jours en salle",
         time: "9 h 30 – 16 h 30",
@@ -131,83 +116,46 @@ function OfferCard({
   onPick,
   onCompare,
 }: Omit<OffersProps, "onBrowse" | "onGuarantee"> & { format: Format }) {
-  const [expanded, setExpanded] = useState(false);
-  const details = useId();
   const project = { job, kind, format, sector };
   const online = format === "online";
-  const { Icon, title, subtitle, time, detail, action } = rhythm(kind, job, format);
+  const { title, subtitle, time, detail, action } = rhythm(kind, job, format);
   const { session, cost, label: price } = quoteFor(job, kind, format, rows, selectedId);
   const installment = paymentEstimate(job, kind, format, cost);
   const compare = online ? "Estimer mon budget" : "Comparer les prix";
   const label = paths[kind] + " " + jobs[job];
-  const features = online
-    ? ["Fiches et examens blancs", "Suivi pédagogique"]
-    : ["Accès à T3P Campus", "Fiches et examens blancs"];
+  const theory = kind === "bridge"
+    ? "Formation théorique incluse pour les épreuves spécifiques"
+    : "Formation théorique incluse";
 
   return (
     <article className="v52-offer" data-format={format} data-active={active === format}>
       <div className="v52-offer-title">
-        <span>
-          <Icon aria-hidden="true" />
-        </span>
-        <div>
-          <h3>{title}</h3>
-          <p>{subtitle}</p>
-        </div>
+        <h3>{title}</h3>
+        <span>{subtitle}</span>
         <strong className={cost == null ? "v533-no-price" : "v52-offer-price"}>{price}</strong>
+      </div>
+      <div className="v52-offer-time">
+        <p>{session ? formatSessionPeriod(session.start_date, session.end_date) : detail}</p>
+        <p>{session ? publicHours(session) : time}</p>
       </div>
       <p className="v533-payment">
         {installment ? (
-          <><strong>4 × {installment} avec Alma</strong> · Sous réserve d’acceptation</>
-        ) : online ? "Prix avant le devis de pratique" : "Modalités de paiement à vérifier avec l’école"}
+          <><strong>4 × {installment} avec Alma</strong>, sous réserve d’acceptation</>
+        ) : online ? <strong>{practiceTerms(job, true)}</strong> : "Modalités de paiement à vérifier avec l’école"}
       </p>
-      <div className="v52-offer-time">
-        <strong>
-          <Clock aria-hidden="true" />
-          {session ? publicHours(session) : time}
-        </strong>
-        <small>
-          {session ? formatSessionPeriod(session.start_date, session.end_date) : detail}
-        </small>
-      </div>
-      <ul className="v52-offer-terms">
-        <li>
-          <Check aria-hidden="true" />
-          {kind === "bridge" ? "Formation théorique incluse pour les épreuves spécifiques" : "Formation théorique incluse"}
-        </li>
-        <li>
-          <Check aria-hidden="true" />
-          Frais du premier examen inclus
-        </li>
-        <li>
-          {online ? <FileText aria-hidden="true" /> : <Check aria-hidden="true" />}
-          {practiceTerms(job, online)}
-        </li>
-        <li>
-          <ShieldCheck aria-hidden="true" />
-          2ᵉ passage · Retour en cours ou véhicule, hors nouveaux frais CMA
-        </li>
-      </ul>
-      <button
-        type="button"
-        className="v52-offer-more"
-        aria-expanded={expanded}
-        aria-controls={details}
-        aria-label={`Prestations et conditions · ${label} · ${title}`}
-        onClick={() => setExpanded(!expanded)}
-      >
-        Prestations et conditions <ChevronDown size={18} aria-hidden="true" />
-      </button>
-      <div className="v52-offer-details" id={details}>
+      <details className="v52-offer-details">
+        <summary aria-label={`${theory} · Détail des prestations et conditions · ${label} · ${title}`}>
+          <span>{theory}</span>
+          <strong>Détail <ChevronDown size={16} aria-hidden="true" /></strong>
+        </summary>
         <ul>
-          {features.map((feature) => (
-            <li key={feature}>
-              <Check aria-hidden="true" />
-              {feature}
-            </li>
-          ))}
+          <li>Frais du premier examen inclus</li>
+          {!online && <li>{practiceTerms(job, false)}</li>}
+          <li>{online ? "Suivi pédagogique" : "Accès à T3P Campus"}</li>
+          <li>Fiches et examens blancs</li>
+          <li>2ᵉ passage · Retour en cours ou véhicule, hors nouveaux frais CMA</li>
         </ul>
-      </div>
+      </details>
       <div className="v52-offer-actions">
         <button
           type="button"
@@ -258,6 +206,9 @@ export function Offers(props: OffersProps) {
           </div>
         </div>
       </div>
+      <p className="v52-offer-common">
+        Frais du premier examen inclus pour tous. En salle, <strong>2 h de conduite et {job === "vmdtr" ? "moto d’examen incluses" : "véhicule d’examen inclus"}</strong>.
+      </p>
       <div className="v52-offer-grid">
         {formats(kind).map((format) => (
           <OfferCard key={job + kind + format} {...props} format={format} />
@@ -270,43 +221,19 @@ export function Offers(props: OffersProps) {
         </p>
       )}
       <div className="v52-offer-note">
-        <ShieldCheck aria-hidden="true" />
-        <b>Un accompagnement après un échec, même en ligne.</b>
-        <a className="v52-offer-link" href="#engagements">
-          Voir les conditions
-        </a>
-        <a className="v52-offer-link" href="#avis">
-          Lire les témoignages des élèves
-        </a>
+        <span>2ᵉ passage · <a className="v52-offer-link" href="#engagements">Voir les conditions</a></span>
+        <a className="v52-offer-link" href="#avis">Avis des élèves</a>
       </div>
     </section>
   );
 }
 
-const inclusions = [
-  {
-    Icon: FileText,
-    title: "Dossier d’examen",
-    text: "Nous vérifions avec vous les pièces à fournir à la CMA.",
-  },
-  {
-    Icon: BookOpen,
-    title: "Formation théorique",
-    text: "Cours en salle et révisions sur T3P Campus avec fiches, quiz corrigés et examens blancs.",
-  },
-  {
-    Icon: CarFront,
-    title: "Épreuve pratique",
-    text: "2 h de conduite et un véhicule fourni le jour de l’examen.",
-  },
-];
-
 function GuaranteeText() {
   return (
     <>
       <div className="v531-second">
-        <p><strong>Échec à l’écrit ?</strong>Reprenez les cours sans repayer la formation.</p>
-        <p><strong>Échec à la conduite ?</strong>Nous fournissons le véhicule pour votre deuxième passage.</p>
+        <p><strong>Échec à l’écrit ?</strong> Reprenez les cours sans repayer la formation.</p>
+        <p><strong>Échec à la conduite ?</strong> Nous fournissons le véhicule pour votre deuxième passage.</p>
       </div>
       <p className="v52-offer-fees">Les nouveaux frais CMA restent à votre charge.</p>
     </>
@@ -316,36 +243,25 @@ function GuaranteeText() {
 export function Commitments({ onGuarantee, showInitial = true }: { onGuarantee: () => void; showInitial?: boolean }) {
   return (
     <div className="v52-includes">
-      {showInitial && <section id="prestations" aria-labelledby="v52-includes-title">
-        <div className="v52-includes-header">
-          <p className="v52-offer-kicker">Première carte en salle · Jour ou soir</p>
-          <h2 id="v52-includes-title">
-            Ce qui est inclus <em>dans votre formation</em>
-          </h2>
-        </div>
-        <div className="v52-offer-grid">
-          {inclusions.map(({ title, text, Icon }, index) => (
-            <article key={title}>
-              <div aria-hidden="true">
-                <b>0{index + 1}</b>
-                <Icon />
-              </div>
-              <h3>{title}</h3>
-              <p>{text}</p>
-            </article>
-          ))}
-        </div>
-      </section>}
+      {showInitial && (
+        <section id="prestations" aria-labelledby="v52-includes-title">
+          <h2 id="v52-includes-title">Votre première carte en salle</h2>
+          <div className="v52-offer-steps">
+            <p><strong>Dossier d’examen.</strong> Nous vérifions avec vous les pièces à fournir à la CMA.</p>
+            <p><strong>Théorie.</strong> Vous révisez après les cours avec les fiches, quiz corrigés et examens blancs de T3P Campus.</p>
+            <p><strong>Conduite.</strong> Vous avez 2 h de pratique. Nous fournissons le véhicule le jour de l’examen.</p>
+          </div>
+        </section>
+      )}
       <section
         className="v52-offer-guarantee"
         id="engagements"
         tabIndex={-1}
         aria-labelledby="v52-guarantee-title"
       >
-        <ShieldCheck aria-hidden="true" />
         <div>
-          <p className="v52-offer-kicker">Toutes les formations avec examen, même en ligne</p>
-          <h2 id="v52-guarantee-title">Un deuxième passage accompagné</h2>
+          <h2 id="v52-guarantee-title">Si vous devez repasser l’examen</h2>
+          <p className="v52-guarantee-scope">En salle comme en ligne, pour les formations avec examen.</p>
           <GuaranteeText />
         </div>
         <button
