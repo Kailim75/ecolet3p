@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Loader2, Lock } from "lucide-react";
-import { validateAlmaRequest } from "@/lib/almaValidation";
+import { isAlmaCheckoutURL, validateAlmaRequest } from "@/lib/almaValidation";
 import { isSitePreview } from "@/lib/sitePreview";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -24,7 +24,7 @@ export interface PaymentOffer {
 
 export function Monthly({ price, installments }: { price: number; installments: number }) {
   const approx = (price * 100) % installments ? "≈ " : "";
-  return <>{approx}{(price / installments).toFixed(2).replace(".", ",")} €</>;
+  return <span className="whitespace-nowrap tabular-nums">{approx}{(price / installments).toFixed(2).replace(".", ",")} €</span>;
 }
 
 export default function AlmaCheckout({ product, count, onClose }: {
@@ -74,7 +74,7 @@ export default function AlmaCheckout({ product, count, onClose }: {
       customer_phone: value("phone"),
     };
     const checked = validateAlmaRequest(body);
-    if (!body.customer_phone || (checked.ok === false && ["invalid_customer", "invalid_phone"].includes(checked.error))) {
+    if (!body.customer_phone || (checked.ok && !checked.value.phone) || (checked.ok === false && ["invalid_customer", "invalid_phone"].includes(checked.error))) {
       return fail("Vérifiez votre nom, votre prénom, votre e-mail et votre téléphone.");
     }
     if (!checked.ok || checked.value.offer.amountCents !== price * 100 || checked.value.offer.title !== title) {
@@ -95,20 +95,22 @@ export default function AlmaCheckout({ product, count, onClose }: {
     try {
       const { data, error } = await supabase.functions.invoke("create-alma-payment", { body });
       if (error || data?.purchase_amount !== checked.value.offer.amountCents ||
-          typeof data?.payment_url !== "string" || !data.payment_url.startsWith("https://")) {
+          data?.offer_id !== checked.value.offer.id || data?.installments_count !== selected ||
+          data?.processing_status !== "awaiting_authorization" || typeof data?.payment_id !== "string" ||
+          !data.payment_id.trim() || !isAlmaCheckoutURL(data.payment_url)) {
         throw new Error("Paiement non confirmé");
       }
       window.location.assign(data.payment_url);
     } catch {
       submitting.current = false;
       setLoading(false);
-      fail("Paiement indisponible. Contactez l’école au 01 88 75 05 55.");
+      fail("Paiement non confirmé. Avant de recommencer, contactez l’école au 01 88 75 05 55.");
     }
   }
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !submitting.current) onClose(); }}>
-      <DialogContent className="w-[calc(100%-1rem)] z-[130] sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl p-4 sm:p-6">
+      <DialogContent className="w-[calc(100%_-_1rem)] z-[130] sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl p-4 sm:p-6">
         <DialogHeader className="text-left pr-5">
           <DialogTitle className="text-primary">{preview ? "Simulation du paiement" : "Paiement avec Alma"}</DialogTitle>
           <DialogDescription className="text-foreground font-semibold">{label} · {price} € TTC</DialogDescription>
@@ -144,19 +146,19 @@ export default function AlmaCheckout({ product, count, onClose }: {
           </fieldset>
           <fieldset className="space-y-2" disabled={loading}>
             <div className="grid min-[370px]:grid-cols-2 gap-2">
-              <Label className="grid gap-1">Prénom *<Input name="first_name" autoComplete="given-name" maxLength={100} required /></Label>
-              <Label className="grid gap-1">Nom *<Input name="last_name" autoComplete="family-name" maxLength={100} required /></Label>
+              <Label className="grid min-w-0 gap-1">Prénom *<Input name="first_name" autoComplete="given-name" maxLength={100} required /></Label>
+              <Label className="grid min-w-0 gap-1">Nom *<Input name="last_name" autoComplete="family-name" maxLength={100} required /></Label>
             </div>
-            <Label className="grid gap-1">Email *<Input type="email" name="email" autoComplete="email" maxLength={254} required /></Label>
-            <Label className="grid gap-1">Téléphone *<Input type="tel" name="phone" autoComplete="tel" maxLength={32} required /></Label>
+            <Label className="grid min-w-0 gap-1">Email *<Input type="email" name="email" autoComplete="email" maxLength={254} required /></Label>
+            <Label className="grid min-w-0 gap-1">Téléphone *<Input type="tel" name="phone" autoComplete="tel" maxLength={32} required /></Label>
           </fieldset>
           {errorText && <p role="alert" className="text-destructive text-sm">{errorText}</p>}
           <p className="text-xs text-muted-foreground">
-            {preview ? "Aucune transaction. Utilisez des coordonnées fictives." : "Sous réserve d’éligibilité. Alma confirmera votre échéancier."}
+            {preview ? "Aucune transaction. Utilisez des coordonnées fictives." : "Sous réserve d’acceptation par Alma. Vérifiez les dates et les montants avant de valider. Respectez les dates de votre contrat. L’école confirme votre place séparément."}
           </p>
-          <Button type="submit" className="w-full h-auto min-h-12 whitespace-normal" disabled={loading}>
+          <Button type="submit" className="w-full h-auto min-h-12 whitespace-normal px-2" disabled={loading}>
             {loading ? <><Loader2 className="h-4 w-4 animate-spin" />Redirection vers Alma…</> :
-              <><Lock className="h-4 w-4 shrink-0" />{preview ? "Simuler" : "Payer"} en {selected}× · {installment}/mois</>}
+              <><Lock className="h-4 w-4 shrink-0" /><span>{preview ? "Simuler" : "Payer"} en {selected}× · <span className="whitespace-nowrap">{installment}/mois</span></span></>}
           </Button>
         </form>
       </DialogContent>
