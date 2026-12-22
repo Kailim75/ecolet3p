@@ -224,8 +224,18 @@
 }
 .v52-rating {
   width: fit-content;
+  max-width: 100%;
   font-size: 0.95rem;
   gap: 7px;
+}
+.v52-rating b {
+  white-space: nowrap;
+}
+.v52-rating .v533-rating-source {
+  display: block;
+  min-width: 0;
+  color: inherit;
+  line-height: 1.25;
 }
 .v52-rating span {
   gap: 2px;
@@ -726,8 +736,9 @@
     font-size: clamp(12px, 3.4vw, 16px);
     gap: 4px;
   }
-  .v52-rating span {
+  .v52-rating span:first-child {
     gap: 1px;
+    flex-shrink: 0;
   }
   .v52-rating svg {
     width: 13px;
