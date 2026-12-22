@@ -18,7 +18,7 @@ Faire confirmer le calendrier contractuel, les coordonnées du médiateur, la co
 
 ## Repères de contrôle du 22 décembre 2026
 
-La version de référence de l’aperçu est `afb71eca`. La base des changements serveur est `12a058b0`. L’interface de test `dcef8f71` et les fonctions de cette branche doivent être vérifiées ensemble sur la copie indépendante. Les 643 tests Vitest ont réussi en local. Les 111 combinaisons de paiement ont utilisé un prestataire simulé. Le contrôle TypeScript et la génération de 105 pages sont passés. Ces essais ne valident ni la configuration d’une base distante ni un encaissement réel.
+La version de référence de l’aperçu est `afb71eca`. La base des changements serveur est `12a058b0`. L’interface de test `930f1291` et les fonctions de cette branche doivent être vérifiées ensemble sur la copie indépendante. Les 643 tests Vitest ont réussi en local. Les 111 combinaisons de paiement ont utilisé un prestataire simulé. Le contrôle TypeScript et la génération de 105 pages sont passés. Ces essais ne valident ni la configuration d’une base distante ni un encaissement réel.
 
 Pour la recette manuelle, vérifier le comparatif et l’échéancier à 320 et 390 px, puis sur ordinateur. Contrôler le retour à la formation choisie après actualisation, les six demandes de devis et de location et la sortie du dossier de démonstration. Ne pas utiliser de données personnelles pour ces essais.
 
