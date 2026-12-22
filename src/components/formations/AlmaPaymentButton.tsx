@@ -1,3 +1,4 @@
+import { isSitePreview } from "@/lib/sitePreview";
 import { useState } from "react";
 import { CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ export default function AlmaPaymentButton(product: PaymentOffer) {
         onClick={() => setOpen(true)}
       >
         <CreditCard className="h-4 w-4 shrink-0" />
-        Payer en plusieurs fois avec Alma
+        {isSitePreview() ? "Simulation · Payer en plusieurs fois avec Alma" : "Payer en plusieurs fois avec Alma"}
       </Button>
       <div className="flex items-center justify-center gap-1.5 mt-1.5">
         <span className="text-[11px] text-muted-foreground">Sous réserve d’éligibilité</span>
