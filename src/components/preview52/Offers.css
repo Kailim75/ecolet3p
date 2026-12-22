@@ -225,6 +225,28 @@
   letter-spacing: -0.05em;
   white-space: nowrap;
 }
+.v533-no-price {
+  margin-left: auto;
+  color: #805309;
+}
+.v533-payment,
+.v533-reference {
+  display: block;
+  color: #3f5b4b;
+  font-size: .9rem;
+  line-height: 1.4;
+  margin-top: 9px;
+}
+.v533-payment strong {
+  white-space: nowrap;
+  color: var(--offer-green);
+  font-variant-numeric: tabular-nums;
+}
+.v533-reference {
+  margin: 0 0 6px;
+  color: #704b0c;
+  font-weight: 700;
+}
 .v52-offer-more {
   display: none;
 }
