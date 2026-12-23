@@ -21,7 +21,7 @@ import InquiryForm, {
   type InquiryDraft,
 } from "@/components/preview52/InquiryForm";
 import "@/components/preview52/Storefront.css";
-import { available, catalogueOffer, offerForJob, orderSessions, requiresCma } from "./catalogueOffer";
+import { available, catalogueOffer, courseAvailability, offerForJob, orderSessions, requiresCma, suggestDates } from "./catalogueOffer";
 
 interface Props {
   isOpen: boolean;
@@ -31,6 +31,7 @@ interface Props {
   category?: string;
   formationTitle?: string;
   initialSessionId?: string;
+  initialAlert?: boolean;
   initialSession?: PublicSession;
   formationSummary?: string;
   offerId?: string;
@@ -78,6 +79,11 @@ function Registration(props: Props) {
   const [gate, setGate] = useState<PublicSession | null>(() =>
     initialSession && requiresCma(initialSession) ? initialSession : null,
   );
+  function datesInquiry(): Inquiry {
+    return project
+      ? { type: "alert", project: premium ? { ...project, premium } : project, month: "" }
+      : { type: "catalogue", title, summary: formationSummary };
+  }
   const [request, ask] = useState<Inquiry | null>(() => {
     // Les prestations seules ne nécessitent ni session de cours ni dossier CMA.
     if (props.service) {
@@ -87,6 +93,7 @@ function Registration(props: Props) {
         : { type, project: { job, kind: "initial", format: "online" } };
     }
     if (initialSession && !gate && available(initialSession)) return inquiryFor(initialSession, false, premium);
+    if (props.initialAlert && project && !initialSession && !initialSessionId) return datesInquiry();
     if (!category && !choose) return { type: "catalogue", title, summary: formationSummary };
     return null;
   });
@@ -141,6 +148,13 @@ function Registration(props: Props) {
     else ask(inquiryFor(row, false, premium));
   }
 
+  const prioritizeDates = status === "ready" && project &&
+    suggestDates(courseAvailability(sessions, project, new Date()));
+  const datesButton = (
+    <button className={prioritizeDates ? "v52-primary" : "v52-link"} onClick={() => ask(datesInquiry())}>
+      {project ? "Recevoir les prochaines dates" : "Demander un rappel sans choisir de date"}
+    </button>
+  );
   const categoryTitle = project ? jobs[project.job] : undefined;
   const prompt =
     choose === "bridge"
@@ -246,6 +260,7 @@ function Registration(props: Props) {
                       <p role="alert">La session choisie n’est plus disponible.</p>
                     )}
                     {!sessions.length && <p>Aucune date publiée pour le moment.</p>}
+                    {prioritizeDates && datesButton}
                     {sessions.map((row) => (
                       <button
                         key={row.id}
@@ -270,20 +285,7 @@ function Registration(props: Props) {
                     ))}
                   </>
                 )}
-                {status !== "loading" && (
-                  <button
-                    className="v52-link"
-                    onClick={() =>
-                      ask(
-                        project
-                          ? { type: "alert", project: premium ? { ...project, premium } : project, month: "" }
-                          : { type: "catalogue", title, summary: formationSummary },
-                      )
-                    }
-                  >
-                    {project ? "Recevoir les prochaines dates" : "Demander un rappel sans choisir de date"}
-                  </button>
-                )}
+                {status !== "loading" && !prioritizeDates && datesButton}
               </div>
             )}
           </div>

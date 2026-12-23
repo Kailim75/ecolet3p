@@ -3,6 +3,7 @@ import { Helmet } from "react-helmet-async";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   MapPin,
@@ -27,6 +28,7 @@ import { planningProject, planningSearch, previewEntry } from "./entry";
 import { canRequest, chronological, compatible, needsExam, recommend, sessionProject } from "./schedule";
 import Calendar from "./Calendar";
 import ContactLink from "./ContactLink";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { usePublicSchedule } from "@/hooks/usePublicSchedule";
 import { isSameOffer } from "@/lib/publicSessions";
 import { upcoming } from "./schedule";
@@ -212,6 +214,7 @@ export default function Storefront({
   const demo = leadMode() !== "live";
   const entry = previewEntry(window.location) ?? {};
   const data = usePublicSchedule();
+  const mobile = useIsMobile();
   const [family, setFamily] = useState<Family>();
   const [overviewKey, setOverviewKey] = useState(0);
   const initialProject = planningProject(window.location) ?? entry.project;
@@ -402,6 +405,9 @@ export default function Storefront({
     { title: "Mobilité Taxi", action: () => choose("mobility", "taxi") },
     { title: "Louer un véhicule", action: () => choose("rental", job) },
   ];
+  const shortcuts = quick.map(({ title, action }) => (
+    <button key={title} onClick={action}>{title}</button>
+  ));
   const menu = Object.entries(sections).map(([id, title]) => (
     <button key={id} onClick={() => go(id)}>
       {title}
@@ -539,7 +545,7 @@ export default function Storefront({
                       ? "Voir ce créneau"
                       : "Voir les sessions"}
               </button>
-              <button onClick={callback} aria-label="Être rappelé gratuitement">Être rappelé</button>
+              <button className="v6-hero-callback" onClick={callback} aria-label="Être rappelé gratuitement">Être rappelé</button>
             </div>
             <a className="v52-rating" href="#avis">
               <span>
@@ -560,14 +566,20 @@ export default function Storefront({
               </button>
             ))}
           </div>
-          <button className="v52-link" onClick={() => open({ page: "guide" })}>Trouver ma formation</button>
+          {!mobile && (
+            <button className="v52-link" onClick={() => open({ page: "guide" })}>Trouver ma formation</button>
+          )}
         </section>
-        <nav id="services" aria-label="Accès rapides" className="v52-wrap v52-quick">
-          {quick.map(({ title, action }) => (
-            <button key={title} onClick={action}>
-              {title}
-            </button>
-          ))}
+        <nav id="services" aria-label="Accès rapides" className={mobile ? "v52-wrap v6-services" : "v52-wrap v52-quick"}>
+          {mobile ? (
+            <details open={(window.location.hash.slice(1) || entry.target) === "services"}>
+              <summary>Formations et services <ChevronDown size={20} aria-hidden /></summary>
+              <div className="v52-options">
+                {shortcuts}
+                <button onClick={() => open({ page: "guide" })}>Me guider en 3 questions</button>
+              </div>
+            </details>
+          ) : shortcuts}
         </nav>
         <div id="formations" />
         <Offers

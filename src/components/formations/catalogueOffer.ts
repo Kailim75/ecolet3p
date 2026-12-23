@@ -95,6 +95,25 @@ export function orderSessions(rows: PublicSession[], now: Date, offer?: Catalogu
     });
 }
 
+// Le créneau mis en avant peut exclure le distanciel. La disponibilité, elle,
+// tient compte de toutes les sessions proposées pour le projet choisi.
+export type CourseAvailability = "loading" | "error" | "open" | "registered" | "empty" | "full";
+
+export function courseAvailability(rows: PublicSession[], project: Project, now: Date): CourseAvailability {
+  const matching = rows.filter(row => compatible(row, project) && upcoming(row, now));
+  if (!matching.length) return "empty";
+  if (matching.some(row => canRequest(row, false, now))) return "open";
+  return matching.some(row => canRequest(row, true, now)) ? "registered" : "full";
+}
+
+export const suggestDates = (state?: CourseAvailability) =>
+  state === "registered" || state === "empty" || state === "full";
+
+export function requestLabel(state?: CourseAvailability) {
+  if (suggestDates(state)) return "Recevoir les prochaines dates";
+  return state === "loading" || state === "error" ? "Consulter les dates" : "Demander une place";
+}
+
 export function available(row: PublicSession) {
   return sessionProject(row) ? canRequest(row, true) : upcoming(row, new Date()) && spotsLeft(row) > 0;
 }

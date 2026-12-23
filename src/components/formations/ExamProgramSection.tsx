@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import CourseDetails from "./CourseDetails";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { FileText, AlertTriangle, CheckCircle, Clock, Award } from "lucide-react";
@@ -7,6 +8,7 @@ type Profession = "taxi" | "vtc" | "vmdtr";
 
 interface ExamProgramSectionProps {
   profession: Profession;
+  compact: boolean;
 }
 
 const troncCommun = [
@@ -117,10 +119,11 @@ function WrittenExams({ items, label, headerClass = "bg-muted/80 border-b" }: {
   );
 }
 
-const ExamProgramSection = ({ profession }: ExamProgramSectionProps) => {
+const ExamProgramSection = ({ profession, compact }: ExamProgramSectionProps) => {
   const specifiques = epreuvesSpecifiques[profession];
   const pratique = epreuvePratique[profession];
   const colors = professionColors[profession];
+  const desktopTitleClass = "text-xl font-bold mb-4 flex items-center gap-2";
 
   return (
     <section className="py-16 lg:py-24 bg-muted/30">
@@ -129,7 +132,7 @@ const ExamProgramSection = ({ profession }: ExamProgramSectionProps) => {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-12"
+          className="text-center mb-5 md:mb-12"
         >
           <Badge className="mb-4">
             <FileText className="h-4 w-4 mr-2" />
@@ -149,13 +152,18 @@ const ExamProgramSection = ({ profession }: ExamProgramSectionProps) => {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mb-8"
+          className="mb-3 md:mb-8"
         >
-          <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <span className="w-2 h-6 bg-foreground rounded-full" />
-            Tronc commun — 5 épreuves
-          </h3>
-          <WrittenExams items={troncCommun} label="Tronc commun" />
+          <CourseDetails
+            compact={compact}
+            desktopTitleClass={desktopTitleClass}
+            title={<>
+              <span className="shrink-0 w-2 h-6 bg-foreground rounded-full" />
+              Tronc commun — 5 épreuves
+            </>}
+          >
+            <WrittenExams items={troncCommun} label="Tronc commun" />
+          </CourseDetails>
         </motion.div>
 
         {/* Épreuves spécifiques */}
@@ -163,13 +171,18 @@ const ExamProgramSection = ({ profession }: ExamProgramSectionProps) => {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mb-8"
+          className="mb-3 md:mb-8"
         >
-          <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <span className={`w-2 h-6 rounded-full ${colors.header}`} />
-            {specifiques.label}
-          </h3>
-          <WrittenExams items={specifiques.items} label={specifiques.label} headerClass={colors.header + " text-white"} />
+          <CourseDetails
+            compact={compact}
+            desktopTitleClass={desktopTitleClass}
+            title={<>
+              <span className={`shrink-0 w-2 h-6 rounded-full ${colors.header}`} />
+              {specifiques.label}
+            </>}
+          >
+            <WrittenExams items={specifiques.items} label={specifiques.label} headerClass={colors.header + " text-white"} />
+          </CourseDetails>
         </motion.div>
 
         {/* Conditions d'admissibilité */}
@@ -177,7 +190,7 @@ const ExamProgramSection = ({ profession }: ExamProgramSectionProps) => {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mb-10"
+          className="mb-4 md:mb-10"
         >
           <Card className="border-amber-200 bg-amber-50/50">
             <CardContent className="p-5 flex items-start gap-3">
@@ -200,38 +213,42 @@ const ExamProgramSection = ({ profession }: ExamProgramSectionProps) => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
         >
-          <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <Award className={`h-5 w-5 ${colors.accent}`} />
-            Épreuve pratique d'admission — {profession.toUpperCase()}
-          </h3>
-          <p className="text-muted-foreground mb-4 text-sm">
-            Mise en situation professionnelle de <strong>45 minutes maximum</strong> (dont minimum 20 min de conduite). 
-            Le candidat doit réaliser une prestation de transport adaptée à la profession. 
-            Évaluation sur <strong>20 points</strong>.
-          </p>
+          <CourseDetails
+            compact={compact}
+            desktopTitleClass={desktopTitleClass}
+            title={<>
+              <Award className={`shrink-0 h-5 w-5 ${colors.accent}`} />
+              Épreuve pratique d'admission — {profession.toUpperCase()}
+            </>}
+          >
+            <p className="text-muted-foreground mb-4 text-sm">
+              Mise en situation professionnelle de <strong>45 minutes maximum</strong> (dont minimum 20 min de conduite).
+              Le candidat doit réaliser une prestation de transport adaptée à la profession.
+              Évaluation sur <strong>20 points</strong>.
+            </p>
 
-          <Card className="overflow-hidden mb-4">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className={`${colors.header} text-white`}>
-                    <th className="text-left px-4 py-3 font-semibold">Critère d'évaluation</th>
-                    <th className="text-center px-4 py-3 font-semibold">Points</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pratique.map((item, i) => (
-                    <tr key={i} className={i % 2 === 0 ? "bg-background" : "bg-muted/30"}>
-                      <td className="px-4 py-3">{item.critere}</td>
-                      <td className="text-center px-4 py-3 font-bold">{item.points}</td>
+            <Card className="overflow-hidden md:mb-4">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className={`${colors.header} text-white`}>
+                      <th className="text-left px-4 py-3 font-semibold">Critère d'évaluation</th>
+                      <th className="text-center px-4 py-3 font-semibold">Points</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-
-          <Card className="border-green-200 bg-green-50/50">
+                  </thead>
+                  <tbody>
+                    {pratique.map((item, i) => (
+                      <tr key={i} className={i % 2 === 0 ? "bg-background" : "bg-muted/30"}>
+                        <td className="px-4 py-3">{item.critere}</td>
+                        <td className="text-center px-4 py-3 font-bold">{item.points}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          </CourseDetails>
+          <Card className="mt-3 md:mt-0 border-green-200 bg-green-50/50">
             <CardContent className="p-5 flex items-start gap-3">
               <CheckCircle className="h-5 w-5 text-green-600 mt-0.5 flex-shrink-0" />
               <div className="text-sm">

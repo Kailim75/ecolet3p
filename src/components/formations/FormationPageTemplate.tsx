@@ -1,3 +1,4 @@
+import { requestLabel, suggestDates, type CourseAvailability } from "./catalogueOffer";
 import CourseActions from "@/components/formations/CourseActions";
 import type { PublicSession } from "@/lib/publicSessions";
 import type { Project } from "@/components/preview52/types";
@@ -23,6 +24,8 @@ import {
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import PricingPaymentBlock from "@/components/formations/PricingPaymentBlock";
 import ExamProgramSection from "@/components/formations/ExamProgramSection";
+import CourseDetails from "./CourseDetails";
+import { useIsMobile } from "@/hooks/use-mobile";
 import NextCMASessionBanner from "@/components/formations/NextCMASessionBanner";
 import AlmaLogo from "@/components/logo/AlmaLogo";
 import AlmaPaymentButton from "@/components/formations/AlmaPaymentButton";
@@ -103,6 +106,7 @@ const FormationPageTemplate = ({
   includes, crossSellLinks, blogLinks, ctaTitle,
   premiumPrice, premiumLabel, premiumFeatures, essentielFeatures,
 }: FormationPageProps) => {
+  const isMobile = useIsMobile();
   const pageUrl = new URL(canonical).pathname;
   const dynamicH1 = useDynamicH1(pageUrl, heading);
   const [registration, setRegistration] = useState<"essentiel" | "premium" | "quote" | null>(null);
@@ -198,6 +202,7 @@ const FormationPageTemplate = ({
   };
 
   const [next, setNext] = useState<PublicSession>();
+  const [availability, setAvailability] = useState<CourseAvailability>("loading");
   const project: Project = {
     kind: "initial", job: profession,
     format: rhythm === "soiree" ? "night" : rhythm === "journee" ? "day" : undefined,
@@ -267,12 +272,12 @@ const FormationPageTemplate = ({
             <p className="mb-5 text-white">
               En salle, <strong className="text-[#e7c173]">4 × {instalment}</strong> sous réserve d’acceptation par Alma.
             </p>
-            <CourseActions project={project} next={next} onRequest={() => setRegistration("essentiel")} />
+            <CourseActions project={project} next={next} availability={availability} onRequest={() => setRegistration("essentiel")} />
           </div>
         </div>
       </section>
 
-      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} />
+      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} onAvailability={setAvailability} />
 
       {/* Reassurance bar */}
       <section className="bg-muted py-6 border-b border-border">
@@ -400,22 +405,27 @@ const FormationPageTemplate = ({
             <h2 className="section-title mb-3">Programme de la formation</h2>
             <p className="section-subtitle mx-auto">{programTotal ? `${programTotal} — tous les modules pour réussir votre examen` : "Tous les modules pour réussir votre examen"}</p>
           </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {programModules.map((mod, i) => (
-              <div key={i} className="card-t3p">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-base font-semibold text-primary">{mod.title}</h3>
-                  {mod.duration && (
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-secondary text-primary">{mod.duration}</span>
-                  )}
-                </div>
-                <ul className="space-y-2">
-                  {mod.topics.map((topic, j) => (
-                    <li key={j} className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" /> {topic}
-                    </li>
-                  ))}
-                </ul>
+          <div className="grid gap-2 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+            {programModules.map(mod => (
+              <div key={mod.title} className={isMobile ? undefined : "card-t3p"}>
+                <CourseDetails
+                  compact={isMobile}
+                  desktopTitleClass="flex items-center justify-between gap-2 mb-3 text-base font-semibold text-primary"
+                  title={<>
+                    {mod.title}
+                    {mod.duration && (
+                      <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-secondary text-primary">{mod.duration}</span>
+                    )}
+                  </>}
+                >
+                  <ul className="space-y-2">
+                    {mod.topics.map((topic, j) => (
+                      <li key={j} className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" /> {topic}
+                      </li>
+                    ))}
+                  </ul>
+                </CourseDetails>
               </div>
             ))}
           </div>
@@ -431,6 +441,7 @@ const FormationPageTemplate = ({
                     formationTitle={badge}
                     initial={{ job: profession, tier: "premium", rhythm }}
                     price={premiumTotal}
+                    registerLabel={requestLabel(availability)}
                     onRegister={() => setRegistration("premium")}
                     tier="premium"
                     tierLabel={premiumLabel || "PREMIUM"}
@@ -443,6 +454,7 @@ const FormationPageTemplate = ({
                     formationTitle={badge}
                     initial={{ job: profession, tier: "essentiel", rhythm }}
                     price={price}
+                    registerLabel={requestLabel(availability)}
                     onRegister={() => setRegistration("essentiel")}
                     tier="essentiel"
                     tierLabel="ESSENTIEL"
@@ -456,7 +468,7 @@ const FormationPageTemplate = ({
         </div>
       </section>
 
-      <ExamProgramSection profession={profession} />
+      <ExamProgramSection profession={profession} compact={isMobile} />
       <NextCMASessionBanner />
 
       {/* Prérequis */}
@@ -524,11 +536,17 @@ const FormationPageTemplate = ({
       {/* SEO Content */}
       {seoContent.length > 0 && (
         <section className="section-padding bg-background">
-          <div className="container-custom max-w-4xl">
-            {seoContent.map((block, i) => (
-              <div key={i} className="mb-8 last:mb-0">
-                <h2 className="text-xl font-bold text-primary mb-4">{block.title}</h2>
-                <p className="text-muted-foreground leading-relaxed">{block.text}</p>
+          <div className="container-custom max-w-4xl space-y-2 md:space-y-8">
+            {seoContent.map(block => (
+              <div key={block.title}>
+                <CourseDetails
+                  compact={isMobile}
+                  heading="h2"
+                  title={block.title}
+                  desktopTitleClass="text-xl font-bold text-primary mb-4"
+                >
+                  <p className="text-muted-foreground leading-relaxed">{block.text}</p>
+                </CourseDetails>
               </div>
             ))}
           </div>
@@ -609,7 +627,7 @@ const FormationPageTemplate = ({
       <section className="py-16 bg-primary">
 
         <div className="container-custom text-center">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">{ctaTitle || "Prêt à vous lancer ?"}</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">{suggestDates(availability) ? "Quand commencer votre formation ?" : ctaTitle || "Prêt à vous lancer ?"}</h2>
           <p className="text-white/75 mb-3 max-w-xl mx-auto">
             {price} € en salle · <span className="whitespace-nowrap">4 × {instalment}</span> sous réserve d’acceptation par Alma.
           </p>
@@ -623,7 +641,7 @@ const FormationPageTemplate = ({
               onClick={() => setRegistration("essentiel")}
               className="btn-cta-orange px-8 py-4 font-bold rounded-lg inline-flex items-center gap-2"
             >
-              Demander une place <ArrowRight className="w-5 h-5" />
+              {requestLabel(availability)} <ArrowRight className="w-5 h-5" />
             </button>
             <a href="tel:+33188750555" className="text-white/80 hover:text-white font-semibold inline-flex items-center gap-2">
               <Phone className="w-5 h-5" /> 01 88 75 05 55
@@ -633,6 +651,7 @@ const FormationPageTemplate = ({
       </section>
 
       <StepPreRegistrationForm
+        initialAlert={suggestDates(availability)}
         isOpen={registration !== null}
         service={registration === "quote" ? { type: "quote", job: profession } : undefined}
         onClose={() => setRegistration(null)}

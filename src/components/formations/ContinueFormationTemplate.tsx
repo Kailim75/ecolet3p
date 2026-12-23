@@ -16,7 +16,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { catalogueOffer } from "./catalogueOffer";
+import { catalogueOffer, requestLabel, suggestDates, type CourseAvailability } from "./catalogueOffer";
 import FormationsSessionsSection from "./FormationsSessionsSection";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 
@@ -88,6 +88,7 @@ const ContinueFormationTemplate = ({
   const dynamicH1 = useDynamicH1(pageUrl, heading);
   const [showPreRegistration, setShowPreRegistration] = useState(false);
   const [next, setNext] = useState<PublicSession>();
+  const [availability, setAvailability] = useState<CourseAvailability>("loading");
   const { project } = catalogueOffer({ category });
 
   const courseSchema = {
@@ -184,12 +185,12 @@ const ContinueFormationTemplate = ({
               <strong className="font-bold text-2xl text-[#e7c173]">{price} €</strong> · {format} · {duration}
             </p>
             <p className="text-white/90 text-base md:text-lg mb-5 max-w-2xl">{subheading}</p>
-            <CourseActions project={project} next={next} onRequest={() => setShowPreRegistration(true)} />
+            <CourseActions project={project} next={next} availability={availability} onRequest={() => setShowPreRegistration(true)} />
           </div>
         </div>
       </section>
 
-      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} />
+      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} onAvailability={setAvailability} />
 
       {/* Cadre réglementaire */}
       <section className="section-padding bg-muted">
@@ -257,7 +258,7 @@ const ContinueFormationTemplate = ({
                 onClick={() => setShowPreRegistration(true)}
                 className="btn-cta-orange w-full px-6 py-3.5 font-bold rounded-lg inline-flex items-center justify-center gap-2"
               >
-                Demander une place <ArrowRight className="w-4 h-4" />
+                {requestLabel(availability)} <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -356,14 +357,14 @@ const ContinueFormationTemplate = ({
         <div className="container-custom text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">Renouvelez votre carte professionnelle</h2>
           <p className="text-white/90 mb-5 max-w-xl mx-auto">
-            {badge} · {format} · {price} €. L’école vous confirme la date après votre demande.
+            {badge} · {format} · {price} €. {suggestDates(availability) ? "Demandez les prochaines dates à l’école." : "L’école vous confirme la date après votre demande."}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               onClick={() => setShowPreRegistration(true)}
               className="btn-cta-orange px-8 py-4 font-bold rounded-lg inline-flex items-center gap-2"
             >
-              Demander une place <ArrowRight className="w-5 h-5" />
+              {requestLabel(availability)} <ArrowRight className="w-5 h-5" />
             </button>
             <a href="tel:+33188750555" className="text-white/80 hover:text-white font-semibold inline-flex items-center gap-2">
               <Phone className="w-5 h-5" /> 01 88 75 05 55
@@ -376,6 +377,7 @@ const ContinueFormationTemplate = ({
           L'identité FCO (badge, durée, prix, catégorie) est transmise telle quelle :
           aucun repli vers le parcours d'examen initial. */}
       <StepPreRegistrationForm
+        initialAlert={suggestDates(availability)}
         isOpen={showPreRegistration}
         onClose={() => setShowPreRegistration(false)}
         defaultFormation={badge}

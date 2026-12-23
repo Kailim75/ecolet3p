@@ -20,6 +20,7 @@ const formatPrice = (amount: number): string => {
 /* ── Types ── */
 interface PricingPaymentBlockProps extends PaymentOffer {
   onRegister: () => void;
+  registerLabel?: string;
   /** "essentiel" | "premium" — controls visual tier */
   tier?: "essentiel" | "premium";
   /** Label above the card name */
@@ -47,6 +48,7 @@ const PricingPaymentBlock = ({
   offerId,
   price,
   onRegister,
+  registerLabel = "Demander une place",
   tier = "essentiel",
   tierLabel,
   subtitle,
@@ -63,7 +65,7 @@ const PricingPaymentBlock = ({
       ? `${formatPrice(price)} en une fois`
       : <>{monthlyFormatted}/mois pendant {selected} mois</>;
 
-  const ctaLine1 = selected === 1 ? "Demander une place" : isSitePreview() ? "Simuler un paiement" : "Payer avec Alma";
+  const ctaLine1 = selected === 1 ? registerLabel : isSitePreview() ? "Simuler un paiement" : "Payer avec Alma";
   const ctaLine2 =
     selected === 1
       ? formatPrice(price)

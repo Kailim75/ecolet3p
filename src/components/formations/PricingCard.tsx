@@ -10,9 +10,10 @@ interface PricingCardProps {
   features?: string[];
   examFees?: string;
   onRegister: () => void;
+  registerLabel?: string;
 }
 
-const PricingCard = ({ title, offerId, price, duration, features, examFees, onRegister }: PricingCardProps) => {
+const PricingCard = ({ title, offerId, price, duration, features, examFees, onRegister, registerLabel = "Demander une place" }: PricingCardProps) => {
   const monthly = Math.ceil((price / 4) * 100) / 100;
   const examLabel = examFees || "Frais du premier examen CMA inclus";
 
@@ -53,7 +54,7 @@ const PricingCard = ({ title, offerId, price, duration, features, examFees, onRe
 
       <Button className="w-full whitespace-normal h-auto min-h-12 text-base" size="lg" onClick={onRegister}>
         <Euro className="h-4 w-4 mr-2" />
-        Demander une place
+        {registerLabel}
       </Button>
 
       {offerId
