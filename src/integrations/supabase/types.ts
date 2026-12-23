@@ -976,10 +976,6 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
-      manage_exam_access: {
-        Args: { p_result_id: string; p_revoke: boolean }
-        Returns: string
-      }
     }
     Enums: {
       app_role: "admin" | "user"
