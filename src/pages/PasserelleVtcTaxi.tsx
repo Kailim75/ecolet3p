@@ -12,7 +12,7 @@ import {
   Shield, Award, TrendingUp, Zap, Target, BookOpen
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
-import { catalogueOffer } from "@/components/formations/catalogueOffer";
+import { catalogueOffer, requestLabel, suggestDates, type CourseAvailability } from "@/components/formations/catalogueOffer";
 import FormationsSessionsSection from "@/components/formations/FormationsSessionsSection";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import PricingCard from "@/components/formations/PricingCard";
@@ -59,6 +59,7 @@ const faqs = [
 const PasserelleVtcTaxi = () => {
   const [showForm, setShowForm] = useState(false);
   const [next, setNext] = useState<PublicSession>();
+  const [availability, setAvailability] = useState<CourseAvailability>("loading");
   const [search, setSearch] = useSearchParams();
   const job = search.get("metier");
   const offer = formationsPasserelles.find(o => o.id === "passerelle-" + job);
@@ -172,12 +173,12 @@ const PasserelleVtcTaxi = () => {
               les frais du premier examen CMA, 2 h de conduite et le véhicule d’examen.
             </p>
             {professionChoice(true)}
-            <CourseActions project={project} next={next} onRequest={() => setShowForm(true)} />
+            <CourseActions project={project} next={next} availability={availability} onRequest={() => setShowForm(true)} />
           </div>
         </div>
       </section>
 
-      <FormationsSessionsSection key={offer?.id} category={offer?.id ?? "passerelle"} onNext={setNext} preferred={project} />
+      <FormationsSessionsSection key={offer?.id} category={offer?.id ?? "passerelle"} onNext={setNext} preferred={project} onAvailability={setAvailability} />
 
       {/* Reassurance bar */}
       <section className="bg-muted py-6 border-b border-border">
@@ -352,6 +353,7 @@ const PasserelleVtcTaxi = () => {
                 "Épreuves spécifiques dans les 3 ans suivant la notification d’admissibilité",
               ]}
               examFees="Frais du premier examen CMA inclus"
+              registerLabel={requestLabel(availability)}
               onRegister={() => setShowForm(true)}
             />
           </div>
@@ -512,7 +514,7 @@ const PasserelleVtcTaxi = () => {
                 onClick={() => setShowForm(true)}
                 className="btn-cta-orange px-10 py-4 text-lg font-bold rounded-lg inline-flex items-center gap-2"
               >
-                Demander une place <ArrowRight className="w-5 h-5" />
+                {requestLabel(availability)} <ArrowRight className="w-5 h-5" />
               </button>
               <a href="tel:+33188750555" className="text-white/80 hover:text-white font-semibold inline-flex items-center gap-2 text-lg">
                 <Phone className="w-5 h-5" /> 01 88 75 05 55
@@ -523,6 +525,7 @@ const PasserelleVtcTaxi = () => {
       </section>
 
       <StepPreRegistrationForm
+        initialAlert={suggestDates(availability)}
         isOpen={showForm}
         onClose={() => setShowForm(false)}
         defaultFormation={offer?.title ?? "Formation Passerelle"}

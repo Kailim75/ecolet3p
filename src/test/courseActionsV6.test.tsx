@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import FormationTaxi from "@/pages/FormationTaxi";
+import FormationContinueTaxi from "@/pages/FormationContinueTaxi";
+import { courseAvailability, type CourseAvailability } from "@/components/formations/catalogueOffer";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
 import MobilityRedirect from "@/components/formations/MobilityRedirect";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -8,6 +11,13 @@ import FormationsSessionsSection from "@/components/formations/FormationsSession
 import type { Project } from "@/components/preview52/types";
 import { fetchPublicSessions, type PublicSession } from "@/lib/publicSessions";
 
+vi.mock("@/components/layout/Layout", () => ({ default: ({ children }: { children: ReactNode }) => children }));
+vi.mock("@/components/seo/DynamicSEOHead", () => ({
+  default: () => null, useDynamicH1: (_path: string, heading: string) => heading,
+}));
+vi.mock("@/components/formations/NextCMASessionBanner", () => ({ default: () => null }));
+vi.mock("@/components/formations/AlmaPaymentButton", () => ({ default: () => null }));
+vi.mock("@/components/formations/PricingPaymentBlock", () => ({ default: () => null }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/lib/publicSessions", async (original) => ({
   ...(await original<typeof import("@/lib/publicSessions")>()),
@@ -51,22 +61,26 @@ it.each(["75", "92", ""])("ouvre le planning de mobilité Taxi pour le secteur %
 });
 
 beforeEach(() => {
+  vi.stubGlobal("innerWidth", 390);
+  vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-23T09:00:00Z"));
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
 
 function Course({ onRequest }: { onRequest: () => void }) {
   const [next, setNext] = useState<PublicSession>();
+  const [availability, setAvailability] = useState<CourseAvailability>("loading");
   const project = { kind: "initial", job: "vtc" } as const;
   return (
     <MemoryRouter>
-      <CourseActions project={project} next={next} onRequest={onRequest} />
-      <FormationsSessionsSection category="vtc" onNext={setNext} preferred={project} />
+      <CourseActions project={project} next={next} availability={availability} onRequest={onRequest} />
+      <FormationsSessionsSection category="vtc" onNext={setNext} preferred={project} onAvailability={setAvailability} />
     </MemoryRouter>
   );
 }
@@ -148,4 +162,60 @@ it("conserve la demande saisie lors du rafraîchissement du calendrier public", 
   await screen.findByText(/Aucune date à venir/);
   expect(fetchPublicSessions).toHaveBeenCalledTimes(2);
   expect(dialog.getByRole("textbox", { name: "Nom" })).toHaveValue("Fictif");
+});
+
+it("propose d’abord les nouvelles dates Taxi et garde le contrôle CMA pour les inscrits", async () => {
+  const taxi = { ...closed, formations: { ...closed.formations, title: "Formation Taxi", category: "taxi" } };
+  vi.mocked(fetchPublicSessions).mockResolvedValue([taxi]);
+  render(<MemoryRouter initialEntries={["/formations/taxi"]}><FormationTaxi /></MemoryRouter>);
+  const hero = within(screen.getByRole("heading", { level: 1 }).closest("section")!);
+  const alert = await hero.findByRole("button", { name: "Recevoir les prochaines dates" });
+  expect(hero.getByRole("link", { name: /Déjà inscrit/ })).toHaveAttribute("href", "#sessions");
+  expect(hero.getByRole("link", { name: "Être rappelé" })).toHaveClass("hidden", "md:inline-flex");
+  fireEvent.click(alert);
+  expect(screen.getByRole("dialog", { name: "Dates de formation" })).toHaveTextContent("Première carte Taxi");
+  expect(fetchPublicSessions).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole("button", { name: "Fermer la fenêtre" }));
+  fireEvent.click(screen.getByRole("button", { name: "Déjà inscrit à l’écrit" }));
+  const gate = screen.getByRole("dialog", { name: "Votre dossier d’examen" });
+  expect(gate).toHaveTextContent("La CMA a-t-elle déjà validé");
+  expect(screen.queryByRole("textbox")).toBeNull();
+  fireEvent.click(within(gate).getByRole("button", { name: /Non, voir/ }));
+  const dialog = within(screen.getByRole("dialog"));
+  const dates = await dialog.findByRole("button", { name: "Recevoir les prochaines dates" });
+  const course = dialog.getByRole("button", { name: /Déjà inscrit à l’écrit uniquement/ });
+  expect(dates.compareDocumentPosition(course) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+it("ouvre le formulaire des prochaines dates FCO Taxi directement si aucune date n’est publiée", async () => {
+  vi.mocked(fetchPublicSessions).mockResolvedValue([]);
+  render(<MemoryRouter initialEntries={["/formations/continue-taxi"]}><FormationContinueTaxi /></MemoryRouter>);
+  await screen.findByText(/Aucune date publiée/);
+  expect(screen.queryByRole("button", { name: "Demander une place" })).toBeNull();
+  const buttons = screen.getAllByRole("button", { name: "Recevoir les prochaines dates" });
+  expect(buttons).toHaveLength(3);
+  fireEvent.click(buttons[0]);
+  expect(screen.getByRole("dialog", { name: "Dates de formation" })).toHaveTextContent("Renouvellement Taxi");
+  expect(fetchPublicSessions).toHaveBeenCalledOnce();
+});
+
+it("n’annonce pas de pénurie au chargement ou en erreur et rétablit le bouton après un nouvel essai", async () => {
+  vi.mocked(fetchPublicSessions).mockRejectedValueOnce(new Error("hors ligne")).mockResolvedValue([open]);
+  render(<Course onRequest={vi.fn()} />);
+  expect(screen.getByRole("status")).toHaveTextContent("Chargement");
+  expect(screen.queryByRole("button", { name: /Recevoir les prochaines dates/ })).toBeNull();
+  expect(await screen.findByRole("alert")).toHaveTextContent("indisponible");
+  expect(screen.queryByRole("button", { name: /Recevoir les prochaines dates/ })).toBeNull();
+  expect(screen.queryByText(/Aucune date/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
+  await screen.findByRole("link", { name: /Prochaine session/ });
+  expect(screen.getAllByRole("button", { name: "Demander une place" })).toHaveLength(2);
+});
+
+it("respecte les horaires, le distanciel et les limites de capacité", () => {
+  const project = { kind: "initial", job: "vtc" } as const;
+  expect(courseAvailability([full], project, new Date())).toBe("full");
+  expect(courseAvailability([closed, full], project, new Date())).toBe("registered");
+  expect(courseAvailability([open], { ...project, format: "day" }, new Date())).toBe("empty");
+  expect(courseAvailability([{ ...open, web_mode: "distance" }], project, new Date())).toBe("open");
 });

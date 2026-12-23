@@ -576,6 +576,16 @@
   text-underline-offset: 3px;
   font-size: .93rem;
 }
+.v52-calendar .calendar-notify button:only-child {
+  width: 100%;
+  padding: 10px 12px;
+  background: #184935;
+  color: #fff;
+  text-decoration: none;
+}
+.v52-calendar .calendar-notify button:only-child:hover {
+  background: #103628;
+}
 .v52-calendar .calendar-overview + .calendar-note {
   padding-top: 14px;
   border-top: 1px solid #c9d5cb;

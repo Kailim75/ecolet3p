@@ -62,6 +62,14 @@ function fillContact(values: Partial<typeof contact> = {}) {
   }
 }
 
+function fillCallback(values: Partial<Pick<typeof contact, "Prénom" | "Téléphone">> = {}) {
+  for (const name of ["Prénom", "Téléphone"] as const) {
+    const field = contactField(name);
+    expect(field).toBeRequired();
+    fireEvent.change(field, { target: { value: values[name] ?? contact[name] } });
+  }
+}
+
 const postalAddress = {
   "Adresse postale": "12 rue des Essais",
   "Code postal": "01230",
@@ -165,16 +173,28 @@ it("signale un mois passé et permet de le corriger sans ressaisir les coordonn�
 
 it.each([
   ["Nom", "   "],
-  ["Prénom", "   "],
   ["Adresse e-mail", "camille.example.test"],
+] as const)("vérifie toujours le champ %s pour les demandes de conseil", (name, value) => {
+  show({ type: "advice" });
+  fillContact({ [name]: value });
+  click("Demander conseil");
+  expect(contactField(name)).toHaveFocus();
+  expect(screen.getByRole("alert")).toBeVisible();
+  expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+it.each([
+  ["Prénom", "   "],
   ["Téléphone", "0612"],
 ] as const)("permet de corriger le champ %s avant un rappel sans créneau", (name, value) => {
   show({ type: "callback" });
-  expectEmptyContact();
-  expect(screen.getAllByRole("textbox")).toHaveLength(4);
+  expect(screen.getAllByRole("textbox")).toHaveLength(2);
+  expect(phone()).toHaveAttribute("type", "tel");
+  expect(screen.queryByLabelText("Adresse e-mail")).toBeNull();
+  expect(screen.queryByLabelText("Nom")).toBeNull();
   expect(screen.queryByLabelText(/Jour souhaité/)).not.toBeInTheDocument();
   expect(document.body).not.toHaveTextContent(/Vérifier ma demande|Simuler ma demande/);
-  fillContact({ [name]: value });
+  fillCallback({ [name]: value });
   click("Être rappelé");
   expect(screen.getByRole("alert")).toBeVisible();
   expect(contactField(name)).toHaveFocus();
@@ -190,7 +210,7 @@ it.each([
 it("vérifie la même session pour un rappel et retire toute date annulée", async () => {
   vi.mocked(fetchPublicSessions).mockResolvedValueOnce([]);
   show({ type: "callback", selection });
-  fillContact();
+  fillCallback();
   click("Être rappelé");
   expect(await screen.findByText(/session choisie n’est plus disponible/)).toBeVisible();
   expect(fetchPublicSessions).toHaveBeenCalledWith({ id: "evening" });
@@ -207,7 +227,7 @@ it("prévient avant un rappel après la clôture, même si la saisie précède m
   show({ type: "callback", selection });
   click("Choisir un créneau");
   expect(screen.getByText(/rappel intervient après/)).toBeVisible();
-  fillContact();
+  fillCallback();
   click("Être rappelé");
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
   click("Demander seulement un conseil");
@@ -221,7 +241,7 @@ it("prévient avant un rappel après la clôture, même si la saisie précède m
 it("recontrôle la clôture à midi pour une demande de rappel sans horaire", () => {
   vi.setSystemTime(new Date("2027-01-22T10:59Z"));
   show({ type: "callback", selection });
-  fillContact();
+  fillCallback();
   vi.setSystemTime(new Date("2027-01-22T11:00Z"));
   click("Être rappelé");
   expect(screen.getByRole("checkbox")).not.toBeChecked();
@@ -305,7 +325,7 @@ it("conserve le créneau du rappel de la session lorsque le dossier est validé"
   fireEvent.change(screen.getByLabelText(/Jour souhaité/), { target: { value: "2027-01-26" } });
   fireEvent.change(screen.getByLabelText(/^Heure/), { target: { value: "15:30" } });
   fireEvent.click(screen.getByRole("checkbox"));
-  fillContact();
+  fillCallback();
   vi.setSystemTime(new Date("2027-01-22T11:00Z"));
   click("Être rappelé");
   await screen.findByText("Demande simulée");

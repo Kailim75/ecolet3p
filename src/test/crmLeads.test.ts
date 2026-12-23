@@ -12,6 +12,16 @@ describe("mapping", () => {
       first_name: "Lea", last_name: "Martin", email: "l@m.fr", phone: "0600", formation_title: "Formation continue VTC",
       message: "Rappel le soir", session_requested: "14 heures — Session du 30/11/2026 au 01/12/2026, 09:30–17:30" } });
   });
+  it("préserve le rappel téléphonique sans inventer de nom ou d’adresse e-mail", () => {
+    const result = buildPayload("pre_registrations", {
+      id: "p2", created_at: created, first_name: "Camille", last_name: "", email: "",
+      phone: "0639980001", formation_title: "Taxi", formation_duration: "Être rappelé",
+    });
+    expect(result).toMatchObject({ payload: {
+      first_name: "Camille", last_name: null, email: null, phone: "0639980001",
+      formation_title: "Taxi", session_requested: "Être rappelé",
+    } });
+  });
   it("contact request splits name and leaves missing formation null", () => {
     const r = buildPayload("contact_requests", { id: "c1", created_at: created, full_name: "Jean De La Tour", email: "j@x.fr", phone: "07", formation: null, message: "Infos", status: "new" });
     expect("payload" in r && r.payload).toMatchObject({ first_name: "Jean", last_name: "De La Tour", formation_title: null, message: "Infos" });

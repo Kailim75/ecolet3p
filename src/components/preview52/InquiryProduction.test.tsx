@@ -75,9 +75,8 @@ function openForm(request: Inquiry = { type: "callback" }) {
   trackInquiryOpen(request);
   render(<InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />);
   for (const [name, value] of Object.entries({
-    Nom: "Test",
+    ...(request.type === "callback" ? {} : { Nom: "Test", "Adresse e-mail": "test@example.com" }),
     Prénom: "Essai",
-    "Adresse e-mail": "test@example.com",
     Téléphone: "0639980001",
   }))
     fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
@@ -113,6 +112,9 @@ it.each([
     expect(insert).toHaveBeenCalledTimes(1);
     expect(window.gtag).not.toHaveBeenCalled();
     expect(window.dataLayer).toEqual(analytics ? [] : [open]);
+    expect(insert.mock.calls[0][0]).toMatchObject({
+      first_name: "Essai", phone: "0639980001", email: "", last_name: "", session_id: null,
+    });
     expect(insert.mock.calls[0][0].message).not.toContain("ESSAI V5.2");
     localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing, analytics }));
     done({ error: null });

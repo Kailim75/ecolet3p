@@ -241,14 +241,14 @@
   gap: 14px;
   margin: 18px 0 8px;
 }
-.v52-actions button:last-child {
+.v52-actions .v6-hero-callback {
   padding-inline: 8px;
   background: transparent;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;
 }
-.v52-actions button:last-child:hover,
+.v52-actions .v6-hero-callback:hover,
 .v52-rating:hover {
   color: var(--sun);
 }
@@ -288,6 +288,32 @@
   background: var(--mist);
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+.v6-services {
+  border-bottom: 1px solid var(--edge);
+}
+.v6-services summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 50px;
+  font-weight: 700;
+  list-style: none;
+}
+.v6-services summary::-webkit-details-marker {
+  display: none;
+}
+.v6-services summary svg {
+  color: #896219;
+  flex: none;
+}
+.v6-services details[open] summary svg {
+  transform: rotate(180deg);
+}
+.v6-services .v52-options {
+  padding: 2px 0 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: .94rem;
 }
 .v52-school {
   display: grid;
@@ -604,6 +630,12 @@
   .v52-header img {
     width: 141px;
   }
+  .v52-actions .v6-hero-callback {
+    display: none;
+  }
+  .v52-actions .v52-primary {
+    width: 100%;
+  }
   .v52-mobile {
     position: fixed;
     z-index: 33;
@@ -739,30 +771,8 @@
     min-height: 46px;
     gap: 5px;
   }
-  .v52-actions button:last-child {
-    padding-inline: 2px;
-    text-underline-offset: 3px;
-  }
   .v52-quick {
-    display: grid;
-    grid-template-columns: repeat(10, minmax(0, 1fr));
-    padding: 8px 0;
-    gap: 4px 0;
-  }
-  .v52-quick button {
-    grid-column: span 3;
-    font-size: clamp(.85rem, 3.7vw, .98rem);
-    padding-inline: 3px;
-  }
-  .v52-quick button:nth-child(3) {
-    grid-column: span 4;
-  }
-  .v52-quick button:nth-child(n + 4) {
-    grid-column: span 5;
-    border-top: 1px solid var(--edge);
-  }
-  .v52-quick button:is(:nth-child(4), :nth-child(6)) {
-    border-left: none;
+    flex-wrap: wrap;
   }
   .v52-school {
     grid-template-columns: 1fr;
@@ -840,9 +850,6 @@
   }
   .v531-school-actions .v52-primary {
     padding-inline: 8px;
-  }
-  .v52-actions button:first-child svg {
-    display: none;
   }
   .v52-mobile .v52-primary {
     font-size: .82rem;

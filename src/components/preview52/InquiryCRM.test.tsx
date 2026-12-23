@@ -61,8 +61,8 @@ function show(request: Inquiry, index = 0) {
   render(<InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />);
   const contact = {
     first_name: "Essai " + numbers[index],
-    last_name: "DémoCampus",
-    email: `t3p-v52-20261220-${String(index + 1).padStart(2, "0")}@example.com`,
+    last_name: request.type === "callback" ? "" : "DémoCampus",
+    email: request.type === "callback" ? "" : `t3p-v52-20261220-${String(index + 1).padStart(2, "0")}@example.com`,
     phone: "063998004" + index,
   };
   for (const [name, value] of Object.entries({
@@ -71,7 +71,7 @@ function show(request: Inquiry, index = 0) {
     "Adresse e-mail": contact.email,
     Téléphone: contact.phone,
   })) {
-    fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
+    if (value) fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
   }
   return contact;
 }
@@ -242,7 +242,7 @@ it("garde les coordonnées après un refus du CRM et permet de réessayer", asyn
   click("Être rappelé");
   expect(await screen.findByRole("alert")).not.toHaveTextContent(/Détail technique interne/);
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: "Adresse e-mail" })).toHaveValue(contact.email);
+  expect(screen.getByRole("textbox", { name: "Prénom" })).toHaveValue(contact.first_name);
   expect(screen.getByRole("textbox", { name: "Téléphone" })).toHaveValue(contact.phone);
   expect(conversion).not.toHaveBeenCalled();
   click("Être rappelé");
@@ -307,12 +307,21 @@ it("ne transmet aucune demande de place pour une session devenue complète", asy
 });
 
 it("refuse une adresse hors du domaine fictif en mode test", async () => {
-  show({ type: "callback" });
+  show({ type: "advice" });
   fireEvent.change(screen.getByRole("textbox", { name: "Adresse e-mail" }), {
     target: { value: "non-autorise@example.org" },
   });
-  click("Être rappelé");
+  click("Demander conseil");
   expect(await screen.findByRole("alert")).toHaveTextContent(/@example\.com/);
+  expect(insert).not.toHaveBeenCalled();
+  expect(conversion).not.toHaveBeenCalled();
+});
+
+it("refuse un numéro hors de la plage fictive pour un rappel en mode test", async () => {
+  show({ type: "callback" });
+  change(/^Téléphone$/, "0100000000");
+  click("Être rappelé");
+  expect(await screen.findByRole("alert")).toHaveTextContent(/numéro fictif/);
   expect(insert).not.toHaveBeenCalled();
   expect(conversion).not.toHaveBeenCalled();
 });

@@ -287,12 +287,20 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     await visit();
     const openCallback = () =>
       fireEvent.click(within(screen.getByRole("contentinfo")).getByRole("button", { name: "Être rappelé" }));
+    const fillCallback = () => {
+      expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
+      for (const name of ["Prénom", "Téléphone"] as const) {
+        const field = inDialog().getByRole("textbox", { name });
+        expect(field).toHaveValue("");
+        fireEvent.change(field, { target: { value: contact[name] } });
+      }
+    };
     openCallback();
     expect(inDialog().queryByLabelText(/Jour souhaité/)).not.toBeInTheDocument();
-    fillContact();
+    fillCallback();
     close();
     openCallback();
-    fillContact();
+    fillCallback();
     press("Être rappelé");
     expectConfirmation();
     expect(fetchPublicSessions).toHaveBeenCalledTimes(1);
@@ -465,6 +473,59 @@ it.each(["Mobilité Taxi", "Renouveler ma carte"])(
 );
 
 describe("Accueil V6", () => {
+  it.each([320, 360, 375, 390, 430])("ouvre le rappel court et retrouve le planning à %i px", async (width) => {
+    vi.stubGlobal("innerWidth", width);
+    try {
+      await visit("/", [february]);
+      const bar = within(screen.getByRole("navigation", { name: "Contact rapide" }));
+      fireEvent.click(bar.getByRole("button", { name: "Être rappelé par l’école" }));
+      expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
+      expect(inDialog().getByRole("textbox", { name: "Prénom" })).toBeRequired();
+      expect(inDialog().getByRole("textbox", { name: "Téléphone" })).toHaveAttribute("type", "tel");
+      close();
+      fireEvent.click(screen.getByRole("button", { name: "Voir les sessions" }));
+      expect(window.location.hash).toBe("#planning");
+      expect(screen.getByRole("button", { name: /Demander une place · Soir · 8 février/ })).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("regroupe les sept accès sur mobile, garde la location et le guide, puis rétablit le menu sur ordinateur", async () => {
+    const viewport = new EventTarget();
+    const media = window.matchMedia("(max-width: 767px)");
+    const mock = vi.spyOn(window, "matchMedia").mockReturnValue({
+      ...media,
+      addEventListener: viewport.addEventListener.bind(viewport),
+      removeEventListener: viewport.removeEventListener.bind(viewport),
+    });
+    try {
+      vi.stubGlobal("innerWidth", 390);
+      await visit();
+      const links = within(screen.getByRole("navigation", { name: "Accès rapides" }));
+      const summary = links.getByText("Formations et services");
+      expect(summary.closest("details")).not.toHaveAttribute("open");
+      fireEvent.click(summary);
+      expect(summary.closest("details")).toHaveAttribute("open");
+      expect(links.getAllByRole("button")).toHaveLength(8);
+      fireEvent.click(links.getByRole("button", { name: "Louer un véhicule" }));
+      expect(inDialog().getByRole("heading", { name: "Location pour l’examen" })).toBeVisible();
+      close();
+      fireEvent.click(links.getByRole("button", { name: "Me guider en 3 questions" }));
+      expect(inDialog().getByRole("heading", { name: "Trouver ma formation" })).toBeVisible();
+      close();
+      fireEvent.click(summary);
+      vi.stubGlobal("innerWidth", 1200);
+      act(() => { viewport.dispatchEvent(new Event("change")); });
+      expect(links.queryByText("Formations et services")).toBeNull();
+      expect(links.getAllByRole("button")).toHaveLength(7);
+      expect(screen.getByRole("button", { name: "Trouver ma formation" })).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+      mock.mockRestore();
+    }
+  });
+
   it("affiche les tarifs, puis les conditions du deuxième passage et les avis avant les sessions", async () => {
     await visit();
     const hero = document.querySelector(".v52-hero")!;
@@ -477,7 +538,7 @@ describe("Accueil V6", () => {
     expect(document.getElementById("avis")!.compareDocumentPosition(document.getElementById("planning")!) &
       Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Être rappelé gratuitement" }));
-    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
     expect(inDialog().queryByLabelText("Adresse postale")).toBeNull();
     close();
     expect(document.querySelector('a[href^="tel:"], a[href*="wa.me"]')).toBeNull();
@@ -491,7 +552,7 @@ describe("Accueil V6", () => {
     fireEvent.click(group.getByRole("button", { name: /Être rappelé · 21 janvier/ }));
     expect(dialog()).toHaveTextContent("Renouvellement Taxi");
     expect(dialog()).toHaveTextContent("21 janvier 2027");
-    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
     close();
     fireEvent.click(screen.getByRole("button", { name: "Être rappelé par l’école" }));
     expect(dialog()).toHaveTextContent("21 janvier 2027");
@@ -508,7 +569,7 @@ describe("Accueil V6", () => {
     await visit("/?utm_source=exemple&objectif=mobilite&metier=taxi&departement=92#rappel");
     expect(dialog()).toHaveTextContent("Mobilité Taxi");
     expect(dialog()).toHaveTextContent("Hauts-de-Seine · 92");
-    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
   });
 
   it("préserve le prix réel du cours à distance sans le confondre avec l’abonnement Campus", async () => {

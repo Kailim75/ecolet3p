@@ -410,6 +410,16 @@ function DateAlerts({
   const options = kind === "mobility"
     ? (["75", "92"] as const).map((sector) => ({ job: "taxi" as const, sector, kind }))
     : (filter.job ? [filter.job] : professions).map((job) => ({ job, kind, format: filter.format }));
+  if (options.length === 1) {
+    const project = options[0];
+    return (
+      <div className="calendar-notify">
+        <button aria-label={"Recevoir les dates · " + courseName(project)} onClick={() => onAlert(project, "")}>
+          <Bell size={16} aria-hidden /> Recevoir les dates
+        </button>
+      </div>
+    );
+  }
   return (
     <div className="calendar-notify">
       <p>Recevoir les prochaines dates</p>

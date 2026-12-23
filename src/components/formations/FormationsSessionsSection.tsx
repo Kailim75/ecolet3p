@@ -8,7 +8,7 @@ import {
   categoryLabel, publicHours, publicLocation, publicPrice,
   publicTitle, spotsLeft, type PublicSession,
 } from "@/lib/publicSessions";
-import { orderSessions, requiresCma } from "./catalogueOffer";
+import { courseAvailability, orderSessions, requiresCma, type CourseAvailability } from "./catalogueOffer";
 import { canRequest, compatible, deadline } from "@/components/preview52/schedule";
 import type { Project } from "@/components/preview52/types";
 import StepPreRegistrationForm from "./StepPreRegistrationForm";
@@ -18,9 +18,10 @@ type Props = {
   limit?: number;
   onNext?: (row: PublicSession | undefined) => void;
   preferred?: Project;
+  onAvailability?: (state: CourseAvailability) => void;
 };
 
-const FormationsSessionsSection = ({ category, limit, onNext, preferred }: Props) => {
+const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvailability }: Props) => {
   const { rows: sessions, status, onRetry } = usePublicSchedule(category);
   const [selected, setSelected] = useState<PublicSession | null>(null);
 
@@ -44,6 +45,9 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred }: Props
       )
     : undefined;
   useEffect(() => { onNext?.(next); }, [onNext, next]);
+  const availability = status !== "ready" ? status
+    : preferred && onAvailability ? courseAvailability(sessions, preferred, now) : "open";
+  useEffect(() => { onAvailability?.(availability); }, [onAvailability, availability]);
 
   if (!selected && status === "ready" && !dates.length && (category || limit)) return null;
 

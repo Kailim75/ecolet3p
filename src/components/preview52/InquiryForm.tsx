@@ -175,6 +175,7 @@ const contactFields = [
   { key: "email", label: "Adresse e-mail", type: "email", example: "camille@example.com", max: 254 },
   { key: "phone", label: "Téléphone", type: "tel", example: "06 39 98 00 01", max: 30 },
 ] as const;
+const callbackFields = contactFields.filter(({ key }) => key === "firstName" || key === "phone");
 const addressFields = [
   { key: "street", label: "Adresse postale", type: "text", example: "N° et nom de rue, bâtiment…", max: 180 },
   { key: "postalCode", label: "Code postal", type: "text", example: "92120", max: 5 },
@@ -253,7 +254,7 @@ type LeadDetails = {
   details?: (string | false | undefined)[];
 };
 
-function useSaveLead() {
+function useSaveLead(callbackOnly = false) {
   // A retry of the same request reuses the primary key, including after a lost response.
   const attempt = useRef<{ key: string; id: string } | null>(null);
   return async (
@@ -266,13 +267,17 @@ function useSaveLead() {
       .replace(/[\s.-]/g, "")
       .replace(/^00/, "+")
       .replace(/^\+33\(0\)/, "+33");
-    const email = values.email.trim();
-    if (test && (!/^[\w.+-]+@example\.com$/i.test(email) || !/^06399800\d{2}$/.test(phone))) {
+    // Les colonnes sont NOT NULL. La synchronisation CRM convertit les champs vides en null.
+    const email = callbackOnly ? "" : values.email.trim();
+    if (test && !/^06399800\d{2}$/.test(phone)) {
+      return "Utilisez un numéro fictif de 06 39 98 00 00 à 06 39 98 00 99.";
+    }
+    if (test && !callbackOnly && !/^[\w.+-]+@example\.com$/i.test(email)) {
       return "Utilisez une adresse en @example.com et un numéro fictif de 06 39 98 00 00 à 06 39 98 00 99.";
     }
     const data = {
       first_name: values.firstName.trim(),
-      last_name: values.lastName.trim(),
+      last_name: callbackOnly ? "" : values.lastName.trim(),
       phone,
       email,
       session_id: sessionId ?? null,
@@ -312,9 +317,9 @@ function useSaveLead() {
   };
 }
 
-function PrivacyNote() {
+function PrivacyNote({ callbackOnly = false }: { callbackOnly?: boolean }) {
   if (leadMode() === "test")
-    return <p className="v52-form-note">Exemple pour cet essai · camille@example.com · 06 39 98 00 01</p>;
+    return <p className="v52-form-note">Exemple pour cet essai · {callbackOnly ? "Camille" : "camille@example.com"} · 06 39 98 00 01</p>;
   if (leadMode() !== "live") return null;
   return (
     <p className="v52-form-note">
@@ -402,7 +407,7 @@ function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) 
           ? "Tous les champs ci-dessous sont obligatoires"
           : "Utilisez des données fictives · Tous les champs sont requis"}
       </legend>
-      <div className="v52-contact-grid">
+      <div className={contact.fields === callbackFields ? "v52-contact-grid v52-callback-grid" : "v52-contact-grid"}>
         {contact.fields.map(({ key, label, type, example, max }) => {
           const id = prefix + key;
           const bad = contact.invalid === key;
@@ -750,7 +755,8 @@ function ContactRequest({
 }: Props & { project?: Project; selection?: Selection; draftKey: string }) {
   const { type } = request;
   const [step, setStep] = useState<Step>("edit");
-  const save = useSaveLead();
+  const callbackOnly = type === "callback";
+  const save = useSaveLead(callbackOnly);
   const [eligible, setEligible] = useState("");
   const [days] = useState(nextDays);
   const [day, setDay] = useState(days[0]);
@@ -788,7 +794,7 @@ function ContactRequest({
     draftRef?.current?.key === draftKey
       ? draftRef.current.contact
       : { ...defaultContact, sector: project?.sector || "" },
-    registrationFields(type, project, advice),
+    callbackOnly ? callbackFields : registrationFields(type, project, advice),
   );
   const { sector, examDate, examTime, centre } = contact.values;
   const visit = type === "visit";
@@ -1203,7 +1209,7 @@ function ContactRequest({
             {pending ? "Vérification en cours…" : action}
           </button>
           {note && <p className="v52-form-note">{note}</p>}
-          <PrivacyNote />
+          <PrivacyNote callbackOnly={callbackOnly} />
           {problem && row && (
             <button type="button" onClick={change}>
               Revoir les dates

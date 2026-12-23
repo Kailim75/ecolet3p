@@ -95,6 +95,27 @@ it("conserve toutes les dates et filtre le métier indépendamment du type de fo
   expect(screen.getByText(/Taxi · À distance/)).toBeVisible();
 });
 
+it("propose les dates du bon parcours Taxi, puis une place dès la publication du stage", () => {
+  const { onAlert } = show([session("taxi", "2027-01-11"), renew]);
+  fireEvent.click(group("Métier").getByRole("button", { name: "Taxi" }));
+  const fc = group("Formation continue");
+  const alert = fc.getByRole("button", { name: /Recevoir les dates · Renouvellement · Taxi/ });
+  expect(alert).toHaveTextContent("Recevoir les dates");
+  fireEvent.click(alert);
+  expect(onAlert).toHaveBeenCalledWith({ job: "taxi", kind: "renew" }, "");
+  fireEvent.click(group("Formation initiale").getByRole("button", { name: /Recevoir les dates · Première carte · Taxi/ }));
+  expect(onAlert).toHaveBeenLastCalledWith({ job: "taxi", kind: "initial" }, "");
+
+  cleanup();
+  const stage = session("continue-taxi", "2027-01-21", { end_date: "2027-01-22", price_override: 250 });
+  const { onSelect } = show([stage]);
+  fireEvent.click(group("Métier").getByRole("button", { name: "Taxi" }));
+  const ready = group("Formation continue");
+  expect(ready.queryByRole("button", { name: /Recevoir les dates/ })).toBeNull();
+  fireEvent.click(ready.getByRole("button", { name: /Demander une place · Stage · 21 au 22 janvier · 250/ }));
+  expect(onSelect).toHaveBeenCalledWith({ job: "taxi", kind: "renew" }, stage, false);
+});
+
 it("en cas d’échec, propose de réessayer sans publier de prix ou de date de repli", () => {
   const { onRetry } = show([first], "error");
   expect(screen.queryByText(/870|8 février/)).toBeNull();
