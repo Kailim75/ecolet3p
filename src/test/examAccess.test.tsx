@@ -183,6 +183,25 @@ describe("Résultats et conduite", () => {
     ]);
     expect(screen.getByText(/Votre séance est réservée/)).toBeTruthy();
   });
+  it("affiche la réussite à la pratique sans convocation ni réservation", async () => {
+    mount();
+    const practicalExam = { exam_date: "2026-12-01", convocationUrl: "https://test.invalid/convocation", admitted: true };
+    invoke.mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam }] } });
+    await submit();
+    expect(screen.getByRole("heading", { name: "Admis à l'examen" })).toBeTruthy();
+    expect(screen.getByText(/l'épreuve pratique du 01\/12\/2026/)).toBeTruthy();
+    expect(screen.queryByText(/Télécharger ma convocation/)).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+  it.each([false, undefined])("n'annonce aucune décision pratique si elle n'est pas connue (%s)", async (admitted) => {
+    mount();
+    invoke
+      .mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam: { exam_date: "2026-12-01", admitted } }] } })
+      .mockResolvedValueOnce({ data: { status: "ok", slots: [], bookings: [], maxBookings: 1 } });
+    await submit();
+    expect(screen.getByRole("heading", { name: "Admissible" })).toBeTruthy();
+    expect(screen.queryByText(/pratique réussie/)).toBeNull();
+  });
   it("ferme localement même si la révocation réseau échoue", async () => {
     mount();
     mockAuth();
