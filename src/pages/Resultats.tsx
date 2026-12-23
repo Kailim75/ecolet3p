@@ -38,8 +38,9 @@ interface PublicExamResult {
     location: string | null;
     notes: string | null;
     convocationUrl?: string | null;
-    /** Réussite à l'épreuve pratique ; false ou absent : décision non connue */
-    admitted?: boolean;
+    /** Décision de l'épreuve pratique ; null ou absent : pas encore connue */
+    outcome?: "admis" | "non_admis" | null;
+    resultDocumentUrl?: string | null;
   } | null;
   /** null : groupe trop petit ; undefined : ancienne version de la fonction */
   classStats?: ClassStats | null;
@@ -119,26 +120,29 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
   const admis = r.result === "admis";
   // null = la fonction confirme qu'aucune date n'est saisie ; undefined = ancienne fonction (information inconnue)
   const awaitingConvocation = admis && r.practicalExam === null;
-  const practicalPassed = admis && r.practicalExam?.admitted === true;
+  const practicalPassed = admis && r.practicalExam?.outcome === "admis";
+  const practicalFailed = admis && r.practicalExam?.outcome === "non_admis";
+  const practicalDecided = practicalPassed || practicalFailed;
+  const positive = admis && !practicalFailed;
   const classSubjects = r.classStats?.subjects ?? {};
   const showClassAverages = r.subjects.some((s) => classSubjects[s.code]);
   return (
-    <article className={`rounded-2xl border-2 bg-white shadow-sm overflow-hidden ${admis ? "border-green-500" : "border-red-300"}`}>
-      <header className={`px-6 py-5 flex flex-wrap sm:flex-nowrap items-start gap-4 ${admis ? "bg-green-50" : "bg-red-50"}`}>
-        {admis
+    <article className={`rounded-2xl border-2 bg-white shadow-sm overflow-hidden ${positive ? "border-green-500" : "border-red-300"}`}>
+      <header className={`px-6 py-5 flex flex-wrap sm:flex-nowrap items-start gap-4 ${positive ? "bg-green-50" : "bg-red-50"}`}>
+        {positive
           ? <CheckCircle2 className="w-10 h-10 text-green-600 shrink-0" aria-hidden />
           : <XCircle className="w-10 h-10 text-red-500 shrink-0" aria-hidden />}
         <div>
           <p className="text-sm text-muted-foreground">{r.exam_type} · Session {r.session_label}</p>
-          <h2 className={`text-2xl font-bold ${admis ? "text-green-700" : "text-red-700"}`}>
-            {practicalPassed ? "Admis à l'examen" : admis ? "Admissible" : "Non admissible"}
+          <h2 className={`text-2xl font-bold ${positive ? "text-green-700" : "text-red-700"}`}>
+            {practicalPassed ? "Admis à l'examen" : practicalFailed ? "Non admis à l'épreuve pratique" : admis ? "Admissible" : "Non admissible"}
           </h2>
           <p className="text-foreground mt-1">
             {r.civility} {r.full_name} — dossier n° {r.dossier_number}
           </p>
         </div>
         <div className="w-full sm:w-auto sm:ml-auto sm:text-right shrink-0">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Note globale</p>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">{practicalDecided ? "Note théorique" : "Note globale"}</p>
           <p className="text-3xl font-bold text-foreground">{formatScore(r.global_score)}<span className="text-base font-normal">/20</span></p>
         </div>
       </header>
@@ -153,9 +157,40 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
               Félicitations ! Vous avez réussi l'épreuve pratique du {isoDateToFr(r.practicalExam.exam_date)}, après les épreuves théoriques
               {r.exam_date ? ` du ${isoDateToFr(r.exam_date)}` : ""}. Vous êtes admis à l'examen.
             </p>
-            <p className="text-sm text-muted-foreground mt-2">
-              Pour la suite de vos démarches, contactez l'école au 01 88 75 05 55.
+            {r.practicalExam.resultDocumentUrl && (
+              <>
+                <Button asChild size="lg" className="mt-4 h-auto min-h-11 whitespace-normal bg-green-600 hover:bg-green-700">
+                  <a href={r.practicalExam.resultDocumentUrl} download>
+                    <Download className="w-4 h-4 mr-2 shrink-0" /> Télécharger mon attestation d'aptitude (PDF)
+                  </a>
+                </Button>
+                <p className="text-sm text-muted-foreground mt-3">
+                  Prochaine étape : demandez votre carte professionnelle à la préfecture. Le site à utiliser est indiqué sur l'attestation.
+                </p>
+              </>
+            )}
+            <p className="text-sm text-muted-foreground mt-2">Une question sur vos démarches ? Appelez l'école au 01 88 75 05 55.</p>
+          </div>
+        ) : practicalFailed && r.practicalExam ? (
+          <div className="rounded-xl border-2 border-red-300 bg-red-50 p-4 sm:p-5">
+            <p className="text-foreground">
+              Vous n'avez pas réussi l'épreuve pratique du {isoDateToFr(r.practicalExam.exam_date)}. Vous pouvez vous réinscrire à
+              cette épreuve : nous vous accompagnons pour la préparer.
             </p>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mt-4">
+              {r.practicalExam.resultDocumentUrl && (
+                <Button asChild size="lg">
+                  <a href={r.practicalExam.resultDocumentUrl} download>
+                    <Download className="w-4 h-4 mr-2" /> Télécharger mon résultat (PDF)
+                  </a>
+                </Button>
+              )}
+              <Button asChild size="lg" variant="outline">
+                <Link to="/contact">
+                  Être rappelé pour me réinscrire <ArrowRight className="w-4 h-4 ml-2" />
+                </Link>
+              </Button>
+            </div>
           </div>
         ) : admis ? (
           <p className="text-foreground">
@@ -221,9 +256,9 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
         {admis ? (
           <div className="flex flex-col sm:flex-row gap-3">
             {r.attestationUrl ? (
-              <Button asChild size="lg" className="bg-green-600 hover:bg-green-700">
+              <Button asChild size="lg" variant={practicalDecided ? "outline" : "default"} className={practicalDecided ? "" : "bg-green-600 hover:bg-green-700"}>
                 <a href={r.attestationUrl} download>
-                  <Download className="w-4 h-4 mr-2" /> Télécharger mon attestation (PDF)
+                  <Download className="w-4 h-4 mr-2" /> {practicalDecided ? "Mon attestation d'admissibilité (PDF)" : "Télécharger mon attestation (PDF)"}
                 </a>
               </Button>
             ) : (
@@ -254,7 +289,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
           </div>
         )}
 
-        {admis && r.practicalExam && !practicalPassed && (
+        {admis && r.practicalExam && !practicalDecided && (
           <div className="rounded-xl border-2 border-green-600 bg-white p-4">
             <p className="text-sm font-semibold text-green-700 flex items-center gap-2">
               <CalendarDays className="w-4 h-4" aria-hidden /> Votre examen pratique
@@ -309,7 +344,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
           </div>
         )}
 
-        {admis && !awaitingConvocation && !practicalPassed && <DrivingPlanner {...planner} />}
+        {admis && !awaitingConvocation && !practicalDecided && <DrivingPlanner {...planner} />}
       </div>
     </article>
   );
