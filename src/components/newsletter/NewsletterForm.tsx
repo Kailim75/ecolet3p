@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { isSitePreview } from "@/lib/sitePreview";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Mail, Send, CheckCircle, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,12 +15,14 @@ interface NewsletterFormProps {
 }
 
 const NewsletterForm = ({ source = "blog", variant = "card" }: NewsletterFormProps) => {
+  const submitting = useRef(false);
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current) return;
     setErrorMessage("");
 
     // Validate email
@@ -29,6 +32,12 @@ const NewsletterForm = ({ source = "blog", variant = "card" }: NewsletterFormPro
       return;
     }
 
+    if (isSitePreview()) {
+      setEmail("");
+      setStatus("success");
+      return;
+    }
+    submitting.current = true;
     setStatus("loading");
 
     try {
@@ -70,6 +79,8 @@ const NewsletterForm = ({ source = "blog", variant = "card" }: NewsletterFormPro
       console.error("Newsletter subscription error:", err);
       setErrorMessage("Une erreur est survenue. Veuillez réessayer.");
       setStatus("error");
+    } finally {
+      submitting.current = false;
     }
   };
 
@@ -88,9 +99,11 @@ const NewsletterForm = ({ source = "blog", variant = "card" }: NewsletterFormPro
         >
           <CheckCircle className="w-8 h-8 text-forest" />
         </motion.div>
-        <h3 className="text-xl font-bold text-forest mb-2">Merci pour votre inscription !</h3>
+        <h3 className="text-xl font-bold text-forest mb-2">{isSitePreview() ? "Inscription simulée" : "Merci pour votre inscription !"}</h3>
         <p className="text-warm-gray-600">
-          Vous recevrez nos prochains articles et conseils directement dans votre boîte mail.
+          {isSitePreview()
+            ? "Aucune adresse enregistrée et aucun e-mail envoyé."
+            : "Vous recevrez nos prochains articles et conseils directement dans votre boîte mail."}
         </p>
       </motion.div>
     );

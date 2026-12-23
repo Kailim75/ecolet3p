@@ -121,8 +121,8 @@ describe("Agenda V5.2", () => {
   it("affiche les deux séances d’un même rythme et retient la bonne", () => {
     const second = session("second", "2027-02-15");
     const { onSelect } = show(vtc, [february, second]);
-    fireEvent.click(screen.getByText("Choisir mes horaires"));
-    fireEvent.click(screen.getByRole("button", { name: /^15 février/ }));
+    expect(screen.queryByText("Choisir mes horaires")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Demander une place · Soir · 15 février/ }));
     expect(onSelect).toHaveBeenCalledWith({ ...vtc, format: "night" }, second, false);
   });
 

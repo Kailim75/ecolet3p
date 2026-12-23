@@ -27,7 +27,7 @@ function session(id: string, date: string, category = "vtc"): PublicSession {
     formations: {
       title: "Test",
       category,
-      price: category === "continue-taxi" ? 239 : category.startsWith("continue-") ? 170 : 990,
+      price: category === "continue-taxi" ? 250 : category.startsWith("continue-") ? 170 : 990,
     },
   };
 }
@@ -72,7 +72,9 @@ async function visit(path = "/", rows: PublicSession[] = []) {
       </HelmetProvider>,
     );
   });
-  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  // Un lien de rappel ouvre immédiatement la fenêtre modale, qui place
+  // volontairement le reste de la page hors de l'arbre d'accessibilité.
+  expect(screen.getAllByRole("heading", { level: 1, hidden: window.location.hash === "#rappel" })).toHaveLength(1);
 }
 
 function chooseMobility() {
@@ -98,15 +100,51 @@ afterEach(() => {
 });
 
 describe("Parcours de la vitrine dans l’éditeur", () => {
+  it("charge la visite du centre uniquement à la demande et ferme le lecteur", async () => {
+    await visit();
+    expect(document.querySelector("video")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Visiter l’école/ }));
+    const film = inDialog().getByLabelText(/Visite en photos/);
+    expect(film).toHaveAttribute("controls");
+    expect(film).toHaveAttribute("playsinline");
+    expect(film).toHaveAttribute("src", "/videos/montrouge.mp4");
+    expect(inDialog().getByRole("link", { name: /Ouvrir la vidéo/ })).toHaveAttribute("href", film.getAttribute("src"));
+    close();
+    expect(document.querySelector("video")).toBeNull();
+  });
+
+  it("présente le référent et les spécialités, avec trois avis datés et reliés à leur source", async () => {
+    await visit();
+    const school = screen.getByRole("region", { name: "En cours à Montrouge" });
+    expect(school).toHaveTextContent("Karim Kati");
+    expect([...school.querySelectorAll("dt")].map((e) => e.textContent)).toEqual([
+      "Réglementation et sécurité", "Français et anglais", "Gestion", "Spécialité Taxi",
+    ]);
+    const stories = screen.getByRole("region", { name: "Les mots de nos élèves" });
+    const figures = within(stories).getAllByRole("figure");
+    expect(figures).toHaveLength(3);
+    for (const figure of figures) {
+      const link = within(figure).getByRole("link", { name: /Lire l’avis/ });
+      expect(link.getAttribute("href")).toMatch(/^https:\/\/centre\.contact\//);
+      expect(figure.querySelector("blockquote")).toHaveAttribute("cite", link.getAttribute("href"));
+      expect(figure.querySelector("time")?.dateTime).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
   it("ouvre la première carte moto-taxi depuis le troisième accès rapide et filtre les dates", async () => {
     await visit("/", [february, session("moto-soir", "2027-02-15", "vmdtr")]);
     const quick = within(screen.getByRole("navigation", { name: "Accès rapides" })).getAllByRole("button");
     expect(quick).toHaveLength(7);
     expect(quick[1]).toHaveAccessibleName("Devenir taxi");
     expect(quick[2]).toHaveAccessibleName("Devenir taxi moto");
-    const services = within(screen.getByRole("region", { name: "Autres projets" }));
-    expect(services.getAllByRole("button")).toHaveLength(4);
-    expect(services.queryByRole("button", { name: /moto/i })).not.toBeInTheDocument();
+    expect(quick.slice(3).map((button) => button.textContent)).toEqual([
+      "Renouveler ma carte",
+      "Passerelle",
+      "Mobilité Taxi",
+      "Louer un véhicule",
+    ]);
+    expect(quick[0].closest("nav")).toHaveAttribute("id", "services");
+    expect(screen.getAllByRole("button", { name: "Louer un véhicule" })).toHaveLength(1);
 
     const goals = within(screen.getByRole("group", { name: "Objectif de formation" }));
     fireEvent.click(goals.getByRole("button", { name: "Passerelle" }));
@@ -132,6 +170,24 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(screen.getByRole("contentinfo")).not.toHaveTextContent("Mobilité Taxi 92");
   });
 
+  it("annonce la théorie sur chaque formule, même avant d’ouvrir les prestations", async () => {
+    await visit();
+    const offers = within(document.getElementById("formules")!);
+    for (const job of ["VTC", "Taxi", "Moto-taxi"]) {
+      fireEvent.click(offers.getByRole("button", { name: job }));
+      for (const goal of ["Première carte", "Passerelle"]) {
+        fireEvent.click(offers.getByRole("button", { name: goal }));
+        const cards = offers.getAllByRole("article");
+        expect(cards).toHaveLength(goal === "Première carte" ? 3 : 2);
+        for (const card of cards) {
+          expect(within(card).getByText(goal === "Première carte"
+            ? "Formation théorique incluse"
+            : "Formation théorique incluse pour les épreuves spécifiques")).toBeVisible();
+        }
+      }
+    }
+  });
+
   it("ouvre le budget de la formation en ligne depuis la FAQ puis restitue le projet Mobilité 92", async () => {
     await visit();
     chooseMobility();
@@ -143,6 +199,10 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(dialog()).toHaveTextContent("596 €");
     expect(dialog()).toHaveTextContent("990 €");
     expect(dialog()).not.toHaveTextContent("440 €");
+    expect(dialog()).toHaveTextContent("394 € de pratique");
+    expect(inDialog().getByRole("button", { name: "Demander un devis pour la pratique" })).toBeVisible();
+    expect(dialog()).toHaveTextContent("Les deux tarifs incluent la formation théorique et les frais du premier examen.");
+    fireEvent.click(inDialog().getByText("J’ai déjà un devis"));
     fireEvent.change(inDialog().getByLabelText(/Votre devis de conduite/), { target: { value: "218,40" } });
     expect(dialog()).toHaveTextContent("814,40 €");
     close();
@@ -155,6 +215,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     const jobs = within(screen.getByRole("group", { name: "Métier à comparer" }));
     fireEvent.click(jobs.getByRole("button", { name: "Moto-taxi" }));
     fireEvent.click(screen.getByRole("link", { name: "Voir les conditions" }));
+    await vi.waitFor(() => expect(window.location.hash).toBe("#engagements"));
     fireEvent.click(screen.getByRole("button", { name: "Être rappelé après un échec à l’examen" }));
     expect(inDialog().getByRole("button", { name: "Moto-taxi" })).toHaveAttribute("aria-pressed", "true");
     press(/Pratique · Véhicule/);
@@ -241,8 +302,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
 
   it("conserve l’identifiant du cours choisi en relançant le guide puis en vérifiant la demande", async () => {
     await visit("/", [february, march]);
-    fireEvent.click(screen.getByLabelText(/Choisir mes horaires · Mars 2027/));
-    fireEvent.click(screen.getByRole("button", { name: /15 mars · 990/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Demander une place · Soir · 15 mars · 990/ }));
     close();
     fireEvent.click(screen.getByRole("button", { name: "Trouver ma formation" }));
     press("Devenir chauffeur");
@@ -262,7 +322,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     ["/formations/vtc", "vtc", "990 €", /Devenez chauffeur/],
     ["/formations/taxi", "taxi", "990 €", /Devenez chauffeur/],
     ["/formations/continue-vtc", "continue-vtc", "170 €", /Renouvelez votre carte/],
-    ["/formations/continue-taxi", "continue-taxi", "239 €", /Renouvelez votre carte/],
+    ["/formations/continue-taxi", "continue-taxi", "250 €", /Renouvelez votre carte/],
   ] as const)("privilégie une session ouverte sur %s", async (path, category, price, title) => {
     const full = { ...session("full", "2027-02-08", category), current_participants: 10 };
     const open = session("open", "2027-03-15", category);
@@ -298,6 +358,7 @@ it("calcule le budget de la passerelle, sans hériter du seuil de la première c
   fireEvent.click(screen.getByRole("button", { name: "Comparer les budgets" }));
   press("Passerelle");
   press("Comparer les budgets · VTC");
+  fireEvent.click(inDialog().getByText("J’ai déjà un devis"));
   const input = inDialog().getByLabelText(/Votre devis de conduite/);
   fireEvent.change(input, { target: { value: "218,40" } });
   expect(dialog()).toHaveTextContent("614,40 €");
@@ -325,16 +386,19 @@ it("affiche les formules puis les cours de février avant un dossier clos, avec 
   expect(window.location.hash).toBe("#planning");
   expect(agenda.querySelector("h3")).toHaveTextContent("Février 2027");
   expect(agenda.querySelector(".calendar-closed")).not.toHaveAttribute("open");
-  expect(agenda.querySelector(".calendar-options")).not.toHaveAttribute("open");
+  expect(calendar.queryByText("Choisir mes horaires")).not.toBeInTheDocument();
   expect(agenda).toHaveTextContent("8 au 19 février");
   expect(agenda).toHaveTextContent("15 au 19 février");
+  expect(document.getElementById("formules")).toHaveTextContent("du 8 au 19 février 2027");
+  expect(document.getElementById("formules")).toHaveTextContent("du 15 au 19 février 2027");
   expect(agenda).toHaveTextContent("23 février");
   expect(agenda).toHaveTextContent("22 janvier 2027 à 12 h");
   fireEvent.click(calendar.getByText("Modifier"));
   fireEvent.click(calendar.getByRole("button", { name: "Journée" }));
   expect(agenda.querySelector(".month-grid")).not.toHaveTextContent("8 au 19 février");
-  fireEvent.click(calendar.getByLabelText(/Choisir mes horaires · Février/));
-  fireEvent.click(calendar.getByRole("button", { name: /15 au 19 février · 990/ }));
+  fireEvent.click(
+    calendar.getByRole("button", { name: /Demander une place · Journée · 15 au 19 février · 990/ }),
+  );
   expect(dialog()).toHaveTextContent(/15 au 19 février 2027/);
   expect(dialog()).toHaveTextContent(/09:30 – 16:30/);
   close();
@@ -353,4 +417,107 @@ it("relie le métier comparé au calendrier et ne propose aucune date VTC à un 
   expect(
     within(agenda).getByRole("button", { name: /Recevoir les dates · Février 2027 · Première carte · Taxi/ }),
   ).toBeVisible();
+});
+
+it("montre le cours, les avis datés et les résultats avant la démonstration Campus", async () => {
+  await visit();
+  expect(screen.getByAltText(/Cours de préparation/)).toHaveAttribute(
+    "src",
+    "/images/hero-formation-session.jpg",
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Photo suivante" }));
+  expect(screen.getByAltText(/Un formateur explique/)).toBeVisible();
+  expect(document.getElementById("avis")).toHaveTextContent(/Note relevée en/);
+  expect(screen.getAllByRole("link", { name: /Lire l’avis original/ })).toHaveLength(3);
+  expect(screen.getByRole("link", { name: /Espace élève/ })).toHaveAttribute("href", "/resultats");
+  expect(screen.getByRole("link", { name: "Lire les avis sur Google" })).toHaveAttribute(
+    "href",
+    expect.stringContaining("google.com/maps"),
+  );
+  expect(screen.getByRole("link", { name: "Résultats de l’école" })).toHaveAttribute("href", "/nos-chiffres");
+  expect(
+    document.getElementById("avis")!.compareDocumentPosition(document.getElementById("campus")!) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+it.each(["Mobilité Taxi", "Renouveler ma carte"])(
+  "propose une alerte sans inventer de mois en l’absence de date pour %s",
+  async (action) => {
+    await visit("/", [february]);
+    const quick = within(screen.getByRole("navigation", { name: "Accès rapides" }));
+    fireEvent.click(quick.getByRole("button", { name: action }));
+    if (action === "Mobilité Taxi") press(/Paris · 75/);
+    else {
+      press("Taxi");
+      press("Voir les sessions · Taxi");
+    }
+    const planning = within(screen.getByRole("region", { name: "Prochaines sessions" }));
+    expect(planning.getByText("Aucune date publiée pour le moment.")).toBeVisible();
+    fireEvent.click(planning.getByRole("button", { name: /Recevoir les dates .*Taxi/ }));
+    expect(dialog()).toHaveTextContent("Prochaine session");
+    expect(dialog()).not.toHaveTextContent("février 2027");
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+    fillContact();
+    press("Recevoir les dates");
+    expectConfirmation();
+  },
+);
+
+describe("Accueil V6", () => {
+  it("affiche les tarifs, puis les conditions du deuxième passage et les avis avant les sessions", async () => {
+    await visit();
+    const hero = document.querySelector(".v52-hero")!;
+    expect(hero).toHaveTextContent("990 € en salle");
+    expect(hero).toHaveTextContent("4 × 247,50 € avec Alma");
+    expect(hero).toHaveTextContent("Sous réserve d’acceptation");
+    expect(hero).toHaveTextContent("Conduite et véhicule sur devis");
+    expect(document.getElementById("formules")!.nextElementSibling).toBe(document.getElementById("prestations"));
+    expect(document.getElementById("engagements")).toHaveTextContent("Les nouveaux frais CMA restent à votre charge");
+    expect(document.getElementById("avis")!.compareDocumentPosition(document.getElementById("planning")!) &
+      Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Être rappelé gratuitement" }));
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+    expect(inDialog().queryByLabelText("Adresse postale")).toBeNull();
+    close();
+    expect(document.querySelector('a[href^="tel:"], a[href*="wa.me"]')).toBeNull();
+  });
+
+  it("conserve la session et ses horaires pour un rappel, et différencie la préinscription", async () => {
+    const fc = session("continue-janvier", "2027-01-21", "continue-taxi");
+    await visit("/", [february, fc]);
+    fireEvent.click(screen.getByRole("button", { name: "Voir les dates · Formation continue" }));
+    const group = within(screen.getByRole("group", { name: "Formation continue" }));
+    fireEvent.click(group.getByRole("button", { name: /Être rappelé · 21 janvier/ }));
+    expect(dialog()).toHaveTextContent("Renouvellement Taxi");
+    expect(dialog()).toHaveTextContent("21 janvier 2027");
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+    close();
+    fireEvent.click(screen.getByRole("button", { name: "Être rappelé par l’école" }));
+    expect(dialog()).toHaveTextContent("21 janvier 2027");
+    close();
+    fireEvent.click(screen.getByRole("button", { name: /Demander une place · Stage · 21 janvier/ }));
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(8);
+    close();
+    fireEvent.click(screen.getByRole("button", { name: "Visiter le centre" }));
+    expect(dialog()).toHaveTextContent("Renouvellement Taxi");
+    expect(dialog()).toHaveTextContent("La visite reste à confirmer");
+  });
+
+  it("reprend le secteur Taxi de la page métier dans le formulaire de rappel", async () => {
+    await visit("/?utm_source=exemple&objectif=mobilite&metier=taxi&departement=92#rappel");
+    expect(dialog()).toHaveTextContent("Mobilité Taxi");
+    expect(dialog()).toHaveTextContent("Hauts-de-Seine · 92");
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+  });
+
+  it("préserve le prix réel du cours à distance sans le confondre avec l’abonnement Campus", async () => {
+    await visit("/", [{ ...february, price_override: 870, web_mode: "distance" }]);
+    expect(document.getElementById("formules")).not.toHaveTextContent("870 €");
+    fireEvent.click(screen.getByRole("button", { name: /Demander une place · À distance/ }));
+    expect(dialog()).toHaveTextContent("À distance");
+    expect(dialog()).toHaveTextContent("870 €");
+    expect(dialog()).not.toHaveTextContent("596 €");
+    expect(window.location.search).toContain("rythme=distance");
+  });
 });

@@ -1,4 +1,5 @@
 // App.tsx - Main application component
+import { isSitePreview } from "./lib/sitePreview";
 import React, { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -13,6 +14,7 @@ import { AuthProvider } from "./hooks/useAuth";
 import { QuoteModalProvider } from "./components/quote/QuoteModalContext";
 import DeferredRender from "./components/performance/DeferredRender";
 import PageTransition from "./components/layout/PageTransition";
+import MobilityRedirect from "./components/formations/MobilityRedirect";
 
 
 // Lazy load non-critical global components
@@ -113,7 +115,7 @@ const App = () => {
                       <Route path="/formations/vtc/:dept" element={<FormationDepartement metier="vtc" />} />
                       <Route path="/formations/taxi/:dept" element={<FormationDepartement metier="taxi" />} />
                       <Route path="/formations/vmdtr/:dept" element={<FormationDepartement metier="vmdtr" />} />
-                      <Route path="/formations/mobilite" element={<Navigate to="/passerelle-vtc-taxi" replace />} />
+                      <Route path="/formations/mobilite" element={<MobilityRedirect />} />
                       <Route path="/formations/continue-taxi" element={<FormationContinueTaxi />} />
                       <Route path="/formations/continue-vtc" element={<FormationContinueVTC />} />
                       <Route path="/formations/continue-vmdtr" element={<FormationContinueVMDTR />} />
@@ -152,9 +154,9 @@ const App = () => {
                       <Route path="/reglement-interieur" element={<ReglementInterieur />} />
                       <Route path="/nos-chiffres" element={<NosChiffres />} />
                       <Route path="/unsubscribe" element={<Unsubscribe />} />
-                      <Route path="/admin" element={<Admin />} />
-                      <Route path="/admin-login" element={<AdminLogin />} />
-                      <Route path="/admin-signup" element={<AdminSignup />} />
+                      <Route path="/admin" element={isSitePreview() ? <Navigate to="/" replace /> : <Admin />} />
+                      <Route path="/admin-login" element={isSitePreview() ? <Navigate to="/" replace /> : <AdminLogin />} />
+                      <Route path="/admin-signup" element={isSitePreview() ? <Navigate to="/" replace /> : <AdminSignup />} />
                       <Route path="/charte-graphique" element={<CharteGraphique />} />
                       <Route path="/logo-preview" element={<LogoPreview />} />
                       <Route path="/logo-export" element={<LogoExport />} />

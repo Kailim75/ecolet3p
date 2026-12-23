@@ -44,6 +44,17 @@ const reinitialiser = () => {
   });
 };
 
+// La suite dédiée à l’aperçu vérifie le blocage des conversions. Ici, on reproduit
+// l’origine publique dans le DOM de test, sans chargement de ressources externes.
+beforeEach(() => {
+  vi.stubEnv("MODE", "production");
+  vi.stubEnv("PROD", true);
+  vi.stubEnv("VITE_SUPABASE_URL", undefined);
+  vi.stubEnv("VITE_CRM_LEADS_MODE", "live");
+  vi.stubGlobal("location", new URL("https://ecolet3p.fr/"));
+});
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
 describe("mode de consentement Google", () => {
   beforeEach(reinitialiser);
   afterEach(() => {

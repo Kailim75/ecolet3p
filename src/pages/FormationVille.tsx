@@ -93,14 +93,14 @@ const FormationVille = () => {
     { title: "Formation Taxi", price: "990€", duration: "Journée ou soir, en salle", desc: "Carte professionnelle Taxi — Examen CMA inclus", link: "/formations/taxi" },
     { title: "Formation VTC", price: "990€", duration: "Journée ou soir, en salle", desc: "Carte professionnelle VTC — Uber, Bolt, Heetch", link: "/formations/vtc" },
     { title: "Formation VMDTR", price: "990€", duration: "Journée ou soir, en salle", desc: "Carte professionnelle moto-taxi", link: "/formations/vmdtr" },
-    { title: "Passerelle VTC ↔ Taxi", price: "665€", duration: `${tarifs.dureePasserelleHeures}h ou ${tarifs.dureePasserelleTaxiHeures}h selon la formation visée`, desc: "Double carte pour doubler vos revenus", link: "/passerelle-vtc-taxi" },
+    { title: "Passerelle VTC ↔ Taxi", price: "665€", duration: `${tarifs.dureePasserelleHeures}h ou ${tarifs.dureePasserelleTaxiHeures}h selon la formation visée`, desc: "Préparez une seconde carte professionnelle", link: "/passerelle-vtc-taxi" },
   ];
 
   const whyChooseUs = city.whyChoose || [
-    { icon: Trophy, title: "94% de réussite", text: `Un taux de réussite exceptionnel pour les stagiaires venant de ${city.name} et des communes voisines.` },
+    { icon: Trophy, title: "Après un premier échec", text: "Retour en cours après un échec à l’écrit ou véhicule fourni au deuxième passage après un échec pratique. Les nouveaux frais CMA restent à votre charge." },
     { icon: MapPin, title: `À ${city.travelTime}`, text: `Notre centre à Montrouge est directement accessible depuis ${city.name}. Trajet simple et rapide.` },
     { icon: Shield, title: "Centre agréé Préfecture", text: "Agrément n° 23/005 délivré par la Préfecture des Hauts-de-Seine. Formation conforme aux exigences réglementaires." },
-    { icon: CreditCard, title: "990€ tout compris", text: `Frais d'examen CMA de ${tarifs.fraisExamenCMA}€ inclus. Paiement en 4× sans frais via Alma (247,50€/mois).` },
+    { icon: CreditCard, title: "990€ tout compris", text: `Frais d'examen CMA inclus. Paiement en 4× sans frais via Alma (247,50€/mois).` },
   ];
 
   return (
@@ -156,7 +156,7 @@ const FormationVille = () => {
             </h1>
             <p className="text-base md:text-lg text-white/80 max-w-2xl mb-6">
               Centre ECOLE T3P à <strong className="text-white">{city.travelTime}</strong> de {city.name}.
-              Agrément Préfecture n° 23/005 — <strong className="text-white">94% de réussite</strong> — 990€ tout compris.
+              Formation initiale en salle à <strong className="text-white">{tarifs.initiale} €</strong> avec les frais du premier examen CMA.
             </p>
             <div className="flex flex-wrap gap-3 mb-8">
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
@@ -166,7 +166,7 @@ const FormationVille = () => {
                 <MapPin className="w-4 h-4" /> {city.distanceFromCenter}
               </span>
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Trophy className="w-4 h-4" /> 94% de réussite
+                <Trophy className="w-4 h-4" /> Centre agréé
               </span>
             </div>
             <div className="flex flex-col sm:flex-row gap-3">
@@ -193,8 +193,8 @@ const FormationVille = () => {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
               { icon: Calendar, value: "Depuis 2014", label: "+10 ans d'expérience" },
-              { icon: Users, value: "+2 000", label: "Chauffeurs formés" },
-              { icon: Trophy, value: "94%", label: "Taux de réussite" },
+              { icon: Users, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
+              { icon: Trophy, value: "2 h", label: "De conduite en formule présentielle" },
               { icon: Star, value: `${noteGoogle}/5`, label: `${nbAvisGoogle} avis Google` },
             ].map((s) => (
               <div key={s.value} className="flex items-center gap-3">
@@ -229,7 +229,7 @@ const FormationVille = () => {
                       Situé au <strong className="text-foreground">3 rue Corneille à Montrouge (92120)</strong>,
                       à 8 minutes à pied du métro <strong className="text-foreground">Mairie de Montrouge (ligne 4)</strong>,
                       notre centre est accessible en <strong className="text-foreground">{city.travelTime}</strong> depuis {city.name}.
-                      Nos formations à 990€ tout compris incluent les frais d'examen CMA de {tarifs.fraisExamenCMA}€ et un accompagnement
+                      Nos formations à 990€ tout compris incluent les frais d'examen CMA et un accompagnement
                       personnalisé jusqu'à l'obtention de votre carte professionnelle.
                     </p>
                   </>
@@ -290,7 +290,9 @@ const FormationVille = () => {
           <div className="text-center mb-10">
             <h2 className="section-title mb-3">Formations accessibles depuis {city.name}</h2>
             <p className="section-subtitle mx-auto">
-              Toutes nos formations sont dispensées dans notre centre agréé de Montrouge, en journée ou en soirée.
+              Choisissez une formation au centre de Montrouge, en journée ou en soirée.{" "}
+              <Link to="/preparation-examen-en-ligne" className="font-semibold text-forest underline">Voir les formules en ligne</Link>
+              {" "}avec théorie et premier examen inclus, conduite et véhicule du premier passage sur devis.
             </p>
           </div>
           <div className="grid sm:grid-cols-2 gap-5 max-w-4xl mx-auto">

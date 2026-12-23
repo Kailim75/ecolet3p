@@ -1,7 +1,7 @@
 {
   "/": {
     "title": "ECOLE T3P : formation Taxi VTC VMDTR Montrouge — dès 596€",
-    "description": "ECOLE T3P, centre agréé à Montrouge : formations initiales Taxi, VTC et VMDTR à 990 € en salle tout compris, ou 596 € en ligne, frais d'examen inclus.",
+    "description": "École T3P, centre agréé à Montrouge pour Taxi, VTC et moto-taxi. 990 € en salle ou 596 € en ligne hors pratique, premier examen inclus.",
     "h1": "Formation Taxi, VTC et VMDTR à Montrouge ou en ligne, dès 596 €"
   },
   "/formations": {
@@ -10,19 +10,19 @@
     "h1": "Nos formations Taxi, VTC et VMDTR à Montrouge"
   },
   "/formations/taxi": {
-    "title": "Formation Taxi Montrouge (92) ou en ligne : prix dès 596€",
-    "description": "Prix de la formation Taxi : 990 € tout compris en salle à Montrouge, 35 h en journée ou en soirée, ou 596 € en ligne, frais d'examen CMA de 241 € inclus.",
-    "h1": "Formation Taxi à Montrouge : tarif de 990 €, frais d'examen inclus"
+    "title": "Formation Taxi à Montrouge 990 € ou en ligne 596 €",
+    "description": "Formation Taxi en journée ou en soirée à Montrouge pour 990 €. En ligne, 596 € avec le premier examen inclus, conduite et véhicule sur devis.",
+    "h1": "Formation Taxi à Montrouge (990 €) ou en ligne (596 €)"
   },
   "/formations/vtc": {
-    "title": "Formation VTC Paris 92 - Uber Bolt Heetch | dès 596€ en 4x",
-    "description": "Formation VTC pour préparer la carte pro et rouler sur Uber ou Bolt : 990 € tout compris en salle à Montrouge (92), 596 € en ligne, frais d'examen inclus.",
-    "h1": "Formation VTC initiale à Montrouge (92), 990 € tout compris"
+    "title": "Formation VTC à Montrouge 990 € ou en ligne 596 €",
+    "description": "Formation VTC à Montrouge pour préparer la carte pro. 990 € en salle ou 596 € en ligne hors pratique, premier examen CMA inclus.",
+    "h1": "Formation VTC à Montrouge (990 €) ou en ligne (596 €)"
   },
   "/formations/vmdtr": {
-    "title": "Formation Moto-Taxi VMDTR Paris 92 - Carte Pro | dès 596€",
-    "description": "Formation VMDTR moto-taxi, permis A requis : 990 € tout compris en salle à Montrouge, moto d'examen fournie, ou 596 € en ligne, frais d'examen inclus.",
-    "h1": "Formation VMDTR moto-taxi à Montrouge : préparez votre carte pro"
+    "title": "Formation moto-taxi à Montrouge 990 € ou en ligne 596 €",
+    "description": "Formation VMDTR moto-taxi, permis A requis. 990 € en salle à Montrouge avec moto d’examen ou 596 € en ligne hors pratique, premier examen inclus.",
+    "h1": "Formation moto-taxi à Montrouge (990 €) ou en ligne (596 €)"
   },
   "/formations/continue-taxi": {
     "title": "Formation Continue Taxi 14h Montrouge — 250€ | ECOLE T3P",
@@ -95,9 +95,9 @@
     "h1": "Payez votre formation en 4× sans frais avec Alma"
   },
   "/calendrier-examens": {
-    "title": "Calendrier Examens CMA 2026 | ECOLE T3P",
-    "description": "Dates prévisionnelles des examens CMA 2026 en Île-de-France : admissibilité, admission et clôtures d'inscription pour les cartes Taxi, VTC et VMDTR.",
-    "h1": "Calendrier des examens CMA 2026 Taxi, VTC et VMDTR en Île-de-France"
+    "title": "Calendrier CMA 2027 Taxi, VTC et moto-taxi | École T3P",
+    "description": "Examens CMA 2027 en Île-de-France pour Taxi, VTC et moto-taxi. Dates des écrits, clôtures à midi, frais et calendrier des épreuves pratiques.",
+    "h1": "Calendrier des examens CMA 2027"
   },
   "/audit-rentabilite": {
     "title": "Audit Rentabilité Chauffeur VTC Taxi VMDTR | ECOLE T3P",
@@ -111,7 +111,7 @@
   },
   "/guide-formation": {
     "title": "Guide Formation Taxi VTC VMDTR | ECOLE T3P",
-    "description": "Vous débutez votre formation Taxi, VTC ou VMDTR ? Programme de 35 h, modules, préparation à l'examen CMA et étapes jusqu'à la carte professionnelle.",
+    "description": "Vous débutez votre formation Taxi, VTC ou VMDTR ? Programme en salle, modules, préparation à l'examen CMA et étapes jusqu'à la carte professionnelle.",
     "h1": "Guide de votre formation Taxi, VTC ou VMDTR, étape par étape"
   },
   "/formations/montrouge": {
@@ -131,7 +131,7 @@
   },
   "/a-propos": {
     "title": "À Propos d'ECOLE T3P — Formation Taxi VTC",
-    "description": "ECOLE T3P forme des chauffeurs Taxi, VTC et VMDTR depuis 2014. Centre agréé n° 23/005 à Montrouge, 94 % de réussite, formateurs experts du transport.",
+    "description": "ECOLE T3P forme des chauffeurs Taxi, VTC et VMDTR depuis 2014. Centre agréé n° 23/005 à Montrouge, cours en journée ou en soirée et préparation en ligne.",
     "h1": "À propos d'ECOLE T3P, formateur de chauffeurs depuis 2014"
   },
   "/contact": {
@@ -231,7 +231,7 @@
   },
   "/formations/ivry-sur-seine": {
     "title": "Formation Taxi VTC Ivry-sur-Seine (94200) — dès 596€",
-    "description": "Formation Taxi et VTC près d'Ivry-sur-Seine (94200) : 35 h de cours en salle à Montrouge, 990 € tout compris, ou 596 € en ligne frais d'examen inclus.",
+    "description": "Formation Taxi et VTC près d'Ivry-sur-Seine (94200) : cours en salle à Montrouge, 990 € tout compris, ou 596 € en ligne frais d'examen inclus.",
     "h1": "Formation Taxi & VTC près d'Ivry-sur-Seine"
   },
   "/formations/vitry-sur-seine": {
@@ -341,7 +341,7 @@
   },
   "/blog/prix-formation-taxi-2026": {
     "title": "Prix d'une formation Taxi en 2026 : le détail réel",
-    "description": "Combien coûte une formation taxi en 2026 ? Écarts entre centres, frais d'examen CMA de 241 €, véhicule d'examen, coûts après la formation : le décryptage.",
+    "description": "Combien coûte une formation taxi en 2026 ? Écarts entre centres, barèmes CMA de 2026 et 2027, véhicule, coûts après la formation : le décryptage.",
     "h1": "Combien coûte une formation taxi en 2026 ? Le détail réel des prix"
   },
   "/blog/quel-statut-juridique-chauffeur-vtc-taxi-2026": {

@@ -1,3 +1,4 @@
+import { ExamSupport } from "@/components/formations/SchoolCommitments";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
 import Layout from "@/components/layout/Layout";
@@ -29,14 +30,14 @@ const PreparationExamenEnLigne = () => {
     "Vous vous testez gratuitement sur dix questions, sans créer de compte.",
     "Vous créez votre compte et choisissez votre parcours : Taxi, VTC, VMDTR ou passerelle.",
     "Le centre vous appelle pour signer votre contrat de formation. Rien n'est prélevé à l'inscription.",
-    "Votre formation s'ouvre après le délai de renonciation prévu par le code du travail, ou tout de suite si vous le demandez.",
-    "Vous passez l'examen : les frais d'inscription sont déjà compris dans votre prix.",
+    "Le contrat précise la date de début, le délai de rétractation et la date du premier règlement.",
+    "La théorie et les frais du premier examen sont inclus. Demandez votre devis pour la conduite et le véhicule du premier passage avant de signer.",
   ];
 
   const faqs = [
     {
       question: "Faut-il être élève du centre de Montrouge ?",
-      reponse: "Non. Les élèves du centre y ont accès pendant leur formation, et toute personne qui prépare l'examen peut s'y inscrire, où qu'elle habite. La préparation Taxi porte sur la réglementation et le territoire parisiens.",
+      reponse: "Non. Les élèves du centre y ont accès pendant leur formation, et toute personne qui prépare l'examen peut s'y inscrire, où qu'elle habite. Pour le Taxi, la préparation couvre Paris. Pour les Hauts-de-Seine, faites confirmer par écrit le secteur préparé avant de signer.",
     },
     {
       question: "Les questions ressemblent-elles à celles de l'examen ?",
@@ -44,11 +45,11 @@ const PreparationExamenEnLigne = () => {
     },
     {
       question: "Peut-on payer en plusieurs fois ?",
-      reponse: `Oui. La formation en ligne se règle en une fois ou en 4 × ${t3pCampus.mensualiteFormationEnLigne} € sans frais, comme les formations en salle, avec notre partenaire Alma.`,
+      reponse: `Oui. La formation en ligne se règle en une fois ou en 4 × ${t3pCampus.mensualiteFormationEnLigne} € sans frais, comme les formations en salle, sous réserve de l’accord de notre partenaire Alma.`,
     },
     {
       question: "Quelle différence avec la formation en salle ?",
-      reponse: `En salle, à Montrouge, vous suivez ${tarifs.dureeInitialeHeures} heures de cours avec un formateur, en journée ou en soirée, pour ${fmt(tarifs.initiale)} € tout compris. En ligne, vous avancez à votre rythme sur la même banque de questions et les mêmes fiches, avec un suivi à distance, pour ${fmt(t3pCampus.prixFormationEnLigne)} € frais d'examen compris.`,
+      reponse: `En salle, à Montrouge, vous suivez les cours avec un formateur, en journée ou en soirée, pour ${fmt(tarifs.initiale)} € tout compris. En ligne, vous avancez à votre rythme sur la même banque de questions et les mêmes fiches, avec un suivi à distance, pour ${fmt(t3pCampus.prixFormationEnLigne)} € avec les frais du premier examen. Les heures de conduite et le véhicule du premier passage sont en supplément, sur devis.`,
     },
   ];
 
@@ -69,9 +70,9 @@ const PreparationExamenEnLigne = () => {
               <SeoH1Text path="/preparation-examen-en-ligne" />
             </h1>
             <p className="text-base md:text-lg text-muted-foreground mb-8">
-              Les élèves du centre s'entraînent sur T3P Campus entre deux cours. Un candidat qui ne peut pas venir à Montrouge
-              y suit une formation complète, à distance, avec contrat de formation et frais d'examen compris, corrigée par les
-              mêmes formateurs.
+              Préparez la théorie à distance avec les formateurs de Montrouge.
+              La formation initiale en ligne coûte {fmt(t3pCampus.prixFormationEnLigne)} €, frais du premier examen inclus.
+              La conduite et le véhicule pour le premier passage sont en supplément, sur devis.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
               <a href={t3pCampus.urlEssai} className="btn-cta-orange inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 font-semibold">
@@ -120,10 +121,10 @@ const PreparationExamenEnLigne = () => {
               </div>
               <p className="text-3xl font-bold text-primary mb-1">{fmt(tarifs.initiale)} €</p>
               <p className="text-sm text-muted-foreground mb-5">
-                Formation initiale, {tarifs.dureeInitialeHeures} heures, frais d'examen compris. Passerelle : {fmt(tarifs.passerelle)} €.
+                Formation initiale en journée ou en soirée, premier examen compris. Passerelle : {fmt(tarifs.passerelle)} €.
               </p>
               <ul className="space-y-2 text-sm text-foreground mb-6">
-                {["Un formateur devant vous, en journée ou en soirée", "Le véhicule d'examen fourni", "L'accès à T3P Campus pendant la formation"].map((l) => (
+                {["Un formateur devant vous, en journée ou en soirée", "2 h de conduite et véhicule d’examen fournis", "L'accès à T3P Campus pendant la formation"].map((l) => (
                   <li key={l} className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
                     {l}
@@ -141,14 +142,13 @@ const PreparationExamenEnLigne = () => {
               </div>
               <p className="text-3xl font-bold text-primary mb-1">{fmt(t3pCampus.prixFormationEnLigne)} €</p>
               <p className="text-sm text-muted-foreground mb-5">
-                Formation initiale en ligne, frais d'examen compris, ou 4 × {t3pCampus.mensualiteFormationEnLigne} € sans frais.
-                Passerelle : {fmt(t3pCampus.prixPasserelleEnLigne)} €.
+                Formation initiale en ligne, payable en 4 × {t3pCampus.mensualiteFormationEnLigne} € sans frais sous réserve de l’accord d’Alma.
+                Passerelle en ligne à {fmt(t3pCampus.prixPasserelleEnLigne)} €.
               </p>
               <ul className="space-y-2 text-sm text-foreground mb-6">
                 {[
                   "Contrat de formation et suivi pédagogique à distance",
-                  "Nous gérons votre inscription à l'examen",
-                  `Ou l'accès seul, pour réviser sans contrat : ${t3pCampus.prixAcces} € pour ${t3pCampus.dureeAccesMois} mois`,
+                  "Préparation théorique et frais du premier examen CMA inclus",
                 ].map((l) => (
                   <li key={l} className="flex items-start gap-2">
                     <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
@@ -156,10 +156,28 @@ const PreparationExamenEnLigne = () => {
                   </li>
                 ))}
               </ul>
-              <a href={t3pCampus.url} className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">
-                S'inscrire sur T3P Campus <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </a>
+              <p className="mb-3 text-sm text-foreground">
+                <strong>Votre budget total</strong> · {fmt(t3pCampus.prixFormationEnLigne)} € + le devis pour la conduite et le véhicule du premier passage.
+                Le tarif de location réservé aux candidats libres ne s’applique pas.
+              </p>
+              <div className="flex flex-col items-start gap-4">
+                <Link to="/contact?projet=pratique-en-ligne#formulaire" className="inline-flex min-h-11 items-center rounded-xl bg-forest px-4 py-2 font-semibold text-white hover:underline">
+                  Demander un devis pour la pratique
+                </Link>
+                <a href={t3pCampus.url} className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">
+                  S’inscrire sur T3P Campus <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
             </div>
+          </div>
+          <ExamSupport />
+          <div className="mx-auto mt-6 max-w-4xl rounded-2xl border border-gold/40 bg-card p-5">
+            <h3 className="text-lg font-bold text-forest">Vous voulez seulement réviser ?</h3>
+            <p className="my-2 text-sm text-foreground">
+              Accès à T3P Campus pendant {t3pCampus.dureeAccesMois} mois pour {fmt(t3pCampus.prixAcces)} €.
+              Cette offre ne comprend ni inscription à l’examen, ni conduite, ni véhicule.
+            </p>
+            <a href={t3pCampus.url} className="font-semibold text-forest underline underline-offset-4">Découvrir l’accès aux révisions</a>
           </div>
         </div>
       </section>

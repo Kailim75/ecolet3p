@@ -1,0 +1,184 @@
+/* Le pied de l’accueil prolonge le bloc de contact de la page. */
+.home-footer {
+  color: #fff;
+  background: #103628;
+  font: 400 .93rem/1.45 "DM Sans", Inter, sans-serif;
+  overflow-wrap: anywhere;
+}
+.home-footer-inner {
+  width: min(88%, 1260px);
+  margin-inline: auto;
+  border-top: 1px solid #ffffff3d;
+  padding-block: 34px 26px;
+}
+.home-footer a,
+.home-footer button {
+  color: #edf4ef;
+  scroll-margin-block: 100px;
+}
+.home-footer :is(a, button):hover {
+  color: #e7c173;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.home-footer :is(a, button):focus-visible {
+  outline: 2px solid #e7c173;
+  outline-offset: 3px;
+}
+.home-footer-main {
+  display: grid;
+  grid-template-columns: 1.2fr repeat(4, minmax(0, 1fr));
+  gap: 24px;
+}
+.home-footer-centre address {
+  font-style: normal;
+  margin-block: 12px;
+}
+.home-footer-centre address > a,
+.home-footer-payment a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.home-footer-centre address span {
+  color: #e7c173;
+}
+.home-footer-centre address p {
+  margin-block: 10px;
+}
+.home-footer-centre address div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-weight: 600;
+}
+.home-footer-centre > p {
+  font-size: .88rem;
+  color: #ddeade;
+}
+.home-footer-group h2 {
+  font: 700 1rem/1.3 Manrope, "Plus Jakarta Sans", sans-serif;
+  color: #e7c173;
+}
+.home-footer-group button {
+  display: none;
+}
+.home-footer-group ul {
+  margin-top: 10px;
+  font-size: .9rem;
+}
+.home-footer-group a {
+  display: inline-block;
+  padding-block: 4px;
+}
+.home-footer-group:last-child {
+  grid-column: 1 / -1;
+  border-block: 1px solid #ffffff3d;
+  padding-block: 18px;
+}
+.home-footer-group:last-child ul,
+.home-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.home-footer-payment {
+  margin-block: 16px 5px;
+}
+.home-footer-payment a {
+  color: #e7c173;
+  font-weight: 700;
+}
+.home-footer-legal {
+  font-size: .9rem;
+}
+.home-footer-legal > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.home-footer-legal button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.home-footer-registration {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 10px;
+  color: #ddeade;
+  font-size: .83rem;
+}
+.home-footer-registration span {
+  white-space: nowrap;
+}
+@media (min-width: 941px) and (max-width: 1160px) {
+  .home-footer-main {
+    grid-template-columns: 1.25fr 1fr 1fr;
+  }
+  .home-footer-centre {
+    grid-row: span 2;
+  }
+}
+@media (max-width: 940px) {
+  .home-footer-inner {
+    width: 91%;
+    padding-block: 20px 0;
+  }
+  .home-footer-main {
+    display: block;
+  }
+  .home-footer-centre {
+    margin-bottom: 16px;
+  }
+  .home-footer-centre address,
+  .home-footer-centre address p {
+    margin-block: 2px;
+  }
+  .home-footer-centre address div {
+    gap: 0 16px;
+  }
+  .home-footer-centre a,
+  .home-footer-group a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 5px;
+  }
+  .home-footer-group,
+  .home-footer-group:last-child {
+    border-top: 1px solid #ffffff3d;
+    padding: 0;
+  }
+  .home-footer-group h2 span,
+  .home-footer-group[data-open="false"] ul {
+    display: none;
+  }
+  .home-footer-group h2 button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 47px;
+    gap: 12px;
+    text-align: left;
+    color: #fff;
+  }
+  .home-footer-group svg {
+    color: #e7c173;
+    flex-shrink: 0;
+  }
+  .home-footer-group[data-open="true"] svg {
+    transform: rotate(180deg);
+  }
+  .home-footer-group ul {
+    margin-block: 0 8px;
+  }
+  .home-footer-legal {
+    gap: 0 16px;
+    font-size: .88rem;
+  }
+  .home-footer-registration {
+    margin-top: 8px;
+  }
+}

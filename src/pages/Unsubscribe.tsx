@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { isSitePreview } from "@/lib/sitePreview";
+import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useSearchParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -14,11 +15,13 @@ const Unsubscribe = () => {
   const [status, setStatus] = useState<UnsubscribeStatus>("loading");
   const [message, setMessage] = useState("");
 
+  const lastToken = useRef<string | null>(null);
   const token = searchParams.get("token");
 
   useEffect(() => {
     const processUnsubscribe = async () => {
       if (!token) {
+        lastToken.current = null;
         setStatus("invalid");
         setMessage("Lien de désinscription invalide. Aucun token fourni.");
         return;
@@ -27,11 +30,21 @@ const Unsubscribe = () => {
       // Validate UUID format client-side
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       if (!uuidRegex.test(token)) {
+        lastToken.current = null;
         setStatus("invalid");
         setMessage("Lien de désinscription invalide.");
         return;
       }
 
+      if (isSitePreview()) {
+        setStatus("success");
+        setMessage("Aperçu uniquement. Votre abonnement reste inchangé.");
+        return;
+      }
+      if (lastToken.current === token) return;
+      lastToken.current = token;
+      setStatus("loading");
+      setMessage("");
       try {
         const { data, error } = await supabase.functions.invoke(
           "unsubscribe-newsletter",
@@ -40,6 +53,7 @@ const Unsubscribe = () => {
           }
         );
 
+        if (lastToken.current !== token) return;
         if (error) {
           console.error("Unsubscribe error:", error);
           setStatus("error");
@@ -59,6 +73,7 @@ const Unsubscribe = () => {
           setMessage(data.error || "Une erreur est survenue.");
         }
       } catch (err) {
+        if (lastToken.current !== token) return;
         console.error("Unsubscribe exception:", err);
         setStatus("error");
         setMessage("Une erreur est survenue lors de la désinscription.");
@@ -86,7 +101,7 @@ const Unsubscribe = () => {
       case "loading":
         return "Traitement en cours...";
       case "success":
-        return "Désinscription réussie";
+        return isSitePreview() ? "Désinscription simulée" : "Désinscription réussie";
       case "already":
         return "Déjà désinscrit(e)";
       case "error":
@@ -135,7 +150,7 @@ const Unsubscribe = () => {
             </div>
           )}
 
-          {(status === "success" || status === "already") && (
+          {!isSitePreview() && (status === "success" || status === "already") && (
             <p className="text-sm text-warm-gray-500 mt-6">
               Vous pouvez vous réinscrire à tout moment depuis notre blog.
             </p>

@@ -1,8 +1,9 @@
+import { isSitePreview } from "./sitePreview";
 import { readCookieConsent } from "@/lib/cookieConsent";
 
 /** Report a successfully saved lead, never personal form data. */
 export function trackLeadConversion() {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || isSitePreview()) return;
   // gtag may remain present after withdrawal, or load for analytics alone.
   if (!readCookieConsent()?.marketing) return;
   if (typeof window.gtag !== "function") return;

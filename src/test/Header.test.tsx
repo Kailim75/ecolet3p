@@ -25,7 +25,9 @@ describe("Header", () => {
 
   it("renders main navigation items", () => {
     renderWithRouter(<Header />);
-    expect(screen.getAllByText("Devenir Chauffeur").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Formations").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Services").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("Sessions").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Blog").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Contact").length).toBeGreaterThanOrEqual(1);
   });

@@ -1,3 +1,4 @@
+import { isSitePreview } from "./sitePreview";
 import { readCookieConsent, type CookiePreferences } from "@/lib/cookieConsent";
 
 /*
@@ -131,7 +132,7 @@ export const blockAutoFormSubmitTracking = (): void => {
 
 // Check if GTM dataLayer is available
 export const isGAEnabled = (): boolean => {
-  return typeof window !== "undefined" && Array.isArray(window.dataLayer);
+  return !isSitePreview() && typeof window !== "undefined" && Array.isArray(window.dataLayer);
 };
 
 const hasAnalyticsConsent = (): boolean => Boolean(readCookieConsent()?.analytics);
@@ -142,7 +143,7 @@ const hasAnalyticsConsent = (): boolean => Boolean(readCookieConsent()?.analytic
  * rechargée (AnalyticsProvider s'en charge).
  */
 export const syncAnalyticsConsent = (prefs?: CookiePreferences | null): boolean => {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || isSitePreview()) return false;
 
   const consent = prefs ?? readCookieConsent();
   const analyticsAccepte = Boolean(consent?.analytics);

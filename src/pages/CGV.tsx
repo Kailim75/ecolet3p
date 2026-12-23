@@ -75,7 +75,7 @@ const CGV = () => {
             animate="visible"
             variants={fadeUpVariants}
           >
-            Version en vigueur au 16 avril 2026
+            Version du 22 décembre 2026
           </motion.p>
         </div>
       </section>
@@ -92,10 +92,10 @@ const CGV = () => {
             <div className="card-livementor mb-8">
               <h2 className="text-xl font-bold text-forest mb-4">Article 1 — Objet et champ d'application</h2>
               <p className="text-muted-foreground mb-3">
-                Les présentes Conditions Générales de Vente (ci-après « CGV ») régissent l'ensemble des relations contractuelles entre ECOLE T3P, EURL au capital de 2 000 €, immatriculée au RCS de Nanterre sous le SIRET 948 564 802 00023, dont le siège social est situé 3 rue Corneille — 92120 Montrouge (ci-après « ECOLE T3P » ou « le Centre »), et toute personne physique ou morale souscrivant à une formation ou à un service du Centre (ci-après « le Stagiaire » ou « le Client »).
+                Ces conditions générales de vente (CGV) s’appliquent aux formations et services proposés par DROP ACADEMY, sous le nom commercial École T3P. Cette EURL au capital de 2 000 € est immatriculée au RCS de Nanterre sous le numéro 948 564 802. Son siège est situé 3 rue Corneille, 92120 Montrouge (SIRET 948 564 802 00023). Elle est désignée ci-dessous par « ECOLE T3P » ou « le Centre ».
               </p>
               <p className="text-muted-foreground">
-                Toute inscription à une formation implique l'acceptation sans réserve des présentes CGV, du règlement intérieur et, le cas échéant, de la convention de formation professionnelle continue signée par le Client.
+                Les conditions du parcours retenu et le règlement intérieur sont remis avant signature. Pour une commande passée sur T3P Campus, consultez aussi les <a href="https://www.t3pcampus.com/cgv" className="text-forest underline">conditions de la plateforme</a>.
               </p>
             </div>
 
@@ -119,33 +119,34 @@ const CGV = () => {
             <div className="card-livementor mb-8">
               <h2 className="text-xl font-bold text-forest mb-4">Article 3 — Inscription et formation du contrat</h2>
               <p className="text-muted-foreground mb-3">
-                L'inscription est réputée définitive à réception par ECOLE T3P :
+                Une demande de place, de rappel ou de devis ne vaut ni inscription définitive ni ordre de paiement. Le Centre vérifie les disponibilités et les conditions d’accès, puis confirme par écrit la formule, les dates, les prestations incluses et le montant à payer.
               </p>
-              <ul className="list-disc pl-6 text-muted-foreground space-y-1">
-                <li>du bulletin d'inscription dûment complété et signé,</li>
-                <li>ou de la convention de formation professionnelle signée (pour les formations dispensées en application du Code du travail),</li>
-                <li>et du versement de l'acompte prévu à l'article 4.</li>
-              </ul>
               <p className="text-muted-foreground mt-3">
-                Pour les inscriptions à distance (via le site ou par téléphone), la signature électronique ou la validation du bulletin en ligne vaut acceptation ferme.
+                Pour une formation suivie à titre individuel et à vos frais, un contrat de formation est conclu avant l’inscription définitive et tout règlement. Pour les autres parcours, les conditions figurent dans la convention ou le devis accepté. Les droits de rétractation applicables sont précisés à l’article 5.
               </p>
             </div>
 
             <div className="card-livementor mb-8">
               <h2 className="text-xl font-bold text-forest mb-4">Article 4 — Prix et modalités de paiement</h2>
               <p className="text-muted-foreground mb-3">
-                Les prix sont indiqués en euros, TVA non applicable (article 293 B du CGI — franchise en base) ou TVA selon régime applicable. Ils incluent les supports pédagogiques remis au Stagiaire et l'accompagnement pédagogique. Pour les formations initiales à {tarifs.initiale} €, ils incluent également les frais d'examen CMA ({tarifs.fraisExamenCMA} €) et la mise à disposition du véhicule d'examen. Ils n'incluent pas les frais de déplacement ni, pour les candidats libres, la location du véhicule d'examen, facturée séparément.
+                Les prix sont indiqués en euros. Le devis ou le contrat précise le prix total et le régime de TVA applicable. Pour la formation initiale en salle à {tarifs.initiale} €, la formation théorique, les frais du premier examen CMA, deux heures de conduite et le véhicule d’examen sont inclus. Les déplacements personnels sont à votre charge. Les candidats libres règlent la location séparément.
               </p>
               <p className="text-muted-foreground mb-3">
                 <strong>Modalités de paiement :</strong>
               </p>
               <ul className="list-disc pl-6 text-muted-foreground space-y-1">
-                <li>Paiement intégral par carte bancaire, espèces (dans la limite légale) ou virement</li>
-                <li>Paiement en 4× sans frais via notre partenaire Alma (sous conditions d'éligibilité)</li>
-                <li>Le CPF n'est pas accepté. Les prises en charge par un OPCO, France Travail ou une Région ne sont pas proposées à ce jour : la déclaration d'activité (DREETS) et la certification Qualiopi sont en cours (voir mentions légales).</li>
+                <li>Carte bancaire, virement ou espèces dans les limites légales, selon l’échéancier applicable.</li>
+                <li>Règlement en plusieurs fois selon la formule et sous réserve d’acceptation par Alma. Les simulations sont indicatives. Vérifiez le montant et la date de chaque échéance avant de valider.</li>
+                <li>Financement personnel. Le Centre ne propose pas de prise en charge par le CPF, un OPCO, France Travail ou une Région.</li>
               </ul>
               <p className="text-muted-foreground mt-3">
-                Un acompte de 30 % est requis à l'inscription. Le solde est dû au plus tard le premier jour de la formation. Tout retard de paiement entraîne, de plein droit et sans mise en demeure préalable, l'application de pénalités au taux de 3 fois le taux d'intérêt légal, ainsi qu'une indemnité forfaitaire pour frais de recouvrement de 40 € (articles L.441-10 et D.441-5 du Code de commerce).
+                <strong>Si vous financez vous-même votre formation à titre individuel,</strong> aucune somme n’est exigée avant l’expiration du délai de rétractation de dix jours prévu par le Code du travail. Ensuite, le premier versement est limité à 30 % du prix. Le solde est échelonné au fur et à mesure du déroulement de la formation, conformément à l’article L. 6353-6. Les dates du contrat s’appliquent aussi en cas de règlement fractionné.
+              </p>
+              <p className="text-muted-foreground mt-3">
+                <strong>En ligne,</strong> la formation initiale et la passerelle comprennent la théorie et les frais du premier examen. Pour le premier passage pratique, la conduite et le véhicule font l’objet d’un devis séparé. Faites préciser le coût total et, pour le Taxi, le secteur préparé avant de signer. Un simple abonnement aux révisions ne comprend ni examen ni accompagnement au deuxième passage.
+              </p>
+              <p className="text-muted-foreground mt-3">
+                <strong>Après un premier échec,</strong> pour toutes les formations avec examen, y compris en ligne, le retour en cours après un échec à l’écrit ou la mise à disposition du véhicule pour le deuxième passage après un échec à la pratique sont inclus. Les nouveaux frais d’examen CMA restent à votre charge. Demandez au centre de préciser cette prise en charge dans votre contrat avant la signature.
               </p>
             </div>
 
@@ -155,10 +156,10 @@ const CGV = () => {
                 <strong>Pour les contrats conclus à distance ou hors établissement par un consommateur (particulier)</strong> : conformément aux articles L.221-18 et suivants du Code de la consommation, le Client dispose d'un délai de quatorze (14) jours à compter de la signature du contrat pour se rétracter, sans avoir à motiver sa décision. Le formulaire de rétractation est joint à la convention.
               </p>
               <p className="text-muted-foreground mb-3">
-                <strong>Pour les contrats de formation professionnelle continue signés par un particulier à titre individuel (article L.6353-5 du Code du travail)</strong> : le Stagiaire dispose d'un délai de dix (10) jours à compter de la signature de la convention pour se rétracter par lettre recommandée avec accusé de réception. Aucune somme ne peut être exigée avant l'expiration de ce délai.
+                <strong>Pour une formation suivie à titre individuel et à vos frais,</strong> vous pouvez vous rétracter dans les dix jours suivant la signature du contrat par lettre recommandée avec avis de réception (article L. 6353-5 du Code du travail). Ce délai ne réduit pas les droits dont vous bénéficiez, le cas échéant, au titre du Code de la consommation.
               </p>
               <p className="text-muted-foreground">
-                En cas de début d'exécution de la prestation à la demande expresse du Stagiaire avant expiration du délai de rétractation, celui-ci renonce à son droit de rétractation conformément à l'article L.221-25 du Code de la consommation.
+                Lorsque le Code de la consommation s’applique, le démarrage anticipé d’une prestation de services nécessite votre demande expresse. Il ne supprime pas à lui seul votre droit de rétractation. En cas de rétractation, les prestations déjà fournies ne peuvent être facturées au prorata que dans les conditions prévues par l’article L. 221-25, sous réserve des règles propres au contrat de formation.
               </p>
             </div>
 
@@ -219,7 +220,7 @@ const CGV = () => {
                 Toute réclamation peut être adressée par écrit à l'adresse postale du Centre ou par email à <a href="mailto:montrouge@ecolet3p.fr" className="text-forest hover:text-gold">montrouge@ecolet3p.fr</a>. ECOLE T3P s'engage à accuser réception sous 7 jours ouvrés et à apporter une réponse sous 30 jours.
               </p>
               <p className="text-muted-foreground">
-                Conformément aux articles L.612-1 et suivants du Code de la consommation, en cas de litige non résolu amiablement, le Client consommateur peut recourir gratuitement au service de médiation de la consommation. Le médiateur sera désigné à l'issue de la certification Qualiopi.
+                Conformément aux articles L.612-1 et suivants du Code de la consommation, en cas de litige non résolu amiablement, le Client consommateur peut recourir gratuitement au service de médiation de la consommation. Les modalités sont à vérifier dans le contrat remis avant l’inscription.
               </p>
             </div>
 
@@ -244,7 +245,7 @@ const CGV = () => {
                   → Politique de confidentialité
                 </Link>
                 <Link to="/nos-chiffres" className="text-forest hover:text-gold font-semibold flex items-center gap-2">
-                  → Nos chiffres (Qualiopi)
+                  → Nos chiffres
                 </Link>
                 <Link to="/contact" className="text-forest hover:text-gold font-semibold flex items-center gap-2">
                   → Nous contacter

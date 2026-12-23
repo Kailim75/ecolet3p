@@ -95,6 +95,7 @@ const PackCard = ({ pack, onRegister }: PackCardProps) => {
             Choisir ce pack <ArrowRight className="w-4 h-4 ml-1 arrow-nudge" />
           </Button>
           <AlmaPaymentButton
+            offerId={pack.id + "-" + format}
             formationTitle={`${pack.title} (${format === "soiree" ? "Soirée" : "Journée"})`}
             price={variant.prixPack}
           />

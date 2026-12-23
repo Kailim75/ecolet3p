@@ -2,6 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { trackLeadConversion } from "@/lib/trackConversion";
 import { COOKIE_CONSENT_KEY } from "@/lib/cookieConsent";
 
+// La suite dédiée à l’aperçu vérifie le blocage des conversions. Ici, on reproduit
+// l’origine publique dans le DOM de test, sans chargement de ressources externes.
+beforeEach(() => {
+  vi.stubEnv("MODE", "production");
+  vi.stubEnv("PROD", true);
+  vi.stubEnv("VITE_SUPABASE_URL", undefined);
+  vi.stubEnv("VITE_CRM_LEADS_MODE", "live");
+  vi.stubGlobal("location", new URL("https://ecolet3p.fr/"));
+});
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
 describe("Google Ads lead conversion", () => {
   const gtag = vi.fn();
   beforeEach(() => {
@@ -9,7 +20,6 @@ describe("Google Ads lead conversion", () => {
     window.gtag = gtag;
     gtag.mockClear();
   });
-  afterEach(() => vi.unstubAllGlobals());
   const consent = (marketing: boolean, analytics = false) =>
     localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ essential: true, marketing, analytics }));
 

@@ -1,3 +1,4 @@
+import { siteLeadMode } from "@/lib/sitePreview";
 import {
   Bell,
   CalendarDays,
@@ -21,12 +22,13 @@ import {
   type MutableRefObject,
 } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { analytics, trackEvent } from "@/lib/analytics";
 import { trackLeadConversion } from "@/lib/trackConversion";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
-import { canRequest, deadline, parisTime } from "./schedule";
+import { canRequest, deadline, parisTime, sessionProject, upcoming } from "./schedule";
 import { jobs, type Inquiry, type Project, type Selection } from "./types";
 import "./InquiryForm.css";
 
@@ -34,6 +36,7 @@ import "./InquiryForm.css";
 // eslint-disable-next-line react-refresh/only-export-components
 export const inquiryTitles: Record<Inquiry["type"], string> = {
   place: "Demander une place",
+  catalogue: "Votre demande",
   alert: "Dates de formation",
   retry: "Préparer mon deuxième passage",
   quote: "Devis pour la pratique",
@@ -54,7 +57,7 @@ const kindNames = {
   mobility: "Mobilité",
   rental: "Location candidat libre",
 };
-const formatNames = { day: "En journée", night: "Le soir", online: "En ligne" };
+const formatNames = { day: "En journée", night: "Le soir", distance: "À distance", online: "En ligne" };
 const prices = {
   renew: { vtc: rates.continueVTC, taxi: rates.continueTaxi, vmdtr: rates.continueVMDTR },
   rental: { vtc: 189, taxi: 249, vmdtr: 299 },
@@ -84,7 +87,7 @@ function labelFor(p: Project) {
           ? rates.dureeMobilite75Heures
           : rates.dureeMobilite92Heures
         : 0;
-  return [title, p.format && formatNames[p.format], hours ? hours + " h" : ""].filter(Boolean).join(" · ");
+  return [title, p.premium && "Premium", p.format && formatNames[p.format], hours ? hours + " h" : ""].filter(Boolean).join(" · ");
 }
 
 const parisNow = () => parisTime(new Date()).replace(" ", "T");
@@ -156,6 +159,7 @@ type Step = "edit" | "unavailable" | "done";
 const offersCall = new Set(["callback", "advice", "quote", "retry"]);
 const actions = {
   place: "Demander une place",
+  catalogue: "Envoyer ma demande",
   callback: "Être rappelé",
   advice: "Demander conseil",
   visit: "Demander une visite",
@@ -203,24 +207,33 @@ function registrationFields(type: Inquiry["type"], project: Project | undefined,
 // Le navigateur écrit uniquement sur le site. Le déclencheur SQL se charge de la file CRM.
 // eslint-disable-next-line react-refresh/only-export-components
 export function leadMode() {
-  const mode = import.meta.env.VITE_CRM_LEADS_MODE;
-  // Never enable test writes via URL parameters or the client's production fallback.
-  if (import.meta.env.MODE === "test") return mode === "test" ? "test" : "simulate";
-  const backend = import.meta.env.VITE_SUPABASE_URL?.replace(/\/+$/, "");
-  if (
-    backend === "https://sqnraqojjyfupblfggub.supabase.co" ||
-    (import.meta.env.VITE_SUPABASE_PROJECT_ID === "sqnraqojjyfupblfggub" &&
-      backend === "https://c--ef4e2971-e3f4-4cd2-aaa5-a2ab95df5585-prod.lovable.cloud")
-  )
-    return "test";
-  // Lovable peut compiler sans variable de mode. Un réglage explicite reste prioritaire.
-  if (
-    (!mode || mode === "live") &&
-    import.meta.env.PROD &&
-    ["https://www.ecolet3p.fr", "https://ecolet3p.fr"].includes(window.location.origin)
-  )
-    return "live";
-  return "simulate";
+  return siteLeadMode();
+}
+
+// Libellés de catalogue uniquement, sans texte saisi, créneau, identifiant ni résultat d’examen.
+const storefront = "V6";
+function inquiryLabel(type: Inquiry["type"], project?: Project) {
+  if (type === "retry") return "Service élèves";
+  const title = inquiryTitles[type];
+  return project ? [title, kindNames[project.kind], jobs[project.job]].join(" · ") : title;
+}
+
+function inquiryContext(request: Inquiry) {
+  const selection = "selection" in request ? request.selection : undefined;
+  const project = selection?.project ?? ("project" in request ? request.project : undefined);
+  return { selection, project };
+}
+
+// Mesure d’audience au clic, distincte de la conversion Ads après enregistrement.
+// eslint-disable-next-line react-refresh/only-export-components
+export function trackInquiryOpen(request: Inquiry) {
+  if (leadMode() !== "live" || request.type === "call" || request.type === "whatsapp") return;
+  try {
+    const { project } = inquiryContext(request);
+    analytics.trackCTAClick(inquiryLabel(request.type, project), storefront);
+  } catch {
+    /* Une indisponibilité de la mesure ne doit pas bloquer l’ouverture du formulaire. */
+  }
 }
 
 // T3P Campus uses exact course labels. Keep the full offer and request in the notes.
@@ -232,6 +245,7 @@ function crmTitle(p: Project | undefined, fallback: string) {
 }
 
 type LeadDetails = {
+  type: Inquiry["type"];
   project?: Project;
   title: string;
   reason: string;
@@ -244,7 +258,7 @@ function useSaveLead() {
   const attempt = useRef<{ key: string; id: string } | null>(null);
   return async (
     values: typeof defaultContact,
-    { project, title, reason, sessionId, details = [] }: LeadDetails,
+    { type, project, title, reason, sessionId, details = [] }: LeadDetails,
   ) => {
     const test = leadMode() === "test";
     const phone = values.phone
@@ -279,11 +293,19 @@ function useSaveLead() {
     } catch {
       return "Enregistrement non confirmé. Vérifiez votre connexion et réessayez.";
     }
-    if (!test) {
+    // Chacun des deux services relit son propre consentement après la réponse du serveur.
+    if (!test && leadMode() === "live") {
       try {
-        trackLeadConversion();
+        // Un élève déjà accompagné ne constitue pas un nouveau prospect.
+        if (type !== "retry") trackLeadConversion();
       } catch {
         /* La demande est déjà enregistrée. */
+      }
+      try {
+        if (type === "retry") trackEvent("student_service_request", "Support", storefront);
+        else analytics.trackFormSubmission(inquiryLabel(type, project) + " - " + storefront);
+      } catch {
+        /* La confirmation reste valable même si la mesure d’audience échoue. */
       }
     }
     return "";
@@ -375,7 +397,11 @@ function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) 
   const prefix = useId();
   return (
     <fieldset className="v52-contact">
-      <legend>Coordonnées obligatoires{leadMode() !== "live" && " · Données fictives"}</legend>
+      <legend>
+        {leadMode() === "live"
+          ? "Tous les champs ci-dessous sont obligatoires"
+          : "Utilisez des données fictives · Tous les champs sont requis"}
+      </legend>
       <div className="v52-contact-grid">
         {contact.fields.map(({ key, label, type, example, max }) => {
           const id = prefix + key;
@@ -391,6 +417,7 @@ function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) 
                 {Icon && <Icon aria-hidden size={18} />}
                 <input
                   id={id}
+                  name={key}
                   type={type}
                   required
                   maxLength={max}
@@ -473,9 +500,11 @@ function DateAlert({
   const [month, setMonth] = useState(request.month);
   const [rhythm, setRhythm] = useState(project.format ?? "");
   const [sector, setSector] = useState(project.sector ?? "");
-  const [expanded, setExpanded] = useState(false);
+  const mobility = project.kind === "mobility";
+  const [expanded, setExpanded] = useState(mobility && !project.sector);
   const contact = useContact(defaultContact);
-  const [error, setError] = useState<"month" | null>(null);
+  const [error, setError] = useState<"month" | "sector" | null>(null);
+  const sectorInput = useRef<HTMLSelectElement>(null);
   const [done, setDone] = useState(false);
   const monthInput = useRef<HTMLInputElement>(null);
   const id = useId();
@@ -484,11 +513,12 @@ function DateAlert({
     project.job === "taxi" && (firstCard || project.kind === "bridge" || project.kind === "mobility");
   const validMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
   const when = validMonth ? readable(month, true) : "Prochaine session";
-  const title = [kindNames[project.kind], jobs[project.job], taxi && sector].filter(Boolean).join(" ");
+  const title = [kindNames[project.kind], jobs[project.job], project.premium && "Premium", taxi && sector].filter(Boolean).join(" ");
   const period = [when, rhythm && formatNames[rhythm]].filter(Boolean).join(" · ");
 
   useEffect(() => {
     if (error === "month" && expanded) monthInput.current?.focus();
+    if (error === "sector" && expanded) sectorInput.current?.focus();
   }, [error, expanded]);
 
   const save = useSaveLead();
@@ -505,14 +535,22 @@ function DateAlert({
       if (expanded) monthInput.current?.focus();
       return;
     }
+    if (mobility && !sector) {
+      setExpanded(true);
+      setError("sector");
+      if (expanded) sectorInput.current?.focus();
+      return;
+    }
     if (!contact.validate()) return;
     locked.current = true;
     if (leadMode() !== "simulate") {
       setPending(true);
       const failure = await save(contact.values, {
+        type: "alert",
         project,
         title,
         reason: "Recevoir les dates · " + period,
+        details: [taxi && sector && "Secteur Taxi " + sector],
       });
       setPending(false);
       if (failure) {
@@ -594,8 +632,18 @@ function DateAlert({
               {taxi && (
                 <label>
                   Secteur Taxi
-                  <select value={sector} onChange={(event) => setSector(event.target.value as typeof sector)}>
-                    {project.kind !== "mobility" && <option value="">Sans préférence</option>}
+                  <select
+                    value={sector}
+                    ref={sectorInput}
+                    required={mobility}
+                    aria-invalid={error === "sector"}
+                    aria-describedby={error === "sector" ? id + "-sector" : undefined}
+                    onChange={(event) => {
+                      setSector(event.target.value as typeof sector);
+                      if (error === "sector") setError(null);
+                    }}
+                  >
+                    <option value="">{mobility ? "Choisir un département" : "Sans préférence"}</option>
                     <option value="75">Paris · 75</option>
                     <option value="92">Hauts-de-Seine · 92</option>
                   </select>
@@ -607,6 +655,11 @@ function DateAlert({
             </div>
           )}
         </div>
+        {error === "sector" && (
+          <p role="alert" id={id + "-sector"}>
+            Choisissez le département de mobilité souhaité.
+          </p>
+        )}
         {error === "month" && (
           <p role="alert" id={id + "-month"}>
             Choisissez le mois en cours ou un mois à venir.
@@ -643,7 +696,12 @@ export default function InquiryForm(props: Props) {
             Appeler l’école
           </a>
         ) : (
-          <a className="v52-primary" href="https://wa.me/33783787663" target="_blank" rel="noopener noreferrer">
+          <a
+            className="v52-primary"
+            href="https://wa.me/33783787663"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             Ouvrir WhatsApp
           </a>
         )}
@@ -659,18 +717,25 @@ export default function InquiryForm(props: Props) {
       <DateAlert key={[job, kind, format, sector, request.month].join("/")} {...props} request={request} />
     );
   }
-  const selection = "selection" in request ? request.selection : undefined;
-  const project = selection?.project ?? ("project" in request ? request.project : undefined);
+  const { selection, project } = inquiryContext(request);
   const key = [
     request.type,
     project?.kind,
+    project?.premium,
     project?.job,
     project?.format,
     project?.sector,
     selection?.row.id,
     request.type === "retry" && request.exam,
+    request.type === "catalogue" && request.title,
+    request.type === "catalogue" && request.row?.id,
   ].join("/");
-  return <ContactRequest key={key} {...props} project={project} selection={selection} draftKey={key} />;
+  // Une modification de créneau remonte le formulaire (nouvelle session, nouveau
+  // contrôle CMA) et reprend seulement les coordonnées du même projet.
+  const draftKey = selection && project
+    ? [request.type, project.kind, project.job, project.sector, project.format === "online"].join("/")
+    : key;
+  return <ContactRequest key={key} {...props} project={project} selection={selection} draftKey={draftKey} />;
 }
 
 function ContactRequest({
@@ -731,12 +796,16 @@ function ContactRequest({
   const withCall = offersCall.has(type) || advice;
   const slot = hasSlot && (withCall || visit) ? day + "T" + hour : "";
   const target = advice ? undefined : selection;
+  const extra = !advice && request.type === "catalogue" ? request : undefined;
+  const row = target?.row ?? extra?.row;
   const cutoff = target && deadline(target.row);
   const reason = timing(target, slot || parisNow());
   const area = project?.job === "taxi" && exam && !advice && ["online", "place"].includes(type);
   const online = project?.format === "online" || type === "online";
   const showPrice = !advice && ["online", "place", "rental"].includes(type);
-  const price = project && showPrice ? (target ? publicPrice(target.row) : amount(project) + " €") : "";
+  const price = target?.project.premium && showPrice
+    ? rates.initialePremium + " €"
+    : row && (showPrice || extra) ? publicPrice(row) : project && showPrice ? amount(project) + " €" : "";
   const action = advice ? actions.advice : actions[type as keyof typeof actions];
   const change = () => {
     if (draftRef && !advice) draftRef.current = { key: draftKey, contact: contact.values };
@@ -773,10 +842,10 @@ function ContactRequest({
     setProblem(error);
     if (error || !contact.validate()) return;
     locked.current = true;
-    if (target) {
+    if (row) {
       setPending(true);
       try {
-        const [fresh] = await fetchPublicSessions({ id: target.row.id });
+        const [fresh] = await fetchPublicSessions({ id: row.id });
         if (!mounted.current) return;
         const changed = validation();
         if (changed) {
@@ -786,8 +855,10 @@ function ContactRequest({
         }
         if (
           !fresh ||
-          !isSameOffer(target.row, fresh) ||
-          !canRequest(fresh, target.registered || registered)
+          !isSameOffer(row, fresh) ||
+          // Les formations complémentaires n'ont pas d'examen T3P.
+          // Une session T3P ne doit jamais passer par cette voie.
+          (target ? !canRequest(fresh, target.registered || registered) : !!sessionProject(fresh) || !upcoming(fresh, new Date()))
         ) {
           locked.current = false;
           setStep("unavailable");
@@ -807,6 +878,7 @@ function ContactRequest({
       setPending(true);
       const department = area ? sector : project?.sector;
       const failure = await save(contact.values, {
+        type: advice ? "advice" : type,
         project,
         title: project ? labelFor(project) : type === "callback" ? "Rappel général" : subject,
         reason: [
@@ -822,10 +894,10 @@ function ContactRequest({
         ]
           .filter(Boolean)
           .join(" · "),
-        sessionId: target?.row.id,
+        sessionId: row?.id,
         details: [
-          target &&
-            formatSessionPeriod(target.row.start_date, target.row.end_date) + " · " + publicHours(target.row),
+          row && formatSessionPeriod(row.start_date, row.end_date) + " · " + publicHours(row),
+          extra?.summary,
           target && (target.registered || registered) && "Dossier CMA déclaré validé par le candidat",
           department && "Secteur Taxi " + department,
           ...contact.registrationNotes(),
@@ -835,7 +907,7 @@ function ContactRequest({
           advice && "Conseil uniquement, sans inscription",
           rental && "Convocation le " + readable(examDate) + " à " + examTime + " · " + centre.trim(),
           price && "Prix affiché " + price,
-          type === "quote" && !advice && "Conduite et véhicule pour l’examen",
+          type === "quote" && !advice && "Conduite et véhicule pour le premier passage pratique",
         ],
       });
       if (!mounted.current) return;
@@ -859,7 +931,7 @@ function ContactRequest({
         ? "Révisions sur T3P Campus"
         : project
           ? labelFor(project)
-          : "Parlons de votre projet";
+          : extra?.title ?? "Parlons de votre projet";
   const SummaryIcon = visit
     ? MapPin
     : rental
@@ -880,11 +952,12 @@ function ContactRequest({
         {project?.kind === "mobility" && project.sector && (
           <span>{project.sector === "75" ? "Paris · 75" : "Hauts-de-Seine · 92"}</span>
         )}
-        {target && (
-          <>
-            <span>{formatSessionPeriod(target.row.start_date, target.row.end_date)}</span>
-            <span>{publicHours(target.row)}</span>
-          </>
+        {extra?.summary && <span>{extra.summary}</span>}
+        {row && (
+          <span>
+            {formatSessionPeriod(row.start_date, row.end_date)} ·{" "}
+            <span className="v53-hours">{publicHours(row)}</span>
+          </span>
         )}
         {step === "done" && area && sector && (
           <span>{sector === "75" ? "Paris · 75" : "Hauts-de-Seine · 92"}</span>
@@ -895,8 +968,9 @@ function ContactRequest({
           </span>
         )}
         {visit && <span>3 rue Corneille, 92120 Montrouge</span>}
-        {type === "revision" && <span>Révisions seules, sans inscription à l’examen.</span>}
-        {type === "quote" && !advice && <span>Conduite et véhicule pour l’examen</span>}
+        {visit && project && <span>{labelFor(project)}</span>}
+        {type === "revision" && <span>{campus.prixAcces} € pour {campus.dureeAccesMois} mois, sans inscription à l’examen.</span>}
+        {type === "quote" && !advice && <span>Conduite et véhicule pour le premier passage pratique</span>}
         {request.type === "retry" && (
           <span>{request.exam === "theory" ? "Repasser la théorie" : "Repasser la pratique"}</span>
         )}
@@ -910,7 +984,7 @@ function ContactRequest({
           </span>
         )}
       </div>
-      {step === "edit" && !advice && (target || type === "online") && (
+      {step === "edit" && !advice && (row || type === "online") && (
         <button type="button" className="v52-form-link" onClick={change}>
           Modifier
         </button>
@@ -923,7 +997,7 @@ function ContactRequest({
       <div className="v52-inquiry" ref={screen} tabIndex={-1}>
         <h3 role="alert">La session choisie n’est plus disponible aux mêmes conditions.</h3>
         <p>Le planning a changé. Votre choix n’a pas été remplacé.</p>
-        <button type="button" className="v52-submit" onClick={onChangeChoice}>
+        <button type="button" className="v52-submit" onClick={change}>
           Revoir les dates
         </button>
         <button type="button" onClick={general}>
@@ -937,7 +1011,7 @@ function ContactRequest({
     ? "Cette demande ne vaut pas inscription."
     : visit
       ? "La visite reste à confirmer par l’école."
-      : type === "place"
+      : type === "place" || type === "catalogue"
         ? "L’école confirme votre place après vérification."
         : rental
           ? "La location reste à confirmer par l’école."
@@ -973,7 +1047,7 @@ function ContactRequest({
             </p>
           )}
           {type === "online" && !advice && (
-            <p className="v52-info">Premier examen inclus. Conduite et véhicule sur devis.</p>
+            <p className="v52-info">Frais du premier examen inclus. Conduite et véhicule sur devis.</p>
           )}
           {bridgeCheck && (
             <label>
@@ -1130,8 +1204,8 @@ function ContactRequest({
           </button>
           {note && <p className="v52-form-note">{note}</p>}
           <PrivacyNote />
-          {problem && target && (
-            <button type="button" onClick={onChangeChoice}>
+          {problem && row && (
+            <button type="button" onClick={change}>
               Revoir les dates
             </button>
           )}

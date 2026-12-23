@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { isSitePreview } from "@/lib/sitePreview";
+import { useRef, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FileSearch, Users, Calculator, TrendingUp, Euro, Clock,
@@ -9,7 +10,6 @@ import { Slider } from "@/components/ui/slider";
 import { supabase } from "@/integrations/supabase/client";
 import RdvChoiceModal from "@/components/layout/RdvChoiceModal";
 
-const BASE_COUNT = 2000;
 const FORMATION_COUT = 990;
 
 type Profession = "vtc" | "taxi" | "vmdtr";
@@ -87,6 +87,7 @@ function calculateForStatut(
 }
 
 export default function AuditRentabiliteModule() {
+  const submitting = useRef(false);
   const [simCount, setSimCount] = useState<number | null>(null);
   const [profession, setProfession] = useState<Profession>("vtc");
   const [statutJuridique, setStatutJuridique] = useState<StatutJuridique>("micro");
@@ -103,6 +104,7 @@ export default function AuditRentabiliteModule() {
   const [isRdvOpen, setIsRdvOpen] = useState(false);
 
   useEffect(() => {
+    if (isSitePreview()) return;
     supabase.rpc("get_simulation_count").then(({ data }) => {
       if (data !== null) setSimCount(Number(data));
     });
@@ -135,6 +137,8 @@ export default function AuditRentabiliteModule() {
     setTimeout(() => setShowAmortissement(true), 1800);
 
     // Save to CRM
+    if (isSitePreview() || submitting.current) return;
+    submitting.current = true;
     try {
       await supabase.from("simulations").insert({
         profession,
@@ -150,6 +154,8 @@ export default function AuditRentabiliteModule() {
       });
     } catch {
       // Non-blocking
+    } finally {
+      submitting.current = false;
     }
   };
 
@@ -169,7 +175,8 @@ export default function AuditRentabiliteModule() {
           <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
             Audit Rentabilité Chauffeur Professionnel
           </h2>
-          {simCount !== null && (
+          {isSitePreview() && <p className="mt-2 text-sm">Aperçu sans envoi. Vos calculs restent sur cet écran.</p>}
+          {simCount !== null && simCount > 0 && (
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               whileInView={{ opacity: 1, scale: 1 }}
@@ -178,7 +185,7 @@ export default function AuditRentabiliteModule() {
             >
               <Users className="w-4 h-4 text-primary" />
               <span>
-                <AnimatedCounter value={BASE_COUNT + simCount} /> audits réalisés
+                <AnimatedCounter value={simCount} /> {simCount === 1 ? "simulation réalisée" : "simulations réalisées"}
               </span>
             </motion.div>
           )}

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { siteLeadMode } from "@/lib/sitePreview";
 import Contact from "@/pages/Contact";
 import PreRegistrationForm from "@/components/formations/PreRegistrationForm";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
@@ -55,7 +56,7 @@ vi.mock("@/data/blogArticles", () => ({
   }),
   getRelatedArticles: () => [],
 }));
-vi.mock("@/lib/analytics", () => ({ analytics: { trackFormSubmission: mocks.formSubmit, trackPreRegistrationComplete: vi.fn() } }));
+vi.mock("@/lib/analytics", () => ({ analytics: { trackFormSubmission: mocks.formSubmit, trackCTAClick: vi.fn() } }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: mocks.toast }), toast: mocks.toast }));
 vi.mock("@/components/ui/calendar", () => ({
   Calendar: ({ onSelect }: { onSelect: (date: Date) => void }) =>
@@ -77,8 +78,91 @@ function fillPerson() {
   fill("06 12 34 56 78", "0612345678");
 }
 
+const simulation = {
+  inputs: { profession: "vtc" as const, hoursPerDay: 8, daysPerWeek: 5, avgFare: 25, ridesPerHour: 2 },
+  results: { monthlyRevenue: 8660, monthlyCharges: 5975.4, monthlyNet: 2684.6, dailyNet: 124 },
+};
+
+function fillField(name: string | RegExp, value: string) {
+  fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
+}
+
+function fillContact() {
+  fillField(/^Prénom/, "Test");
+  fillField(/^Nom/, "Conversion");
+  fillField(/^Adresse e-mail/, "test@example.com");
+  fillField(/^Téléphone/, "0639980012");
+}
+
+function fillRegistration(renewal = false) {
+  fillContact();
+  fillField("Adresse postale", "12 rue des Essais");
+  fillField("Code postal", "01230");
+  fillField("Ville", "Ville fictive");
+  if (renewal) fillField("Numéro de carte professionnelle", "075AB000123");
+}
+
+function submitContact() {
+  fillContact();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Envoyer ma demande" }));
+}
+
+const fcoSession = {
+  id: "fco-vtc-2026-11-30", start_date: "2026-11-30", end_date: "2026-12-01",
+  start_time: "09:30:00", end_time: "17:30:00",
+  max_participants: 10, current_participants: 0, price_override: null, location: "3 rue Corneille, 92120 Montrouge",
+  web_title: null, web_schedule: null, web_mode: null,
+  notes: "Chaque jour : 09:30–12:30 puis 13:30–17:30 (pause 12:30–13:30). 14 heures au total.",
+  formations: { title: "Formation Continue VTC (FCO)", category: "continue-vtc", price: 170 },
+};
+const taxiSession = {
+  ...fcoSession, id: "taxi-journee", start_date: "2027-02-15", end_date: "2027-02-19",
+  notes: null, formations: { title: "Formation Taxi", category: "taxi", price: 990 },
+};
+
+async function chooseSession(period: RegExp) {
+  const button = await screen.findByRole("button", { name: period });
+  expect(button).toHaveTextContent("Demander une place");
+  fireEvent.click(button);
+  expect(mocks.track).not.toHaveBeenCalled();
+}
+
+function requestPlace() {
+  fireEvent.click(screen.getByRole("button", { name: "Demander une place" }));
+}
+
+async function openDatesRequest() {
+  fireEvent.click(await screen.findByRole("button", { name: "Recevoir les prochaines dates" }));
+  expect(screen.getByText("Renouvellement VTC")).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Rythme souhaité/)).not.toBeInTheDocument();
+  expect(mocks.insert).not.toHaveBeenCalled();
+  expect(mocks.track).not.toHaveBeenCalled();
+  fillContact();
+  return screen.getByRole("button", { name: "Recevoir les dates" });
+}
+
+async function expectSaved() {
+  expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+  expect(mocks.insert).toHaveBeenCalledTimes(1);
+  expect(mocks.track).toHaveBeenCalledTimes(1);
+  expect(mocks.formSubmit).toHaveBeenCalledTimes(1);
+  // Les préinscriptions utilisent la file serveur. Aucun second envoi par le navigateur.
+  expect(mocks.invoke).not.toHaveBeenCalled();
+}
+
 describe("successful saved requests only", () => {
   beforeEach(() => {
+    // Exercer le parcours du site public à date fixe, avec stockage et réseau entièrement simulés.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-20T12:00:00Z"));
+    vi.stubEnv("PROD", true);
+    vi.stubEnv("MODE", "production");
+    vi.stubEnv("VITE_CRM_LEADS_MODE", undefined);
+    vi.stubEnv("VITE_SUPABASE_URL", undefined);
+    vi.stubGlobal("location", new URL("https://ecolet3p.fr/"));
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Réseau interdit")));
+    expect(siteLeadMode()).toBe("live");
     vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     Element.prototype.scrollIntoView = vi.fn();
     Element.prototype.hasPointerCapture = () => false;
@@ -92,7 +176,14 @@ describe("successful saved requests only", () => {
     mocks.sessionsQuery.mockImplementation(() => Promise.resolve({ data: mocks.sessionsData, error: null }));
     mocks.invoke.mockResolvedValue({ data: {}, error: null });
   });
-  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+  afterEach(() => {
+    cleanup();
+    const network = fetch;
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    expect(network).not.toHaveBeenCalled();
+  });
 
   for (const failed of [false, true]) {
     const name = failed ? "does not count failed persistence" : "counts successful persistence once";
@@ -100,11 +191,7 @@ describe("successful saved requests only", () => {
       mocks.insert.mockReturnValue(insertResult(failed ? { message: "failure" } : null));
       render(<MemoryRouter><Contact /></MemoryRouter>);
       expect(mocks.track).not.toHaveBeenCalled();
-      fill("Jean Dupont", "Test Conversion");
-      fill("jean.dupont@exemple.fr", "test@example.com");
-      fill("06 12 34 56 78", "0612345678");
-      fireEvent.click(screen.getByRole("checkbox"));
-      fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+      submitContact();
       await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       if (!failed) await screen.findByText("Demande envoyée avec succès");
       expect(mocks.track).toHaveBeenCalledTimes(failed ? 0 : 1);
@@ -130,8 +217,9 @@ describe("successful saved requests only", () => {
       render(<AppointmentForm />);
       expect(mocks.track).not.toHaveBeenCalled();
       fill("Jean", "Test"); fill("Dupont", "Conversion"); fill("jean.dupont@email.com", "test@example.com");
+      fillField(/^Téléphone/, "0639980012");
       fireEvent.click(screen.getAllByRole("combobox")[0]);
-      fireEvent.click(await screen.findByRole("option", { name: "Formation VTC (35h)" }));
+      fireEvent.click(await screen.findByRole("option", { name: "Formation VTC" }));
       fireEvent.click(screen.getByRole("button", { name: /Choisir une date/ }));
       fireEvent.click(screen.getByRole("button", { name: "11 janvier 2027" }));
       fireEvent.click(screen.getAllByRole("combobox")[1]);
@@ -139,43 +227,39 @@ describe("successful saved requests only", () => {
       fireEvent.submit(document.querySelector("form") as HTMLFormElement);
       await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       if (!failed) await screen.findByText("Demande envoyée !");
-      expect(mocks.invoke).toHaveBeenCalledTimes(failed ? 0 : 1);
-      if (!failed) expect(mocks.invoke).toHaveBeenCalledWith("notify-new-appointment", expect.any(Object));
       expect(mocks.track).toHaveBeenCalledTimes(failed ? 0 : 1);
     });
-    it(`standard pre-registration ${name}`, async () => {
-      mocks.insert.mockReturnValue(insertResult(failed ? { message: "failure" } : null));
-      render(<PreRegistrationForm isOpen onClose={vi.fn()} formationTitle="Taxi" formationDuration="Journée" />);
-      expect(mocks.track).not.toHaveBeenCalled();
-      // Required values are provided through the actual inputs, not the tracker.
-      fill("Jean", "Test"); fill("Dupont", "Conversion");
-      fill("jean.dupont@email.com", "test@example.com"); fill("06 12 34 56 78", "0612345678");
-      fireEvent.submit(document.querySelector("form") as HTMLFormElement);
-      await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(mocks.invoke).toHaveBeenCalledTimes(failed ? 0 : 1));
-      expect(mocks.track).toHaveBeenCalledTimes(failed ? 0 : 1);
-      expect(mocks.formSubmit).toHaveBeenCalledTimes(failed ? 0 : 1);
-    });
-    it(`step pre-registration ${name}`, async () => {
-      mocks.insert.mockReturnValue(insertResult(failed ? { message: "failure" } : null));
-      render(<StepPreRegistrationForm isOpen onClose={vi.fn()} defaultFormation="taxi" />);
-      expect(mocks.track).not.toHaveBeenCalled();
-      fireEvent.click(await screen.findByRole("radio", { name: /Journée/ }));
-      fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-      await screen.findByPlaceholderText("Jean");
-      fillPerson();
-      fireEvent.click(screen.getByRole("button", { name: /^Envoyer$/ }));
-      await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
-      await waitFor(() => expect(mocks.invoke).toHaveBeenCalledTimes(failed ? 0 : 1));
-      expect(mocks.track).toHaveBeenCalledTimes(failed ? 0 : 1);
-      expect(mocks.formSubmit).toHaveBeenCalledTimes(failed ? 0 : 1);
-    });
+    for (const form of ["standard", "step"]) {
+      it(`${form} pre-registration ${name}`, async () => {
+        mocks.sessionsData = [taxiSession];
+        mocks.insert.mockReturnValue(insertResult(failed ? { message: "failure" } : null));
+        render(form === "standard"
+          ? <PreRegistrationForm isOpen onClose={vi.fn()} formationTitle="Taxi" formationDuration="Journée" />
+          : <StepPreRegistrationForm isOpen onClose={vi.fn()} defaultFormation="taxi" />);
+        await chooseSession(/19 février 2027/);
+        fillRegistration();
+        requestPlace();
+        if (failed) {
+          expect(await screen.findByRole("alert")).toHaveTextContent(/Enregistrement non confirmé/);
+          expect(mocks.track).not.toHaveBeenCalled();
+          expect(mocks.formSubmit).not.toHaveBeenCalled();
+          expect(mocks.invoke).not.toHaveBeenCalled();
+        } else {
+          await expectSaved();
+        }
+        expect(mocks.insert).toHaveBeenCalledTimes(1);
+        expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({
+          session_id: taxiSession.id, formation_title: "TAXI", formation_duration: "Demander une place",
+          message: expect.stringMatching(/Première carte Taxi · En journée/),
+        }));
+      });
+    }
     it(`simulator lead ${name}`, async () => {
       mocks.insert.mockReturnValue(insertResult(failed ? { message: "failure" } : null));
       const onSuccess = vi.fn();
-      render(<LeadCaptureForm inputs={{} as never} results={{} as never} onSuccess={onSuccess} />);
+      render(<LeadCaptureForm {...simulation} onSuccess={onSuccess} />);
       expect(mocks.track).not.toHaveBeenCalled();
-      fill("Prénom *", "Test"); fill("Email *", "test@example.com"); fill("Téléphone *", "0612345678");
+      fill("Prénom *", "Test"); fill("Nom *", "Conversion"); fill("Email *", "test@example.com"); fill("Téléphone *", "0612345678");
       fireEvent.submit(document.querySelector("form") as HTMLFormElement);
       await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(failed ? 0 : 1));
@@ -193,231 +277,207 @@ describe("successful saved requests only", () => {
     formationSummary: "14h · 2 jours · 170€ TTC",
   };
 
-  it("FCO without sessions keeps the FCO identity, offers a callback with optional date, never the initial schedule", async () => {
+  it("FCO without sessions keeps the renewal identity and permits an alert without a preferred month", async () => {
     mocks.insert.mockReturnValue(insertResult(null));
     render(<StepPreRegistrationForm {...fcoProps} />);
-    expect(mocks.track).not.toHaveBeenCalled();
-    // No silent fallback to the initial exam path.
-    expect(screen.queryByRole("radio", { name: /Journée \(9h30/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("radio", { name: /Soirée \(18h/ })).not.toBeInTheDocument();
-    expect(await screen.findByText(/Aucune session programmée/)).toBeInTheDocument();
-    // "Modifier" must not convert an FCO into an initial formation.
-    expect(screen.queryByRole("button", { name: "Modifier" })).not.toBeInTheDocument();
-    expect(screen.getByText("Formation Continue VTC (FCO)")).toBeInTheDocument();
-    // Optional preferred date only; step 2 is passable without any choice.
-    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-    await screen.findByPlaceholderText("Jean");
-    fillPerson();
-    fireEvent.click(screen.getByRole("button", { name: /^Envoyer$/ }));
-    await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
+    await screen.findByText(/Aucune date publiée/);
+    expect(screen.getByText(fcoProps.formationTitle)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Demander une place/ })).not.toBeInTheDocument();
+    const send = await openDatesRequest();
+    fireEvent.click(screen.getByRole("button", { name: "Modifier" }));
+    expect(screen.getByLabelText(/Mois souhaité/)).toHaveValue("");
+    expect(screen.queryByLabelText(/Rythme souhaité/)).not.toBeInTheDocument();
+    fireEvent.click(send);
+    await expectSaved();
     expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({
-      formation_title: "Formation Continue VTC (FCO)",
-      formation_duration: "Demande de rappel — 14h · 2 jours · 170€ TTC — Date à définir",
+      formation_title: "Formation continue VTC",
+      formation_duration: "Recevoir les dates · Prochaine session",
       session_id: null,
     }));
-    await waitFor(() => expect(mocks.invoke).toHaveBeenCalledTimes(1));
-    expect(mocks.track).toHaveBeenCalledTimes(1);
   });
 
   it("FCO failure never counts a conversion", async () => {
     mocks.insert.mockReturnValue(insertResult({ message: "failure" }));
     render(<StepPreRegistrationForm {...fcoProps} />);
-    await screen.findByText(/Aucune session programmée/);
-    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-    await screen.findByPlaceholderText("Jean");
-    fillPerson();
-    fireEvent.click(screen.getByRole("button", { name: /^Envoyer$/ }));
-    await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
+    fireEvent.click(await openDatesRequest());
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Enregistrement non confirmé/);
+    expect(mocks.insert).toHaveBeenCalledTimes(1);
     expect(mocks.track).not.toHaveBeenCalled();
+    expect(mocks.formSubmit).not.toHaveBeenCalled();
   });
 
   it("FCO double-click submits only once", async () => {
     mocks.insert.mockReturnValue(insertResult(null));
     render(<StepPreRegistrationForm {...fcoProps} />);
-    await screen.findByText(/Aucune session programmée/);
-    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-    await screen.findByPlaceholderText("Jean");
-    fillPerson();
-    const send = screen.getByRole("button", { name: /^Envoyer$/ });
+    const send = await openDatesRequest();
     fireEvent.click(send);
     fireEvent.click(send);
-    await waitFor(() => expect(mocks.track).toHaveBeenCalledTimes(1));
-    expect(mocks.insert).toHaveBeenCalledTimes(1);
+    await expectSaved();
   });
 
-  it("FCO with a real session persists its session_id and dates", async () => {
-    mocks.sessionsData = [{
-      id: "fco-session-1", start_date: "2027-03-09", end_date: "2027-03-10",
-      start_time: "09:00", end_time: "17:00", notes: null,
-      max_participants: 10, current_participants: 0, price_override: null, location: "3 rue Corneille, 92120 Montrouge",
-      web_title: null, web_schedule: null, web_mode: null,
-      formations: { title: "Formation Continue VTC (FCO)", category: "continue-vtc", price: 170 },
-    }];
+  it("FCO with a selected session persists its id, dates and professional details", async () => {
+    const row = { ...fcoSession, id: "fco-session-1", start_date: "2027-03-09", end_date: "2027-03-10", notes: null };
+    mocks.sessionsData = [row];
     mocks.insert.mockReturnValue(insertResult(null));
     render(<StepPreRegistrationForm {...fcoProps} />);
-    fireEvent.click(await screen.findByRole("radio", { name: /10 mars 2027/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-    await screen.findByPlaceholderText("Jean");
-    fillPerson();
-    fireEvent.click(screen.getByRole("button", { name: /^Envoyer$/ }));
-    await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
+    await chooseSession(/10 mars 2027/);
+    fillRegistration(true);
+    requestPlace();
+    await expectSaved();
+    expect(mocks.sessionsQuery).toHaveBeenCalledTimes(2);
     expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({
-      formation_title: "Formation Continue VTC (FCO)",
-      session_id: "fco-session-1",
+      formation_title: "Formation continue VTC",
+      formation_duration: "Demander une place",
+      session_id: row.id,
     }));
-    expect(mocks.insert.mock.calls[0][0].formation_duration).toContain("14h · 2 jours · 170€ TTC");
-    expect(mocks.track).toHaveBeenCalledTimes(1);
+    const { message } = mocks.insert.mock.calls[0][0];
+    expect(message).toContain("Renouvellement VTC · 14 h");
+    expect(message).toContain("du 9 au 10 mars 2027");
+    expect(message).toContain("Adresse postale : 12 rue des Essais, 01230 Ville fictive");
+    expect(message).toContain("Numéro de carte professionnelle : 075AB000123");
+    expect(message).toMatch(/Prix affiché 170\s€/);
   });
 
-  it("FCO VTC 30 nov–1 déc 2026 shows both time slots and the pause, persisted and notified", async () => {
-    // Seuls des horaires purs sont repris des notes manuelles (format réel du site).
+  it("FCO VTC 30 nov–1 déc shows the venue and persists both hourly ranges from legacy notes", async () => {
     const notes = "9h30 – 12h30 et 13h30 – 17h30";
-    mocks.sessionsData = [{
-      id: "fco-vtc-2026-11-30", start_date: "2026-11-30", end_date: "2026-12-01",
-      start_time: "09:30:00", end_time: "17:30:00", notes,
-      max_participants: 10, current_participants: 0, price_override: null, location: "3 rue Corneille, 92120 Montrouge",
-      web_title: null, web_schedule: null, web_mode: null,
-      formations: { title: "Formation Continue VTC (FCO)", category: "continue-vtc", price: 170 },
-    }];
+    mocks.sessionsData = [{ ...fcoSession, notes }];
     mocks.insert.mockReturnValue(insertResult(null));
     render(<StepPreRegistrationForm {...fcoProps} />);
-    const radio = await screen.findByRole("radio", { name: /décembre 2026/ });
-    expect(screen.getByText(notes)).toBeInTheDocument();
-    expect(screen.queryByText("09:30 – 17:30")).not.toBeInTheDocument();
-    fireEvent.click(radio);
-    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-    await screen.findByPlaceholderText("Jean");
-    fillPerson();
-    fireEvent.click(screen.getByRole("button", { name: /^Envoyer$/ }));
-    await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
+    const session = await screen.findByRole("button", { name: /décembre 2026/ });
+    expect(session).toHaveTextContent(notes);
+    expect(session).toHaveTextContent(fcoSession.location);
+    expect(session).not.toHaveTextContent("09:30 – 17:30");
+    fireEvent.click(session);
+    fillRegistration(true);
+    requestPlace();
+    await expectSaved();
     const row = mocks.insert.mock.calls[0][0];
-    expect(row.session_id).toBe("fco-vtc-2026-11-30");
-    expect(row.formation_title).toBe("Formation Continue VTC (FCO)");
-    expect(row.formation_duration).toContain("30 novembre");
-    expect(row.formation_duration).toContain("1 décembre 2026");
-    expect(row.formation_duration).toContain("170€ TTC");
-    expect(row.formation_duration).toContain(notes);
-    expect(row.formation_duration).toContain("3 rue Corneille, 92120 Montrouge");
-    await waitFor(() => expect(mocks.invoke).toHaveBeenCalled());
-    expect(mocks.invoke.mock.calls[0][1].body.record.formation_duration).toBe(row.formation_duration);
+    expect(row.session_id).toBe(fcoSession.id);
+    expect(row.formation_title).toBe("Formation continue VTC");
+    expect(row.message).toContain("30 novembre");
+    expect(row.message).toContain("1 décembre 2026");
+    expect(row.message).toMatch(/170\s€/);
+    expect(row.message).toContain(notes);
   });
 
-  const fcoSession = {
-    id: "fco-vtc-2026-11-30", start_date: "2026-11-30", end_date: "2026-12-01",
-    start_time: "09:30:00", end_time: "17:30:00",
-    max_participants: 10, current_participants: 0, price_override: null, location: "3 rue Corneille, 92120 Montrouge",
-    web_title: null, web_schedule: null, web_mode: null,
-    notes: "Chaque jour : 09:30–12:30 puis 13:30–17:30 (pause 12:30–13:30). 14 heures au total.",
-    formations: { title: "Formation Continue VTC (FCO)", category: "continue-vtc", price: 170 },
-  };
-
-  it("blocks progress during initial loading and until an existing session is selected", async () => {
+  it("blocks progress while loading and opens registration only for an explicit session choice", async () => {
     let resolveQuery: (result: unknown) => void = () => {};
     mocks.sessionsQuery.mockReturnValue(new Promise((resolve) => { resolveQuery = resolve; }));
     render(<StepPreRegistrationForm {...fcoProps} />);
-    expect(screen.getByRole("button", { name: /Suivant/ })).toBeDisabled();
-    expect(screen.queryByText(/Aucune session programmée/)).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Chargement des sessions");
+    expect(screen.queryByText(/Aucune date publiée/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Recevoir les prochaines dates|Demander une place/ })).toBeNull();
     resolveQuery({ data: [fcoSession], error: null });
-    const session = await screen.findByRole("radio", { name: /décembre 2026/ });
-    expect(session).not.toBeChecked();
-    expect(screen.getByRole("button", { name: /Suivant/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
+    const button = await screen.findByRole("button", { name: /décembre 2026/ });
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(button).not.toHaveTextContent(fcoSession.notes);
     expect(mocks.insert).not.toHaveBeenCalled();
-    fireEvent.click(session);
-    expect(screen.getByRole("button", { name: /Suivant/ })).toBeEnabled();
+    fireEvent.click(button);
+    expect(screen.getByRole("textbox", { name: "Nom" })).toBeRequired();
     expect(mocks.track).not.toHaveBeenCalled();
   });
 
-  it("allows an explicit none-of-these-dates FCO callback without a preferred date", async () => {
+  it("allows an explicit FCO dates request instead of a published session", async () => {
     mocks.sessionsData = [fcoSession];
     mocks.insert.mockReturnValue(insertResult(null));
     render(<StepPreRegistrationForm {...fcoProps} />);
-    fireEvent.click(await screen.findByRole("radio", { name: /Aucune de ces dates/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-    await screen.findByPlaceholderText("Jean"); fillPerson();
-    fireEvent.click(screen.getByRole("button", { name: /^Envoyer$/ }));
-    await screen.findByText("Demande envoyée !");
+    await screen.findByRole("button", { name: /décembre 2026/ });
+    fireEvent.click(await openDatesRequest());
+    await expectSaved();
     expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({
       session_id: null,
-      formation_duration: "Demande de rappel — Aucune de ces dates ne me convient — 14h · 2 jours · 170€ TTC — Date à définir",
+      formation_duration: "Recevoir les dates · Prochaine session",
     }));
-    expect(mocks.track).toHaveBeenCalledTimes(1);
   });
 
-  it("distinguishes a load failure from no sessions and retries without a silent callback", async () => {
+  it("distinguishes a load failure from no sessions and retries without an automatic request", async () => {
     mocks.sessionsQuery.mockResolvedValueOnce({ data: null, error: { message: "Unavailable" } })
       .mockResolvedValueOnce({ data: [fcoSession], error: null });
     render(<StepPreRegistrationForm {...fcoProps} />);
-    await screen.findByRole("alert");
-    expect(screen.queryByText(/Aucune session programmée/)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Suivant/ })).toBeDisabled();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Le calendrier est indisponible");
+    expect(screen.queryByText(/Aucune date publiée/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Réessayer" }));
-    await screen.findByRole("radio", { name: /décembre 2026/ });
-    expect(screen.getByRole("button", { name: /Suivant/ })).toBeDisabled();
+    await screen.findByRole("button", { name: /décembre 2026/ });
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.track).not.toHaveBeenCalled();
   });
 
-  it("offers an explicitly selected callback after a rejected session request", async () => {
+  it("offers an explicit dates request after a rejected session query", async () => {
     mocks.sessionsQuery.mockRejectedValue(new Error("Offline"));
     mocks.insert.mockReturnValue(insertResult(null));
     render(<StepPreRegistrationForm {...fcoProps} />);
-    fireEvent.click(await screen.findByRole("radio", { name: /Je souhaite être rappelé/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-    await screen.findByPlaceholderText("Jean"); fillPerson();
-    fireEvent.click(screen.getByRole("button", { name: /^Envoyer$/ }));
-    await screen.findByText("Demande envoyée !");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Le calendrier est indisponible");
+    fireEvent.click(await openDatesRequest());
+    await expectSaved();
     expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining({
       session_id: null,
-      formation_duration: "Demande de rappel — Disponibilité des sessions non vérifiée — 14h · 2 jours · 170€ TTC — Date à définir",
+      formation_title: "Formation continue VTC",
+      formation_duration: "Recevoir les dates · Prochaine session",
     }));
   });
 
   it("revalidates the session at submission when the formation changes", async () => {
     mocks.sessionsData = [fcoSession];
-    const view = render(<StepPreRegistrationForm {...fcoProps} />);
-    fireEvent.click(await screen.findByRole("radio", { name: /décembre 2026/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-    await screen.findByPlaceholderText("Jean"); fillPerson();
-    mocks.sessionsQuery.mockReturnValue(new Promise(() => {}));
-    view.rerender(<StepPreRegistrationForm {...fcoProps} category="continue-taxi" />);
-    fireEvent.click(screen.getByRole("button", { name: /^Envoyer$/ }));
-    await screen.findByRole("button", { name: /Suivant/ });
+    render(<StepPreRegistrationForm {...fcoProps} />);
+    await chooseSession(/décembre 2026/);
+    fillRegistration(true);
+    mocks.sessionsData = [{ ...fcoSession, formations: { ...fcoSession.formations, category: "continue-taxi" } }];
+    requestPlace();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/plus disponible aux mêmes conditions/);
+    expect(mocks.sessionsQuery).toHaveBeenCalledTimes(2);
     expect(mocks.insert).not.toHaveBeenCalled();
     expect(mocks.track).not.toHaveBeenCalled();
   });
 
   for (const failure of ["notification", "conversion", "analytics"]) {
-    it(`keeps a persisted FCO request successful after optional ${failure} failure and simultaneous clicks`, async () => {
+    it(`keeps a saved request successful after optional ${failure} failure and simultaneous clicks`, async () => {
       let resolveInsert: (result: unknown) => void = () => {};
       mocks.insert.mockReturnValue(new Promise((resolve) => { resolveInsert = resolve; }));
-      if (failure === "notification") mocks.invoke.mockRejectedValue(new Error("Email unavailable"));
-      if (failure === "conversion") mocks.track.mockImplementation(() => { throw new Error("Tracker unavailable"); });
-      if (failure === "analytics") mocks.formSubmit.mockImplementation(() => { throw new Error("Analytics unavailable"); });
-      render(<StepPreRegistrationForm {...fcoProps} />);
-      await screen.findByText(/Aucune session programmée/);
-      fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
-      await screen.findByPlaceholderText("Jean"); fillPerson();
-      const send = screen.getByRole("button", { name: /^Envoyer$/ });
-      fireEvent.click(send); fireEvent.click(send);
+      if (failure === "notification") {
+        // Le formulaire contact envoie encore une notification après enregistrement.
+        mocks.invoke.mockRejectedValue(new Error("Email unavailable"));
+        render(<MemoryRouter><Contact /></MemoryRouter>);
+        submitContact();
+        fireEvent.submit(screen.getByRole("checkbox").closest("form")!);
+      } else {
+        if (failure === "conversion") mocks.track.mockImplementation(() => { throw new Error("Tracker unavailable"); });
+        if (failure === "analytics") mocks.formSubmit.mockImplementation(() => { throw new Error("Analytics unavailable"); });
+        render(<StepPreRegistrationForm {...fcoProps} />);
+        const send = await openDatesRequest();
+        fireEvent.click(send);
+        fireEvent.submit(send.closest("form")!);
+      }
       expect(mocks.insert).toHaveBeenCalledTimes(1);
+      expect(mocks.track).not.toHaveBeenCalled();
       resolveInsert({ error: null });
-      await screen.findByText("Demande envoyée !");
+      if (failure === "notification") {
+        await screen.findByText("Demande envoyée avec succès");
+        expect(mocks.invoke).toHaveBeenCalledOnce();
+      } else {
+        await expectSaved();
+      }
       expect(mocks.insert).toHaveBeenCalledTimes(1);
       expect(mocks.track).toHaveBeenCalledTimes(1);
+      expect(mocks.formSubmit).toHaveBeenCalledTimes(1);
       expect(mocks.toast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
     });
   }
 
-  it("invalid pre-registration never inserts or counts", () => {
+  it("invalid pre-registration never inserts or counts", async () => {
+    mocks.sessionsData = [taxiSession];
     render(<PreRegistrationForm isOpen onClose={vi.fn()} formationTitle="Taxi" formationDuration="Journée" />);
-    fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+    await chooseSession(/19 février 2027/);
+    requestPlace();
+    expect(await screen.findByRole("alert")).toBeVisible();
     expect(mocks.insert).not.toHaveBeenCalled();
     expect(mocks.track).not.toHaveBeenCalled();
   });
   it("simulator lead refuses an email without extension or a 2-digit phone", async () => {
     mocks.insert.mockReturnValue(insertResult(null));
-    render(<LeadCaptureForm inputs={{} as never} results={{} as never} onSuccess={vi.fn()} />);
-    fill("Prénom *", "Test"); fill("Email *", "audit.test@example"); fill("Téléphone *", "12");
+    render(<LeadCaptureForm {...simulation} onSuccess={vi.fn()} />);
+    fill("Prénom *", "Test"); fill("Nom *", "Conversion"); fill("Email *", "audit.test@example"); fill("Téléphone *", "12");
     fireEvent.submit(document.querySelector("form") as HTMLFormElement);
     expect(await screen.findByText("L'email n'est pas valide")).toBeInTheDocument();
     expect(screen.getByText("Le numéro de téléphone n'est pas valide")).toBeInTheDocument();
@@ -466,11 +526,15 @@ describe("successful saved requests only", () => {
   it("notification failure does not lose a successfully saved lead", async () => {
     mocks.insert.mockReturnValue(insertResult(null));
     mocks.invoke.mockRejectedValue(new Error("Email unavailable"));
-    render(<PreRegistrationForm isOpen onClose={vi.fn()} formationTitle="Taxi" formationDuration="Journée" />);
-    fill("Jean", "Test"); fill("Dupont", "Conversion");
-    fill("jean.dupont@email.com", "test@example.com"); fill("06 12 34 56 78", "0612345678");
-    fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+    render(<QuoteRequestModal isOpen onClose={vi.fn()} preselectedFormation="vtc" />);
+    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
+    await screen.findByPlaceholderText("Jean");
+    fillPerson();
+    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Envoyer$/ }));
     await screen.findByText("Demande envoyée !");
+    expect(mocks.insert).toHaveBeenCalledOnce();
+    expect(mocks.invoke).toHaveBeenCalledOnce();
     expect(mocks.track).toHaveBeenCalledTimes(1);
   });
   for (const status of ["booked", "full", "already_booked", "error"]) {

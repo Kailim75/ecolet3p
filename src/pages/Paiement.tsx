@@ -1,8 +1,8 @@
-import React from "react";
+import tarifs from "@/data/tarifs.json";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   Shield, CreditCard, CheckCircle, Lock,
   ArrowRight, Clock, Smartphone, Home, BadgeCheck
@@ -35,21 +35,21 @@ const steps = [
     icon: CreditCard,
     title: "Choisissez votre échéancier",
     description:
-      "Sur la fiche tarif de votre formation, sélectionnez le nombre de mensualités : 1×, 2×, 3× ou 4× sans frais. Le montant de chaque échéance s'affiche instantanément.",
+      "Choisissez le paiement en 2, 3 ou 4 fois parmi les options proposées sur la fiche de votre formation. Consultez le montant de chaque échéance avant de continuer.",
   },
   {
     number: "2",
     icon: Smartphone,
     title: "Remplissez le formulaire sécurisé",
     description:
-      "Entrez vos coordonnées (nom, e-mail, téléphone). Alma étudie votre demande, sous conditions d'éligibilité.",
+      "Indiquez votre prénom, votre nom, votre e-mail et votre téléphone. Alma examine votre demande et précise les dates avant validation.",
   },
   {
     number: "3",
     icon: BadgeCheck,
-    title: "Validez et démarrez votre formation",
+    title: "Attendez la confirmation de l’école",
     description:
-      "Une fois le paiement accepté, vous recevez immédiatement votre confirmation d'inscription. Votre place est réservée et votre formation peut commencer.",
+      "L’école vérifie votre dossier et les disponibilités avant de confirmer votre place. Pour les formations avec examen, la CMA valide séparément votre inscription à l’épreuve.",
   },
 ];
 
@@ -57,7 +57,7 @@ const advantages = [
   {
     icon: Shield,
     title: "0 € de frais",
-    description: "Aucun surcoût : le prix affiché est le prix payé. Pas de frais de dossier, pas d'intérêts.",
+    description: "Les paiements en plusieurs fois proposés par l’école sont sans frais. Vérifiez le montant total avant de valider.",
   },
   {
     icon: BadgeCheck,
@@ -66,24 +66,26 @@ const advantages = [
   },
   {
     icon: Lock,
-    title: "100 % sécurisé",
-    description: "Le paiement est opéré sur les serveurs certifiés PCI-DSS d'Alma. Vos données bancaires ne transitent jamais par notre site.",
+    title: "Paiement chez Alma",
+    description: "Saisissez vos coordonnées bancaires uniquement sur la page de paiement d’Alma.",
   },
   {
     icon: Clock,
     title: "Prélèvement automatique",
-    description: "Chaque échéance est prélevée automatiquement à date fixe. Vous n'avez rien à faire après la validation initiale.",
+    description: "Les prélèvements suivent votre échéancier. Vérifiez les dates prévues dans votre contrat et sur la page Alma.",
   },
   {
     icon: CheckCircle,
-    title: "Place réservée",
-    description: "Dès la première échéance validée, votre place est réservée pour la session choisie.",
+    title: "Suivi de votre inscription",
+    description: "Vérifiez la date de votre session avec l’école. Le paiement seul ne confirme ni votre place ni votre inscription à l’examen.",
   },
 ];
 
 const pricingExamples = [
-  { formation: "Formation initiale (35 h)", price: 990, installments: 4 },
-  { formation: "Formation continue (14 h)", price: 250, installments: 4 },
+  { formation: "Formation initiale en salle", price: tarifs.initiale },
+  { formation: "Formation initiale Premium", price: tarifs.initialePremium },
+  { formation: "Formation continue VTC (14 h)", price: tarifs.continueVTC },
+  { formation: "Formation continue Taxi ou taxi-moto (14 h)", price: tarifs.continueTaxi },
 ];
 
 const faqs = [
@@ -100,7 +102,7 @@ const faqs = [
   {
     question: "Comment fonctionne le prélèvement ?",
     answer:
-      "La première échéance est prélevée au moment de la validation. Les échéances suivantes sont prélevées automatiquement tous les 30 jours sur la même carte bancaire.",
+      "Alma indique les dates et les montants de vos prélèvements avant la validation. Conservez votre échéancier. Pour une formation que vous financez à titre individuel, suivez le contrat signé avec le centre. Aucun règlement n’est exigé pendant les dix premiers jours. Le premier versement est ensuite limité à 30 % du prix et le solde suit le déroulement de la formation.",
   },
   {
     question: "Que se passe-t-il si ma demande est refusée ?",
@@ -110,7 +112,7 @@ const faqs = [
   {
     question: "Puis-je rembourser par anticipation ?",
     answer:
-      "Oui, vous pouvez à tout moment rembourser le solde restant sans pénalité. Contactez directement le service client Alma pour procéder au remboursement anticipé.",
+      "Consultez votre échéancier ou contactez Alma pour connaître les modalités de remboursement anticipé de votre dossier.",
   },
   {
     question: "Quelles formations sont éligibles au paiement en plusieurs fois ?",
@@ -118,6 +120,24 @@ const faqs = [
       "Toutes nos formations initiales (Taxi, VTC, VMDTR) en formule Journée ou Soirée sont éligibles au paiement en 2×, 3× ou 4× sans frais via Alma.",
   },
 ];
+
+const installmentLabel = (price: number, count: number) =>
+  ((price * 100) % count ? "≈ " : "") + (price / count).toFixed(2).replace(".", ",") + " €";
+
+// Le retour navigateur est informatif. Il ne valide aucun paiement ni aucune inscription.
+function CheckoutReturn() {
+  const [query] = useSearchParams();
+  const status = query.get("payment");
+  if (!["return", "cancelled", "refused"].includes(status ?? "")) return null;
+  const title = status === "cancelled" ? "Paiement interrompu"
+    : status === "refused" ? "Demande non acceptée" : "Retour depuis Alma";
+  return (
+    <section role="status" className="mx-auto mt-6 w-[calc(100%_-_2rem)] max-w-2xl rounded-xl border border-gold/60 bg-cream p-5 text-forest">
+      <h2 className="mb-2 text-xl font-bold">{title}</h2>
+      <p>Cette page ne confirme ni votre règlement ni votre inscription. Avant toute nouvelle tentative, vérifiez le statut dans votre espace Alma ou contactez l’école au <a href="tel:+33188750555" className="whitespace-nowrap font-bold underline">01 88 75 05 55</a>.</p>
+    </section>
+  );
+}
 
 const Paiement = () => {
   const faqSchema = {
@@ -161,6 +181,8 @@ const Paiement = () => {
           </Breadcrumb>
         </div>
       </div>
+
+      <CheckoutReturn />
 
       {/* Hero */}
       <section className="py-16 lg:py-24 bg-gradient-to-br from-primary/5 via-background to-secondary/5 overflow-hidden relative">
@@ -218,7 +240,7 @@ const Paiement = () => {
             <Badge className="mb-4">Simple et rapide</Badge>
             <h2 className="text-2xl lg:text-4xl font-bold mb-4">Comment ça marche ?</h2>
             <p className="text-muted-foreground max-w-xl mx-auto">
-              En trois étapes simples, votre formation est financée et votre place réservée.
+              Du choix de vos échéances à la confirmation de votre inscription.
             </p>
           </motion.div>
 
@@ -236,13 +258,13 @@ const Paiement = () => {
                 >
                   <div
                     className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
-                    style={{ backgroundColor: "#FA5022" }}
+                    style={{ backgroundColor: "hsl(var(--forest))" }}
                   >
                     {step.number}
                   </div>
                   <div
                     className="w-14 h-14 rounded-xl flex items-center justify-center mx-auto mt-4 mb-4"
-                    style={{ backgroundColor: "rgba(250,80,34,0.08)" }}
+                    style={{ backgroundColor: "hsl(var(--gold) / .18)" }}
                   >
                     <Icon className="w-7 h-7 text-primary" />
                   </div>
@@ -285,7 +307,7 @@ const Paiement = () => {
                 >
                   <div
                     className="w-12 h-12 rounded-lg flex items-center justify-center mb-4"
-                    style={{ backgroundColor: "rgba(250,80,34,0.08)" }}
+                    style={{ backgroundColor: "hsl(var(--gold) / .18)" }}
                   >
                     <Icon className="w-6 h-6 text-primary" />
                   </div>
@@ -313,25 +335,35 @@ const Paiement = () => {
               Exemples de mensualités
             </h2>
             <p className="text-muted-foreground max-w-xl mx-auto">
-              Voici un aperçu des échéances pour nos formations initiales. Le même tarif s'applique
-              aux parcours Taxi, VTC et VMDTR.
+              Ces exemples sont indicatifs. Les échéances peuvent varier de quelques centimes pour tenir compte des arrondis. Vérifiez le montant final et les options proposées par Alma.
             </p>
           </motion.div>
 
-          <div className="max-w-3xl mx-auto overflow-x-auto">
+          <ul className="space-y-3 md:hidden">
+            {pricingExamples.map(ex => (
+              <li key={ex.formation} className="rounded-xl border border-gold/50 bg-card p-3">
+                <h3 className="font-bold text-forest">{ex.formation}</h3>
+                <p className="mb-2 text-sm">Total de {ex.price} €</p>
+                <dl className="grid gap-1">
+                  {[2, 3, 4].map(count => (
+                    <div className="flex items-center justify-between rounded-lg bg-primary/5 px-3 py-2" key={count}>
+                      <dt>En {count} fois</dt>
+                      <dd className="font-bold text-forest tabular-nums whitespace-nowrap">{installmentLabel(ex.price, count)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden md:block max-w-3xl mx-auto overflow-x-auto" tabIndex={0} role="region" aria-label="Exemples de mensualités">
             <table className="w-full text-sm border border-border/60 rounded-xl overflow-hidden">
               <thead>
                 <tr className="bg-primary/5">
                   <th className="text-left p-4 font-bold">Formation</th>
-                  <th className="text-center p-4 font-bold">1×</th>
+                  <th className="text-center p-4 font-bold">Total</th>
                   <th className="text-center p-4 font-bold">2×</th>
                   <th className="text-center p-4 font-bold">3×</th>
-                  <th className="text-center p-4 font-bold">
-                    4×{" "}
-                    <span className="text-xs text-white px-1.5 py-0.5 rounded ml-1" style={{ backgroundColor: "#FA5022" }}>
-                      populaire
-                    </span>
-                  </th>
+                  <th className="text-center p-4 font-bold">4×</th>
                 </tr>
               </thead>
               <tbody>
@@ -339,10 +371,10 @@ const Paiement = () => {
                   <tr key={ex.formation} className="border-t border-border/40">
                     <td className="p-4 font-medium">{ex.formation}</td>
                     <td className="text-center p-4">{ex.price} €</td>
-                    <td className="text-center p-4">{(ex.price / 2).toFixed(2)} €</td>
-                    <td className="text-center p-4">{(ex.price / 3).toFixed(2)} €</td>
+                    <td className="text-center p-4">{installmentLabel(ex.price, 2)}</td>
+                    <td className="text-center p-4">{installmentLabel(ex.price, 3)}</td>
                     <td className="text-center p-4 font-bold text-primary">
-                      {(ex.price / 4).toFixed(2)} €/mois
+                      {installmentLabel(ex.price, 4)}
                     </td>
                   </tr>
                 ))}

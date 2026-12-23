@@ -3,7 +3,12 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { HelmetProvider } from "react-helmet-async";
 import App from "./App.tsx";
+import { previewFetch, siteLeadMode } from "./lib/sitePreview";
 import "./index.css";
+
+if (siteLeadMode() === "simulate") {
+  window.fetch = previewFetch(window.fetch.bind(window));
+}
 
 // DEV/PREVIEW SAFETY: if a Service Worker ever cached Vite module URLs, it can cause
 // mixed React instances and crash hooks (e.g. "Cannot read properties of null (reading 'useRef')").

@@ -1,3 +1,8 @@
+import CourseActions from "@/components/formations/CourseActions";
+import type { PublicSession } from "@/lib/publicSessions";
+import type { Project } from "@/components/preview52/types";
+import FormationsSessionsSection from "@/components/formations/FormationsSessionsSection";
+import { useState } from "react";
 import { useParams, Navigate, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import Layout from "@/components/layout/Layout";
@@ -40,6 +45,11 @@ interface Props {
 
 const FormationDepartementPage = ({ metier }: Props) => {
   const { dept } = useParams<{ dept: string }>();
+  const [next, setNext] = useState<PublicSession>();
+  const project: Project = {
+    kind: "initial", job: metier,
+    sector: metier === "taxi" && (dept === "75" || dept === "92") ? dept : undefined,
+  };
   const departement = dept ? getDepartementByCode(dept) : undefined;
 
   if (!departement) {
@@ -137,7 +147,7 @@ const FormationDepartementPage = ({ metier }: Props) => {
       </nav>
 
       {/* Hero */}
-      <section className="bg-gradient-to-br from-primary/10 via-background to-accent/5 py-12 md:py-20">
+      <section className="bg-[#f5f7f3] py-8 md:py-12">
         <div className="container mx-auto px-4 max-w-4xl">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-4">
             <MapPin className="w-3.5 h-3.5" />
@@ -146,26 +156,20 @@ const FormationDepartementPage = ({ metier }: Props) => {
           <h1 className="text-3xl md:text-5xl font-bold text-foreground mb-4 leading-tight">
             Formation {labels.short} {departement.dans} ({departement.code})
           </h1>
-          <p className="text-base md:text-lg text-muted-foreground mb-6 leading-relaxed">
-            Vous résidez {departement.dans} et souhaitez obtenir votre carte
-            professionnelle {labels.short} ? ECOLE T3P, centre agréé Préfecture situé à
-            Montrouge (92), accueille les candidats du département {departement.code}.
-            Retrouvez ci-dessous toutes les <strong>démarches officielles</strong> à
-            effectuer auprès de la {departement.prefectureCourte}, vérifiées en
-            sources <code className="text-xs bg-muted px-1.5 py-0.5 rounded">*.gouv.fr</code>.
+          <p className="text-base md:text-lg text-muted-foreground mb-4 leading-relaxed">
+            Préparez votre carte {labels.short} à Montrouge, puis retrouvez les démarches
+            de la {departement.prefectureCourte} sous le calendrier.
           </p>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button asChild size="lg" className="bg-cta hover:bg-cta/90 text-cta-foreground">
-              <Link to={`/formations/${metier}`}>
-                Voir la formation {labels.short} (dès {t3pCampus.prixFormationEnLigne}€) <ArrowRight className="ml-2 w-4 h-4" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link to="/contact">Demander un conseil</Link>
-            </Button>
-          </div>
+          <p className="mb-4 text-forest">
+            <strong>En salle à Montrouge · {tarifs.initiale} €</strong> avec premier examen, 2 h de conduite et véhicule.
+            {" "}<Link className="underline underline-offset-4" to={`/formations/${metier}`}>Comparer avec la formule en ligne à {t3pCampus.prixFormationEnLigne} €</Link>
+            {" "}(pratique sur devis).
+          </p>
+          <CourseActions project={project} next={next} light />
         </div>
       </section>
+
+      <FormationsSessionsSection category={metier} onNext={setNext} preferred={project} />
 
       {/* Sources officielles */}
       <section className="py-12 md:py-16 bg-background">
@@ -299,8 +303,8 @@ const FormationDepartementPage = ({ metier }: Props) => {
             {[
               `Vérifier les prérequis : permis B (3 ans, 2 ans si conduite accompagnée), casier judiciaire vierge (bulletin n°2).`,
               `Effectuer la visite médicale auprès d'un médecin agréé par la ${departement.prefectureCourte} (liens ci-dessus).`,
-              `S'inscrire à la formation ${labels.short} chez ECOLE T3P : en salle à Montrouge, en journée ou en soirée (dès ${tarifs.initiale}€), ou en ligne sur T3P Campus (${t3pCampus.prixFormationEnLigne}€, frais d'examen compris).`,
-              `Réussir l'examen T3P organisé par la Chambre de Métiers et de l'Artisanat (94% de réussite chez ECOLE T3P).`,
+              `S'inscrire à la formation ${labels.short} chez ECOLE T3P : en salle à Montrouge, en journée ou en soirée (dès ${tarifs.initiale}€), ou en ligne sur T3P Campus (${t3pCampus.prixFormationEnLigne} € pour la théorie et les frais du premier examen, conduite et véhicule du premier passage sur devis).`,
+              `Réussir l'examen T3P organisé par la Chambre de Métiers et de l'Artisanat.`,
               `Constituer et déposer votre dossier de carte professionnelle auprès de la ${departement.prefectureCourte} (lien officiel ci-dessus).`,
               `Recevoir votre carte professionnelle (délai indicatif : 4 semaines à 4 mois selon le département) et lancer votre activité.`,
             ].map((step, i) => (
@@ -407,7 +411,7 @@ const FormationDepartementPage = ({ metier }: Props) => {
               <AccordionContent className="text-muted-foreground">
                 La formation {labels.short} chez ECOLE T3P démarre à{" "}
                 <strong>990€</strong> (formule Essentiel) ou 1 190€ (formule Premium
-                avec accompagnement post-formation). Frais d'examen T3P ({tarifs.fraisExamenCMA}€) inclus.
+                avec accompagnement post-formation). Frais d'examen T3P inclus.
                 Paiement en 4 fois sans frais via Alma disponible.
               </AccordionContent>
             </AccordionItem>
@@ -422,8 +426,7 @@ const FormationDepartementPage = ({ metier }: Props) => {
             Prêt à devenir chauffeur {labels.short} {departement.dans} ?
           </h2>
           <p className="mb-6 text-primary-foreground/90">
-            Rejoignez les 94% de réussite ECOLE T3P. Formation agréée Préfecture,
-            sessions chaque mois, paiement en 4×.
+            Consultez les prochaines sessions et comparez la formation en salle avec la préparation en ligne.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button asChild size="lg" className="bg-cta hover:bg-cta/90 text-cta-foreground">

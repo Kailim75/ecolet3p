@@ -1,4 +1,6 @@
-import React from "react";
+import { useState } from "react";
+import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
+import { jobs, type Job } from "@/components/preview52/types";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
 import { motion } from "framer-motion";
@@ -64,7 +66,7 @@ const vehicleServices = [
       "Accompagnement par un professionnel"
     ],
   },
-];
+] as const;
 
 const faqItems = [
   {
@@ -81,11 +83,11 @@ const faqItems = [
   },
   {
     question: "Puis-je réserver un véhicule si je n'ai pas suivi ma formation chez ECOLE T3P ?",
-    answer: "Oui : ce service s'adresse précisément aux candidats libres, qu'ils se présentent seuls à l'examen ou qu'ils aient été formés dans un autre centre agréé. Il vous suffit de nous contacter avec votre date d'examen et le type de véhicule souhaité. Si vous suivez votre formation à 990 € chez ECOLE T3P, le véhicule d'examen est déjà inclus : vous n'avez rien à louer."
+    answer: "Oui : ce service s'adresse précisément aux candidats libres, qu'ils se présentent seuls à l'examen ou qu'ils aient été formés dans un autre centre agréé. Il vous suffit de nous contacter avec votre date d'examen et le type de véhicule souhaité. Le véhicule est inclus avec nos formations initiales en salle. Pour la formation en ligne, demandez un devis pour la conduite et le véhicule du premier passage."
   },
   {
     question: "Que se passe-t-il en cas d'échec à l'examen pratique ?",
-    answer: "En cas d'échec, vous pouvez repasser l'examen lors d'une session ultérieure. Les candidats libres peuvent à nouveau louer le véhicule pour leur prochaine tentative. Un tarif préférentiel peut être appliqué pour les candidats ayant déjà utilisé notre service."
+    answer: "En location seule, une nouvelle réservation est nécessaire. Pour les élèves de nos formations avec examen, y compris en ligne, nous fournissons le véhicule au deuxième passage après un échec pratique. Les nouveaux frais CMA restent à votre charge."
   },
   {
     question: "Quel est le délai de réservation minimum ?",
@@ -94,6 +96,7 @@ const faqItems = [
 ];
 
 const LocationVehiculeExamen = () => {
+  const [vehicle, setVehicle] = useState<Job | null>(null);
   const serviceSchema = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -178,7 +181,7 @@ const LocationVehiculeExamen = () => {
       </div>
 
       {/* Hero Section */}
-      <section className="py-16 lg:py-20 bg-cream">
+      <section className="py-8 lg:py-14 bg-cream">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto text-center">
             <motion.div
@@ -195,11 +198,31 @@ const LocationVehiculeExamen = () => {
                 <SeoH1Text path="/services/location-vehicule-examen" />
               </h1>
               
-              <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-                Véhicule conforme aux exigences réglementaires de la CMA, mis à disposition le jour de votre examen
-                avec 2 heures de conduite préparatoire incluses. Service réservé aux candidats libres, pour les examens
-                VTC, Taxi et VMDTR en Île-de-France. Si vous suivez votre formation à 990 € chez ECOLE T3P, le véhicule
-                d'examen est déjà inclus dans le tarif.
+              <p className="text-base md:text-lg text-forest mb-4 max-w-2xl mx-auto">
+                Candidat libre en Île-de-France ? Choisissez votre véhicule pour le jour de l’examen.
+                Le prix comprend 2 h de conduite préparatoire et l’accompagnement sur place.
+              </p>
+              <div role="group" aria-label="Véhicule pour candidat libre" className="mx-auto flex flex-wrap justify-center gap-2">
+                {vehicleServices.map(service => (
+                  <button
+                    key={service.id}
+                    type="button"
+                    className="min-h-12 px-4 py-3 bg-[#103628] rounded-lg text-white hover:bg-[#184935] font-bold"
+                    aria-haspopup="dialog"
+                    onClick={() => setVehicle(service.id)}
+                  >
+                    {jobs[service.id]} · <span className="text-[#e7c173]">{service.price} €</span>
+                  </button>
+                ))}
+              </div>
+              <p className="my-4 text-sm text-forest">
+                Préparez votre convocation. L’école confirme la disponibilité après votre demande.
+                Avec la formule Essentiel ou Premium en salle, le véhicule est déjà inclus.
+              </p>
+              <p className="mx-auto max-w-2xl rounded-xl border border-gold/50 bg-card p-4 text-forest">
+                <strong>Vous suivez notre formation en ligne ?</strong> Le tarif candidat libre ne s’applique pas.
+                Pour la conduite et le véhicule du premier passage,{" "}
+                <Link className="font-semibold underline underline-offset-4" to="/contact?projet=pratique-en-ligne#formulaire">demandez un devis à l’école</Link>.
               </p>
             </motion.div>
           </div>
@@ -291,7 +314,7 @@ const LocationVehiculeExamen = () => {
       </section>
 
       {/* Offres */}
-      <section className="py-16 bg-cream">
+      <section id="vehicules" className="scroll-mt-24 py-16 bg-cream">
         <div className="container mx-auto px-4">
           <div className="max-w-5xl mx-auto">
             <h2 className="text-2xl font-bold text-forest mb-8 text-center">Nos offres de location pour les candidats libres</h2>
@@ -315,7 +338,7 @@ const LocationVehiculeExamen = () => {
                           <IconComponent className="w-7 h-7 text-gold" />
                         </div>
                         <CardTitle className="text-xl">{service.title}</CardTitle>
-                        {service.subtitle && (
+                        {"subtitle" in service && (
                           <p className="text-sm text-muted-foreground">{service.subtitle}</p>
                         )}
                       </CardHeader>
@@ -333,8 +356,11 @@ const LocationVehiculeExamen = () => {
                           ))}
                         </ul>
                         
-                        <Button asChild className="w-full mt-6 btn-accent">
-                          <Link to="/contact">Réserver</Link>
+                        <Button type="button" className="mt-6 h-auto min-h-11 w-full whitespace-normal bg-forest text-white hover:bg-forest/90"
+                          aria-haspopup="dialog"
+                          aria-label={`Demander une réservation · ${service.title} · ${service.price} €`}
+                          onClick={() => setVehicle(service.id)}>
+                          Demander une réservation
                         </Button>
                       </CardContent>
                     </Card>
@@ -351,7 +377,7 @@ const LocationVehiculeExamen = () => {
                   <p className="font-medium text-forest mb-1">Information importante</p>
                   <p className="text-sm text-muted-foreground">
                     Ces tarifs s'adressent aux candidats libres, c'est-à-dire aux candidats qui passent l'examen sans avoir
-                    suivi leur formation chez nous. Le véhicule d'examen est déjà inclus dans nos formations à 990 €.
+                    suivi leur formation chez nous. Le véhicule d’examen est déjà inclus dans nos formations initiales en salle.
                     Ce service est un accompagnement logistique pour le passage de votre examen pratique : il ne constitue
                     pas une formation et ne remplace pas la préparation théorique et pratique nécessaire à l'obtention de
                     votre carte professionnelle.
@@ -371,8 +397,7 @@ const LocationVehiculeExamen = () => {
               Nos conseils pour réussir votre examen pratique
             </h2>
             <p className="text-muted-foreground text-center mb-10 max-w-2xl mx-auto">
-              Avec un taux de réussite de 94 % pour nos stagiaires, voici les bonnes pratiques 
-              que nous recommandons pour aborder sereinement l'épreuve.
+              Quelques conseils de nos formateurs pour aborder sereinement l’épreuve.
             </p>
             <div className="grid sm:grid-cols-2 gap-6">
               {[
@@ -458,10 +483,10 @@ const LocationVehiculeExamen = () => {
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <Button asChild size="lg" className="bg-gold hover:bg-gold/90 text-forest font-semibold">
-                <Link to="/contact">
-                  <Phone className="mr-2 h-5 w-5" />
-                  Nous contacter
-                </Link>
+                <a href="#vehicules">
+                  <Car className="mr-2 h-5 w-5" />
+                  Choisir mon véhicule
+                </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="bg-transparent border-white/30 text-white hover:bg-white/10">
                 <a href="tel:+33188750555">
@@ -473,6 +498,9 @@ const LocationVehiculeExamen = () => {
           </div>
         </div>
       </section>
+      {vehicle && (
+        <StepPreRegistrationForm isOpen service={{ type: "rental", job: vehicle }} onClose={() => setVehicle(null)} />
+      )}
     </Layout>
   );
 };

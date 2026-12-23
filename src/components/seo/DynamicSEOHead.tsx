@@ -1,3 +1,4 @@
+import { isSitePreview } from "@/lib/sitePreview";
 import { Helmet } from "react-helmet-async";
 import { getPageSeo } from "@/lib/seoPages";
 import { getCanonicalUrl } from "@/lib/siteConfig";
@@ -50,7 +51,7 @@ const DynamicSEOHead = ({
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
       {ogImage && <meta name="twitter:image" content={ogImage} />}
-      <meta name="robots" content="index, follow" />
+      <meta name="robots" content={isSitePreview() ? "noindex,nofollow" : "index, follow"} />
       {children}
     </Helmet>
   );

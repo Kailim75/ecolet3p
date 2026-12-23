@@ -1,0 +1,248 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { BrowserRouter } from "react-router-dom";
+import Index from "@/pages/Index";
+import { HelmetProvider } from "react-helmet-async";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { fetchPublicSessions, type PublicSession } from "@/lib/publicSessions";
+import Storefront from "./Storefront";
+import { planningProject, planningSearch } from "./entry";
+
+const { insert } = vi.hoisted(() => ({ insert: vi.fn() }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ insert }) } }));
+vi.mock("@/lib/publicSessions", async (original) => ({
+  ...(await original<typeof import("@/lib/publicSessions")>()),
+  fetchPublicSessions: vi.fn(),
+}));
+
+const evening: PublicSession = {
+  id: "evening", start_date: "2027-02-08", end_date: "2027-02-19",
+  start_time: "18:00", end_time: "21:30", web_mode: null,
+  max_participants: 12, current_participants: 2, price_override: null,
+  web_title: null, web_schedule: null, location: "Montrouge",
+  formations: { title: "Formation VTC", category: "vtc", price: 990 },
+};
+const morning = { ...evening, id: "morning", start_date: "2027-02-15", start_time: "09:30", end_time: "16:30" };
+const closed = { ...evening, id: "closed", start_date: "2027-01-11", end_date: "2027-01-22" };
+const dialog = () => within(screen.getByRole("dialog"));
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const field = (name: string) => dialog().getByRole("textbox", { name });
+const values = {
+  Nom: "Essai", Prénom: "Camille", "Adresse e-mail": "test@example.com", Téléphone: "0639980012",
+  "Adresse postale": "3 rue Test", "Code postal": "92120", Ville: "Montrouge",
+  "Numéro de carte professionnelle": "075TEST1234",
+};
+function fill() {
+  for (const [name, value] of Object.entries(values)) {
+    const input = dialog().queryByRole("textbox", { name });
+    if (input) fireEvent.change(input, { target: { value } });
+  }
+}
+async function load(path = "/", rows: PublicSession[] = [morning, evening, closed]) {
+  window.history.replaceState(null, "", path);
+  vi.mocked(fetchPublicSessions).mockImplementation(async ({ id } = {}) => id ? rows.filter((s) => s.id === id) : rows);
+  await act(async () => { render(<HelmetProvider><Storefront /></HelmetProvider>); });
+}
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-21T11:00Z"));
+  vi.stubEnv("VITE_CRM_LEADS_MODE", "test");
+  insert.mockResolvedValue({ error: null });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.resetAllMocks();
+  window.history.replaceState(null, "", "/");
+});
+
+it("change du soir à la journée sans perdre les coordonnées et vérifie uniquement le nouveau créneau", async () => {
+  await load("/?objectif=premiere-carte&metier=vtc&rythme=soir#planning");
+  click(/Demander une place · Soir · 8/);
+  fill();
+  click("Modifier");
+  expect(screen.queryByRole("textbox")).toBeNull();
+  click(/Journée · du 15 au 19 février/);
+  expect(field("Nom")).toHaveValue("Essai");
+  expect(field("Prénom")).toHaveValue("Camille");
+  expect(field("Adresse postale")).toHaveValue("3 rue Test");
+  expect(field("Adresse e-mail")).toHaveValue("test@example.com");
+  expect(window.location.search).toBe("?objectif=premiere-carte&metier=vtc&rythme=journee");
+  click("Demander une place");
+  await screen.findByText("Demande enregistrée");
+  expect(fetchPublicSessions).toHaveBeenLastCalledWith({ id: morning.id });
+  expect(insert).toHaveBeenCalledOnce();
+  expect(insert.mock.calls[0][0].session_id).toBe(morning.id);
+});
+
+it("oublie les coordonnées si le candidat quitte le sélecteur", async () => {
+  await load();
+  click(/Demander une place · Soir · 8/);
+  fill();
+  click("Modifier");
+  click("Fermer la fenêtre");
+  click(/Demander une place · Soir · 8/);
+  for (const input of dialog().getAllByRole("textbox")) expect(input).toHaveValue("");
+  expect(insert).not.toHaveBeenCalled();
+});
+
+it("un refus de dossier clos ouvre les choix admissibles, sans choisir ni saisir à la place du candidat", async () => {
+  await load();
+  fireEvent.click(screen.getByText("Janvier 2027"));
+  click(/11 au 22 janvier · Soir/);
+  click("Non, voir les autres dates");
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(dialog().getByRole("button", { name: /Soir · du 8 au 19 février/ })).toBeVisible();
+  expect(dialog().queryByText(/11 au 22 janvier/)).toBeNull();
+  click(/Journée · du 15 au 19 février/);
+  expect(field("Nom")).toHaveValue("");
+  expect(insert).not.toHaveBeenCalled();
+});
+
+it("un lien partagé conserve projet, métier, rythme et campagne à la réouverture", async () => {
+  const taxiMoto = { ...evening, id: "moto", formations: { ...evening.formations, category: "vmdtr" } };
+  await load("/?utm_source=exemple", [morning, taxiMoto]);
+  click("Devenir taxi moto");
+  click("Voir les dates du soir · Première carte Moto-taxi");
+  const path = window.location.href;
+  expect(path).toContain("?utm_source=exemple&objectif=premiere-carte&metier=vmdtr&rythme=soir#planning");
+  cleanup();
+  await load(path, [morning, taxiMoto]);
+  const agenda = within(screen.getByRole("region", { name: "Prochaines sessions" }));
+  expect(agenda.getByRole("button", { name: "Moto-taxi" })).toHaveAttribute("aria-pressed", "true");
+  expect(agenda.getByText("Première carte · Soir")).toBeVisible();
+  expect(agenda.getByText(/Soir · 8 au 19 février/)).toBeVisible();
+});
+
+it("affiche le prix de renouvellement, le métier et la durée même sans session publiée", async () => {
+  await load("/?objectif=renouvellement&metier=taxi#planning");
+  const agenda = screen.getByRole("region", { name: "Prochaines sessions" });
+  expect(agenda).toHaveTextContent("Renouvellement · Taxi");
+  expect(agenda).toHaveTextContent("250 € · 14 h");
+  expect(agenda).not.toHaveTextContent("990 €");
+});
+
+it.each(["75", "92"])("conserve le département %s dans la demande de dates de mobilité", async (sector) => {
+  await load("/?objectif=mobilite&metier=taxi&departement=" + sector + "#planning", []);
+  click(/Recevoir les dates · Mobilité Taxi/);
+  fill();
+  click("Recevoir les dates");
+  await screen.findByText("Demande enregistrée");
+  expect(insert.mock.calls[0][0].message).toContain("Secteur Taxi " + sector);
+});
+
+it("filtre la mobilité sur le département choisi et le conserve dans la préinscription", async () => {
+  const destination = (number: string) => ({
+    ...morning, id: "departement-" + number,
+    formations: { title: "Mobilité Taxi " + number, category: "mobilite-taxi", price: 440 },
+  });
+  await load("/?objectif=mobilite&metier=taxi&departement=92#planning", [destination("75"), destination("92")]);
+  click(/Demander une place · Mobilité 92/);
+  fill();
+  click("Demander une place");
+  await screen.findByText("Demande enregistrée");
+  expect(insert.mock.calls[0][0].session_id).toBe("departement-92");
+  expect(insert.mock.calls[0][0].message).toContain("Secteur Taxi 92");
+});
+
+it("évite le choix implicite de Paris pour une demande de mobilité sans département", async () => {
+  await load("/?objectif=mobilite&metier=taxi#planning", []);
+  click(/Recevoir les dates · Mobilité Taxi/);
+  fill();
+  expect(screen.getByLabelText("Secteur Taxi")).toHaveValue("");
+  click("Recevoir les dates");
+  expect(screen.getByRole("alert")).toHaveTextContent("Choisissez le département");
+  expect(insert).not.toHaveBeenCalled();
+});
+
+it("n'accepte que les combinaisons prévues par le planning", () => {
+  const read = (search: string) => planningProject({ hash: "#planning", search });
+  expect(read("?objectif=mobilite&metier=vtc")).toBeUndefined();
+  expect(read("?objectif=passerelle&metier=taxi&rythme=XX&departement=99")).toEqual({ job: "taxi", kind: "bridge" });
+  expect(read("?objectif=mobilite&metier=taxi&rythme=soir&departement=75")).toEqual({ job: "taxi", kind: "mobility", sector: "75" });
+  expect(planningSearch("?utm_id=A&rythme=soir&departement=75", { kind: "renew", job: "vtc" }))
+    .toBe("?utm_id=A&objectif=renouvellement&metier=vtc");
+});
+
+
+it("synchronise le lien et le choix d’horaire avec la navigation réelle de l’accueil", async () => {
+  window.history.replaceState(null, "", "/?utm_source=exemple");
+  vi.mocked(fetchPublicSessions).mockResolvedValue([morning, evening]);
+  await act(async () => {
+    render(<BrowserRouter><HelmetProvider><Index /></HelmetProvider></BrowserRouter>);
+  });
+  click("Voir les dates du soir · Première carte VTC");
+  expect(window.location.search).toContain("metier=vtc&rythme=soir");
+  click(/Demander une place · Soir · 8/);
+  fill();
+  click("Modifier");
+  click(/Journée · du 15 au 19 février/);
+  expect(window.location.search).toBe("?utm_source=exemple&objectif=premiere-carte&metier=vtc&rythme=journee");
+  expect(field("Nom")).toHaveValue("Essai");
+  expect(insert).not.toHaveBeenCalled();
+});
+
+it("conserve le raccourci moto-taxi avant même le choix d’un horaire", async () => {
+  await load("/?utm_source=exemple");
+  click("Devenir taxi moto");
+  const path = window.location.href;
+  expect(path).toContain("?utm_source=exemple&objectif=premiere-carte&metier=vmdtr#formules");
+  cleanup();
+  await load(path);
+  expect(screen.getByRole("heading", { name: /première carte Moto-taxi/ })).toBeVisible();
+  click("Demander un rappel");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Première carte Moto-taxi");
+});
+
+it("suit le métier comparé jusqu’au rappel pédagogique, sans coordonnées dans le lien", async () => {
+  await load("/?utm_source=exemple");
+  const jobs = within(screen.getByRole("group", { name: "Métier à comparer" }));
+  fireEvent.click(jobs.getByRole("button", { name: "Taxi" }));
+  const nav = within(screen.getByRole("navigation", { name: "Navigation principale" }));
+  fireEvent.click(nav.getByRole("button", { name: "L’école" }));
+  const path = window.location.href;
+  expect(path).toContain("?utm_source=exemple&objectif=premiere-carte&metier=taxi#ecole");
+  cleanup();
+  await load(path);
+  click("Demander un rappel");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Première carte Taxi");
+  fill();
+  fireEvent.click(dialog().getByRole("button", { name: "Être rappelé" }));
+  await screen.findByText("Demande enregistrée");
+  expect(insert.mock.calls[0][0]).toMatchObject({ formation_title: "TAXI", session_id: null });
+  expect(window.location.href).toBe(path);
+});
+
+it("garde le tarif de session de la carte au comparatif, au devis et à la demande", async () => {
+  await load("/", [morning, { ...evening, price_override: 950 }]);
+  const cards = within(document.getElementById("formules")!).getAllByRole("article");
+  expect(cards[0]).toHaveTextContent("4 × 247,50 € avec Alma");
+  expect(cards[1]).toHaveTextContent("950 €");
+  expect(cards[1]).not.toHaveTextContent(/990|Alma/);
+  expect(cards[2]).not.toHaveTextContent("Alma");
+  for (const card of cards) expect(card).toHaveTextContent("2ᵉ passage · Retour en cours ou véhicule, hors nouveaux frais CMA");
+  click("Comparer les prix · Première carte VTC · Le soir");
+  expect(screen.getByRole("dialog")).toHaveTextContent("354 € de pratique");
+  expect(dialog().getByRole("button", { name: /Garder · Le soir · 950\s€/ })).toBeVisible();
+  expect(dialog().getByRole("button", { name: /Choisir · En journée · 990\s€/ })).toBeVisible();
+  fireEvent.click(dialog().getByText("J’ai déjà un devis"));
+  fireEvent.change(dialog().getByLabelText(/Votre devis/), { target: { value: "354" } });
+  expect(screen.getByRole("dialog")).toHaveTextContent("Même prix pour les deux formules.");
+  click(/Garder · Le soir · 950\s€/);
+  click(/Demander une place · Soir · 8/);
+  expect(screen.getByRole("dialog")).toHaveTextContent("950 €");
+  fill();
+  click("Demander une place");
+  await screen.findByText("Demande enregistrée");
+  expect(insert.mock.calls[0][0].message).toMatch(/Prix affiché 950\s€/);
+});
+
+it("n’invente aucun échéancier pour un tarif à confirmer", async () => {
+  await load("/", [{ ...evening, formations: { ...evening.formations, price: null } }]);
+  const card = within(document.getElementById("formules")!).getAllByRole("article")[1];
+  expect(card).toHaveTextContent("Tarif sur demande");
+  expect(card).not.toHaveTextContent(/990|Alma/);
+  click("Comparer les prix · Première carte VTC · Le soir");
+  expect(screen.getByRole("dialog")).toHaveTextContent("Demandez le tarif");
+  expect(dialog().queryByText("J’ai déjà un devis")).toBeNull();
+});

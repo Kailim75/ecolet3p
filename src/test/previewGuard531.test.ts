@@ -1,0 +1,67 @@
+import { readFileSync } from "node:fs";
+import { afterEach, expect, it, vi } from "vitest";
+import { previewFetch, isSitePreview } from "@/lib/sitePreview";
+import { syncAnalyticsConsent } from "@/lib/analytics";
+import { trackLeadConversion } from "@/lib/trackConversion";
+import { exams } from "@/components/preview52/schedule";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+function preview() {
+  vi.stubEnv("MODE", "production");
+  vi.stubEnv("PROD", true);
+  vi.stubEnv("VITE_SUPABASE_URL", undefined);
+  vi.stubEnv("VITE_CRM_LEADS_MODE", "live");
+  vi.stubGlobal("location", new URL("https://preview--ecolet3p.lovable.app/contact?mode=live"));
+}
+
+it.each([
+  ["POST", "/rest/v1/contact_requests"],
+  ["POST", "/rest/v1/pre_registrations"],
+  ["PATCH", "/rest/v1/formation_sessions"],
+  ["POST", "/functions/v1/create-alma-payment"],
+  ["POST", "/functions/v1/notify-new-appointment"],
+  ["POST", "/functions/v1/confirm-appointment"],
+  ["POST", "/functions/v1/driving-booking"],
+  ["GET", "/rest/v1/exam_results"],
+  ["GET", "/functions/v1/exam-results-v2"],
+  ["GET", "/storage/v1/object/essai"],
+])("bloque %s %s avant le réseau", async (method, path) => {
+  preview();
+  const send = vi.fn();
+  expect(isSitePreview()).toBe(true);
+  expect((await previewFetch(send)("https://essai.example.com" + path, { method })).status).toBe(403);
+  expect(send).not.toHaveBeenCalled();
+});
+
+it("conserve l’accès au planning public et aux ressources de la vitrine", async () => {
+  preview();
+  const send = vi.fn().mockResolvedValue(new Response("[]"));
+  await previewFetch(send)("https://essai.example.com/rest/v1/formation_sessions?select=id");
+  await previewFetch(send)("/images/formation.jpg");
+  expect(send).toHaveBeenCalledTimes(2);
+});
+
+it("ne génère aucune conversion sur l’aperçu", () => {
+  preview();
+  const gtag = vi.fn();
+  vi.stubGlobal("gtag", gtag);
+  expect(syncAnalyticsConsent()).toBe(false);
+  trackLeadConversion();
+  expect(gtag).not.toHaveBeenCalled();
+});
+
+it("conserve le calendrier francilien de novembre", () => {
+  expect(exams[8]).toEqual({ written: "2027-11-16", cutoff: "2027-10-15" });
+});
+
+it("maintient la fermeture de l’ancien envoi de confirmation de rendez-vous", () => {
+  const config = readFileSync("supabase/config.toml", "utf8");
+  const handler = readFileSync("supabase/functions/confirm-appointment/index.ts", "utf8");
+  expect(config).toMatch(/\[functions\.confirm-appointment\]\s+verify_jwt\s*=\s*true/);
+  expect(handler).toMatch(/Deno\.serve\(\(\) => new Response\(null,\s*\{\s*status:\s*410,/);
+  expect(handler).not.toMatch(/\b(?:fetch|import|Resend|sendEmail|Deno\.env)\b/i);
+});

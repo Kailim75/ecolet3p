@@ -31,6 +31,8 @@ export default defineConfig(({ mode }) => ({
     imagetools(),
     mode === "development" && componentTagger(),
     ViteImageOptimizer({
+      // Les logos SVG sont livrés tels quels. Seules les images matricielles sont optimisées.
+      exclude: /\.svg$/i,
       png: {
         quality: 80,
       },

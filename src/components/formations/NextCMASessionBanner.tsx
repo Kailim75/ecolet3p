@@ -1,50 +1,27 @@
 import { Link } from "react-router-dom";
-import { CalendarDays, ArrowRight, Clock } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { getNextSession, admissibiliteSessions } from "@/data/cmaCalendarData";
+import { CalendarDays, ArrowRight } from "lucide-react";
+import { jour, useCmaCalendar } from "@/hooks/useCmaCalendar";
 
 const NextCMASessionBanner = () => {
-  const next = getNextSession(admissibiliteSessions);
+  const { next } = useCmaCalendar();
   if (!next) return null;
-
   return (
     <section className="py-8 md:py-12">
       <div className="container-custom">
-        <div
-          className="rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center gap-5 md:gap-8"
-          style={{
-            background: "linear-gradient(135deg, rgba(26,82,118,0.04) 0%, rgba(27,77,62,0.04) 100%)",
-            border: "1px solid rgba(26,82,118,0.12)",
-          }}
-        >
-          <div className="flex items-center gap-4 flex-shrink-0">
-            <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center"
-              style={{ backgroundColor: "rgba(26,82,118,0.1)" }}
-            >
-              <CalendarDays className="w-6 h-6" style={{ color: "#1A5276" }} />
-            </div>
-          </div>
-
+        <div className="rounded-2xl border border-[#dfd5bb] bg-[#f8f6ed] p-5 md:p-8 flex flex-col md:flex-row md:items-center gap-5 text-[#153d30]">
+          <CalendarDays aria-hidden="true" size={28} className="shrink-0 text-[#805c15]" />
           <div className="flex-1 min-w-0">
-            <h3 className="font-serif font-bold text-base md:text-lg mb-1" style={{ color: "#1A1A1A" }}>
-              Prochaine session CMA : {next.session} 2026
-            </h3>
-            <p className="text-sm flex items-center gap-1.5" style={{ color: "#666" }}>
-              <Clock className="w-3.5 h-3.5 flex-shrink-0" />
-              Date limite d'inscription : <strong style={{ color: "#D35400" }}>{next.inscriptionDeadline}</strong>
+            <h3 className="font-bold text-lg mb-1">Écrit CMA à partir du {jour(next.written)}</h3>
+            <p className="text-sm">
+              Dossier et paiement à faire valider par la CMA avant le <strong>{jour(next.cutoff)} à 12 h</strong>, heure de Paris.
             </p>
           </div>
-
-          <Button asChild variant="outline" className="rounded-xl font-semibold flex-shrink-0 hover:text-[#1A5276] hover:border-[#1A5276]">
-            <Link to="/calendrier-examens">
-              Voir le calendrier complet <ArrowRight className="w-4 h-4 ml-1.5" />
-            </Link>
-          </Button>
+          <Link className="inline-flex items-center gap-2 font-semibold underline underline-offset-4" to="/calendrier-examens">
+            Calendrier et frais CMA <ArrowRight aria-hidden="true" size={18} />
+          </Link>
         </div>
       </div>
     </section>
   );
 };
-
 export default NextCMASessionBanner;
