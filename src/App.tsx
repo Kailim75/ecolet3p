@@ -75,6 +75,7 @@ const AuditRentabilite = lazy(() => import("./pages/SimulateurRevenus"));
 const AuditRentabiliteChauffeur = lazy(() => import("./pages/AuditRentabiliteChauffeur"));
 const FormationDepartement = lazy(() => import("./pages/FormationDepartement"));
 const Resultats = lazy(() => import("./pages/Resultats"));
+const MaCarteProfessionnelle = lazy(() => import("./pages/MaCarteProfessionnelle"));
 
 const queryClient = new QueryClient();
 
@@ -130,6 +131,7 @@ const App = () => {
                       <Route path="/paiement" element={<Paiement />} />
                       <Route path="/calendrier-examens" element={<CalendrierExamens />} />
                       <Route path="/resultats" element={<Resultats />} />
+                      <Route path="/ma-carte-professionnelle" element={<MaCarteProfessionnelle />} />
                       <Route path="/services/location-vehicule-examen" element={<LocationVehiculeExamen />} />
                       <Route path="/passerelle-vtc-taxi" element={<PasserelleVtcTaxi />} />
                       <Route path="/formation-accessibilite-pmr" element={<FormationAccessibilitePMR />} />

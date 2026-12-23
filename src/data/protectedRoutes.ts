@@ -25,6 +25,7 @@ export const PROTECTED_ROUTES = new Set([
   "/paiement",
   "/calendrier-examens",
   "/resultats",
+  "/ma-carte-professionnelle",
   "/services/location-vehicule-examen",
   "/passerelle-vtc-taxi",
   "/formation-accessibilite-pmr",
