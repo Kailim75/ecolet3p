@@ -279,7 +279,8 @@ function Registration(props: Props) {
               </div>
             ) : objective ? (
               <div className="v52-stack">
-                <div className="v52-options" role="group" aria-label="Objectif">
+                <div className="v52-options" role="group" aria-label="Objectif"
+                  style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
                   {(Object.keys(objectives) as Objective[]).map((kind) => (
                     <button
                       key={kind}
@@ -290,7 +291,8 @@ function Registration(props: Props) {
                         else setChoice({ offer: { choose: kind }, changed: true });
                       }}
                     >
-                      {objectives[kind][0]} · {objectives[kind][1]}
+                      <strong style={{ display: "block" }}>{objectives[kind][0]}</strong>
+                      <small style={{ display: "block", fontWeight: 400 }}>{objectives[kind][1]}</small>
                     </button>
                   ))}
                 </div>

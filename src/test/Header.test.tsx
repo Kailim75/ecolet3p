@@ -4,7 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 import Header from "@/components/layout/Header";
 
 const show = (url = "/a-propos") => render(<MemoryRouter initialEntries={[url]}><Header /></MemoryRouter>);
-const href = (name: string, scope = screen) => scope.getAllByRole("link", { name })[0].getAttribute("href");
+const href = (name: string, scope: Pick<typeof screen, "getAllByRole"> = screen) =>
+  scope.getAllByRole("link", { name })[0].getAttribute("href");
 
 describe("Header", () => {
   it("renders the logo link to home", () => {
