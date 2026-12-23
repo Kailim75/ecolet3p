@@ -413,7 +413,11 @@ const Resultats = () => {
         if (current === requestId.current) expire();
         return;
       }
-      if (validToken && Array.isArray(data.results) && data.results.length === 1 && Array.isArray(data.results[0]?.subjects)) {
+      // L'accès est contrôlé par le serveur. Refuser aussi une réponse ancienne
+      // ou incohérente avant d'afficher les notes ou d'ouvrir la conduite.
+      if (validToken && Array.isArray(data.results) && data.results.length === 1 &&
+          data.results[0]?.dossier_number === dossierNumber.padStart(8, "0") &&
+          Array.isArray(data.results[0].subjects)) {
         activeToken.current = data.sessionToken;
         setDossier("");
         setBirth("");

@@ -108,6 +108,21 @@ describe("Résultats et conduite", () => {
     expect(document.querySelector("article")).toBeNull();
   });
   it.each([
+    [{ ...valid.results[0], dossier_number: "00002222" }],
+    [{ ...valid.results[0], dossier_number: undefined }],
+    [valid.results[0], valid.results[0]],
+  ].map(results => ({ results })))("ferme la session si le dossier rendu ne correspond pas exactement à la demande %#", async ({ results }) => {
+    mount();
+    invoke.mockResolvedValueOnce({ data: { ...valid, results } }).mockResolvedValueOnce({ data: { status: "ok" } });
+    await submit();
+    expect(document.querySelector("article")).toBeNull();
+    expect(screen.queryByText(/FICTIF/)).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(invoke).toHaveBeenLastCalledWith("driving-booking", {
+      body: { action: "logout", sessionToken: token },
+    });
+  });
+  it.each([
     ["rate_limited", /Trop de tentatives/],
     ["not_found", /Accès impossible/],
   ])("rend le refus %s", async (status, message) => {
