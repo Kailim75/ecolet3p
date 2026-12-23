@@ -515,6 +515,7 @@ const Resultats = () => {
                   id="access-code"
                   type="password"
                   autoComplete="off"
+                  autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
                   maxLength={64}

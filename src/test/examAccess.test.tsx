@@ -87,6 +87,16 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe("Résultats et conduite", () => {
+  it("masque le code personnel et désactive la saisie assistée", () => {
+    mount();
+    const secret = screen.getByLabelText("Code confidentiel de l’école");
+    expect(secret.getAttribute("type")).toBe("password");
+    expect(secret.getAttribute("autocomplete")).toBe("off");
+    expect(secret.getAttribute("autocorrect")).toBe("off");
+    expect(secret.getAttribute("spellcheck")).toBe("false");
+    expect(secret.hasAttribute("required")).toBe(true);
+    expect(invoke).not.toHaveBeenCalled();
+  });
   it("refuse un code mal formé avant la demande", async () => {
     mount();
     await submit("x".repeat(20));
