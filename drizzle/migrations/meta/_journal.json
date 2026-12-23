@@ -99,6 +99,13 @@
       "when": 1798031001186,
       "tag": "0013_practical_exams_result",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798033679310,
+      "tag": "0014_exam_code_by_email",
+      "breakpoints": true
     }
   ]
 }

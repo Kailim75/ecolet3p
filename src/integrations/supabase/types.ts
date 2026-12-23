@@ -1015,6 +1015,15 @@ export type Database = {
         }
         Returns: string
       }
+      request_exam_code: {
+        Args: {
+          p_birth_date: string
+          p_code_hash: string
+          p_dossier: string
+          p_ip_hash: string
+        }
+        Returns: Json
+      }
     }
     Enums: {
       app_role: "admin" | "user"
