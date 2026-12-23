@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
+import MobilityRedirect from "@/components/formations/MobilityRedirect";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import CourseActions from "@/components/formations/CourseActions";
@@ -30,6 +31,24 @@ const open: PublicSession = {
 };
 const closed = { ...open, id: "janvier", start_date: "2027-01-11", end_date: "2027-01-22" };
 const full = { ...open, id: "complet", start_date: "2027-02-01", current_participants: 12 };
+
+it.each(["75", "92", ""])("ouvre le planning de mobilité Taxi pour le secteur %s et non la passerelle", (sector) => {
+  function Destination() {
+    const { search, hash } = useLocation();
+    return <output>{search + hash}</output>;
+  }
+  render(
+    <MemoryRouter initialEntries={["/formations/mobilite?utm_source=google&departement=" + sector + "&nom=test"]}>
+      <Routes>
+        <Route path="/formations/mobilite" element={<MobilityRedirect />} />
+        <Route path="/" element={<Destination />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("status").textContent).toBe(
+    "?utm_source=google&objectif=mobilite&metier=taxi" + (sector ? "&departement=" + sector : "") + "#planning",
+  );
+});
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });

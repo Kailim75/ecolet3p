@@ -26,6 +26,7 @@ const siloServices = [
   { name: "Renouvellement VTC", path: "/formations/continue-vtc" },
   { name: "Renouvellement Taxi", path: "/formations/continue-taxi" },
   { name: "Renouvellement VMDTR", path: "/formations/continue-vmdtr" },
+  { name: "Mobilité Taxi · Paris et Hauts-de-Seine", path: "/formations/mobilite" },
   { name: "Récupération de points", path: "/stage-recuperation-points" },
   { name: "Accessibilité PMR", path: "/formation-accessibilite-pmr" },
   { name: "Location véhicule examen", path: "/services/location-vehicule-examen" },

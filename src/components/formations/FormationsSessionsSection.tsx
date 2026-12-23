@@ -63,7 +63,7 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred }: Props
           {status === "ready" && (
             <p className="text-muted-foreground max-w-2xl mx-auto">
               {dates.length
-                ? category?.startsWith("continue-")
+                ? category?.startsWith("continue-") || category === "mobilite-taxi"
                   ? "Choisissez votre stage. L’école vous confirme ensuite votre place."
                   : "L’école confirme votre place en cours. L’inscription à l’examen est une démarche distincte."
                 : <>Aucune date à venir pour le moment. <Link className="underline" to="/contact">Demander un rappel</Link></>}

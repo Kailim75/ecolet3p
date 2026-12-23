@@ -7,7 +7,6 @@ const routeImports: Record<string, () => Promise<unknown>> = {
   "/formations/taxi": () => import("@/pages/FormationTaxi"),
   "/formations/vtc": () => import("@/pages/FormationVTC"),
   "/formations/vmdtr": () => import("@/pages/FormationVMDTR"),
-  "/formations/mobilite": () => import("@/pages/FormationMobilite"),
   "/a-propos": () => import("@/pages/About"),
   "/contact": () => import("@/pages/Contact"),
   "/blog": () => import("@/pages/Blog"),

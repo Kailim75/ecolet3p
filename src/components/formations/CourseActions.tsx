@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { planningSearch } from "@/components/preview52/entry";
+import { courseHome } from "./courseLinks";
 import { compatible, sessionProject } from "@/components/preview52/schedule";
 import { jobs, type Project } from "@/components/preview52/types";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
@@ -12,23 +12,11 @@ interface CourseActionsProps {
   light?: boolean;
 }
 
-// Conservation locale des seuls paramètres de campagne sur les liens internes.
-// Le suivi reste soumis aux préférences existantes, sans nouvelle balise.
-function campaign(search: string) {
-  const input = new URLSearchParams(search);
-  const output = new URLSearchParams();
-  for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_id", "utm_content", "utm_term", "gclid"]) {
-    const value = input.get(key);
-    if (value && /^[a-z0-9._~ -]{1,180}$/i.test(value)) output.set(key, value);
-  }
-  return output.toString();
-}
-
 export default function CourseActions({ project, next, onRequest, light }: CourseActionsProps) {
   const match = next && (!project || compatible(next, project)) ? next : undefined;
   const sessionJob = match && sessionProject(match)?.job;
   const { search } = useLocation();
-  const home = "/" + planningSearch(campaign(search), project);
+  const home = courseHome(search, project);
   const primary = "inline-flex min-h-12 items-center justify-center rounded-lg px-5 py-3 font-bold " +
     (light ? "bg-[#103628] text-white hover:bg-[#184935]" : "bg-[#e7c173] text-[#103628] hover:bg-[#f8dca0]");
   const secondary = "inline-flex min-h-11 items-center justify-center font-semibold underline underline-offset-4 " +

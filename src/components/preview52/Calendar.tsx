@@ -517,6 +517,11 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
           return (
             <div className="calendar-family" role="group" aria-label={families[kind]} key={kind}>
               <p className="calendar-family-title">{families[kind]}</p>
+              {kind === "mobility" && !sessions.length && (
+                <p className="calendar-none">
+                  Paris · {rates.dureeMobilite75Heures} h ou Hauts-de-Seine · {rates.dureeMobilite92Heures} h · {rates.mobiliteGeographique} €
+                </p>
+              )}
               {!sessions.length && <p className="calendar-none">Aucune date publiée pour le moment.</p>}
               <div className="month-grid">{cards(sorted.slice(0, 2))}</div>
               {!!extra.length && (
@@ -634,7 +639,8 @@ export default function Calendar(props: Props) {
                 ? price + " · " + rates.dureeContinueHeures + " h"
                 : price +
                   (project.sector === "75" ? " · " + rates.dureeMobilite75Heures + " h"
-                    : project.sector === "92" ? " · " + rates.dureeMobilite92Heures + " h" : "")}
+                    : project.sector === "92" ? " · " + rates.dureeMobilite92Heures + " h"
+                      : " · Paris " + rates.dureeMobilite75Heures + " h · Hauts-de-Seine " + rates.dureeMobilite92Heures + " h")}
             </span>
           </p>
         )}
