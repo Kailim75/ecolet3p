@@ -193,24 +193,28 @@ describe("Résultats et conduite", () => {
     ]);
     expect(screen.getByText(/Votre séance est réservée/)).toBeTruthy();
   });
-  it("affiche la réussite à la pratique sans convocation ni réservation", async () => {
+  it.each([
+    ["admis", "Admis à l'examen", /attestation d'aptitude/],
+    ["non_admis", "Non admis à l'épreuve pratique", /Télécharger mon résultat/],
+  ])("affiche la décision pratique %s et son document, sans convocation ni réservation", async (outcome, title, link) => {
     mount();
-    const practicalExam = { exam_date: "2026-12-01", convocationUrl: "https://test.invalid/convocation", admitted: true };
+    const practicalExam = { exam_date: "2026-12-01", convocationUrl: "https://test.invalid/convocation", outcome, resultDocumentUrl: "https://test.invalid/decision" };
     invoke.mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam }] } });
     await submit();
-    expect(screen.getByRole("heading", { name: "Admis à l'examen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: title })).toBeTruthy();
     expect(screen.getByText(/l'épreuve pratique du 01\/12\/2026/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe("https://test.invalid/decision");
     expect(screen.queryByText(/Télécharger ma convocation/)).toBeNull();
     expect(invoke).toHaveBeenCalledTimes(1);
   });
-  it.each([false, undefined])("n'annonce aucune décision pratique si elle n'est pas connue (%s)", async (admitted) => {
+  it.each([{ outcome: null }, {}, { admitted: false }])("n'annonce aucune décision pratique si elle n'est pas connue %#", async (decision) => {
     mount();
     invoke
-      .mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam: { exam_date: "2026-12-01", admitted } }] } })
+      .mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam: { exam_date: "2026-12-01", ...decision } }] } })
       .mockResolvedValueOnce({ data: { status: "ok", slots: [], bookings: [], maxBookings: 1 } });
     await submit();
     expect(screen.getByRole("heading", { name: "Admissible" })).toBeTruthy();
-    expect(screen.queryByText(/pratique réussie/)).toBeNull();
+    expect(screen.queryByText(/pratique réussie|Non admis/)).toBeNull();
   });
   it("ferme localement même si la révocation réseau échoue", async () => {
     mount();
