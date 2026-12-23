@@ -1,6 +1,6 @@
 import { useState } from "react";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
-import type { Job } from "@/components/preview52/types";
+import { jobs, type Job } from "@/components/preview52/types";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
 import { motion } from "framer-motion";
@@ -181,7 +181,7 @@ const LocationVehiculeExamen = () => {
       </div>
 
       {/* Hero Section */}
-      <section className="py-16 lg:py-20 bg-cream">
+      <section className="py-8 lg:py-14 bg-cream">
         <div className="container mx-auto px-4">
           <div className="max-w-4xl mx-auto text-center">
             <motion.div
@@ -198,10 +198,26 @@ const LocationVehiculeExamen = () => {
                 <SeoH1Text path="/services/location-vehicule-examen" />
               </h1>
               
-              <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-                Véhicule conforme aux exigences réglementaires de la CMA, mis à disposition le jour de votre examen
-                avec 2 heures de conduite préparatoire incluses. Service réservé aux candidats libres, pour les examens
-                VTC, Taxi et VMDTR en Île-de-France. Avec les formules Essentiel et Premium en salle, le véhicule d’examen est déjà inclus.
+              <p className="text-base md:text-lg text-forest mb-4 max-w-2xl mx-auto">
+                Candidat libre en Île-de-France ? Choisissez votre véhicule pour le jour de l’examen.
+                Le prix comprend 2 h de conduite préparatoire et l’accompagnement sur place.
+              </p>
+              <div role="group" aria-label="Véhicule pour candidat libre" className="mx-auto flex flex-wrap justify-center gap-2">
+                {vehicleServices.map(service => (
+                  <button
+                    key={service.id}
+                    type="button"
+                    className="min-h-12 px-4 py-3 bg-[#103628] rounded-lg text-white hover:bg-[#184935] font-bold"
+                    aria-haspopup="dialog"
+                    onClick={() => setVehicle(service.id)}
+                  >
+                    {jobs[service.id]} · <span className="text-[#e7c173]">{service.price} €</span>
+                  </button>
+                ))}
+              </div>
+              <p className="my-4 text-sm text-forest">
+                Préparez votre convocation. L’école confirme la disponibilité après votre demande.
+                Avec la formule Essentiel ou Premium en salle, le véhicule est déjà inclus.
               </p>
               <p className="mx-auto max-w-2xl rounded-xl border border-gold/50 bg-card p-4 text-forest">
                 <strong>Vous suivez notre formation en ligne ?</strong> Le tarif candidat libre ne s’applique pas.

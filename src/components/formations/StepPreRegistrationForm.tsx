@@ -161,7 +161,7 @@ function Registration(props: Props) {
           <header>
             <Dialog.Description>
               {mode === "simulate"
-                ? "Aperçu V5.3.3 · Sans envoi"
+                ? "Aperçu V6 · Sans envoi"
                 : mode === "test"
                   ? "Essai · Coordonnées fictives uniquement"
                   : "École T3P · Montrouge"}

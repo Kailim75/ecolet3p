@@ -1,11 +1,14 @@
+import CourseActions from "@/components/formations/CourseActions";
+import type { PublicSession } from "@/lib/publicSessions";
+import type { Project } from "@/components/preview52/types";
 import { GoogleReviews, ExamSupport } from "@/components/formations/SchoolCommitments";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import DynamicSEOHead, { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
 import { getPageSeo } from "@/lib/seoPages";
 import {
-  Clock, Euro, Check, ArrowRight, Phone, Star,
-  Home, ChevronRight, GraduationCap, Users,
+  Check, ArrowRight, Phone, Star,
+  Home, ChevronRight, Users,
   Calendar, Trophy
 } from "lucide-react";
 import FormationsSessionsSection from "./FormationsSessionsSection";
@@ -94,7 +97,7 @@ interface FormationPageProps {
 const FormationPageTemplate = ({
   title, description, canonical,
   heroImage, heroImageWebp, badge, badgeIcon: BadgeIcon, heading, subheading,
-  duration, price, thirdTag,
+  price,
   category, profession, programModules, prerequisites,
   faqs, relatedLinks, seoContent, programTotal,
   includes, crossSellLinks, blogLinks, ctaTitle,
@@ -194,7 +197,11 @@ const FormationPageTemplate = ({
     ]
   };
 
-  const ThirdIcon = thirdTag.icon;
+  const [next, setNext] = useState<PublicSession>();
+  const project: Project = {
+    kind: "initial", job: profession,
+    format: rhythm === "soiree" ? "night" : rhythm === "journee" ? "day" : undefined,
+  };
 
   return (
     <Layout>
@@ -230,7 +237,7 @@ const FormationPageTemplate = ({
       </div>
 
       {/* Hero */}
-      <section className="relative py-16 lg:py-24 bg-primary overflow-hidden">
+      <section className="relative py-8 lg:py-14 bg-primary overflow-hidden">
         <div className="absolute inset-0">
           <picture>
             {heroImageWebp && <source type="image/webp" srcSet={heroImageWebp} />}
@@ -257,38 +264,15 @@ const FormationPageTemplate = ({
             </h1>
             <p className="text-white/80 text-base md:text-lg mb-6 max-w-2xl">{subheading}</p>
 
-            <div className="flex flex-wrap gap-3 mb-8">
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Clock className="w-4 h-4" /> {duration}
-              </span>
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Euro className="w-4 h-4 shrink-0" />
-                <span>En salle, <strong className="whitespace-nowrap">4 × {instalment}</strong> sous réserve d’acceptation par Alma</span>
-              </span>
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <ThirdIcon className="w-4 h-4" /> {thirdTag.label}
-              </span>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={() => setRegistration("essentiel")}
-                className="btn-cta-orange px-8 py-4 text-base font-bold rounded-lg inline-flex items-center justify-center gap-2"
-              >
-                <GraduationCap className="w-5 h-5" /> Demander une place
-              </button>
-              <Link
-                to={`/contact?projet=${profession}#formulaire`}
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-lg border-2 border-white text-white font-bold hover:bg-white hover:text-primary transition-all"
-              >
-                <Phone className="w-5 h-5" /> Nous contacter
-              </Link>
-            </div>
+            <p className="mb-5 text-white">
+              En salle, <strong className="text-[#e7c173]">4 × {instalment}</strong> sous réserve d’acceptation par Alma.
+            </p>
+            <CourseActions project={project} next={next} onRequest={() => setRegistration("essentiel")} />
           </div>
         </div>
       </section>
 
-      <FormationsSessionsSection category={category} />
+      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} />
 
       {/* Reassurance bar */}
       <section className="bg-muted py-6 border-b border-border">

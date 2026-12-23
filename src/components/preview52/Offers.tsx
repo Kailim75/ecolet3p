@@ -240,19 +240,9 @@ function GuaranteeText() {
   );
 }
 
-export function Commitments({ onGuarantee, showInitial = true }: { onGuarantee: () => void; showInitial?: boolean }) {
+export function Commitments({ onGuarantee }: { onGuarantee: () => void }) {
   return (
-    <div className="v52-includes">
-      {showInitial && (
-        <section id="prestations" aria-labelledby="v52-includes-title">
-          <h2 id="v52-includes-title">Votre première carte en salle</h2>
-          <div className="v52-offer-steps">
-            <p><strong>Dossier d’examen.</strong> Nous vérifions avec vous les pièces à fournir à la CMA.</p>
-            <p><strong>Théorie.</strong> Vous révisez après les cours avec les fiches, quiz corrigés et examens blancs de T3P Campus.</p>
-            <p><strong>Conduite.</strong> Vous avez 2 h de pratique. Nous fournissons le véhicule le jour de l’examen.</p>
-          </div>
-        </section>
-      )}
+    <div className="v52-includes" id="prestations">
       <section
         className="v52-offer-guarantee"
         id="engagements"
@@ -260,8 +250,8 @@ export function Commitments({ onGuarantee, showInitial = true }: { onGuarantee: 
         aria-labelledby="v52-guarantee-title"
       >
         <div>
-          <h2 id="v52-guarantee-title">Si vous devez repasser l’examen</h2>
-          <p className="v52-guarantee-scope">En salle comme en ligne, pour les formations avec examen.</p>
+          <h2 id="v52-guarantee-title">Et si vous devez repasser l’examen ?</h2>
+          <p className="v52-guarantee-scope">Pour les formations avec examen, en salle et en ligne.</p>
           <GuaranteeText />
         </div>
         <button

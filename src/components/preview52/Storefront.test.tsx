@@ -72,7 +72,9 @@ async function visit(path = "/", rows: PublicSession[] = []) {
       </HelmetProvider>,
     );
   });
-  expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  // Un lien de rappel ouvre immédiatement la fenêtre modale, qui place
+  // volontairement le reste de la page hors de l'arbre d'accessibilité.
+  expect(screen.getAllByRole("heading", { level: 1, hidden: window.location.hash === "#rappel" })).toHaveLength(1);
 }
 
 function chooseMobility() {
@@ -461,3 +463,61 @@ it.each(["Mobilité Taxi", "Renouveler ma carte"])(
     expectConfirmation();
   },
 );
+
+describe("Accueil V6", () => {
+  it("affiche les tarifs, puis les conditions du deuxième passage et les avis avant les sessions", async () => {
+    await visit();
+    const hero = document.querySelector(".v52-hero")!;
+    expect(hero).toHaveTextContent("990 € en salle");
+    expect(hero).toHaveTextContent("4 × 247,50 € avec Alma");
+    expect(hero).toHaveTextContent("Sous réserve d’acceptation");
+    expect(hero).toHaveTextContent("Conduite et véhicule sur devis");
+    expect(document.getElementById("formules")!.nextElementSibling).toBe(document.getElementById("prestations"));
+    expect(document.getElementById("engagements")).toHaveTextContent("Les nouveaux frais CMA restent à votre charge");
+    expect(document.getElementById("avis")!.compareDocumentPosition(document.getElementById("planning")!) &
+      Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Être rappelé gratuitement" }));
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+    expect(inDialog().queryByLabelText("Adresse postale")).toBeNull();
+    close();
+    expect(document.querySelector('a[href^="tel:"], a[href*="wa.me"]')).toBeNull();
+  });
+
+  it("conserve la session et ses horaires pour un rappel, et différencie la préinscription", async () => {
+    const fc = session("continue-janvier", "2027-01-21", "continue-taxi");
+    await visit("/", [february, fc]);
+    fireEvent.click(screen.getByRole("button", { name: "Voir les dates · Formation continue" }));
+    const group = within(screen.getByRole("group", { name: "Formation continue" }));
+    fireEvent.click(group.getByRole("button", { name: /Être rappelé · 21 janvier/ }));
+    expect(dialog()).toHaveTextContent("Renouvellement Taxi");
+    expect(dialog()).toHaveTextContent("21 janvier 2027");
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+    close();
+    fireEvent.click(screen.getByRole("button", { name: "Être rappelé par l’école" }));
+    expect(dialog()).toHaveTextContent("21 janvier 2027");
+    close();
+    fireEvent.click(screen.getByRole("button", { name: /Demander une place · Stage · 21 janvier/ }));
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(8);
+    close();
+    fireEvent.click(screen.getByRole("button", { name: "Visiter le centre" }));
+    expect(dialog()).toHaveTextContent("Renouvellement Taxi");
+    expect(dialog()).toHaveTextContent("La visite reste à confirmer");
+  });
+
+  it("reprend le secteur Taxi de la page métier dans le formulaire de rappel", async () => {
+    await visit("/?utm_source=exemple&objectif=mobilite&metier=taxi&departement=92#rappel");
+    expect(dialog()).toHaveTextContent("Mobilité Taxi");
+    expect(dialog()).toHaveTextContent("Hauts-de-Seine · 92");
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+  });
+
+  it("préserve le prix réel du cours à distance sans le confondre avec l’abonnement Campus", async () => {
+    await visit("/", [{ ...february, price_override: 870, web_mode: "distance" }]);
+    expect(document.getElementById("formules")).not.toHaveTextContent("870 €");
+    fireEvent.click(screen.getByRole("button", { name: /Demander une place · À distance/ }));
+    expect(dialog()).toHaveTextContent("À distance");
+    expect(dialog()).toHaveTextContent("870 €");
+    expect(dialog()).not.toHaveTextContent("596 €");
+    expect(window.location.search).toContain("rythme=distance");
+  });
+});

@@ -1,11 +1,12 @@
+import CourseActions from "@/components/formations/CourseActions";
+import type { PublicSession } from "@/lib/publicSessions";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import DynamicSEOHead, { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
 import { getPageSeo } from "@/lib/seoPages";
 import {
-  Clock, Euro, Check, ArrowRight, Phone, Star,
-  Home, ChevronRight, RefreshCw, Calendar, MapPin,
-  GraduationCap
+  Check, ArrowRight, Phone, Star,
+  Home, ChevronRight, RefreshCw, MapPin,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Layout from "@/components/layout/Layout";
@@ -15,6 +16,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { catalogueOffer } from "./catalogueOffer";
 import FormationsSessionsSection from "./FormationsSessionsSection";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 
@@ -85,6 +87,8 @@ const ContinueFormationTemplate = ({
   const pageUrl = new URL(canonical).pathname;
   const dynamicH1 = useDynamicH1(pageUrl, heading);
   const [showPreRegistration, setShowPreRegistration] = useState(false);
+  const [next, setNext] = useState<PublicSession>();
+  const { project } = catalogueOffer({ category });
 
   const courseSchema = {
     "@context": "https://schema.org",
@@ -156,7 +160,7 @@ const ContinueFormationTemplate = ({
       </div>
 
       {/* Hero */}
-      <section className="py-16 lg:py-24 bg-primary relative overflow-hidden">
+      <section className="py-8 lg:py-14 bg-primary relative overflow-hidden">
         {heroBackground && (
           <>
             {/* Card image — positioned right, larger and more visible */}
@@ -176,39 +180,16 @@ const ContinueFormationTemplate = ({
             <h1 className="text-[26px] md:text-[36px] lg:text-[46px] font-bold text-white leading-tight mb-5">
               {dynamicH1}
             </h1>
-            <p className="text-white/80 text-base md:text-lg mb-6 max-w-2xl">{subheading}</p>
-
-            <div className="flex flex-wrap gap-3 mb-8">
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Clock className="w-4 h-4" /> {duration}
-              </span>
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Euro className="w-4 h-4" /> {price}€
-              </span>
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Calendar className="w-4 h-4" /> {format}
-              </span>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={() => setShowPreRegistration(true)}
-                className="btn-cta-orange px-8 py-4 text-base font-bold rounded-lg inline-flex items-center justify-center gap-2"
-              >
-                <GraduationCap className="w-5 h-5" /> Réserver ma place
-              </button>
-              <Link
-                to="/contact"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-lg border-2 border-white text-white font-bold hover:bg-white hover:text-primary transition-all"
-              >
-                <Phone className="w-5 h-5" /> Nous contacter
-              </Link>
-            </div>
+            <p className="mb-3 text-white text-lg">
+              <strong className="font-bold text-2xl text-[#e7c173]">{price} €</strong> · {format} · {duration}
+            </p>
+            <p className="text-white/90 text-base md:text-lg mb-5 max-w-2xl">{subheading}</p>
+            <CourseActions project={project} next={next} onRequest={() => setShowPreRegistration(true)} />
           </div>
         </div>
       </section>
 
-      <FormationsSessionsSection category={category} />
+      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} />
 
       {/* Cadre réglementaire */}
       <section className="section-padding bg-muted">
@@ -276,7 +257,7 @@ const ContinueFormationTemplate = ({
                 onClick={() => setShowPreRegistration(true)}
                 className="btn-cta-orange w-full px-6 py-3.5 font-bold rounded-lg inline-flex items-center justify-center gap-2"
               >
-                Réserver ma place <ArrowRight className="w-4 h-4" />
+                Demander une place <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -374,20 +355,15 @@ const ContinueFormationTemplate = ({
       <section className="py-16 bg-primary">
         <div className="container-custom text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">Renouvelez votre carte professionnelle</h2>
-          <p className="text-white/75 mb-3 max-w-xl mx-auto">
-            Inscription ouverte toute l'année. Formation obligatoire tous les 5 ans.
+          <p className="text-white/90 mb-5 max-w-xl mx-auto">
+            {badge} · {format} · {price} €. L’école vous confirme la date après votre demande.
           </p>
-          <div className="flex flex-wrap justify-center gap-2 mb-6">
-            {["✅ Attestation immédiate", "📅 Sessions régulières", "💳 4× sans frais"].map(tag => (
-              <span key={tag} className="text-xs font-medium text-white/70 bg-white/10 px-3 py-1.5 rounded-full">{tag}</span>
-            ))}
-          </div>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               onClick={() => setShowPreRegistration(true)}
               className="btn-cta-orange px-8 py-4 font-bold rounded-lg inline-flex items-center gap-2"
             >
-              Réserver ma place <ArrowRight className="w-5 h-5" />
+              Demander une place <ArrowRight className="w-5 h-5" />
             </button>
             <a href="tel:+33188750555" className="text-white/80 hover:text-white font-semibold inline-flex items-center gap-2">
               <Phone className="w-5 h-5" /> 01 88 75 05 55

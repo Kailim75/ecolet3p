@@ -520,7 +520,7 @@ const Contact = () => {
                     </div>
 
                     <form onSubmit={handleSubmit} aria-busy={isSubmitting}>
-                      {preview && <p className="mt-4 rounded-xl bg-secondary p-3 font-semibold text-primary">Aperçu V5.3.3 · Simulation sans envoi. Utilisez des données fictives.</p>}
+                      {preview && <p className="mt-4 rounded-xl bg-secondary p-3 font-semibold text-primary">Aperçu V6 · Simulation sans envoi. Utilisez des données fictives.</p>}
                       <div className="mt-6">
                         {isPracticeQuote ? (
                           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/40 bg-cream px-4 py-2">

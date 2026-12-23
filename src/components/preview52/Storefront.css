@@ -71,8 +71,8 @@
 }
 .v52-header .v52-wrap,
 .v52-header nav,
-.v52-header button,
-.v52-mobile button,
+.v52-header :is(button, .v6-contact),
+.v52-mobile :is(button, .v6-contact),
 .v52-actions button,
 .v52-rating,
 .v52-rating span,
@@ -91,13 +91,13 @@
   width: 160px;
   height: auto;
 }
-.v52-header button {
+.v52-header :is(button, .v6-contact) {
   min-height: 44px;
   font-weight: 700;
   white-space: nowrap;
   font-size: 0.94rem;
 }
-.v52-header button:first-child {
+.v52-header :is(button, .v6-contact):first-child {
   margin-right: auto;
 }
 .v52-header nav {
@@ -203,7 +203,7 @@
   margin: 12px 0;
 }
 .v52-hero .v52-wrap {
-  padding-block: clamp(42px, 4.5vw, 76px);
+  padding-block: clamp(30px, 3.2vw, 56px);
 }
 .v52-hero .v52-wrap > * {
   max-width: 50%;
@@ -220,7 +220,7 @@
 }
 .v52-hero h1 {
   color: #fff;
-  margin: 16px 0 25px;
+  margin: 12px 0 14px;
   font: 700 clamp(32px, 3.84vw, 55px)/1.13 Manrope, sans-serif;
   letter-spacing: -.05em;
 }
@@ -233,18 +233,13 @@
   line-height: 1.38;
   text-wrap: balance;
 }
-.v52-hero .v532-included {
-  margin-top: 2px;
-  font-size: 1rem;
-  color: #e6efe7;
-}
 .v52-hero .v52-next {
   color: var(--sun);
 }
 .v52-actions {
   display: flex;
   gap: 14px;
-  margin: 26px 0 15px;
+  margin: 18px 0 8px;
 }
 .v52-actions button:last-child {
   padding-inline: 8px;
@@ -594,10 +589,10 @@
   .v52-header .v52-nav-toggle {
     display: flex;
   }
-  .v52-header button:first-child {
+  .v52-header :is(button, .v6-contact):first-child {
     margin-right: auto;
   }
-  .v52-header button {
+  .v52-header :is(button, .v6-contact) {
     min-width: 44px;
   }
 }
@@ -623,7 +618,7 @@
     color: white;
     box-shadow: 0 -4px 25px #0e2e221c;
   }
-  .v52-mobile button {
+  .v52-mobile :is(button, .v6-contact) {
     flex-direction: column;
     font-size: 0.88rem;
     min-height: 52px;
@@ -702,7 +697,7 @@
   .v52-wrap {
     width: 91%;
   }
-  .v52-header button span {
+  .v52-header :is(button, .v6-contact) span {
     display: none;
   }
   .v52-header .v52-wrap {
@@ -711,7 +706,7 @@
   .v52-classroom {
     position: relative;
     width: 100%;
-    height: clamp(180px, 53vw, 308px);
+    height: clamp(156px, 44vw, 275px);
   }
   .v52-slides {
     padding-left: 4.5%;
@@ -732,9 +727,6 @@
   .v52-hero p {
     margin-top: 7px;
     font-size: clamp(.88rem, 3.9vw, 1.04rem);
-  }
-  .v52-hero .v532-included {
-    font-size: clamp(.86rem, 3.75vw, 1rem);
   }
   .v52-actions {
     margin: 17px 0 4px;
@@ -934,4 +926,189 @@
 }
 .v532-slot-options button[aria-pressed="true"] > strong {
   color: #f3cf86;
+}
+
+/* Le prix en salle et le contenu du forfait forment une seule offre. */
+.v52-hero .v6-intro {
+  color: #edf4ee;
+  line-height: 1.45;
+  max-width: min(50%, 52ch);
+  text-wrap: pretty;
+}
+.v6-rate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 18px;
+  align-items: center;
+  margin: 20px 0 14px;
+}
+.v6-rate strong {
+  color: var(--sun);
+  font: 700 clamp(1.55rem, 2.2vw, 2rem)/1.15 Manrope, sans-serif;
+  letter-spacing: -.04em;
+}
+.v6-rate > span {
+  font-size: .99rem;
+  line-height: 1.35;
+  font-weight: 600;
+  padding-left: 18px;
+  border-left: 1px solid #ffffff59;
+}
+.v6-rate small {
+  color: #dfebdf;
+  display: block;
+  font-weight: 400;
+  font-size: .83rem;
+}
+.v6-inclusions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  row-gap: 6px;
+  font-size: clamp(.93rem, 1.13vw, 1rem);
+}
+.v6-inclusions li {
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.4;
+  gap: 6px;
+}
+.v6-inclusions svg {
+  color: var(--sun);
+  flex: none;
+  width: 17px;
+  height: 1.4em;
+}
+.v52-hero .v6-campus-link {
+  font-size: .95rem;
+  color: #e1ece5;
+}
+.v6-campus-link button {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 700;
+  padding-block: 4px;
+}
+.v6-campus-link button:hover {
+  color: var(--sun);
+}
+.v6-agenda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 18px;
+  gap: 14px 4%;
+  border-bottom: 1px solid var(--edge);
+}
+.v6-agenda > button {
+  flex: none;
+}
+.v6-dates {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.v6-dates button {
+  padding: 2px clamp(8px, 1.5vw, 24px);
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 48px;
+}
+.v6-dates button:first-child {
+  padding-left: 0;
+}
+.v6-dates button + button {
+  border-inline-start: 1px solid var(--edge);
+}
+.v6-dates svg {
+  flex: none;
+  color: #896219;
+}
+.v6-dates small {
+  display: block;
+  font-size: .94rem;
+  color: #455e50;
+}
+.v6-dates button:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.v6-director {
+  border-inline-start: 3px solid #ceac60;
+  padding-left: 18px;
+}
+.v6-director > strong {
+  font: 700 1.3rem/1.35 Manrope, sans-serif;
+}
+.v6-director > span {
+  display: block;
+  margin-block: 3px 8px;
+  color: #725219;
+  font-weight: 600;
+}
+@media (min-width: 701px) and (max-width: 990px) {
+  .v6-agenda {
+    flex-direction: column;
+    padding-block: 16px 5px;
+    gap: 8px;
+  }
+  .v6-dates {width:100%}
+  .v6-rate > span {
+    padding: 0;
+    border: 0;
+  }
+  .v6-inclusions {
+    grid-template-columns: 1fr;
+    row-gap: 3px;
+  }
+}
+@media (max-width: 700px) {
+  .v52-hero .v6-intro {max-width:100%}
+  .v52-hero h1 {margin-bottom: 8px}
+  .v6-rate {
+    gap: 6px 12px;
+    margin: 13px 0;
+  }
+  .v6-rate strong {font-size:clamp(1.18rem, 5.2vw, 1.52rem)}
+  .v6-rate > span {font-size: .88rem; padding-left:10px}
+  .v6-rate small {font-size:.78rem}
+  .v6-inclusions {
+    font-size: clamp(.855rem, 3.61vw, 1rem);
+    grid-template-columns: 1.08fr 1fr;
+  }
+  .v6-inclusions li {gap: 4px}
+  .v6-inclusions svg {width: 14px}
+  .v52-hero .v6-campus-link {font-size: .91rem}
+  .v52-actions {margin-top: 10px}
+  .v6-agenda {
+    display: block;
+    text-align: center;
+    padding: 8px 0 2px;
+  }
+  .v6-dates {grid-template-columns: 1fr}
+  .v6-dates button, .v6-dates button + button {
+    border: 0;
+    border-bottom: 1px solid var(--edge);
+    padding: 6px 0;
+    gap: 5px;
+  }
+  .v6-dates span {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1px 6px;
+    font-size: .94rem;
+  }
+  .v6-dates small {font-size: .86rem}
+  .v6-director {padding-left:12px}
+}
+@media (max-width: 365px) {
+  .v6-inclusions {grid-template-columns: 1fr 1fr}
+  .v6-rate > span {border: none; padding: 0}
+  .v6-dates span {display: block}
 }

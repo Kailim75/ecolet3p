@@ -44,10 +44,10 @@ const objectives = {
   renew: "renouvellement",
   rental: "location",
 } as const;
-const rhythms = { night: "soir", day: "journee", online: "en-ligne" } as const;
+const rhythms = { night: "soir", day: "journee", distance: "distance", online: "en-ligne" } as const;
 
 const storefrontSections = new Set([
-  "#planning", "#sessions", "#formules", "#formations", "#accueil", "#avis",
+  "#rappel", "#planning", "#sessions", "#formules", "#formations", "#accueil", "#avis",
   "#ecole", "#campus", "#faq", "#engagements", "#services", "#contenu",
 ]);
 

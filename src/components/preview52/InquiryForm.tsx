@@ -57,7 +57,7 @@ const kindNames = {
   mobility: "Mobilité",
   rental: "Location candidat libre",
 };
-const formatNames = { day: "En journée", night: "Le soir", online: "En ligne" };
+const formatNames = { day: "En journée", night: "Le soir", distance: "À distance", online: "En ligne" };
 const prices = {
   renew: { vtc: rates.continueVTC, taxi: rates.continueTaxi, vmdtr: rates.continueVMDTR },
   rental: { vtc: 189, taxi: 249, vmdtr: 299 },
@@ -211,7 +211,7 @@ export function leadMode() {
 }
 
 // Libellés de catalogue uniquement, sans texte saisi, créneau, identifiant ni résultat d’examen.
-const storefront = "V5.3.3";
+const storefront = "V6";
 function inquiryLabel(type: Inquiry["type"], project?: Project) {
   if (type === "retry") return "Service élèves";
   const title = inquiryTitles[type];
@@ -968,6 +968,7 @@ function ContactRequest({
           </span>
         )}
         {visit && <span>3 rue Corneille, 92120 Montrouge</span>}
+        {visit && project && <span>{labelFor(project)}</span>}
         {type === "revision" && <span>{campus.prixAcces} € pour {campus.dureeAccesMois} mois, sans inscription à l’examen.</span>}
         {type === "quote" && !advice && <span>Conduite et véhicule pour le premier passage pratique</span>}
         {request.type === "retry" && (

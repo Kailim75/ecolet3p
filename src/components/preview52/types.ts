@@ -1,7 +1,7 @@
 import type { PublicSession } from "@/lib/publicSessions";
 
 export type Job = "vtc" | "taxi" | "vmdtr";
-export type Format = "day" | "night" | "online";
+export type Format = "day" | "night" | "distance" | "online";
 export type Project = {
   job: Job;
   kind: "initial" | "bridge" | "renew" | "mobility" | "rental";

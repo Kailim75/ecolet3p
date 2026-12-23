@@ -1,3 +1,5 @@
+import CourseActions from "@/components/formations/CourseActions";
+import type { PublicSession } from "@/lib/publicSessions";
 import { useState } from "react";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
@@ -6,10 +8,11 @@ import { formationsPasserelles } from "@/data/offreCatalogueData";
 import { motion } from "framer-motion";
 import {
   Home, ChevronRight, ArrowLeftRight, Check, ArrowRight,
-  Phone, Clock, Euro, Star, Users, Calendar, GraduationCap,
+  Phone, Euro, Star, Users, Calendar,
   Shield, Award, TrendingUp, Zap, Target, BookOpen
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
+import { catalogueOffer } from "@/components/formations/catalogueOffer";
 import FormationsSessionsSection from "@/components/formations/FormationsSessionsSection";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import PricingCard from "@/components/formations/PricingCard";
@@ -55,9 +58,11 @@ const faqs = [
 
 const PasserelleVtcTaxi = () => {
   const [showForm, setShowForm] = useState(false);
+  const [next, setNext] = useState<PublicSession>();
   const [search, setSearch] = useSearchParams();
   const job = search.get("metier");
   const offer = formationsPasserelles.find(o => o.id === "passerelle-" + job);
+  const { project } = catalogueOffer({ category: offer?.id ?? "passerelle" });
   function professionChoice(hero: boolean) {
     return (
       <fieldset className="mb-5">
@@ -69,7 +74,11 @@ const PasserelleVtcTaxi = () => {
                 option === offer ? "bg-gold text-primary border-gold" :
                 hero ? "bg-white/10 border-white/40 text-white" : "bg-white border-primary/30 text-primary"
               )}
-              onClick={() => setSearch({ metier: option.id.replace("passerelle-", "") }, { replace: true, preventScrollReset: true })}>
+              onClick={() => {
+                const params = new URLSearchParams(search);
+                params.set("metier", option.id.replace("passerelle-", ""));
+                setSearch(params, { replace: true, preventScrollReset: true });
+              }}>
               {option.id === "passerelle-vmdtr" ? "Moto-taxi" : option.title.replace("Passerelle ", "")}
             </button>
           ))}
@@ -136,7 +145,7 @@ const PasserelleVtcTaxi = () => {
       </div>
 
       {/* 1. HERO */}
-      <section className="py-12 lg:py-20 bg-primary">
+      <section className="py-8 lg:py-14 bg-primary">
         <div className="container-custom">
           <div className="max-w-3xl">
             <motion.div
@@ -157,60 +166,18 @@ const PasserelleVtcTaxi = () => {
               <SeoH1Text path="/passerelle-vtc-taxi" accentClassName="text-gold" />
             </motion.h1>
 
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              className="text-white/80 text-base md:text-lg mb-8 max-w-2xl"
-            >
-              Vous êtes déjà chauffeur VTC, Taxi ou VMDTR ? Obtenez une double carte professionnelle 
-              grâce à notre formation passerelle. <strong className="text-white">665€ tout compris</strong>, frais du premier examen CMA inclus, 
-              paiement en 4× sans frais.
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="flex flex-wrap gap-3 mb-8"
-            >
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Euro className="w-4 h-4" /> 665€ tout compris
-              </span>
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Award className="w-4 h-4" /> 2 h de conduite
-              </span>
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Clock className="w-4 h-4" /> Frais du premier examen CMA inclus
-              </span>
-            </motion.div>
-
+            <p className="text-white/90 text-base md:text-lg mb-5 max-w-2xl">
+              Vous souhaitez ajouter un métier à votre carte ? En salle à Montrouge, le tarif
+              de <strong className="text-[#e7c173]">{tarifs.passerelle} €</strong> inclut les cours,
+              les frais du premier examen CMA, 2 h de conduite et le véhicule d’examen.
+            </p>
             {professionChoice(true)}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-              className="flex flex-col sm:flex-row gap-3"
-            >
-              <button
-                onClick={() => setShowForm(true)}
-                className="btn-cta-orange px-8 py-4 text-base font-bold rounded-lg inline-flex items-center justify-center gap-2"
-              >
-                <GraduationCap className="w-5 h-5" /> Demander une place
-              </button>
-              <a
-                href="tel:+33188750555"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-lg border-2 border-white text-white font-bold hover:bg-white hover:text-primary transition-all"
-              >
-                <Phone className="w-5 h-5" /> 01 88 75 05 55
-              </a>
-            </motion.div>
-
+            <CourseActions project={project} next={next} onRequest={() => setShowForm(true)} />
           </div>
         </div>
       </section>
 
-      <FormationsSessionsSection key={offer?.id} category={offer?.id ?? "passerelle"} />
+      <FormationsSessionsSection key={offer?.id} category={offer?.id ?? "passerelle"} onNext={setNext} preferred={project} />
 
       {/* Reassurance bar */}
       <section className="bg-muted py-6 border-b border-border">

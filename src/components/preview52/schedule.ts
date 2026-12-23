@@ -47,7 +47,7 @@ export function sessionProject(row: PublicSession): Project | undefined {
     kind: match[1] === "passerelle" ? "bridge" : "initial",
     job,
     format:
-      row.web_mode === "distance" ? "online" : Number.parseInt(row.start_time, 10) >= 17 ? "night" : "day",
+      row.web_mode === "distance" ? "distance" : Number.parseInt(row.start_time, 10) >= 17 ? "night" : "day",
   };
 }
 
@@ -100,6 +100,12 @@ export function chronological(a: PublicSession, b: PublicSession) {
 }
 
 export function recommend(rows: PublicSession[], project: Project, selectedId?: string, now = new Date()) {
-  const available = rows.filter((row) => compatible(row, project) && canRequest(row, false, now));
+  // Une session à distance avec dates existe au planning, séparément des
+  // formules en salle et de l'accès autonome à Campus.
+  const available = rows.filter((row) =>
+    compatible(row, project) &&
+    (!needsExam(project) || project.format === "distance" || row.web_mode !== "distance") &&
+    canRequest(row, false, now)
+  );
   return available.find((row) => row.id === selectedId) ?? available.sort(chronological)[0];
 }

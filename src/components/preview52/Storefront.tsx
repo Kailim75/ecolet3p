@@ -7,7 +7,7 @@ import {
   ChevronRight,
   MapPin,
   Menu,
-  MessageCircle,
+  Check,
   Phone,
   Play,
   Star,
@@ -16,7 +16,7 @@ import {
 import prices from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { avisGoogle, noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/avis";
-import { fetchPublicSessions, publicHours, publicPrice, type PublicSession } from "@/lib/publicSessions";
+import { publicHours, publicPrice, type PublicSession } from "@/lib/publicSessions";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import lesson from "@/assets/center/formation-whiteboard.jpg";
 import reception from "@/assets/center/accueil-reception.jpg";
@@ -26,6 +26,11 @@ import { jobs, type Project, type Job, type Inquiry, type Selection } from "./ty
 import { planningProject, planningSearch, previewEntry } from "./entry";
 import { canRequest, chronological, compatible, needsExam, recommend, sessionProject } from "./schedule";
 import Calendar from "./Calendar";
+import ContactLink from "./ContactLink";
+import { usePublicSchedule } from "@/hooks/usePublicSchedule";
+import { isSameOffer } from "@/lib/publicSessions";
+import { upcoming } from "./schedule";
+import { almaOffers } from "@/lib/almaValidation";
 import { Offers, Commitments, Budget } from "./Offers";
 import Campus from "./Campus";
 import Guide from "./Guide";
@@ -38,7 +43,7 @@ type Panel =
   | { page: "guide" | "menu" | "tour" }
   | { page: "choices"; topic: Topic; job: Job }
   | { page: "budget"; project: Project }
-  | { page: "register"; selection: Selection }
+  | { page: "register"; selection: Selection; action: "place" | "callback" }
   | { page: "slots"; selection: Selection; action: "place" | "callback"; editing: boolean }
   | { page: "request"; request: Inquiry };
 const topics: Record<Topic, string> = {
@@ -91,31 +96,25 @@ const label = {
   rental: "Location",
 };
 
-function useSchedule() {
-  const [rows, setRows] = useState<PublicSession[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [revision, setRevision] = useState(0);
-  useEffect(() => {
-    let current = true;
-    setStatus("loading");
-    fetchPublicSessions()
-      .then((result) => {
-        if (current) {
-          setRows(result);
-          setStatus("ready");
-        }
-      })
-      .catch(() => {
-        if (current) {
-          setRows([]);
-          setStatus("error");
-        }
-      });
-    return () => {
-      current = false;
-    };
-  }, [revision]);
-  return { rows, status, onRetry: () => setRevision((i) => i + 1) };
+type Family = "initial" | "renew" | "mobility";
+const families: Array<[Family, string]> = [
+  ["initial", "Formation initiale"],
+  ["renew", "Formation continue"],
+  ["mobility", "Mobilité Taxi"],
+];
+
+function familyLabel(kind: Family, rows: PublicSession[], status: string) {
+  if (status !== "ready") return status === "error" ? "Revoir le planning" : "Chargement…";
+  const now = new Date();
+  const sessions = rows.filter(r => sessionProject(r)?.kind === kind && upcoming(r, now)).sort(chronological);
+  const first = sessions.find(r => canRequest(r, false, now));
+  if (!first) return sessions.length ? "Consulter les conditions" : "Recevoir les dates";
+  const p = sessionProject(first)!;
+  const job = kind === "mobility" ? (p.sector === "75" ? "Paris" : p.sector === "92" ? "Hauts-de-Seine" : "Taxi") : jobs[p.job];
+  const date = new Date(first.start_date + "T12:00Z").toLocaleDateString("fr-FR", {
+    day: "numeric", month: "long", timeZone: "Europe/Paris",
+  });
+  return job + " · " + date;
 }
 
 function heading(panel: Panel) {
@@ -149,7 +148,7 @@ function SessionChoices({
   onChoice,
   onPlanning,
 }: {
-  data: ReturnType<typeof useSchedule>;
+  data: ReturnType<typeof usePublicSchedule>;
   panel: Extract<Panel, { page: "slots" }>;
   onChoice: (selection: Selection) => void;
   onPlanning: (project: Project) => void;
@@ -175,7 +174,7 @@ function SessionChoices({
         <div className="v532-slot-options">
           {rows.map((row) => {
             const next = sessionProject(row)!;
-            const rhythm = next.format === "night" ? "Soir" : next.format === "day" ? "Journée" : "Stage";
+            const rhythm = row.web_mode === "distance" ? "À distance" : next.format === "night" ? "Soir" : next.format === "day" ? "Journée" : "Stage";
             const same = panel.editing && row.id === current.id;
             return (
               <button
@@ -212,7 +211,9 @@ export default function Storefront({
   const ContactBlock = onSection ? "section" : "footer";
   const demo = leadMode() !== "live";
   const entry = previewEntry(window.location) ?? {};
-  const data = useSchedule();
+  const data = usePublicSchedule();
+  const [family, setFamily] = useState<Family>();
+  const [overviewKey, setOverviewKey] = useState(0);
   const initialProject = planningProject(window.location) ?? entry.project;
   const [project, setProject] = useState<Project | undefined>(initialProject);
   const [view, setView] = useState<View>({
@@ -230,6 +231,9 @@ export default function Storefront({
   const job = calendarProject.job;
   const isRenew = entry.project?.kind === "renew";
   const landing = entry.project;
+  const canSplit = almaOffers.some(offer => offer.id === "initiale-" + (landing?.job ?? "vtc") + "-journee" &&
+    offer.amountCents === prices.initiale * 100);
+  const initialContact = useRef(false);
   const next =
     landing && data.status === "ready" && landing.format !== "online"
       ? recommend(data.rows, landing, selected?.row.id)
@@ -242,8 +246,15 @@ export default function Storefront({
 
   useEffect(() => {
     const target = window.location.hash.slice(1) || entry.target;
-    if (target === "visite") {
-      setPanel({ page: "request", request: { type: "visit" } });
+    if (target === "visite" || target === "rappel") {
+      if (initialContact.current) return;
+      initialContact.current = true;
+      const request: Inquiry = {
+        type: target === "visite" ? "visit" : "callback",
+        project: planningProject(window.location) ?? previewEntry(window.location)?.project,
+      };
+      trackInquiryOpen(request);
+      setPanel({ page: "request", request });
     } else if (target) document.getElementById(target)?.scrollIntoView?.({ behavior: "instant" });
   }, [entry.target]);
   useEffect(() => {
@@ -260,6 +271,7 @@ export default function Storefront({
       setPanel(null);
       const previous = planningProject(window.location) ?? previewEntry(window.location)?.project;
       setProject(previous);
+      setFamily(undefined);
       setView({ job: previous?.job ?? "vtc", kind: previous?.kind === "bridge" ? "bridge" : "initial" });
       setSelected((choice) => choice && previous && compatible(choice.row, previous) ? choice : undefined);
     };
@@ -275,15 +287,15 @@ export default function Storefront({
     draft.current = null;
     setPanel(null);
   }
-  function linkSection(id: string, filters?: Project) {
-    const search = planningSearch(window.location.search, filters ?? (id === "planning" ? calendarProject : project));
+  function linkSection(id: string, filters?: Project | null) {
+    const search = planningSearch(window.location.search, filters === null ? undefined : filters ?? project);
     const replace = window.location.hash === "#" + id;
     if (replace && window.location.search === search) return;
     activeSearch.current = search;
     if (onSection) onSection(id, search, replace);
     else window.history[replace ? "replaceState" : "pushState"](window.history.state, "", search + "#" + id);
   }
-  function go(id: string, keepDraft = false, filters?: Project) {
+  function go(id: string, keepDraft = false, filters?: Project | null) {
     if (!keepDraft) draft.current = null;
     setPanel(null);
     returnTo.current = null;
@@ -296,6 +308,13 @@ export default function Storefront({
         section.scrollIntoView?.({ block: "start" });
       }
     });
+  }
+  function showAll(kind?: Family) {
+    setSelected(undefined);
+    setProject(undefined);
+    setFamily(kind);
+    setOverviewKey(n => n + 1);
+    go("planning", false, null);
   }
   function choose(topic: Topic, preferred: Job = view.job) {
     open({ page: "choices", topic, job: preferred });
@@ -321,6 +340,7 @@ export default function Storefront({
     go("formules", sameOffer(project, p), next);
   }
   function selectProject(p: Project) {
+    setFamily(undefined);
     if (!sameOffer(project, p) || (project?.format === "online") !== (p.format === "online") || project?.sector !== p.sector)
       draft.current = null;
     setProject(p);
@@ -333,10 +353,10 @@ export default function Storefront({
     else if (p.format === "online") ask({ type: "online", project: p });
     else go("planning", true, p);
   }
-  function select(p: Project, row: PublicSession, registered: boolean) {
+  function select(p: Project, row: PublicSession, registered: boolean, action: "place" | "callback" = "place") {
     const selection = { project: p, row, registered };
-    if (registered) open({ page: "register", selection });
-    else reserve(selection);
+    if (registered) open({ page: "register", selection, action });
+    else reserve(selection, action);
   }
   function reserve(selection: Selection, action: "place" | "callback" = "place") {
     selectProject(selection.project);
@@ -345,8 +365,13 @@ export default function Storefront({
     if (action === "callback") ask({ type: "callback", project: selection.project, selection });
     else ask({ type: "place", selection });
   }
+  // Une actualisation du CRM ne doit jamais transférer une demande vers un
+  // autre cours, ni figer un ancien prix ou un créneau qui vient de disparaître.
+  const currentSelection = selected && data.status === "ready" &&
+    isSameOffer(selected.row, data.rows.find(row => row.id === selected.row.id)) &&
+    canRequest(selected.row, selected.registered) ? selected : undefined;
   function callback() {
-    ask({ type: "callback", project, selection: selected });
+    ask({ type: "callback", project, selection: currentSelection });
   }
   function guarantee() {
     choose("retry", view.job);
@@ -363,7 +388,7 @@ export default function Storefront({
     go(p?.format === "online" ? "formules" : "planning", true, p);
   }
   function startLanding() {
-    if (!landing) return go("planning");
+    if (!landing) return project ? go("planning") : showAll();
     if (landing.format === "online") return go("campus");
     if (next) return select(sessionProject(next) ?? landing, next, false);
     pick(landing);
@@ -384,13 +409,13 @@ export default function Storefront({
   ));
   const changeSlide = (by: number) => setSlide((i) => (i + by + slides.length) % slides.length);
   const call = () => ask({ type: "call" });
-  const rdv = () => ask({ type: "visit" });
+  const rdv = () => ask({ type: "visit", project });
 
   return (
     <div className="v52-site" id="accueil">
       {demo && (
         <Helmet>
-          <title>École T3P · Aperçu V5.3.3 · Montrouge</title>
+          <title>École T3P · Aperçu V6 · Montrouge</title>
           <meta name="robots" content="noindex,nofollow" />
         </Helmet>
       )}
@@ -403,12 +428,9 @@ export default function Storefront({
             <img width="187" height="56" src="/images/ecole-t3p-logo-white.svg" alt="École T3P" />
           </button>
           <nav aria-label="Navigation principale">{menu}</nav>
-          <button onClick={call} aria-label="Appeler l’école">
-            <Phone size={20} />
-            <span>01 88 75 05 55</span>
-          </button>
+          <ContactLink header channel="call" onPreview={call} />
           <button className="v52-primary" onClick={rdv}>
-            Prendre RDV
+            Visiter le centre
           </button>
           <button
             className="v52-nav-toggle"
@@ -468,27 +490,32 @@ export default function Storefront({
               </span>
             </h1>
             {isRenew && landing ? (
-              <p>
-                <b>{jobRates[landing.job]} €</b> · {prices.dureeContinueHeures} h à Montrouge · Deux jours en
-                salle
-              </p>
+              <p><b>{jobRates[landing.job]} €</b> · {prices.dureeContinueHeures} h à Montrouge · Deux jours en salle</p>
             ) : landing?.kind === "rental" ? (
               <p>Véhicule pour candidat libre sur présentation de votre convocation.</p>
             ) : (
               <>
-                <p>
-                  <b>{landing?.kind === "bridge" ? prices.passerelle : prices.initiale} € en salle</b> ·{" "}
-                  {landing?.kind === "bridge"
-                    ? "Préparation aux épreuves spécifiques"
-                    : "5 jours ou 10 soirées"}
+                <p className="v6-intro">
+                  {landing?.kind === "bridge" ? "Préparez les épreuves spécifiques de votre nouveau métier." :
+                    "Préparez votre examen à Montrouge en 5 jours ou 10 soirées, avec des professionnels du métier."}
                 </p>
-                <p className="v532-included">Premier examen, 2 h de conduite et véhicule inclus.</p>
-                <p>
-                  <b>
-                    {landing?.kind === "bridge" ? campus.prixPasserelleEnLigne : campus.prixFormationEnLigne}{" "}
-                    € en ligne
-                  </b>{" "}
-                  · Conduite et véhicule sur devis
+                <div className="v6-rate">
+                  <strong>{landing?.kind === "bridge" ? prices.passerelle : prices.initiale} € en salle</strong>
+                  {landing?.kind !== "bridge" && canSplit && (
+                    <span>ou 4 × {prices.almaInitiale4x} € avec Alma<small>Sous réserve d’acceptation</small></span>
+                  )}
+                </div>
+                <ul className="v6-inclusions" aria-label="Inclus dans la formule en salle">
+                  <li><Check aria-hidden />Premier examen inclus</li>
+                  <li><Check aria-hidden />2 h de conduite</li>
+                  <li><Check aria-hidden />Véhicule d’examen</li>
+                  <li><Check aria-hidden />Aide au dossier CMA</li>
+                </ul>
+                <p className="v6-campus-link">
+                  <button onClick={() => compare({job: landing?.job ?? view.job, kind: landing?.kind === "bridge" ? "bridge" : "initial", format: "online"})}>
+                    {landing?.kind === "bridge" ? campus.prixPasserelleEnLigne : campus.prixFormationEnLigne} € en ligne
+                  </button>
+                  {" · "}Conduite et véhicule sur devis
                 </p>
               </>
             )}
@@ -512,7 +539,7 @@ export default function Storefront({
                       ? "Voir ce créneau"
                       : "Voir les sessions"}
               </button>
-              <button onClick={() => open({ page: "guide" })}>Trouver ma formation</button>
+              <button onClick={callback} aria-label="Être rappelé gratuitement">Être rappelé</button>
             </div>
             <a className="v52-rating" href="#avis">
               <span>
@@ -523,6 +550,17 @@ export default function Storefront({
               <b>{noteGoogle}/5</b> <span className="v533-rating-source">{libelleAvisGoogle} · {month}</span>
             </a>
           </div>
+        </section>
+        <section className="v6-agenda v52-wrap" aria-label="Dates par formation">
+          <div className="v6-dates">
+            {families.map(([kind, name]) => (
+              <button key={kind} onClick={() => showAll(kind)} aria-label={"Voir les dates · " + name}>
+                <span><strong>{name}</strong><small>{familyLabel(kind, data.rows, data.status)}</small></span>
+                <ChevronRight size={18} aria-hidden />
+              </button>
+            ))}
+          </div>
+          <button className="v52-link" onClick={() => open({ page: "guide" })}>Trouver ma formation</button>
         </section>
         <nav id="services" aria-label="Accès rapides" className="v52-wrap v52-quick">
           {quick.map(({ title, action }) => (
@@ -535,7 +573,7 @@ export default function Storefront({
         <Offers
           {...view}
           rows={data.status === "ready" ? data.rows : []}
-          selectedId={selected?.row.id}
+          selectedId={currentSelection?.row.id}
           sector={sameOffer(project, view) ? project?.sector : undefined}
           active={sameOffer(project, view) ? project?.format : undefined}
           onBrowse={compareView}
@@ -543,49 +581,7 @@ export default function Storefront({
           onPick={pick}
           onGuarantee={guarantee}
         />
-        <div id="sessions" />
-        <Calendar
-          {...data}
-          project={calendarProject}
-          selectedId={selected?.row.id}
-          onFilter={(p) => {
-            selectProject(p);
-            linkSection("planning", p);
-          }}
-          onSelect={select}
-          onAlert={(p, month) => ask({ type: "alert", project: p, month })}
-        />
-        <Commitments showInitial={calendarProject.kind === "initial" && project?.format !== "online"} onGuarantee={guarantee} />
-        <section className="v52-school v52-wrap" id="ecole" aria-labelledby="titre-ecole">
-          <figure>
-            <img
-              width={1600}
-              height={1200}
-              src={promotion}
-              alt="Élèves et formateurs réunis devant le centre de Montrouge"
-              loading="lazy"
-            />
-            <figcaption>Une promotion devant l’école, à l’époque de Drop Academy.</figcaption>
-          </figure>
-          <div className="v52-stack">
-            <h2 id="titre-ecole">En cours à Montrouge</h2>
-            <p>
-              <strong>Karim Kati</strong>, ancien artisan taxi et référent pédagogique de l’école,
-              vous aide à choisir votre formation et à préparer votre dossier d’examen.
-            </p>
-            <p>En salle, les formateurs partent de situations que vous rencontrerez au volant.</p>
-            <dl className="v532-subjects">
-              <div><dt>Réglementation et sécurité</dt><dd>Quels documents présenter lors d’un contrôle ?</dd></div>
-              <div><dt>Français et anglais</dt><dd>Comment confirmer une adresse avec un passager ?</dd></div>
-              <div><dt>Gestion</dt><dd>Que vous reste-t-il sur une course après les frais ?</dd></div>
-              <div><dt>Spécialité Taxi</dt><dd>Quel itinéraire proposer à votre client et pourquoi ?</dd></div>
-            </dl>
-            <div className="v531-school-actions">
-              <button className="v52-primary" onClick={rdv}>Planifier ma visite</button>
-              <button className="v52-link" onClick={callback}>Demander un rappel</button>
-            </div>
-          </div>
-        </section>
+        <Commitments onGuarantee={guarantee} />
         <section className="v532-stories" id="avis" aria-labelledby="titre-avis">
           <div className="v52-wrap">
             <div className="v532-stories-head">
@@ -623,6 +619,53 @@ export default function Storefront({
             <div className="v532-results">
               <a className="v52-link" href="/nos-chiffres">Résultats de l’école</a>
               <a className="v52-link" href="/resultats">Espace élève · Mes résultats et ma conduite</a>
+            </div>
+          </div>
+        </section>
+        <div id="sessions" />
+        <Calendar
+          overviewKey={overviewKey}
+          {...data}
+          family={family}
+          overview={!project}
+          onOverview={() => showAll()}
+          onCallback={(p, row, registered) => select(p, row, registered, "callback")}
+          project={calendarProject}
+          selectedId={currentSelection?.row.id}
+          onFilter={(p) => {
+            selectProject(p);
+            linkSection("planning", p);
+          }}
+          onSelect={select}
+          onAlert={(p, month) => ask({ type: "alert", project: p, month })}
+        />
+        <section className="v52-school v52-wrap" id="ecole" aria-labelledby="titre-ecole">
+          <figure>
+            <img
+              width={1600}
+              height={1200}
+              src={promotion}
+              alt="Élèves et formateurs réunis devant le centre de Montrouge"
+              loading="lazy"
+            />
+            <figcaption>Une promotion devant l’école, à l’époque de Drop Academy.</figcaption>
+          </figure>
+          <div className="v52-stack">
+            <h2 id="titre-ecole">En cours à Montrouge</h2>
+            <div className="v6-director">
+              <strong>Karim Kati</strong>
+              <span>Directeur et référent pédagogique · Ancien artisan taxi</span>
+              <p>Du choix de vos horaires à la vérification des pièces pour l’examen, Karim vous aide à préparer votre dossier. En salle, les formateurs partent de situations vécues au volant.</p>
+            </div>
+            <dl className="v532-subjects">
+              <div><dt>Réglementation et sécurité</dt><dd>Quels documents présenter lors d’un contrôle ?</dd></div>
+              <div><dt>Français et anglais</dt><dd>Comment confirmer une adresse avec un passager ?</dd></div>
+              <div><dt>Gestion</dt><dd>Que vous reste-t-il sur une course après les frais ?</dd></div>
+              <div><dt>Spécialité Taxi</dt><dd>Quel itinéraire proposer à votre client et pourquoi ?</dd></div>
+            </dl>
+            <div className="v531-school-actions">
+              <button className="v52-primary" onClick={rdv}>Planifier ma visite</button>
+              <button className="v52-link" onClick={callback}>Demander un rappel</button>
             </div>
           </div>
         </section>
@@ -703,7 +746,7 @@ export default function Storefront({
             {project && (
               <p>
                 {label[project.kind]} {jobs[job]} {project.sector}{" "}
-                {selected && " · " + formatSessionPeriod(selected.row.start_date, selected.row.end_date)}
+                {currentSelection && " · " + formatSessionPeriod(currentSelection.row.start_date, currentSelection.row.end_date)}
               </p>
             )}
           </div>
@@ -721,25 +764,20 @@ export default function Storefront({
           {demo && (
             <p className="v53-preview">
               {leadMode() === "simulate"
-                ? "Aperçu V5.3.3 · Les demandes sont simulées, sans envoi."
-                : "Aperçu V5.3.3 · Enregistrement de demandes fictives uniquement."}
+                ? "Aperçu V6 · Les demandes sont simulées, sans envoi."
+                : "Aperçu V6 · Enregistrement de demandes fictives uniquement."}
             </p>
           )}
         </div>
       </ContactBlock>
       {!panel && (
         <nav aria-label="Contact rapide" className="v52-mobile">
-          <button onClick={call}>
-            <Phone />
-            Appeler
-          </button>
-          <button onClick={() => ask({ type: "whatsapp" })}>
-            <MessageCircle />
-            WhatsApp
-          </button>
-          <button className="v52-primary" onClick={rdv}>
-            <CalendarDays />
-            Prendre RDV
+          <ContactLink channel="call" onPreview={call} />
+          <ContactLink channel="whatsapp" project={project} selected={currentSelection}
+            onPreview={() => ask({ type: "whatsapp", project })} />
+          <button className="v52-primary" onClick={callback} aria-label="Être rappelé par l’école">
+            <Phone aria-hidden />
+            Être rappelé
           </button>
         </nav>
       )}
@@ -762,7 +800,7 @@ export default function Storefront({
               <header>
                 <Dialog.Description>
                   {leadMode() === "simulate"
-                    ? "Aperçu V5.3.3 · Sans envoi"
+                    ? "Aperçu V6 · Sans envoi"
                     : leadMode() === "test"
                       ? "Essai · Coordonnées fictives uniquement"
                       : "École T3P · Montrouge"}
@@ -800,6 +838,7 @@ export default function Storefront({
                   <nav className="v52-stack">
                     {menu}
                     <button onClick={callback}>Être rappelé</button>
+                    <button onClick={rdv}>Visiter le centre</button>
                     <a href="/formations#tarifs">Tous les tarifs</a>
                     <a href="/resultats">Mes résultats et ma conduite</a>
                   </nav>
@@ -820,7 +859,7 @@ export default function Storefront({
                   <Budget
                     project={panel.project}
                     rows={data.status === "ready" ? data.rows : []}
-                    selectedId={selected?.row.id}
+                    selectedId={currentSelection?.row.id}
                     onPick={pick}
                     onQuote={(p) => ask({ type: "quote", project: p })}
                   />
@@ -829,7 +868,7 @@ export default function Storefront({
                   <Guide
                     {...data}
                     project={project}
-                    selectedId={selected?.row.id}
+                    selectedId={currentSelection?.row.id}
                     onSelect={select}
                     onPick={pick}
                     onRequest={ask}
@@ -841,12 +880,12 @@ export default function Storefront({
                       Pour cet écrit, les inscriptions sont closes. La CMA a-t-elle déjà validé votre dossier
                       et votre paiement ?
                     </p>
-                    <button className="v52-primary" onClick={() => reserve(panel.selection)}>
+                    <button className="v52-primary" onClick={() => reserve(panel.selection, panel.action)}>
                       Oui, mon dossier est validé
                     </button>
                     <button
                       className="v52-link"
-                      onClick={() => open({ page: "slots", selection: panel.selection, action: "place", editing: false })}
+                      onClick={() => open({ page: "slots", selection: panel.selection, action: panel.action, editing: false })}
                     >
                       Non, voir les autres dates
                     </button>

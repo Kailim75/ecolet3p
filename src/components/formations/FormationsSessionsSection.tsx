@@ -1,22 +1,27 @@
 import { Link } from "react-router-dom";
 import { CalendarDays, Clock, MapPin, Users } from "lucide-react";
 import { useEffect, useState } from "react";
+import { usePublicSchedule } from "@/hooks/usePublicSchedule";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import { getSessionFormat } from "@/lib/sessionFormat";
 import {
-  categoryLabel, fetchPublicSessions, publicHours, publicLocation, publicPrice,
+  categoryLabel, publicHours, publicLocation, publicPrice,
   publicTitle, spotsLeft, type PublicSession,
 } from "@/lib/publicSessions";
 import { orderSessions, requiresCma } from "./catalogueOffer";
-import { deadline } from "@/components/preview52/schedule";
+import { canRequest, compatible, deadline } from "@/components/preview52/schedule";
+import type { Project } from "@/components/preview52/types";
 import StepPreRegistrationForm from "./StepPreRegistrationForm";
 
-type Props = { category?: string; limit?: number };
+type Props = {
+  category?: string;
+  limit?: number;
+  onNext?: (row: PublicSession | undefined) => void;
+  preferred?: Project;
+};
 
-const FormationsSessionsSection = ({ category, limit }: Props) => {
-  const [sessions, setSessions] = useState<PublicSession[]>([]);
-  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
-  const [retry, setRetry] = useState(0);
+const FormationsSessionsSection = ({ category, limit, onNext, preferred }: Props) => {
+  const { rows: sessions, status, onRetry } = usePublicSchedule(category);
   const [selected, setSelected] = useState<PublicSession | null>(null);
 
   const [now, setNow] = useState(() => new Date());
@@ -27,24 +32,23 @@ const FormationsSessionsSection = ({ category, limit }: Props) => {
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, []);
   const dates = orderSessions(sessions, now).slice(0, limit);
-  useEffect(() => {
-    let cancelled = false;
-    setStatus("loading");
-    setSelected(null);
-    fetchPublicSessions({ category }).then((rows) => {
-      if (cancelled) return;
-      setSessions(rows);
-      setStatus("ready");
-    }).catch(() => {
-      if (!cancelled) setStatus("error");
-    });
-    return () => { cancelled = true; };
-  }, [category, limit, retry]);
+  useEffect(() => { setSelected(null); }, [category, limit]);
 
-  if (status === "ready" && !dates.length && (category || limit)) return null;
+  // Réutiliser la liste publique pour le haut de page. Les places complètes
+  // ou réservées aux élèves déjà inscrits à l’écrit restent dans le calendrier.
+  const next = onNext && status === "ready"
+    ? dates.find(row =>
+        canRequest(row, false, now) &&
+        (!preferred || compatible(row, preferred)) &&
+        (row.web_mode !== "distance" || preferred?.kind === "renew" || preferred?.format === "distance"),
+      )
+    : undefined;
+  useEffect(() => { onNext?.(next); }, [onNext, next]);
+
+  if (!selected && status === "ready" && !dates.length && (category || limit)) return null;
 
   return (
-    <section id="sessions" className="py-10 md:py-16 bg-white scroll-mt-14">
+    <section id="sessions" className="py-7 md:py-10 bg-white scroll-mt-20">
       <div className="container-custom">
         <div className="text-center mb-8">
           <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Prochaines sessions</h2>
@@ -52,14 +56,16 @@ const FormationsSessionsSection = ({ category, limit }: Props) => {
           {status === "error" && (
             <p role="alert">
               Le calendrier est indisponible.{" "}
-              <button type="button" className="underline" onClick={() => setRetry(n => n + 1)}>Réessayer</button>
+              <button type="button" className="underline" onClick={onRetry}>Réessayer</button>
               {" ou "}<Link to="/contact" className="underline">nous contacter</Link>.
             </p>
           )}
           {status === "ready" && (
             <p className="text-muted-foreground max-w-2xl mx-auto">
               {dates.length
-                ? "L’école confirme votre place en cours. L’inscription à l’examen est une démarche distincte."
+                ? category?.startsWith("continue-")
+                  ? "Choisissez votre stage. L’école vous confirme ensuite votre place."
+                  : "L’école confirme votre place en cours. L’inscription à l’examen est une démarche distincte."
                 : <>Aucune date à venir pour le moment. <Link className="underline" to="/contact">Demander un rappel</Link></>}
             </p>
           )}

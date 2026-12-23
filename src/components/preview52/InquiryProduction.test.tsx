@@ -106,7 +106,7 @@ it.each([
       "href",
       "/politique-de-confidentialite",
     );
-    const label = "Être rappelé - V5.3.3";
+    const label = "Être rappelé - V6";
     const open = { event: "cta_click", event_category: "CTA", event_label: label };
     const saved = { event: "form_submit", event_category: "Forms", event_label: label };
     fireEvent.click(screen.getByRole("button", { name: "Être rappelé" }));
@@ -153,7 +153,7 @@ it("distingue l’ouverture de la réussite sans doubler une demande après une 
   fireEvent.click(button);
   fireEvent.submit(button.closest("form")!);
   expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
-  const label = "Dates de formation · Renouvellement · Taxi - V5.3.3";
+  const label = "Dates de formation · Renouvellement · Taxi - V6";
   expect(window.dataLayer).toEqual([
     { event: "cta_click", event_category: "CTA", event_label: label },
     { event: "form_submit", event_category: "Forms", event_label: label },
@@ -169,7 +169,7 @@ it("classe la demande finale comme conseil si l’inscription en ligne n’a pas
   expect(await screen.findByRole("status")).toBeVisible();
   expect(window.dataLayer[1]).toMatchObject({
     event: "form_submit",
-    event_label: "Demander conseil · Passerelle · VTC - V5.3.3",
+    event_label: "Demander conseil · Passerelle · VTC - V6",
   });
 });
 
@@ -194,7 +194,24 @@ it.each([true, false])("sépare le service élèves des prospects Ads, accord au
   expect(insert).toHaveBeenCalledOnce();
   expect(window.gtag).not.toHaveBeenCalled();
   expect(window.dataLayer).toEqual(analytics ? [
-    { event: "cta_click", event_category: "CTA", event_label: "Service élèves - V5.3.3" },
-    { event: "student_service_request", event_category: "Support", event_label: "V5.3.3" },
+    { event: "cta_click", event_category: "CTA", event_label: "Service élèves - V6" },
+    { event: "student_service_request", event_category: "Support", event_label: "V6" },
   ] : []);
+});
+
+it("ouvre le téléphone et prépare le message WhatsApp sans envoyer de demande ni de conversion", async () => {
+  const { default: ContactLink } = await import("./ContactLink");
+  const ctx = { kind: "initial", job: "taxi", format: "night", sector: "92" } as const;
+  const onPreview = vi.fn();
+  render(<>
+    <ContactLink channel="call" onPreview={onPreview} />
+    <ContactLink channel="whatsapp" project={ctx} onPreview={onPreview} />
+  </>);
+  expect(screen.getByRole("link", { name: "Appeler" })).toHaveAttribute("href", "tel:+33188750555");
+  const href = new URL(screen.getByRole("link", { name: "WhatsApp" }).getAttribute("href")!);
+  expect(href.origin).toBe("https://wa.me");
+  expect(href.searchParams.get("text")).toContain("formation initiale Taxi 92 le soir");
+  expect(insert).not.toHaveBeenCalled();
+  expect(window.gtag).not.toHaveBeenCalled();
+  expect(window.dataLayer).toEqual([]);
 });
