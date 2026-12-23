@@ -143,6 +143,7 @@ const AppointmentForm = () => {
         return;
       }
 
+      // Le visiteur ne choisit jamais le destinataire ni le contenu d’un courriel.
       // Send notification to admin
       try {
         await supabase.functions.invoke('notify-new-appointment', {
@@ -166,7 +167,7 @@ const AppointmentForm = () => {
 
       toast({
         title: "Rendez-vous demandé !",
-        description: "L’école vous contactera pour confirmer votre rendez-vous.",
+        description: "L’école vous recontactera pour confirmer le rendez-vous.",
       });
 
       // Reset after showing success

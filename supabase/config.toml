@@ -30,8 +30,9 @@ verify_jwt = false
 [functions.notify-contact-request]
 verify_jwt = false
 
+# Route retirée. Le gestionnaire refuse aussi toute requête authentifiée.
 [functions.exam-result-lookup]
-verify_jwt = false
+verify_jwt = true
 
 [functions.driving-booking]
 verify_jwt = false
