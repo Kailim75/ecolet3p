@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import {
   CheckCircle2, XCircle, Download, Loader2, Search, ShieldCheck, ArrowRight, CalendarDays, Phone, AlertTriangle, FileText,
-  MapPin, Clock,
+  MapPin, Clock, IdCard,
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import DrivingPlanner, { type PlannerAccess } from "@/components/resultats/DrivingPlanner";
+import { metierOf } from "@/lib/cartePro";
 import ClassStatsPanel, { type ClassStats } from "@/components/resultats/ClassStatsPanel";
 import {
   frDateToIso, isoDateToFr, formatScore, normalizeDossier, type ExamSubject, type ExamResultStatus,
@@ -124,6 +125,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
   const practicalFailed = admis && r.practicalExam?.outcome === "non_admis";
   const practicalDecided = practicalPassed || practicalFailed;
   const positive = admis && !practicalFailed;
+  const metier = metierOf(r.exam_type);
   const classSubjects = r.classStats?.subjects ?? {};
   const showClassAverages = r.subjects.some((s) => classSubjects[s.code]);
   return (
@@ -159,15 +161,31 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
             </p>
             {r.practicalExam.resultDocumentUrl && (
               <>
-                <Button asChild size="lg" className="mt-4 h-auto min-h-11 whitespace-normal bg-green-600 hover:bg-green-700">
+                <Button asChild size="lg" className="mt-4 h-auto min-h-11 py-3 whitespace-normal bg-green-600 hover:bg-green-700">
                   <a href={r.practicalExam.resultDocumentUrl} download>
                     <Download className="w-4 h-4 mr-2 shrink-0" /> Télécharger mon attestation d'aptitude (PDF)
                   </a>
                 </Button>
-                <p className="text-sm text-muted-foreground mt-3">
-                  Prochaine étape : demandez votre carte professionnelle à la préfecture. Le site à utiliser est indiqué sur l'attestation.
-                </p>
               </>
+            )}
+            {metier ? (
+              <a
+                href={`/ma-carte-professionnelle?metier=${metier}`}
+                target="_blank"
+                rel="noopener"
+                className="mt-4 flex items-center gap-4 rounded-xl bg-[#123a2c] p-4 text-white transition-colors hover:bg-[#1b4d3b]"
+              >
+                <IdCard className="w-8 h-8 shrink-0 text-[#f4d28a]" aria-hidden />
+                <span className="flex-1">
+                  <span className="block text-lg font-bold">Demander ma carte professionnelle</span>
+                  <span className="block text-sm text-white/85">Les documents à préparer et la démarche, étape par étape.</span>
+                </span>
+                <ArrowRight className="w-5 h-5 shrink-0" aria-hidden />
+              </a>
+            ) : (
+              <p className="text-sm text-muted-foreground mt-3">
+                Prochaine étape : demandez votre carte professionnelle à la préfecture. Le site à utiliser est indiqué sur l'attestation.
+              </p>
             )}
             <p className="text-sm text-muted-foreground mt-2">Une question sur vos démarches ? Appelez l'école au 01 88 75 05 55.</p>
           </div>
