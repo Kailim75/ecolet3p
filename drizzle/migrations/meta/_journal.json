@@ -85,6 +85,13 @@
       "when": 1798028340379,
       "tag": "0011_exam_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798030237350,
+      "tag": "0012_practical_exams_admitted",
+      "breakpoints": true
     }
   ]
 }

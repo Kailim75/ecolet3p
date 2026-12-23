@@ -503,6 +503,7 @@ export type Database = {
       }
       practical_exams: {
         Row: {
+          admitted: boolean
           convocation_path: string | null
           created_at: string
           department: string | null
@@ -516,6 +517,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          admitted?: boolean
           convocation_path?: string | null
           created_at?: string
           department?: string | null
@@ -528,6 +530,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          admitted?: boolean
           convocation_path?: string | null
           created_at?: string
           department?: string | null
