@@ -232,7 +232,9 @@ export default function Storefront({
   const activeSearch = useRef(window.location.search);
   const calendarProject = project ?? view;
   const job = calendarProject.job;
-  const isRenew = entry.project?.kind === "renew";
+  // Le projet peut provenir des paramètres de navigation (CTA depuis une page métier),
+  // et pas uniquement de la route d’entrée. Toujours privilégier le choix réellement actif.
+  const isRenew = (project ?? initialProject)?.kind === "renew";
   const landing = entry.project;
   const canSplit = almaOffers.some(offer => offer.id === "initiale-" + (landing?.job ?? "vtc") + "-journee" &&
     offer.amountCents === prices.initiale * 100);
