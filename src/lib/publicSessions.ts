@@ -85,16 +85,7 @@ export async function fetchPublicSessions({ category, id, limit }: Filter = {}):
   if (error) throw error;
   const sessions: PublicSession[] = data ?? [];
 
-  // Aucune note des sessions du CRM n'est demandée au serveur.
-  const legacyIds = sessions
-    .filter(s => s.formations.category.startsWith("continue-") && !s.web_mode && !s.web_schedule && !s.web_title)
-    .map(s => s.id);
-  if (legacyIds.length) {
-    const { data: legacy, error: legacyError } = await supabase.from("formation_sessions")
-      .select("id, notes").in("id", legacyIds).is("source_id", null);
-    if (legacyError) throw legacyError;
-    const schedules = new Map(legacy?.map(s => [s.id, legacyHours(s.notes)]));
-    for (const session of sessions) session.web_schedule ??= schedules.get(session.id) ?? null;
-  }
+  // Aucune note n'est demandée au serveur : les horaires des sessions saisies à la main
+  // sont recopiés dans web_schedule par la base, qui ne laisse pas lire les notes.
   return sessions;
 }

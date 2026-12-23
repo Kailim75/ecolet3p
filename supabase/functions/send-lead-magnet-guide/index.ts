@@ -36,7 +36,6 @@ const handler = async (req: Request): Promise<Response> => {
     const { email, source } = await req.json();
     if (!email) throw new Error("Email is required");
 
-    console.log(`Sending lead magnet guide to: ${email} (source: ${source})`);
 
     const supabaseAdmin = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
 
@@ -155,7 +154,6 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
 
-    console.log("Lead magnet guide email sent:", emailResponse);
 
     // Log email
     const resendId = emailResponse.data?.id || null;
@@ -174,7 +172,7 @@ const handler = async (req: Request): Promise<Response> => {
       headers: { "Content-Type": "application/json", ...corsHeaders },
     });
   } catch (error: any) {
-    console.error("Error in send-lead-magnet-guide:", error);
+    console.error("send-lead-magnet-guide failed");
     return new Response(
       JSON.stringify({ success: false, error: error.message }),
       { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }

@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+const ALERT_RECIPIENT = "montrouge@ecolet3p.fr";
+
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
   "https://www.ecolet3p.fr",
@@ -225,16 +227,13 @@ serve(async (req) => {
       );
     }
 
-    // Alerte : seuil numérique borné et adresse e-mail bien formée, sinon aucune alerte
+    // Alerte : seuil numérique borné. Le destinataire est toujours la boîte de l'école,
+    // jamais une adresse fournie dans la requête.
     let alertConfig: { threshold: number; email: string } | null = null;
     if (rawAlertConfig && typeof rawAlertConfig === "object") {
       const threshold = Number(rawAlertConfig.threshold);
-      const email = String(rawAlertConfig.email ?? "").trim();
-      if (
-        Number.isFinite(threshold) && threshold >= 0 && threshold <= 100 &&
-        email.length <= 254 && /^[^\s@<>,;"']+@[^\s@<>,;"']+\.[^\s@<>,;"']{2,}$/.test(email)
-      ) {
-        alertConfig = { threshold, email };
+      if (Number.isFinite(threshold) && threshold >= 0 && threshold <= 100) {
+        alertConfig = { threshold, email: ALERT_RECIPIENT };
       }
     }
 

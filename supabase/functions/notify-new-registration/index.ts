@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { escapeHtml, oneLine } from "../_shared/html.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -24,57 +25,71 @@ const buildCorsHeaders = (origin: string | null) => {
   };
 };
 
-interface PreRegistrationPayload {
-  type: "INSERT";
-  table: "pre_registrations";
-  record: {
-    id: string;
-    first_name: string;
-    last_name: string;
-    email: string;
-    phone: string;
-    formation_title: string;
-    formation_duration: string;
-    status: string;
-    created_at: string;
-  };
-}
+const NOTIFY_WINDOW_MS = 15 * 60 * 1000;
 
 const handler = async (req: Request): Promise<Response> => {
   const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...corsHeaders } });
 
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   try {
-    const payload: PreRegistrationPayload = await req.json();
-    
-    console.log("Received new registration webhook:", payload);
-
-    // Validate payload
-    if (payload.type !== "INSERT" || payload.table !== "pre_registrations") {
-      console.log("Ignoring non-insert or wrong table event");
-      return new Response(JSON.stringify({ message: "Ignored" }), {
-        status: 200,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
+    const payload = await req.json().catch(() => null);
+    if (payload?.type !== "INSERT" || payload?.table !== "pre_registrations") {
+      return json({ message: "Ignored" });
     }
+    const id = String(payload?.record?.id ?? "");
+    if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return json({ error: "invalid_record" }, 400);
 
-    const { record } = payload;
+    // Le contenu vient de la pré-inscription enregistrée, jamais du corps de la requête :
+    // une demande inventée ne produit ni e-mail ni trace.
+    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: row, error: rowError } = await supabase
+      .from("pre_registrations")
+      .select("id, first_name, last_name, email, phone, formation_title, formation_duration, created_at")
+      .eq("id", id)
+      .gte("created_at", new Date(Date.now() - NOTIFY_WINDOW_MS).toISOString())
+      .maybeSingle();
+    if (rowError) throw new Error("lookup_failed");
+    if (!row) return json({ message: "Ignored" });
+
+    const { count, error: logError } = await supabase
+      .from("email_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("email_type", "admin_notification_registration")
+      .eq("metadata->>registration_id", id);
+    if (logError) throw new Error("log_lookup_failed");
+    if (count) return json({ message: "Ignored" });
+
+    const record = {
+      id: row.id,
+      first_name: escapeHtml(row.first_name, 100),
+      last_name: escapeHtml(row.last_name, 100),
+      email: escapeHtml(row.email, 254),
+      phone: escapeHtml(row.phone, 30),
+      formation_title: escapeHtml(row.formation_title, 200),
+      formation_duration: escapeHtml(row.formation_duration, 100),
+    };
     const adminEmail = "montrouge@ecolet3p.fr";
 
     // Format date
-    const createdDate = new Date(record.created_at).toLocaleDateString("fr-FR", {
+    const createdDate = new Date(row.created_at).toLocaleDateString("fr-FR", {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
+      timeZone: "Europe/Paris",
     });
 
-    const emailSubject = `🎓 Nouvelle pré-inscription : ${record.first_name} ${record.last_name}`;
+    const emailSubject = `🎓 Nouvelle pré-inscription : ${oneLine(`${row.first_name} ${row.last_name}`, 100)}`;
 
     // Send notification email to admin using Resend API directly
     const emailResponse = await fetch("https://api.resend.com/emails", {
@@ -150,46 +165,21 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     const emailData = await emailResponse.json();
-    console.log("Notification email sent successfully:", emailData);
 
-    // Log email to database
-    const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
     await supabase.from("email_logs").insert({
       email_type: "admin_notification_registration",
       recipient_email: adminEmail,
       subject: emailSubject,
       status: emailData.id ? "sent" : "failed",
       resend_id: emailData.id || null,
-      error_message: emailData.error?.message || null,
-      metadata: { 
-        registration_id: record.id,
-        first_name: record.first_name,
-        last_name: record.last_name,
-        email: record.email,
-        formation_title: record.formation_title
-      },
+      error_message: emailData.id ? null : "send_failed",
+      metadata: { registration_id: row.id },
     });
 
-    return new Response(
-      JSON.stringify({ 
-        success: true, 
-        message: "Notification sent",
-        emailId: emailData?.id 
-      }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
-    );
-  } catch (error: any) {
-    console.error("Error in notify-new-registration function:", error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
-    );
+    return json({ success: true, message: "Notification sent" });
+  } catch {
+    console.error("notify-new-registration failed");
+    return json({ error: "internal_error" }, 500);
   }
 };
 

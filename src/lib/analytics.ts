@@ -178,13 +178,30 @@ export const initGA = (): void => {
   syncAnalyticsConsent();
 };
 
+// Les liens personnels (désinscription, accès) portent un secret dans l'adresse :
+// il ne doit jamais partir vers la mesure d'audience.
+const PRIVATE_PARAMS = ["token", "code", "access_token", "refresh_token"];
+export const publicPagePath = (pathname: string, search = "", hash = ""): string => {
+  const params = new URLSearchParams(search);
+  PRIVATE_PARAMS.forEach((name) => params.delete(name));
+  const query = params.toString();
+  const fragment = /[=&]/.test(hash) ? "" : hash;
+  return `${pathname}${query ? `?${query}` : ""}${fragment}`;
+};
+
+const splitPath = (path: string): [string, string, string] => {
+  const [beforeHash, ...hash] = path.split("#");
+  const [pathname, ...query] = beforeHash.split("?");
+  return [pathname, query.length ? `?${query.join("?")}` : "", hash.length ? `#${hash.join("#")}` : ""];
+};
+
 // Track page views via dataLayer (lu par GTM, donc réservé à l'accord « mesure d'audience »)
 export const trackPageView = (path: string, title?: string): void => {
   if (!isGAEnabled() || !hasAnalyticsConsent()) return;
 
   window.dataLayer.push({
     event: "page_view",
-    page_path: path,
+    page_path: publicPagePath(...splitPath(path)),
     page_title: title,
   });
 };

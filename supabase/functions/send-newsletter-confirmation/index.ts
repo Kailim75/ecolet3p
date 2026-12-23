@@ -1,10 +1,12 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isEmail, oneLine } from "../_shared/html.ts";
 
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+const CONFIRMATION_WINDOW_MS = 15 * 60 * 1000;
 
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
@@ -25,41 +27,48 @@ const buildCorsHeaders = (origin: string | null) => {
   };
 };
 
-interface NewsletterConfirmationRequest {
-  email: string;
-  source?: string;
-}
-
 const handler = async (req: Request): Promise<Response> => {
   const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...corsHeaders } });
 
-  console.log("Received newsletter confirmation request");
-
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  if (req.method !== "POST") return json({ success: false, error: "method_not_allowed" }, 405);
 
   try {
-    const { email, source = "blog" }: NewsletterConfirmationRequest = await req.json();
-    
-    console.log(`Sending confirmation email to: ${email} (source: ${source})`);
+    const body = await req.json().catch(() => null);
+    const email = typeof body?.email === "string" ? body.email.trim() : "";
+    if (!isEmail(email)) return json({ success: false, error: "invalid_email" }, 400);
+    const source = oneLine(body?.source ?? "blog", 50);
 
-    // Get the unsubscribe token for this subscriber
-    const supabaseAdmin = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
+    const supabaseAdmin = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
 
+    // Le message ne part que pour une inscription réelle et récente, une seule fois.
+    // La réponse est la même dans tous les cas : elle ne dit pas si l'adresse est abonnée.
     const { data: subscriber, error: fetchError } = await supabaseAdmin
       .from("newsletter_subscribers")
-      .select("unsubscribe_token")
+      .select("unsubscribe_token, subscribed_at")
       .eq("email", email)
+      .eq("status", "active")
+      .gte("subscribed_at", new Date(Date.now() - CONFIRMATION_WINDOW_MS).toISOString())
       .maybeSingle();
+    if (fetchError) throw new Error("subscriber_lookup_failed");
+    if (!subscriber?.unsubscribe_token) return json({ success: true });
 
-    if (fetchError) {
-      console.error("Error fetching subscriber:", fetchError);
-    }
+    const { count, error: logError } = await supabaseAdmin
+      .from("email_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("email_type", "newsletter_confirmation")
+      .eq("recipient_email", email)
+      .gte("created_at", subscriber.subscribed_at);
+    if (logError) throw new Error("log_lookup_failed");
+    if (count) return json({ success: true });
 
-    const unsubscribeToken = subscriber?.unsubscribe_token || "";
-    const unsubscribeUrl = `https://ecolet3p.fr/unsubscribe?token=${unsubscribeToken}`;
+    const unsubscribeUrl = `https://ecolet3p.fr/unsubscribe?token=${subscriber.unsubscribe_token}`;
     const emailSubject = "Bienvenue dans notre newsletter !";
 
     const emailResponse = await resend.emails.send({
@@ -142,8 +151,6 @@ const handler = async (req: Request): Promise<Response> => {
       `,
     });
 
-    console.log("Email sent successfully:", emailResponse);
-
     // Log email to database
     const resendId = emailResponse.data?.id || null;
     await supabaseAdmin.from("email_logs").insert({
@@ -152,26 +159,14 @@ const handler = async (req: Request): Promise<Response> => {
       subject: emailSubject,
       status: resendId ? "sent" : "failed",
       resend_id: resendId,
-      error_message: emailResponse.error?.message || null,
+      error_message: emailResponse.error ? "send_failed" : null,
       metadata: { source },
     });
 
-    return new Response(JSON.stringify({ success: true, data: emailResponse }), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        ...corsHeaders,
-      },
-    });
-  } catch (error: any) {
-    console.error("Error in send-newsletter-confirmation function:", error);
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
-    );
+    return json({ success: true });
+  } catch {
+    console.error("send-newsletter-confirmation failed");
+    return json({ success: false, error: "internal_error" }, 500);
   }
 };
 

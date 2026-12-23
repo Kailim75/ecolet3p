@@ -338,9 +338,9 @@ describe("successful saved requests only", () => {
     expect(message).toMatch(/Prix affiché 170\s€/);
   });
 
-  it("FCO VTC 30 nov–1 déc shows the venue and persists both hourly ranges from legacy notes", async () => {
+  it("FCO VTC 30 nov–1 déc shows the venue and persists both hourly ranges copied by the database from legacy notes", async () => {
     const notes = "9h30 – 12h30 et 13h30 – 17h30";
-    mocks.sessionsData = [{ ...fcoSession, notes }];
+    mocks.sessionsData = [{ ...fcoSession, web_schedule: notes }];
     mocks.insert.mockReturnValue(insertResult(null));
     render(<StepPreRegistrationForm {...fcoProps} />);
     const session = await screen.findByRole("button", { name: /décembre 2026/ });

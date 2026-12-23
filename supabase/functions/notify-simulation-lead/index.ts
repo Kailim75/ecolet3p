@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { escapeHtml, oneLine } from "../_shared/html.ts";
 
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
@@ -27,7 +28,16 @@ serve(async (req) => {
   }
 
   try {
-    const { firstName, lastName, phone, email, profession, monthlyNet } = await req.json();
+    const body = await req.json();
+    // Champs bornés ; les versions échappées servent à l'e-mail HTML.
+    const text = (v: unknown, max: number) => oneLine(v, max);
+    const firstName = text(body?.firstName, 100);
+    const lastName = text(body?.lastName, 100);
+    const phone = text(body?.phone, 30);
+    const email = text(body?.email, 254);
+    const profession = text(body?.profession, 50);
+    const net = Number(body?.monthlyNet);
+    const monthlyNet = Number.isFinite(net) ? Math.round(net) : undefined;
 
     const WHATSAPP_TOKEN = Deno.env.get("WHATSAPP_TOKEN");
     const WHATSAPP_PHONE_ID = Deno.env.get("WHATSAPP_PHONE_ID");
@@ -48,11 +58,11 @@ serve(async (req) => {
           subject: `🎯 Nouveau lead simulateur — ${firstName} ${lastName || ""}`,
           html: `
             <h2>Nouveau lead via le simulateur de revenus</h2>
-            <p><strong>Prénom :</strong> ${firstName}</p>
-            <p><strong>Nom :</strong> ${lastName || "-"}</p>
-            <p><strong>Email :</strong> ${email}</p>
-            <p><strong>Téléphone :</strong> ${phone}</p>
-            <p><strong>Profession :</strong> ${profession?.toUpperCase()}</p>
+            <p><strong>Prénom :</strong> ${escapeHtml(firstName)}</p>
+            <p><strong>Nom :</strong> ${escapeHtml(lastName) || "-"}</p>
+            <p><strong>Email :</strong> ${escapeHtml(email)}</p>
+            <p><strong>Téléphone :</strong> ${escapeHtml(phone)}</p>
+            <p><strong>Profession :</strong> ${escapeHtml(profession.toUpperCase())}</p>
             <p><strong>Revenu net estimé :</strong> ${monthlyNet?.toLocaleString("fr-FR")}€/mois</p>
             <hr />
             <p>Ce lead a complété la simulation avancée (Niveau 2). Contactez-le sous 24h.</p>
@@ -94,7 +104,7 @@ serve(async (req) => {
 
     const data = await response.json();
     if (!response.ok) {
-      throw new Error(`WhatsApp API error [${response.status}]: ${JSON.stringify(data)}`);
+      throw new Error(`WhatsApp API error [${response.status}]`);
     }
 
     return new Response(JSON.stringify({ success: true, method: "whatsapp" }), {
@@ -102,9 +112,8 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error: unknown) {
-    console.error("Error in notify-simulation-lead:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    return new Response(JSON.stringify({ success: false, error: errorMessage }), {
+    console.error("notify-simulation-lead failed");
+    return new Response(JSON.stringify({ success: false, error: "internal_error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
