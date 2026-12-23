@@ -503,7 +503,7 @@ export type Database = {
       }
       practical_exams: {
         Row: {
-          admitted: boolean
+          admitted: boolean | null
           convocation_path: string | null
           created_at: string
           department: string | null
@@ -513,11 +513,12 @@ export type Database = {
           id: string
           location: string | null
           notes: string | null
+          result_path: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          admitted?: boolean
+          admitted?: boolean | null
           convocation_path?: string | null
           created_at?: string
           department?: string | null
@@ -527,10 +528,11 @@ export type Database = {
           id?: string
           location?: string | null
           notes?: string | null
+          result_path?: string | null
           updated_at?: string
         }
         Update: {
-          admitted?: boolean
+          admitted?: boolean | null
           convocation_path?: string | null
           created_at?: string
           department?: string | null
@@ -540,6 +542,7 @@ export type Database = {
           id?: string
           location?: string | null
           notes?: string | null
+          result_path?: string | null
           updated_at?: string
         }
         Relationships: [
