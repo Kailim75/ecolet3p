@@ -129,14 +129,14 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
   const classSubjects = r.classStats?.subjects ?? {};
   const showClassAverages = r.subjects.some((s) => classSubjects[s.code]);
   return (
-    <article className={`rounded-2xl border-2 bg-white shadow-sm overflow-hidden ${positive ? "border-green-500" : "border-red-300"}`}>
-      <header className={`px-6 py-5 flex flex-wrap sm:flex-nowrap items-start gap-4 ${positive ? "bg-green-50" : "bg-red-50"}`}>
+    <article className={`rounded-2xl border-2 bg-white shadow-sm overflow-hidden ${positive ? "border-green-500" : "border-[#E6D3A3]"}`}>
+      <header className={`px-6 py-5 flex flex-wrap sm:flex-nowrap items-start gap-4 ${positive ? "bg-green-50" : "bg-[#FBF5E6]"}`}>
         {positive
           ? <CheckCircle2 className="w-10 h-10 text-green-600 shrink-0" aria-hidden />
-          : <XCircle className="w-10 h-10 text-red-500 shrink-0" aria-hidden />}
+          : <XCircle className="w-10 h-10 text-[#B98A2E] shrink-0" aria-hidden />}
         <div>
           <p className="text-sm text-muted-foreground">{r.exam_type} · Session {r.session_label}</p>
-          <h2 className={`text-2xl font-bold ${positive ? "text-green-700" : "text-red-700"}`}>
+          <h2 className={`text-2xl font-bold ${positive ? "text-green-700" : "text-[#7A5A14]"}`}>
             {practicalPassed ? "Admis à l'examen" : practicalFailed ? "Non admis à l'épreuve pratique" : admis ? "Admissible" : "Non admissible"}
           </h2>
           <p className="text-foreground mt-1">
@@ -190,7 +190,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
             <p className="text-sm text-muted-foreground mt-2">Une question sur vos démarches ? Appelez l'école au 01 88 75 05 55.</p>
           </div>
         ) : practicalFailed && r.practicalExam ? (
-          <div className="rounded-xl border-2 border-red-300 bg-red-50 p-4 sm:p-5">
+          <div className="rounded-xl border-2 border-[#E6D3A3] bg-[#FBF5E6] p-4 sm:p-5">
             <p className="text-foreground">
               Vous n'avez pas réussi l'épreuve pratique du {isoDateToFr(r.practicalExam.exam_date)}. Vous pouvez vous réinscrire à
               cette épreuve : nous vous accompagnons pour la préparer.
@@ -240,17 +240,17 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
                 {r.subjects.map((s) => {
                   const eliminated = s.score < s.eliminatory_below;
                   return (
-                    <tr key={s.code} className={`border-b last:border-0 ${eliminated ? "bg-red-50" : ""}`}>
+                    <tr key={s.code} className={`border-b last:border-0 ${eliminated ? "bg-[#FBF5E6]" : ""}`}>
                       <td className="py-2 pr-3">
                         <span className="font-medium">{s.code}</span> – {s.label}
                         {eliminated && (
-                          <span className="block text-xs text-red-600">
+                          <span className="block text-xs text-[#7A5A14]">
                             Note éliminatoire (inférieure à {s.eliminatory_below}/20)
                           </span>
                         )}
                       </td>
                       <td className="py-2 px-2 text-center">{s.coefficient}</td>
-                      <td className={`py-2 pl-2 text-right font-semibold ${eliminated ? "text-red-600" : ""}`}>
+                      <td className={`py-2 pl-2 text-right font-semibold ${eliminated ? "text-[#7A5A14]" : ""}`}>
                         {formatScore(s.score)}/20
                         {classSubjects[s.code] && (
                           <span className="sm:hidden block text-xs font-normal text-muted-foreground whitespace-nowrap">
