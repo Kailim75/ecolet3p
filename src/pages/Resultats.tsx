@@ -38,6 +38,8 @@ interface PublicExamResult {
     location: string | null;
     notes: string | null;
     convocationUrl?: string | null;
+    /** Réussite à l'épreuve pratique ; false ou absent : décision non connue */
+    admitted?: boolean;
   } | null;
   /** null : groupe trop petit ; undefined : ancienne version de la fonction */
   classStats?: ClassStats | null;
@@ -117,6 +119,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
   const admis = r.result === "admis";
   // null = la fonction confirme qu'aucune date n'est saisie ; undefined = ancienne fonction (information inconnue)
   const awaitingConvocation = admis && r.practicalExam === null;
+  const practicalPassed = admis && r.practicalExam?.admitted === true;
   const classSubjects = r.classStats?.subjects ?? {};
   const showClassAverages = r.subjects.some((s) => classSubjects[s.code]);
   return (
@@ -128,7 +131,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
         <div>
           <p className="text-sm text-muted-foreground">{r.exam_type} · Session {r.session_label}</p>
           <h2 className={`text-2xl font-bold ${admis ? "text-green-700" : "text-red-700"}`}>
-            {admis ? "Admissible" : "Non admissible"}
+            {practicalPassed ? "Admis à l'examen" : admis ? "Admissible" : "Non admissible"}
           </h2>
           <p className="text-foreground mt-1">
             {r.civility} {r.full_name} — dossier n° {r.dossier_number}
@@ -141,7 +144,20 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
       </header>
 
       <div className="px-6 py-5 space-y-5">
-        {admis ? (
+        {practicalPassed && r.practicalExam ? (
+          <div className="rounded-xl border-2 border-green-600 bg-green-50 p-4 sm:p-5">
+            <p className="flex items-center gap-2 text-lg font-bold text-green-700">
+              <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden /> Épreuve pratique réussie
+            </p>
+            <p className="text-foreground mt-2">
+              Félicitations ! Vous avez réussi l'épreuve pratique du {isoDateToFr(r.practicalExam.exam_date)}, après les épreuves théoriques
+              {r.exam_date ? ` du ${isoDateToFr(r.exam_date)}` : ""}. Vous êtes admis à l'examen.
+            </p>
+            <p className="text-sm text-muted-foreground mt-2">
+              Pour la suite de vos démarches, contactez l'école au 01 88 75 05 55.
+            </p>
+          </div>
+        ) : admis ? (
           <p className="text-foreground">
             Félicitations ! Vous avez réussi les épreuves théoriques
             {r.exam_date ? ` du ${isoDateToFr(r.exam_date)}` : ""}. Vous êtes admissible à l'épreuve pratique.{" "}
@@ -238,7 +254,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
           </div>
         )}
 
-        {admis && r.practicalExam && (
+        {admis && r.practicalExam && !practicalPassed && (
           <div className="rounded-xl border-2 border-green-600 bg-white p-4">
             <p className="text-sm font-semibold text-green-700 flex items-center gap-2">
               <CalendarDays className="w-4 h-4" aria-hidden /> Votre examen pratique
@@ -272,7 +288,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
 
         {r.classStats && <ClassStatsPanel stats={r.classStats} score={r.global_score} />}
 
-        {!awaitingConvocation && r.documents && r.documents.length > 0 && (
+        {!awaitingConvocation && !practicalPassed && r.documents && r.documents.length > 0 && (
           <div className="space-y-2">
             <p className="font-semibold text-sm">{admis ? "Pour préparer l'épreuve pratique" : "Pour retravailler avant la prochaine session"}</p>
             {r.documents.map((d) => (
@@ -293,7 +309,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
           </div>
         )}
 
-        {admis && !awaitingConvocation && <DrivingPlanner {...planner} />}
+        {admis && !awaitingConvocation && !practicalPassed && <DrivingPlanner {...planner} />}
       </div>
     </article>
   );
