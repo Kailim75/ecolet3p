@@ -71,6 +71,20 @@
       "when": 1797171219527,
       "tag": "0009_crm_sessions_state_where",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798028321747,
+      "tag": "0010_exam_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798028340379,
+      "tag": "0011_exam_privacy",
+      "breakpoints": true
     }
   ]
 }
