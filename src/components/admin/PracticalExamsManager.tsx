@@ -26,6 +26,7 @@ interface PracticalRow {
   location: string | null;
   notes: string | null;
   convocation_path: string | null;
+  admitted: boolean;
 }
 
 interface BookingRow {
@@ -40,9 +41,10 @@ interface Draft {
   location: string;
   notes: string;
   email: string;
+  admitted: boolean;
 }
 
-const emptyDraft: Draft = { exam_date: "", exam_time: "", department: "75", location: "", notes: "", email: "" };
+const emptyDraft: Draft = { exam_date: "", exam_time: "", department: "75", location: "", notes: "", email: "", admitted: false };
 
 const shortDate = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -67,7 +69,7 @@ const PracticalExamsManager = () => {
     setLoading(true);
     const [resultsRes, practicalRes, bookingRes] = await Promise.all([
       supabase.from("exam_results").select("id, full_name, exam_type, dossier_number, session_label, email").eq("result", "admis").order("full_name"),
-      supabase.from("practical_exams").select("id, exam_result_id, exam_date, exam_time, department, location, notes, convocation_path"),
+      supabase.from("practical_exams").select("id, exam_result_id, exam_date, exam_time, department, location, notes, convocation_path, admitted"),
       supabase.from("driving_bookings").select("exam_result_id, driving_slots(starts_at)").eq("status", "booked"),
     ]);
     if (resultsRes.error || practicalRes.error || bookingRes.error) {
@@ -101,7 +103,7 @@ const PracticalExamsManager = () => {
   const startEdit = (row: AdmisRow, p: PracticalRow | null) => {
     setEditing(row.id);
     setDraft(p
-      ? { exam_date: p.exam_date, exam_time: p.exam_time?.slice(0, 5) ?? "", department: p.department ?? "", location: p.location ?? "", notes: p.notes ?? "", email: row.email ?? "" }
+      ? { exam_date: p.exam_date, exam_time: p.exam_time?.slice(0, 5) ?? "", department: p.department ?? "", location: p.location ?? "", notes: p.notes ?? "", email: row.email ?? "", admitted: p.admitted }
       : { ...emptyDraft, email: row.email ?? "" });
   };
 
@@ -129,6 +131,7 @@ const PracticalExamsManager = () => {
       department: draft.department.trim() || null,
       location: draft.location.trim() || null,
       notes: draft.notes.trim() || null,
+      admitted: draft.admitted,
     }, { onConflict: "exam_result_id" });
     setSaving(false);
     if (error) {
@@ -198,6 +201,10 @@ const PracticalExamsManager = () => {
                       <Input value={draft.location} onChange={(e) => setDraft({ ...draft, location: e.target.value })} placeholder="Adresse du centre d'examen" aria-label="Lieu" />
                       <Input value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} placeholder="Consignes d'arrivée (facultatif)" aria-label="Consignes" className="sm:col-span-2" />
                       <Input type="email" value={draft.email} onChange={(e) => setDraft({ ...draft, email: e.target.value })} placeholder="E-mail de l'élève (confirmation de réservation)" aria-label="E-mail" className="sm:col-span-2" />
+                      <label className="flex items-center gap-1.5 cursor-pointer sm:col-span-2">
+                        <input type="checkbox" checked={draft.admitted} onChange={(e) => setDraft({ ...draft, admitted: e.target.checked })} />
+                        Admis à l'épreuve pratique (affiché à l'élève)
+                      </label>
                     </div>
                   </td>
                   <td className="p-3 align-top">
@@ -220,6 +227,7 @@ const PracticalExamsManager = () => {
                     {r.practical
                       ? <>{shortDate(r.practical.exam_date)}{r.practical.exam_time && ` · ${r.practical.exam_time.slice(0, 5)}`}</>
                       : "—"}
+                    {r.practical?.admitted && <Badge className="ml-2 bg-green-600 hover:bg-green-600">Admis</Badge>}
                   </td>
                   <td className="p-3">
                     {r.practical ? <>{r.practical.location || "Selon convocation"}{r.practical.department && ` (${r.practical.department})`}</> : "—"}
@@ -228,7 +236,7 @@ const PracticalExamsManager = () => {
                   <td className="p-3 whitespace-nowrap">
                     {r.booking
                       ? <Badge>{slotLabel(r.booking)}</Badge>
-                      : r.practical ? <span className="text-xs text-destructive">Pas encore réservée</span> : "—"}
+                      : r.practical && !r.practical.admitted ? <span className="text-xs text-destructive">Pas encore réservée</span> : "—"}
                   </td>
                   <td className="p-3">
                     <div className="flex justify-end gap-1">
