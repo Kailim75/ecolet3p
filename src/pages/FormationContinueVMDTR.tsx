@@ -102,11 +102,6 @@ const FormationContinueVMDTR = () => (
         ],
       },
     ]}
-    testimonial={{
-      name: "Karim T.",
-      role: "Conducteur VMDTR depuis 2020",
-      content: "En tant que conducteur moto-taxi, la formation continue m'a permis de me mettre à jour sur les nouvelles normes d'équipement et les évolutions réglementaires. Le module sur la sécurité deux-roues était particulièrement utile avec les nouvelles règles d'inter-files. Les formateurs connaissent vraiment notre métier.",
-    }}
     extraSection={<CrossSellSection />}
     seoContent={[
       {
@@ -145,7 +140,7 @@ const FormationContinueVMDTR = () => (
       { title: "Formation VMDTR Initiale", desc: "Obtenez votre carte professionnelle VMDTR — 990€ tout compris", path: "/formations/vmdtr" },
       { title: "Formation Continue Taxi", desc: "Renouvelez votre carte Taxi — 250€", path: "/formations/continue-taxi" },
       { title: "Formation Continue VTC", desc: "Renouvelez votre carte VTC — 170€", path: "/formations/continue-vtc" },
-      { title: "Renouvellement carte pro", desc: "Tout savoir sur le renouvellement de carte", path: "/renouvellement-carte-professionnelle" },
+      { title: "Renouvellement carte pro", desc: "Tout savoir sur le renouvellement de carte", path: "/renouvellement-carte-professionnelle?metier=vmdtr" },
     ]}
   />
 );

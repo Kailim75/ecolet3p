@@ -1,34 +1,45 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { BrowserRouter } from "react-router-dom";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import Header from "@/components/layout/Header";
 
-const renderWithRouter = (ui: React.ReactElement) =>
-  render(<BrowserRouter>{ui}</BrowserRouter>);
+const show = (url = "/a-propos") => render(<MemoryRouter initialEntries={[url]}><Header /></MemoryRouter>);
+const href = (name: string, scope = screen) => scope.getAllByRole("link", { name })[0].getAttribute("href");
 
 describe("Header", () => {
   it("renders the logo link to home", () => {
-    renderWithRouter(<Header />);
-    const homeLinks = screen.getAllByRole("link").filter((a) => a.getAttribute("href") === "/");
-    expect(homeLinks.length).toBeGreaterThanOrEqual(1);
+    show();
+    expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === "/")).toBe(true);
   });
 
   it("renders the phone number", () => {
-    renderWithRouter(<Header />);
-    expect(screen.getAllByText(/01 88 75 05 55/).length).toBeGreaterThanOrEqual(1);
+    show();
+    expect(screen.getAllByText(/01 88 75 05 55/, { ignore: "[hidden] *" }).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("renders the CTA button 'Prendre RDV'", () => {
-    renderWithRouter(<Header />);
-    expect(screen.getAllByText(/Prendre RDV/).length).toBeGreaterThanOrEqual(1);
+  it("propose les mêmes accès directs dans le menu mobile", () => {
+    show();
+    const menu = within(document.getElementById("menu-mobile")!);
+    const names = ["Passerelle", "Mobilité Taxi", "Location examen", "Préparation en ligne", "Contact"];
+    for (const name of names) expect(menu.getByRole("link", { name, hidden: true })).toBeInTheDocument();
+    for (const group of ["Première carte", "Renouvellement"])
+      for (const job of ["VTC", "Taxi", "VMDTR (taxi moto)"])
+        expect(menu.getByRole("link", { name: group + " " + job, hidden: true })).toBeInTheDocument();
+    expect(menu.getByRole("link", { name: "Renouvellement Taxi", hidden: true })).toHaveAttribute("href", "/formations/continue-taxi");
   });
 
-  it("renders main navigation items", () => {
-    renderWithRouter(<Header />);
-    expect(screen.getAllByText("Formations").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Services").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Sessions").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Blog").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("Contact").length).toBeGreaterThanOrEqual(1);
+  it("garde le même bouton principal et le projet de la page", () => {
+    show("/formations/continue-taxi?utm_source=google&email=prive");
+    const cta = screen.getAllByRole("link", { name: "Être rappelé", hidden: true });
+    for (const link of cta)
+      expect(link).toHaveAttribute("href", "/?utm_source=google&objectif=renouvellement&metier=taxi#rappel");
+    expect(screen.queryByText(/Prendre RDV/)).toBeNull();
+  });
+
+  it("ne suppose aucun métier sur une page générale et conserve la campagne", () => {
+    show("/a-propos?utm_campaign=hiver&telephone=0600000000");
+    expect(href("Être rappelé")).toBe("/?utm_campaign=hiver#rappel");
+    const nav = within(screen.getByRole("navigation", { name: "Navigation principale" }));
+    expect(href("Contact", nav)).toBe("/contact?utm_campaign=hiver");
   });
 });

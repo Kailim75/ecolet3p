@@ -364,6 +364,8 @@ it("calcule le budget de la passerelle, sans hériter du seuil de la première c
   await visit();
   fireEvent.click(screen.getByText("Comment connaître le prix complet en ligne ?"));
   fireEvent.click(screen.getByRole("button", { name: "Comparer les budgets" }));
+  expect(inDialog().getByRole("button", { name: "Comparer les budgets" })).toBeDisabled();
+  press("VTC");
   press("Passerelle");
   press("Comparer les budgets · VTC");
   fireEvent.click(inDialog().getByText("J’ai déjà un devis"));
@@ -548,8 +550,12 @@ describe("Accueil V6", () => {
     const fc = session("continue-janvier", "2027-01-21", "continue-taxi");
     await visit("/", [february, fc]);
     fireEvent.click(screen.getByRole("button", { name: "Voir les dates · Formation continue" }));
-    const group = within(screen.getByRole("group", { name: "Formation continue" }));
-    fireEvent.click(group.getByRole("button", { name: /Être rappelé · 21 janvier/ }));
+    // Le métier est demandé avant d’afficher les dates : aucune carte n’est supposée.
+    expect(inDialog().getByRole("button", { name: "Voir les sessions" })).toBeDisabled();
+    press("Taxi");
+    press("Voir les sessions · Taxi");
+    expect(window.location.search).toContain("objectif=renouvellement&metier=taxi");
+    fireEvent.click(screen.getByRole("button", { name: /Être rappelé · 21 au 22 janvier|Être rappelé · 21 janvier/ }));
     expect(dialog()).toHaveTextContent("Renouvellement Taxi");
     expect(dialog()).toHaveTextContent("21 janvier 2027");
     expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
@@ -560,7 +566,7 @@ describe("Accueil V6", () => {
     fireEvent.click(screen.getByRole("button", { name: /Demander une place · Stage · 21 janvier/ }));
     expect(inDialog().getAllByRole("textbox")).toHaveLength(8);
     close();
-    fireEvent.click(screen.getByRole("button", { name: "Visiter le centre" }));
+    fireEvent.click(screen.getByRole("button", { name: "Planifier ma visite" }));
     expect(dialog()).toHaveTextContent("Renouvellement Taxi");
     expect(dialog()).toHaveTextContent("La visite reste à confirmer");
   });

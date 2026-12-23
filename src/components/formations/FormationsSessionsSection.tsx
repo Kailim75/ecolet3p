@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { CalendarDays, Clock, MapPin, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePublicSchedule } from "@/hooks/usePublicSchedule";
@@ -9,7 +9,8 @@ import {
   publicTitle, spotsLeft, type PublicSession,
 } from "@/lib/publicSessions";
 import { courseAvailability, orderSessions, requiresCma, type CourseAvailability } from "./catalogueOffer";
-import { canRequest, compatible, deadline } from "@/components/preview52/schedule";
+import { canRequest, compatible, deadline, sessionProject } from "@/components/preview52/schedule";
+import { courseHome } from "./courseLinks";
 import type { Project } from "@/components/preview52/types";
 import StepPreRegistrationForm from "./StepPreRegistrationForm";
 
@@ -19,9 +20,12 @@ type Props = {
   onNext?: (row: PublicSession | undefined) => void;
   preferred?: Project;
   onAvailability?: (state: CourseAvailability) => void;
+  /** Ouvre la demande de dates de la page, avec son métier et son objectif. */
+  onRequestDates?: () => void;
 };
 
-const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvailability }: Props) => {
+const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvailability, onRequestDates }: Props) => {
+  const { search } = useLocation();
   const { rows: sessions, status, onRetry } = usePublicSchedule(category);
   const [selected, setSelected] = useState<PublicSession | null>(null);
 
@@ -49,7 +53,9 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvail
     : preferred && onAvailability ? courseAvailability(sessions, preferred, now) : "open";
   useEffect(() => { onAvailability?.(availability); }, [onAvailability, availability]);
 
-  if (!selected && status === "ready" && !dates.length && (category || limit)) return null;
+  // Sans session ouverte, la page propose les prochaines dates sans inventer de créneau.
+  const noneOpen = !!onRequestDates && status === "ready" && !dates.some(row => canRequest(row, false, now));
+  if (!selected && status === "ready" && !dates.length && (category || limit) && !onRequestDates) return null;
 
   return (
     <section id="sessions" className="py-7 md:py-10 bg-white scroll-mt-20">
@@ -70,7 +76,9 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvail
                 ? category?.startsWith("continue-") || category === "mobilite-taxi"
                   ? "Choisissez votre stage. L’école vous confirme ensuite votre place."
                   : "L’école confirme votre place en cours. L’inscription à l’examen est une démarche distincte."
-                : <>Aucune date à venir pour le moment. <Link className="underline" to="/contact">Demander un rappel</Link></>}
+                : onRequestDates
+                  ? "Aucune session publiée pour le moment."
+                  : <>Aucune date à venir pour le moment. <Link className="underline" to="/contact">Demander un rappel</Link></>}
             </p>
           )}
         </div>
@@ -127,13 +135,25 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvail
                     ) : (
                       <div className="flex items-center justify-between flex-wrap gap-2 text-sm">
                         <span className="font-bold text-destructive">Complet</span>
-                        <Link className="underline" to="/contact">Demander un rappel</Link>
+                        <Link className="underline" to={courseHome(search, sessionProject(session) ?? preferred) + "#rappel"}>Demander un rappel</Link>
                       </div>
                     )}
                   </div>
                 </article>
               );
             })}
+          </div>
+        )}
+        {noneOpen && (
+          <div className="mx-auto mt-6 max-w-xl rounded-xl border border-[#c9a24a] bg-[#fdf6e3] p-5 text-center text-[#103628]">
+            <p className="font-bold">
+              {dates.length ? "Aucune session ouverte aux nouvelles inscriptions pour le moment." : "Les prochaines dates ne sont pas encore publiées."}
+            </p>
+            <p className="mt-1 text-sm">L’école vous envoie les dates dès leur publication. Cette demande ne réserve pas de place.</p>
+            <button type="button" aria-haspopup="dialog" onClick={onRequestDates}
+              className="mt-4 inline-flex min-h-12 items-center justify-center rounded-lg bg-[#103628] px-5 py-3 font-bold text-white hover:bg-[#184935]">
+              Recevoir les prochaines dates
+            </button>
           </div>
         )}
         {(limit || category) && (

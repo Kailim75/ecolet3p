@@ -18,10 +18,37 @@ import InquiryForm, {
   inquiryTitles,
   leadMode,
   trackInquiryOpen,
+  trackProjectChoice,
   type InquiryDraft,
 } from "@/components/preview52/InquiryForm";
+import { urlChoice } from "./courseLinks";
 import "@/components/preview52/Storefront.css";
-import { available, catalogueOffer, courseAvailability, offerForJob, orderSessions, requiresCma, suggestDates } from "./catalogueOffer";
+import { available, catalogueOffer, courseAvailability, offerForJob, orderSessions, requiresCma, suggestDates, type CatalogueOffer } from "./catalogueOffer";
+
+type Objective = "initial" | "renew" | "bridge" | "mobility";
+const objectives: Record<Objective, [string, string]> = {
+  initial: ["Première carte", "Devenir chauffeur"],
+  renew: ["Renouvellement", "Formation continue de " + rates.dureeContinueHeures + " h"],
+  bridge: ["Passerelle", "Ajouter un métier"],
+  mobility: ["Mobilité Taxi", "Ajouter un département"],
+};
+const mobilityOffer: CatalogueOffer = { category: "mobilite-taxi", project: { kind: "mobility", job: "taxi" } };
+
+// Le métier ou l’objectif présent dans l’adresse complète celui de la page.
+// Une session déjà choisie ou une prestation seule garde son propre contexte.
+function initialOffer(props: Props): { offer: CatalogueOffer; changed: boolean } {
+  const offer = catalogueOffer(props);
+  if (props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
+    return { offer, changed: false };
+  const { kind, job } = urlChoice(window.location.search);
+  if (offer.choose && job) return { offer: offerForJob(offer.choose, job), changed: false };
+  const current = offer.project;
+  if (current && kind && kind !== current.kind && current.kind !== "rental" && kind !== "rental") {
+    if (kind === "mobility") return current.job === "taxi" ? { offer: mobilityOffer, changed: true } : { offer, changed: false };
+    return { offer: offerForJob(kind, job ?? current.job), changed: true };
+  }
+  return { offer, changed: false };
+}
 
 interface Props {
   isOpen: boolean;
@@ -69,9 +96,20 @@ function inquiryFor(row: PublicSession, registered: boolean, premium = false): I
 function Registration(props: Props) {
   const { onClose, formationSummary, initialSession, initialSessionId } = props;
   const title = props.formationTitle || props.defaultFormation || "Votre formation";
-  const [offer, setOffer] = useState(() => catalogueOffer(props));
+  const [{ offer, changed }, setChoice] = useState(() => initialOffer(props));
   const { category, project, choose } = offer;
-  const premium = props.premium === true && project?.kind === "initial";
+  // Choix de l’objectif à la demande du visiteur, jamais par défaut.
+  const [objective, setObjective] = useState(false);
+  const [lastJob, setLastJob] = useState<Job | undefined>(project?.job);
+  const premium = !changed && props.premium === true && project?.kind === "initial";
+  const summary = changed ? undefined : formationSummary;
+  function setOffer(next: CatalogueOffer) {
+    setChoice({ offer: next, changed: true });
+    if (next.project) {
+      setLastJob(next.project.job);
+      trackProjectChoice(next.project);
+    }
+  }
   const [focusId, setFocusId] = useState(initialSession ? undefined : initialSessionId);
   const [revision, setRevision] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -82,7 +120,7 @@ function Registration(props: Props) {
   function datesInquiry(): Inquiry {
     return project
       ? { type: "alert", project: premium ? { ...project, premium } : project, month: "" }
-      : { type: "catalogue", title, summary: formationSummary };
+      : { type: "catalogue", title, summary };
   }
   const [request, ask] = useState<Inquiry | null>(() => {
     // Les prestations seules ne nécessitent ni session de cours ni dossier CMA.
@@ -94,18 +132,18 @@ function Registration(props: Props) {
     }
     if (initialSession && !gate && available(initialSession)) return inquiryFor(initialSession, false, premium);
     if (props.initialAlert && project && !initialSession && !initialSessionId) return datesInquiry();
-    if (!category && !choose) return { type: "catalogue", title, summary: formationSummary };
+    if (!category && !choose) return { type: "catalogue", title, summary };
     return null;
   });
   const draft = useRef<InquiryDraft | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const onDates = !request && !gate && !choose;
+  const onDates = !request && !gate && !choose && !objective;
   const mode = leadMode();
 
   useEffect(() => {
     if (request) trackInquiryOpen(request);
     heading.current?.focus();
-  }, [request, gate, choose]);
+  }, [request, gate, choose, objective]);
 
   useEffect(() => {
     if (!onDates || !category) return;
@@ -138,6 +176,11 @@ function Registration(props: Props) {
     ask(null);
   }
 
+  function changeCourse() {
+    dates();
+    setObjective(true);
+  }
+
   function select(row: PublicSession) {
     if (!available(row)) {
       dates();
@@ -156,6 +199,10 @@ function Registration(props: Props) {
     </button>
   );
   const categoryTitle = project ? jobs[project.job] : undefined;
+  const canChange = !!project && project.kind !== "rental" && !props.service;
+  const chosen = project && project.kind !== "rental"
+    ? project.kind === "mobility" ? objectives.mobility[0] : objectives[project.kind][0] + " · " + jobs[project.job]
+    : undefined;
   const prompt =
     choose === "bridge"
       ? "Quel métier souhaitez-vous exercer ?"
@@ -184,21 +231,23 @@ function Registration(props: Props) {
               <X />
             </Dialog.Close>
           </header>
-          <div className="v52-scroll" key={request ? "request" : gate ? "gate" : choose ? "jobs" : "dates"}>
+          <div className="v52-scroll" key={request ? "request" : gate ? "gate" : objective ? "objective" : choose ? "jobs" : "dates"}>
             <Dialog.Title ref={heading} tabIndex={-1}>
               {request
                 ? inquiryTitles[request.type]
                 : gate
                   ? "Votre dossier d’examen"
-                  : choose
-                    ? prompt
-                    : "Choisir une session"}
+                  : objective
+                    ? "Quel est votre objectif ?"
+                    : choose
+                      ? prompt
+                      : "Choisir une session"}
             </Dialog.Title>
             {request ? (
               <InquiryForm
                 request={request}
                 onDone={onClose}
-                onChangeChoice={dates}
+                onChangeChoice={request.type === "alert" && canChange ? changeCourse : dates}
                 onRefresh={() => setRevision((n) => n + 1)}
                 draftRef={draft}
               />
@@ -228,23 +277,51 @@ function Registration(props: Props) {
                   Non, voir les autres dates
                 </button>
               </div>
+            ) : objective ? (
+              <div className="v52-stack">
+                <div className="v52-options" role="group" aria-label="Objectif">
+                  {(Object.keys(objectives) as Objective[]).map((kind) => (
+                    <button
+                      key={kind}
+                      aria-pressed={project?.kind === kind || choose === kind}
+                      onClick={() => {
+                        setObjective(false);
+                        if (kind === "mobility") setOffer(mobilityOffer);
+                        else setChoice({ offer: { choose: kind }, changed: true });
+                      }}
+                    >
+                      {objectives[kind][0]} · {objectives[kind][1]}
+                    </button>
+                  ))}
+                </div>
+                <p className="v52-form-note">Votre choix reste modifiable avant l’envoi.</p>
+              </div>
             ) : choose ? (
-              <div className="v52-options">
-                {(Object.keys(jobs) as Job[]).map((job) => (
-                  <button key={job} onClick={() => setOffer(offerForJob(choose, job))}>
-                    {jobs[job]}
-                  </button>
-                ))}
+              <div className="v52-stack">
+                {changed && <p>Objectif · <strong>{objectives[choose][0]}</strong></p>}
+                <div className="v52-options" role="group" aria-label="Métier">
+                  {(Object.keys(jobs) as Job[]).map((job) => (
+                    <button key={job} aria-pressed={changed ? job === lastJob : undefined}
+                      onClick={() => setOffer(offerForJob(choose, job))}>
+                      {jobs[job]}
+                    </button>
+                  ))}
+                </div>
+                <button className="v52-link" onClick={() => setObjective(true)}>Changer d’objectif</button>
               </div>
             ) : (
               <div className="v52-stack">
-                <p>
-                  <strong>{title}</strong>
-                  {categoryTitle &&
-                    !title.toLowerCase().includes(categoryTitle.toLowerCase()) &&
-                    " · " + categoryTitle}
-                  {formationSummary && " · " + formationSummary}
-                </p>
+                {changed && chosen ? (
+                  <p>Votre choix · <strong>{chosen}</strong></p>
+                ) : (
+                  <p>
+                    <strong>{title}</strong>
+                    {categoryTitle &&
+                      !title.toLowerCase().includes(categoryTitle.toLowerCase()) &&
+                      " · " + categoryTitle}
+                    {summary && " · " + summary}
+                  </p>
+                )}
                 {status === "loading" && <p role="status">Chargement des sessions…</p>}
                 {status === "error" && (
                   <div role="alert">
@@ -286,6 +363,12 @@ function Registration(props: Props) {
                   </>
                 )}
                 {status !== "loading" && !prioritizeDates && datesButton}
+                {status !== "loading" && project && (
+                  <p className="v52-form-note">Une demande de dates ne réserve pas de place.</p>
+                )}
+                {canChange && (
+                  <button className="v52-link" onClick={changeCourse}>Changer de formation</button>
+                )}
               </div>
             )}
           </div>

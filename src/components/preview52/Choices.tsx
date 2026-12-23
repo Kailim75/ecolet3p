@@ -6,7 +6,8 @@ import { jobs, type Project, type Job, type Inquiry } from "./types";
 export type Topic = "comparison" | "retry" | "quote" | "online" | "renew" | "rental" | "mobility" | "bridge";
 type Props = {
   topic: Topic;
-  preferred: Job;
+  /** Métier déjà choisi par le visiteur. Sans choix, aucun métier n’est présélectionné. */
+  preferred?: Job;
   current?: Project;
   compare: (p: Project) => void;
   pick: (p: Project) => void;
@@ -16,7 +17,7 @@ type Props = {
 };
 
 export default function Choices({ topic, preferred, current, compare, pick, request, browse, close }: Props) {
-  const [job, setJob] = useState<Job>(preferred);
+  const [job, setJob] = useState<Job | undefined>(preferred);
   const [exam, setExam] = useState<"theory" | "practice">();
   const [kind, setKind] = useState<"initial" | "bridge">(
     current?.kind === "bridge" && current.job === job && topic !== "online" ? "bridge" : "initial",
@@ -25,8 +26,9 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
   const mobility = topic === "mobility";
   const specific = topic === "renew" || topic === "rental" || topic === "bridge";
   const retry = topic === "retry";
-  const project: Project = { job, kind, format: retry ? format : "online" };
   const change = () => {
+    if (!job) return;
+    const project: Project = { job, kind, format: retry ? format : "online" };
     switch (topic) {
       case "comparison":
         return compare(project);
@@ -90,7 +92,7 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
         <>
           <fieldset>
             <legend>
-              {topic === "bridge" ? "Quel métier souhaitez-vous ajouter ?" : "Confirmez votre métier"}
+              {topic === "bridge" ? "Quel métier souhaitez-vous ajouter ?" : topic === "renew" ? "Quelle carte souhaitez-vous renouveler ?" : job ? "Confirmez votre métier" : "Choisissez votre métier"}
             </legend>
             <div className="v52-options">
               {(Object.keys(jobs) as Job[]).map((j) => (
@@ -134,7 +136,7 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
               véhicule sur devis.
             </p>
           )}
-          {topic === "renew" && (
+          {topic === "renew" && job && (
             <p className="v52-note" aria-live="polite">
               Formation continue {jobs[job]} · {rates.dureeContinueHeures} h ·{" "}
               <strong>{job === "taxi" ? rates.continueTaxi : job === "vtc" ? rates.continueVTC : rates.continueVMDTR} €</strong>
@@ -152,7 +154,7 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
               conduite et véhicule sur devis pour le premier passage.
             </p>
           )}
-          <button className="v52-primary" disabled={retry && !exam} onClick={change}>
+          <button className="v52-primary" disabled={!job || (retry && !exam)} onClick={change}>
             {topic === "comparison"
               ? "Comparer les budgets"
               : retry
@@ -161,8 +163,8 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
                   ? "Voir les sessions"
                   : topic === "bridge"
                     ? "Comparer les passerelles"
-                    : "Continuer"}{" "}
-            · {jobs[job]}
+                    : "Continuer"}
+            {job && " · " + jobs[job]}
           </button>
           {(retry || topic === "rental") && (
             <button className="v52-link" onClick={() => request({ type: "advice" })}>

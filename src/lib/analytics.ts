@@ -218,6 +218,11 @@ export const analytics = {
     trackEvent('cta_click', 'CTA', `${ctaName} - ${location}`);
   },
 
+  // Choix d'un métier et d'un objectif (libellés de catalogue, sans donnée personnelle)
+  trackCourseChoice: (choice: string) => {
+    trackEvent('course_choice', 'Parcours', choice);
+  },
+
   // Appointment booking
   trackAppointmentStart: () => {
     trackEvent('appointment_start', 'Appointments', 'Started booking');

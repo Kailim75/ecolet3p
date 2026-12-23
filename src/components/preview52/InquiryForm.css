@@ -279,3 +279,25 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.v52-inquiry .v52-nature {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #c9a24a;
+  background: #fdf6e3;
+  color: #103628;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.v52-inquiry .v52-nature[data-booking] {
+  border-color: #103628;
+  background: #eaf3ee;
+}
+.v52-inquiry .v52-nature strong {
+  font-weight: 800;
+}

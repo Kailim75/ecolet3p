@@ -198,7 +198,7 @@ it("suit le métier comparé jusqu’au rappel pédagogique, sans coordonnées d
   await load("/?utm_source=exemple");
   const jobs = within(screen.getByRole("group", { name: "Métier à comparer" }));
   fireEvent.click(jobs.getByRole("button", { name: "Taxi" }));
-  const nav = within(screen.getByRole("navigation", { name: "Navigation principale" }));
+  const nav = within(screen.getByRole("navigation", { name: "Liens utiles" }));
   fireEvent.click(nav.getByRole("button", { name: "L’école" }));
   const path = window.location.href;
   expect(path).toContain("?utm_source=exemple&objectif=premiere-carte&metier=taxi#ecole");

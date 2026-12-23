@@ -40,5 +40,47 @@ export function commercialPage(pathname: string, search: string): { project?: Pr
   if (path === "/formations/mobilite") return { project: { kind: "mobility", job: "taxi", sector } };
   if (path === "/passerelle-vtc-taxi") return { project: job ? { kind: "bridge", job, sector: job === "taxi" ? sector : undefined } : undefined };
   if (path === "/services/location-vehicule-examen") return { project: job ? { kind: "rental", job } : undefined };
+  if (path === "/renouvellement-carte-professionnelle" || path === "/formations/renouvellement")
+    return { project: job ? { kind: "renew", job } : undefined };
   return undefined;
+}
+
+const objectives: Record<string, Project["kind"]> = {
+  "premiere-carte": "initial",
+  renouvellement: "renew",
+  passerelle: "bridge",
+  mobilite: "mobility",
+};
+
+// Choix publics autorisés dans l’adresse. Aucune donnée personnelle n’y figure.
+export function urlChoice(search: string): { kind?: Project["kind"]; job?: Job } {
+  const params = new URLSearchParams(search);
+  const job = params.get("metier");
+  return {
+    kind: objectives[params.get("objectif") ?? ""],
+    job: job === "vtc" || job === "taxi" || job === "vmdtr" ? job : undefined,
+  };
+}
+
+// Projet actif d’une page. Un objectif ou un métier présent dans l’adresse
+// complète ou remplace celui de la page. Sans métier connu, aucun projet
+// n’est supposé : le formulaire pose la question.
+export function activeProject(pathname: string, search: string): Project | undefined {
+  const page = commercialPage(pathname, search)?.project;
+  const choice = urlChoice(search);
+  const known = choice.job ?? page?.job;
+  // La mobilité n’existe que pour le Taxi : elle ne change jamais le métier d’une autre page.
+  const kind = choice.kind === "mobility" && known && known !== "taxi" ? page?.kind : choice.kind ?? page?.kind;
+  const job = kind === "mobility" ? "taxi" : known;
+  if (!kind || !job) return undefined;
+  if (page && page.kind === kind && page.job === job) return page;
+  return { kind, job };
+}
+
+// Lien interne qui conserve uniquement les paramètres de campagne.
+export function withCampaign(path: string, search: string) {
+  const extra = campaign(search);
+  if (!extra) return path;
+  const [base, hash] = path.split("#");
+  return base + (base.includes("?") ? "&" : "?") + extra + (hash ? "#" + hash : "");
 }

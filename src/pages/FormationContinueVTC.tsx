@@ -70,11 +70,6 @@ const FormationContinueVTC = () => (
         ],
       },
     ]}
-    testimonial={{
-      name: "Mamadou D.",
-      role: "Chauffeur VTC depuis 3 ans",
-      content: "La formation continue chez ECOLE T3P m'a permis de comprendre les nouvelles obligations ZFE et surtout d'optimiser ma gestion fiscale. Grâce aux conseils des formateurs, j'économise maintenant plus de 200€ par mois sur mes charges. La mise à jour sur les outils IA de gestion des courses a aussi été un vrai plus pour mon activité.",
-    }}
     seoContent={[
       {
         title: "Pourquoi la formation continue VTC est-elle indispensable en 2026 ?",
@@ -112,7 +107,7 @@ const FormationContinueVTC = () => (
       { title: "Formation VTC Initiale", desc: "Obtenez votre carte professionnelle VTC — 990€ en salle, 596€ en ligne", path: "/formations/vtc" },
       { title: "Formation Continue Taxi", desc: "Renouvelez votre carte Taxi — 250€", path: "/formations/continue-taxi" },
       { title: "Passerelle VTC → Taxi", desc: "14 h de préparation à l’examen Taxi pour 665 €", path: "/passerelle-vtc-taxi?metier=taxi" },
-      { title: "Renouvellement carte pro", desc: "Tout savoir sur le renouvellement de carte", path: "/renouvellement-carte-professionnelle" },
+      { title: "Renouvellement carte pro", desc: "Tout savoir sur le renouvellement de carte", path: "/renouvellement-carte-professionnelle?metier=vtc" },
     ]}
   />
 );

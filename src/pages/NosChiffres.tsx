@@ -4,7 +4,7 @@ import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import Layout from "@/components/layout/Layout";
 import { noteGoogle, libelleAvisGoogle, avisGoogle, urlAvisGoogle } from "@/lib/avis";
 import { Link } from "react-router-dom";
-import { Home, Star, Users, TrendingUp, CheckCircle2, Clock, Accessibility } from "lucide-react";
+import { Home, Star, Users, TrendingUp, CheckCircle2, Clock, Accessibility, ChevronDown } from "lucide-react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -162,31 +162,20 @@ const NosChiffres = () => {
 
       <section className="section-padding bg-background">
         <div className="container-custom max-w-5xl">
+          <h2 className="text-xl font-bold text-forest mb-1">Données publiées</h2>
+          <p className="text-sm text-muted-foreground mb-5">Chaque donnée indique sa date de relevé et sa source.</p>
           <div className="grid md:grid-cols-2 gap-6">
-            {indicators.map((ind, i) => {
+            {indicators.filter(ind => ind.status === "published").map((ind) => {
               const Icon = ind.icon;
-              const isPending = ind.status === "pending";
               return (
-                <motion.div
-                  key={ind.title}
-                  className={`card-livementor ${isPending ? "border-gold/40 bg-gold/5" : ""}`}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, margin: "-50px" }}
-                  variants={{
-                    hidden: { opacity: 0, y: 20 },
-                    visible: { opacity: 1, y: 0, transition: { duration: 0.5, delay: i * 0.05 } },
-                  }}
-                >
+                <div key={ind.title} className="card-livementor">
                   <div className="flex items-start gap-4">
-                    <div className={`shrink-0 w-12 h-12 rounded-lg flex items-center justify-center ${isPending ? "bg-gold/20 text-gold-dark" : "bg-forest/10 text-forest"}`}>
+                    <div className="shrink-0 w-12 h-12 rounded-lg flex items-center justify-center bg-forest/10 text-forest">
                       <Icon className="w-6 h-6" aria-hidden="true" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h2 className="text-base font-bold text-forest mb-1">{ind.title}</h2>
-                      <p className={`font-bold mb-2 ${isPending ? "text-base text-forest" : "text-2xl text-forest-dark"}`}>
-                        {ind.value}
-                      </p>
+                      <h3 className="text-base font-bold text-forest mb-1">{ind.title}</h3>
+                      <p className="font-bold mb-2 text-2xl text-forest-dark">{ind.value}</p>
                       <p className="text-sm text-muted-foreground mb-2 leading-relaxed">{ind.description}</p>
                       {ind.source && (
                         <p className="text-sm text-muted-foreground">
@@ -199,7 +188,33 @@ const NosChiffres = () => {
                       )}
                     </div>
                   </div>
-                </motion.div>
+                </div>
+              );
+            })}
+          </div>
+
+          <h2 className="text-xl font-bold text-forest mt-12 mb-1">Indicateurs non encore publiés</h2>
+          <p className="text-sm text-muted-foreground mb-5">
+            Aucun chiffre n’est affiché tant que la période et les effectifs ne sont pas vérifiés. Ouvrez un indicateur pour lire sa méthode de calcul.
+          </p>
+          <div className="space-y-3">
+            {indicators.filter(ind => ind.status === "pending").map((ind) => {
+              const Icon = ind.icon;
+              return (
+                <details key={ind.title} className="group rounded-xl border border-gold/40 bg-gold/5">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-4 py-3 focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                    <Icon className="w-5 h-5 shrink-0 text-forest" aria-hidden="true" />
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-bold text-forest">{ind.title}</span>
+                      <span className="block text-sm text-muted-foreground">{ind.value}</span>
+                    </span>
+                    <ChevronDown aria-hidden="true" className="w-5 h-5 shrink-0 text-forest group-open:rotate-180" />
+                  </summary>
+                  <div className="px-4 pb-4 text-sm text-muted-foreground leading-relaxed">
+                    <p>{ind.description}</p>
+                    {ind.source && <p className="mt-2">Source prévue · {ind.source}</p>}
+                  </div>
+                </details>
               );
             })}
           </div>

@@ -12,7 +12,6 @@ import {
 import Layout from "@/components/layout/Layout";
 import { noteGoogle, libelleAvisGoogle } from "@/lib/avis";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
-import BeforeAfterBlock from "@/components/formations/BeforeAfterBlock";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const whyChooseUs = [
@@ -262,55 +261,6 @@ const RecuperationPoints = () => {
         </div>
       </section>
 
-      {/* AVANT / APRÈS */}
-      <BeforeAfterBlock
-        title="L'impact concret du stage"
-        subtitle="Découvrez comment nos stagiaires ont sécurisé leur permis et leur activité professionnelle."
-        transformations={[
-          {
-            name: "Moussa K.", initials: "MK", formation: "Stage récupération de points",
-            before: [
-              { label: "Solde", value: "3 points restants" },
-              { label: "Risque", value: "Suspension imminente" },
-              { label: "Impact pro", value: "Activité VTC menacée" },
-            ],
-            after: [
-              { label: "Solde", value: "7 points récupérés" },
-              { label: "Risque", value: "Permis sécurisé" },
-              { label: "Impact pro", value: "Activité VTC préservée" },
-            ],
-            quote: "Sans le stage, j'aurais perdu mon permis et mon activité de chauffeur VTC. En 2 jours, j'ai récupéré 4 points et retrouvé la sérénité.",
-          },
-          {
-            name: "Nadia F.", initials: "NF", formation: "Stage récupération de points",
-            before: [
-              { label: "Solde", value: "5 points restants" },
-              { label: "Risque", value: "Prochaine infraction critique" },
-              { label: "Stress", value: "Conduite anxiogène" },
-            ],
-            after: [
-              { label: "Solde", value: "9 points" },
-              { label: "Risque", value: "Marge de sécurité retrouvée" },
-              { label: "Stress", value: "Conduite sereine" },
-            ],
-            quote: "J'ai compris mes erreurs de conduite et récupéré mes points. Les formateurs sont très professionnels et pédagogues.",
-          },
-          {
-            name: "Thomas R.", initials: "TR", formation: "Stage récupération de points",
-            before: [
-              { label: "Solde", value: "2 points restants" },
-              { label: "Situation", value: "Chauffeur taxi en danger" },
-              { label: "Action", value: "Aucune démarche engagée" },
-            ],
-            after: [
-              { label: "Solde", value: "6 points" },
-              { label: "Situation", value: "Permis renforcé" },
-              { label: "Action", value: "Stage effectué en 2 jours" },
-            ],
-            quote: "En tant que chauffeur taxi, mon permis c'est mon gagne-pain. Le stage m'a permis de souffler et de repartir sur de bonnes bases.",
-          },
-        ]}
-      />
 
       {/* 4. PROGRAMME */}
       <section className="section-padding bg-background">

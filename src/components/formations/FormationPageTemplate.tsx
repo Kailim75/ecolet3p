@@ -277,7 +277,7 @@ const FormationPageTemplate = ({
         </div>
       </section>
 
-      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} onAvailability={setAvailability} />
+      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} onAvailability={setAvailability} onRequestDates={() => setRegistration("essentiel")} />
 
       {/* Reassurance bar */}
       <section className="bg-muted py-6 border-b border-border">

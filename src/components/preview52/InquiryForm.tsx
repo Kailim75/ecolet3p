@@ -237,6 +237,17 @@ export function trackInquiryOpen(request: Inquiry) {
   }
 }
 
+// Choix d’un métier et d’un objectif : libellés de catalogue uniquement.
+// eslint-disable-next-line react-refresh/only-export-components
+export function trackProjectChoice(project: Project) {
+  if (leadMode() !== "live") return;
+  try {
+    analytics.trackCourseChoice(kindNames[project.kind] + " · " + jobs[project.job]);
+  } catch {
+    /* La mesure ne doit jamais bloquer un choix. */
+  }
+}
+
 // T3P Campus uses exact course labels. Keep the full offer and request in the notes.
 function crmTitle(p: Project | undefined, fallback: string) {
   if (!p || p.kind === "rental") return fallback;
@@ -494,6 +505,16 @@ function Confirmation({ children, onDone }: { children: ReactNode; onDone: () =>
   );
 }
 
+// Distinction visible entre une simple question et une demande de place.
+function Nature({ booking }: { booking: boolean }) {
+  return (
+    <p className="v52-nature" data-booking={booking || undefined}>
+      <strong>{booking ? "Demande d’inscription" : "Demande de renseignements"}</strong>
+      <span>{booking ? "Place à confirmer par l’école" : "Ne réserve pas de place"}</span>
+    </p>
+  );
+}
+
 type DateRequest = Extract<Inquiry, { type: "alert" }>;
 
 function DateAlert({
@@ -589,6 +610,7 @@ function DateAlert({
       onChange={() => setProblem("")}
     >
       <fieldset className="v52-flow" disabled={pending}>
+        <Nature booking={false} />
         <div className="v52-request-summary">
           <CalendarDays aria-hidden size={24} />
           <div>
@@ -1025,7 +1047,9 @@ function ContactRequest({
             ? "Aucun paiement ni inscription à cette étape."
             : type === "quote"
               ? "Demande de devis sans engagement."
-              : "";
+              : type === "callback"
+                ? "Une demande de rappel ne réserve pas de place."
+                : "";
   return (
     <div className="v52-inquiry" ref={screen} tabIndex={-1}>
       <form
@@ -1036,6 +1060,7 @@ function ContactRequest({
         aria-busy={pending}
       >
         <fieldset className="v52-flow" disabled={pending}>
+          <Nature booking={!advice && (type === "place" || type === "online" || rental || !!extra?.row)} />
           {summary}
           {cutoff && !reason && (
             <p className="v52-deadline">

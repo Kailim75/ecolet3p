@@ -70,11 +70,6 @@ const FormationContinueTaxi = () => (
         ],
       },
     ]}
-    testimonial={{
-      name: "Ahmed B.",
-      role: "Chauffeur Taxi depuis 12 ans",
-      content: "La formation continue m'a permis de me mettre à jour sur les nouvelles réglementations ZFE et la réforme tarifaire 2026. Les formateurs sont très compétents et donnent des conseils concrets pour optimiser notre activité au quotidien. J'ai particulièrement apprécié le module sur la rentabilité par shift.",
-    }}
     seoContent={[
       {
         title: "Réforme tarifaire Taxi 2026 : ce qui change concrètement",
@@ -112,7 +107,7 @@ const FormationContinueTaxi = () => (
       { title: "Formation Taxi Initiale", desc: "Obtenez votre carte professionnelle Taxi — 990€ en salle, 596€ en ligne", path: "/formations/taxi" },
       { title: "Formation Continue VTC", desc: "Renouvelez votre carte VTC — 170€", path: "/formations/continue-vtc" },
       { title: "Passerelle Taxi → VTC", desc: "7 h de préparation à l’examen VTC pour 665 €", path: "/passerelle-vtc-taxi?metier=vtc" },
-      { title: "Renouvellement carte pro", desc: "Tout savoir sur le renouvellement de carte", path: "/renouvellement-carte-professionnelle" },
+      { title: "Renouvellement carte pro", desc: "Tout savoir sur le renouvellement de carte", path: "/renouvellement-carte-professionnelle?metier=taxi" },
     ]}
   />
 );

@@ -31,6 +31,8 @@ interface Props {
   onFilter: (project: Project) => void;
   onSelect: (project: Project, row: PublicSession, registered: boolean) => void;
   onAlert: (project: Project, month: string) => void;
+  /** Métier et objectif filtrés dans la vue d’ensemble, pour les demandes de rappel. */
+  onContext?: (project: Project | undefined) => void;
 }
 
 const kinds = {
@@ -99,7 +101,7 @@ function Filters({
   const reset = () => {
     setFilter({});
     if (onOverview) onOverview();
-    else if (!overview) onFilter({ job: "vtc", kind: "initial" });
+    else if (!overview) onFilter({ job: project.job, kind: "initial" });
   };
   return (
     <div className="calendar-filters">
@@ -566,6 +568,11 @@ export default function Calendar(props: Props) {
     setFilter({ kind: props.family });
     setExpanded(false);
   }, [props.family, props.overview, props.overviewKey]);
+  const { onContext, overview } = props;
+  useEffect(() => {
+    const job = filter.kind === "mobility" ? "taxi" : filter.job;
+    onContext?.(overview && filter.kind && job ? { kind: filter.kind, job, format: filter.format } : undefined);
+  }, [onContext, overview, filter]);
   useEffect(() => {
     const refresh = () => setNow(new Date());
     const timer = window.setInterval(refresh, 15000);

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { commercialPage, courseHome } from "./courseLinks";
+import { commercialPage, courseHome, withCampaign } from "./courseLinks";
 import { requestLabel, type CourseAvailability } from "./catalogueOffer";
 import { compatible, sessionProject } from "@/components/preview52/schedule";
 import { jobs, type Project } from "@/components/preview52/types";
@@ -55,6 +55,15 @@ export default function CourseActions({ project, next, availability, onRequest, 
         )}
         <Link className={secondary} to={home + "#rappel"}>Être rappelé</Link>
       </div>
+      {project?.kind === "initial" && (
+        <p className="mt-3 text-sm">
+          Vous avez déjà la carte {jobs[project.job]} ?{" "}
+          <Link className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+            to={withCampaign("/formations/continue-" + project.job, search)}>
+            Renouvellement {jobs[project.job]}
+          </Link>
+        </p>
+      )}
       {availability === "registered" && (
         <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#sessions">
           Déjà inscrit à l’écrit ? Voir les cours

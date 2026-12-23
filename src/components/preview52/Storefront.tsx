@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Helmet } from "react-helmet-async";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
-  Menu,
   Check,
   Phone,
   Play,
@@ -42,8 +41,8 @@ import "./Storefront.css";
 
 type View = { kind: "initial" | "bridge"; job: Job };
 type Panel =
-  | { page: "guide" | "menu" | "tour" }
-  | { page: "choices"; topic: Topic; job: Job }
+  | { page: "guide" | "tour" }
+  | { page: "choices"; topic: Topic; job?: Job }
   | { page: "budget"; project: Project }
   | { page: "register"; selection: Selection; action: "place" | "callback" }
   | { page: "slots"; selection: Selection; action: "place" | "callback"; editing: boolean }
@@ -106,6 +105,8 @@ const families: Array<[Family, string]> = [
 ];
 
 function familyLabel(kind: Family, rows: PublicSession[], status: string) {
+  // Le renouvellement dépend de la carte détenue : le métier est demandé avant les dates.
+  if (kind === "renew") return "Taxi, VTC ou moto-taxi";
   if (status !== "ready") return status === "error" ? "Revoir le planning" : "Chargement…";
   const now = new Date();
   const sessions = rows.filter(r => sessionProject(r)?.kind === kind && upcoming(r, now)).sort(chronological);
@@ -125,8 +126,6 @@ function heading(panel: Panel) {
       return "Visite de l’école en photos";
     case "guide":
       return "Trouver ma formation";
-    case "menu":
-      return "Menu";
     case "choices":
       return topics[panel.topic];
     case "budget":
@@ -209,7 +208,12 @@ function SessionChoices({
 
 export default function Storefront({
   onSection,
-}: { onSection?: (id: string, search: string, replace: boolean) => void } = {}) {
+  header,
+}: {
+  onSection?: (id: string, search: string, replace: boolean) => void;
+  /** Menu commun du site. Le rappel s’ouvre avec le projet en cours. */
+  header?: (actions: { callback: () => void }) => ReactNode;
+} = {}) {
   const ContactBlock = onSection ? "section" : "footer";
   const demo = leadMode() !== "live";
   const entry = previewEntry(window.location) ?? {};
@@ -219,6 +223,10 @@ export default function Storefront({
   const [overviewKey, setOverviewKey] = useState(0);
   const initialProject = planningProject(window.location) ?? entry.project;
   const [project, setProject] = useState<Project | undefined>(initialProject);
+  // Métier et objectif filtrés dans la vue d’ensemble du planning.
+  const [hint, setHint] = useState<Project>();
+  // Dernier métier choisi par le visiteur. Aucun métier n’est supposé avant ce choix.
+  const [lastJob, setLastJob] = useState<Job | undefined>(initialProject?.job);
   const [view, setView] = useState<View>({
     job: initialProject?.job ?? "vtc",
     kind: initialProject?.kind === "bridge" ? "bridge" : "initial",
@@ -274,6 +282,7 @@ export default function Storefront({
       setPanel(null);
       const previous = planningProject(window.location) ?? previewEntry(window.location)?.project;
       setProject(previous);
+      setLastJob(previous?.job);
       setFamily(undefined);
       setView({ job: previous?.job ?? "vtc", kind: previous?.kind === "bridge" ? "bridge" : "initial" });
       setSelected((choice) => choice && previous && compatible(choice.row, previous) ? choice : undefined);
@@ -319,7 +328,7 @@ export default function Storefront({
     setOverviewKey(n => n + 1);
     go("planning", false, null);
   }
-  function choose(topic: Topic, preferred: Job = view.job) {
+  function choose(topic: Topic, preferred: Job | undefined = lastJob) {
     open({ page: "choices", topic, job: preferred });
   }
   function ask(request: Inquiry) {
@@ -332,6 +341,7 @@ export default function Storefront({
   function compareView(job: Job, kind: View["kind"]) {
     // Un comparatif ne doit pas annuler un stage déjà choisi dans le planning.
     const comparison = { job, kind };
+    setLastJob(job);
     const next = project && sameOffer(project, comparison) ? project : comparison;
     if (!project || needsExam(project)) selectProject(next);
     else setView(comparison);
@@ -344,6 +354,8 @@ export default function Storefront({
   }
   function selectProject(p: Project) {
     setFamily(undefined);
+    setHint(undefined);
+    setLastJob(p.job);
     if (!sameOffer(project, p) || (project?.format === "online") !== (p.format === "online") || project?.sector !== p.sector)
       draft.current = null;
     setProject(p);
@@ -374,10 +386,10 @@ export default function Storefront({
     isSameOffer(selected.row, data.rows.find(row => row.id === selected.row.id)) &&
     canRequest(selected.row, selected.registered) ? selected : undefined;
   function callback() {
-    ask({ type: "callback", project, selection: currentSelection });
+    ask({ type: "callback", project: project ?? hint, selection: currentSelection });
   }
   function guarantee() {
-    choose("retry", view.job);
+    choose("retry");
   }
   function changeChoice() {
     const req = panel?.page === "request" ? panel.request : undefined;
@@ -400,10 +412,10 @@ export default function Storefront({
     { title: "Devenir VTC", action: () => browse({ job: "vtc", kind: "initial" }) },
     { title: "Devenir taxi", action: () => browse({ job: "taxi", kind: "initial" }) },
     { title: "Devenir taxi moto", action: () => browse({ job: "vmdtr", kind: "initial" }) },
-    { title: "Renouveler ma carte", action: () => choose("renew", job) },
-    { title: "Passerelle", action: () => choose("bridge", job) },
+    { title: "Renouveler ma carte", action: () => choose("renew") },
+    { title: "Passerelle", action: () => choose("bridge") },
     { title: "Mobilité Taxi", action: () => choose("mobility", "taxi") },
-    { title: "Louer un véhicule", action: () => choose("rental", job) },
+    { title: "Louer un véhicule", action: () => choose("rental") },
   ];
   const shortcuts = quick.map(({ title, action }) => (
     <button key={title} onClick={action}>{title}</button>
@@ -415,9 +427,11 @@ export default function Storefront({
   ));
   const changeSlide = (by: number) => setSlide((i) => (i + by + slides.length) % slides.length);
   const call = () => ask({ type: "call" });
-  const rdv = () => ask({ type: "visit", project });
+  const rdv = () => ask({ type: "visit", project: project ?? hint });
 
   return (
+    <>
+    {header?.({ callback })}
     <div className="v52-site" id="accueil">
       {demo && (
         <Helmet>
@@ -428,25 +442,6 @@ export default function Storefront({
       <a className="v52-skip" href="#contenu">
         Aller au contenu
       </a>
-      <header className="v52-header">
-        <div className="v52-wrap">
-          <button onClick={() => go("accueil")} aria-label="Accueil">
-            <img width="187" height="56" src="/images/ecole-t3p-logo-white.svg" alt="École T3P" />
-          </button>
-          <nav aria-label="Navigation principale">{menu}</nav>
-          <ContactLink header channel="call" onPreview={call} />
-          <button className="v52-primary" onClick={rdv}>
-            Visiter le centre
-          </button>
-          <button
-            className="v52-nav-toggle"
-            aria-label="Ouvrir le menu"
-            onClick={() => open({ page: "menu" })}
-          >
-            <Menu />
-          </button>
-        </div>
-      </header>
       <main id="contenu">
         <section className="v52-hero" aria-labelledby="titre-formation">
           <div className="v52-classroom">
@@ -560,7 +555,8 @@ export default function Storefront({
         <section className="v6-agenda v52-wrap" aria-label="Dates par formation">
           <div className="v6-dates">
             {families.map(([kind, name]) => (
-              <button key={kind} onClick={() => showAll(kind)} aria-label={"Voir les dates · " + name}>
+              <button key={kind} onClick={() => kind === "renew" ? choose("renew") : showAll(kind)}
+                aria-haspopup={kind === "renew" ? "dialog" : undefined} aria-label={"Voir les dates · " + name}>
                 <span><strong>{name}</strong><small>{familyLabel(kind, data.rows, data.status)}</small></span>
                 <ChevronRight size={18} aria-hidden />
               </button>
@@ -641,6 +637,7 @@ export default function Storefront({
           family={family}
           overview={!project}
           onOverview={() => showAll()}
+          onContext={setHint}
           onCallback={(p, row, registered) => select(p, row, registered, "callback")}
           project={calendarProject}
           selectedId={currentSelection?.row.id}
@@ -738,7 +735,7 @@ export default function Storefront({
               Choisissez votre métier pour voir les prochaines formations continues de{" "}
               {prices.dureeContinueHeures} h.
             </p>
-            <button className="v52-link" onClick={() => choose("renew", job)}>
+            <button className="v52-link" onClick={() => choose("renew")}>
               Choisir mon métier
             </button>
           </details>
@@ -785,8 +782,8 @@ export default function Storefront({
       {!panel && (
         <nav aria-label="Contact rapide" className="v52-mobile">
           <ContactLink channel="call" onPreview={call} />
-          <ContactLink channel="whatsapp" project={project} selected={currentSelection}
-            onPreview={() => ask({ type: "whatsapp", project })} />
+          <ContactLink channel="whatsapp" project={project ?? hint} selected={currentSelection}
+            onPreview={() => ask({ type: "whatsapp", project: project ?? hint })} />
           <button className="v52-primary" onClick={callback} aria-label="Être rappelé par l’école">
             <Phone aria-hidden />
             Être rappelé
@@ -845,15 +842,6 @@ export default function Storefront({
                       Ouvrir la vidéo dans un nouvel onglet
                     </a>
                   </div>
-                )}
-                {panel.page === "menu" && (
-                  <nav className="v52-stack">
-                    {menu}
-                    <button onClick={callback}>Être rappelé</button>
-                    <button onClick={rdv}>Visiter le centre</button>
-                    <a href="/formations#tarifs">Tous les tarifs</a>
-                    <a href="/resultats">Mes résultats et ma conduite</a>
-                  </nav>
                 )}
                 {panel.page === "choices" && (
                   <Choices
@@ -929,5 +917,6 @@ export default function Storefront({
         )}
       </Dialog.Root>
     </div>
+    </>
   );
 }

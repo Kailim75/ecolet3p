@@ -43,7 +43,17 @@ it("prépare un texte WhatsApp limité au métier et au secteur en mode réel", 
   expect(mocks.info).not.toHaveBeenCalled();
 });
 
-it("conserve le bouton de rendez-vous hors pages commerciales", () => {
-  visit("/a-propos");
-  expect(screen.getByRole("button", { name: "Prendre rendez-vous" })).toBeVisible();
+it("propose le même rappel sur les autres pages, sans métier supposé", () => {
+  visit("/a-propos?utm_source=google");
+  expect(screen.getByRole("link", { name: "Être rappelé" })).toHaveAttribute("href", "/?utm_source=google#rappel");
+});
+
+it.each([
+  ["/formations/taxi?objectif=renouvellement", "?objectif=renouvellement&metier=taxi"],
+  ["/renouvellement-carte-professionnelle?metier=vmdtr", "?objectif=renouvellement&metier=vmdtr"],
+  ["/renouvellement-carte-professionnelle", ""],
+  ["/formations/vtc?objectif=mobilite", "?objectif=premiere-carte&metier=vtc"],
+])("suit l’objectif choisi dans l’adresse sur %s", (path, params) => {
+  visit(path);
+  expect(screen.getByRole("link", { name: "Être rappelé" })).toHaveAttribute("href", "/" + params + "#rappel");
 });

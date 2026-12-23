@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import DynamicSEOHead, { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
 import { getPageSeo } from "@/lib/seoPages";
 import {
-  Check, ArrowRight, Phone, Star,
+  Check, ArrowRight, Phone,
   Home, ChevronRight, RefreshCw, MapPin,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/accordion";
 import { catalogueOffer, requestLabel, suggestDates, type CourseAvailability } from "./catalogueOffer";
 import FormationsSessionsSection from "./FormationsSessionsSection";
+import CourseDetails from "./CourseDetails";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 
 interface ProgramModule {
@@ -70,7 +71,6 @@ interface ContinueFormationProps {
   relatedLinks: RelatedLink[];
 
   // Optional
-  testimonial?: { name: string; role: string; content: string };
   extraSection?: React.ReactNode;
   blogLinks?: BlogLink[];
   heroBackground?: string;
@@ -82,7 +82,7 @@ const ContinueFormationTemplate = ({
   duration, price, format,
   category, objectives, regulatoryText, programModules,
   seoContent, faqs, relatedLinks,
-  testimonial, extraSection, blogLinks, heroBackground,
+  extraSection, blogLinks, heroBackground,
 }: ContinueFormationProps) => {
   const pageUrl = new URL(canonical).pathname;
   const dynamicH1 = useDynamicH1(pageUrl, heading);
@@ -190,7 +190,7 @@ const ContinueFormationTemplate = ({
         </div>
       </section>
 
-      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} onAvailability={setAvailability} />
+      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} onAvailability={setAvailability} onRequestDates={() => setShowPreRegistration(true)} />
 
       {/* Cadre réglementaire */}
       <section className="section-padding bg-muted">
@@ -268,34 +268,18 @@ const ContinueFormationTemplate = ({
       {/* Extra section (calculator, cross-sell, etc.) */}
       {extraSection}
 
-      {/* Testimonial */}
-      {testimonial && (
-        <section className="section-padding bg-background">
-          <div className="container-custom">
-            <div className="max-w-3xl mx-auto card-t3p">
-              <div className="flex gap-0.5 mb-3">
-                {Array.from({ length: 5 }).map((_, j) => (
-                  <Star key={j} className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                ))}
-              </div>
-              <p className="text-sm text-foreground italic mb-4">"{testimonial.content}"</p>
-              <p className="font-semibold text-sm">{testimonial.name}</p>
-              <p className="text-xs text-muted-foreground">{testimonial.role}</p>
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* SEO Content */}
       {seoContent.length > 0 && (
         <section className="section-padding bg-background">
           <div className="container-custom max-w-4xl">
-            {seoContent.map((block, i) => (
-              <div key={i} className="mb-8 last:mb-0">
-                <h2 className="text-xl font-bold text-primary mb-4">{block.title}</h2>
-                <p className="text-muted-foreground leading-relaxed">{block.text}</p>
-              </div>
-            ))}
+            <h2 className="section-title text-center mb-6">Pour aller plus loin</h2>
+            <div className="space-y-3">
+              {seoContent.map((block) => (
+                <CourseDetails key={block.title} compact heading="h3" title={block.title} desktopTitleClass="">
+                  <p className="text-muted-foreground leading-relaxed">{block.text}</p>
+                </CourseDetails>
+              ))}
+            </div>
           </div>
         </section>
       )}

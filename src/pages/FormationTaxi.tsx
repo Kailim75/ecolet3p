@@ -92,7 +92,7 @@ const FormationTaxi = () => (
       { title: "Formation VTC initiale à Montrouge", desc: "Obtenez votre carte professionnelle VTC — 990 € en salle, 596 € en ligne hors pratique", path: "/formations/vtc" },
       { title: "Formation VMDTR moto-taxi", desc: "Devenez conducteur moto-taxi professionnel", path: "/formations/vmdtr" },
       { title: "Passerelle Taxi → VTC", desc: "7 h de préparation à l’examen VTC pour 665 €", path: "/passerelle-vtc-taxi?metier=vtc" },
-      { title: "Renouvellement carte professionnelle Taxi", desc: "Formation continue obligatoire tous les 5 ans", path: "/renouvellement-carte-professionnelle" },
+      { title: "Renouvellement carte professionnelle Taxi", desc: "Formation continue obligatoire tous les 5 ans", path: "/formations/continue-taxi" },
     ]}
   />
 );

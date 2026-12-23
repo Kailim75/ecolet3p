@@ -192,8 +192,10 @@ it("ouvre le formulaire des prochaines dates FCO Taxi directement si aucune date
   render(<MemoryRouter initialEntries={["/formations/continue-taxi"]}><FormationContinueTaxi /></MemoryRouter>);
   await screen.findByText(/Aucune date publiée/);
   expect(screen.queryByRole("button", { name: "Demander une place" })).toBeNull();
+  // En-tête, bloc des sessions, tarif et bas de page.
   const buttons = screen.getAllByRole("button", { name: "Recevoir les prochaines dates" });
-  expect(buttons).toHaveLength(3);
+  expect(buttons).toHaveLength(4);
+  expect(screen.getByText(/Cette demande ne réserve pas de place/)).toBeVisible();
   fireEvent.click(buttons[0]);
   expect(screen.getByRole("dialog", { name: "Dates de formation" })).toHaveTextContent("Renouvellement Taxi");
   expect(fetchPublicSessions).toHaveBeenCalledOnce();
