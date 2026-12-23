@@ -4,7 +4,7 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
 import {
   CheckCircle2, XCircle, Download, Loader2, Search, ShieldCheck, ArrowRight, CalendarDays, Phone, AlertTriangle, FileText,
-  MapPin, Clock, IdCard,
+  MapPin, Clock, IdCard, Mail,
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
@@ -404,6 +404,7 @@ const Resultats = () => {
   const [birth, setBirth] = useState("");
   const [code, setCode] = useState("");
   const [state, setState] = useState<LookupState>({ status: "idle" });
+  const [mail, setMail] = useState<"idle" | "loading" | "sent" | "invalid" | "rate_limited" | "error">("idle");
   const requestId = useRef(0);
 
   const activeToken = useRef<string | null>(null);
@@ -417,6 +418,7 @@ const Resultats = () => {
   const closeSession = useCallback((status: "idle" | "expired" = "idle") => {
     invalidate();
     setCode("");
+    setMail("idle");
     setBirth("");
     setDossier("");
     setState({ status });
@@ -502,9 +504,38 @@ const Resultats = () => {
     }
   };
 
+  const requestCode = async () => {
+    if (mail === "loading") return;
+    const birthDate = frDateToIso(birth);
+    const dossierNumber = normalizeDossier(dossier);
+    if (dossierNumber.length < 5 || dossierNumber.length > 10 || !birthDate) {
+      setMail("invalid");
+      return;
+    }
+    setMail("loading");
+    if (demo) {
+      setMail("sent");
+      return;
+    }
+    try {
+      const { data, error } = await supabase.functions.invoke("send-exam-code", { body: { dossierNumber, birthDate } });
+      setMail(!error && ["sent", "invalid", "rate_limited"].includes(data?.status) ? data.status : "error");
+    } catch {
+      setMail("error");
+    }
+  };
+  // Même message que le dossier existe ou non.
+  const mailMessages: Partial<Record<typeof mail, string>> = {
+    sent: demo ? "Aperçu : aucun e-mail n’est envoyé."
+      : "Si ces informations correspondent à votre dossier, votre code arrive dans quelques minutes, à l’adresse e-mail que vous avez donnée à l’école. Regardez aussi dans les courriers indésirables. Rien reçu ? Attendez 10 minutes avant de recommencer, ou appelez-nous.",
+    invalid: "Remplissez d’abord votre numéro de dossier et votre date de naissance (JJ/MM/AAAA).",
+    rate_limited: "Trop de demandes. Réessayez dans une heure ou appelez-nous.",
+    error: "L’envoi est momentanément indisponible. Réessayez dans quelques minutes.",
+  };
+
   const messages: Partial<Record<LookupState["status"], string>> = {
     invalid: "Vérifiez votre numéro de dossier, votre date de naissance (JJ/MM/AAAA) et les 20 caractères de votre code.",
-    not_found: demo ? "Utilisez le bouton « Utiliser le dossier fictif » pour tester le parcours." : "Accès impossible. Vérifiez vos trois informations ou contactez l’école pour obtenir un nouveau code.",
+    not_found: demo ? "Utilisez le bouton « Utiliser le dossier fictif » pour tester le parcours." : "Accès impossible. Vérifiez vos trois informations ou demandez un nouveau code par e-mail.",
     expired: "Votre accès a pris fin. Saisissez à nouveau vos informations pour consulter vos résultats.",
     rate_limited: "Trop de tentatives. Réessayez dans une heure ou appelez-nous.",
     error: "Le service est momentanément indisponible. Réessayez dans quelques minutes.",
@@ -578,6 +609,16 @@ const Resultats = () => {
                   required
                 />
               </div>
+              <div className="sm:col-span-2 rounded-xl border border-[#E6D3A3] bg-[#FBF5E6] p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-foreground"><strong>Pas encore de code ?</strong> Recevez-le tout de suite par e-mail.</p>
+                  <Button type="button" variant="outline" className="h-auto min-h-11 shrink-0 whitespace-normal border-[#123a2c] py-2 text-[#123a2c]" onClick={requestCode} disabled={mail === "loading" || state.status === "loading"}>
+                    {mail === "loading" ? <Loader2 className="w-4 h-4 mr-2 shrink-0 animate-spin" aria-hidden /> : <Mail className="w-4 h-4 mr-2 shrink-0" aria-hidden />}
+                    Recevoir mon code par e-mail
+                  </Button>
+                </div>
+                <p role="status" className={mailMessages[mail] ? "mt-3 text-sm text-foreground" : "sr-only"}>{mailMessages[mail]}</p>
+              </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="access-code">Code confidentiel de l’école</Label>
                 <Input
@@ -596,7 +637,7 @@ const Resultats = () => {
                 />
                 <p id="code-help" className="text-sm text-muted-foreground">
                   {demo ? "Le bouton ci-dessus remplit les trois champs avec des informations fictives." :
-                    "Entrez les 20 caractères, avec ou sans tirets. Si vous n’avez pas de code, contactez l’école. Nous vous le remettrons après vérification de votre identité."}
+                    "Copiez les 20 caractères reçus par e-mail, avec ou sans tirets. Le code reste valable 30 jours au maximum."}
                 </p>
               </div>
               <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center gap-4">

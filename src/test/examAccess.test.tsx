@@ -97,6 +97,36 @@ describe("Résultats et conduite", () => {
     expect(secret.hasAttribute("required")).toBe(true);
     expect(invoke).not.toHaveBeenCalled();
   });
+  const askCode = () => act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Recevoir mon code/ }));
+  });
+  it("envoie le code par e-mail sans demander ni afficher d'adresse", async () => {
+    mount();
+    await askCode();
+    expect(invoke).not.toHaveBeenCalled();
+    expect(screen.getByText(/Remplissez d’abord/)).toBeTruthy();
+    fill("dossier", "00001111PA");
+    fill("birth", "01011990");
+    invoke.mockResolvedValueOnce({ data: { status: "sent" } });
+    await askCode();
+    expect(invoke).toHaveBeenCalledWith("send-exam-code", {
+      body: { dossierNumber: "00001111", birthDate: "1990-01-01" },
+    });
+    expect(screen.getByText(/Si ces informations correspondent/)).toBeTruthy();
+    expect(inputValue("dossier")).not.toBe("");
+  });
+  it.each([
+    [{ data: { status: "rate_limited" } }, /Trop de demandes/],
+    [{ data: { status: "error" } }, /L’envoi est momentanément indisponible/],
+    [{ error: true }, /L’envoi est momentanément indisponible/],
+  ])("explique pourquoi le code ne part pas %#", async (res, text) => {
+    mount();
+    fill("dossier", "00001111");
+    fill("birth", "01011990");
+    invoke.mockResolvedValueOnce(res);
+    await askCode();
+    expect(screen.getByText(text)).toBeTruthy();
+  });
   it("refuse un code mal formé avant la demande", async () => {
     mount();
     await submit("x".repeat(20));
