@@ -139,6 +139,8 @@ describe("successful saved requests only", () => {
       fireEvent.submit(document.querySelector("form") as HTMLFormElement);
       await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       if (!failed) await screen.findByText("Demande envoyée !");
+      expect(mocks.invoke).toHaveBeenCalledTimes(failed ? 0 : 1);
+      if (!failed) expect(mocks.invoke).toHaveBeenCalledWith("notify-new-appointment", expect.any(Object));
       expect(mocks.track).toHaveBeenCalledTimes(failed ? 0 : 1);
     });
     it(`standard pre-registration ${name}`, async () => {
@@ -476,7 +478,9 @@ describe("successful saved requests only", () => {
       const slot = { id: "slot", starts_at: "2027-01-11T10:00:00Z", duration_minutes: 60, location: "Montrouge", remaining: 1 };
       mocks.invoke.mockResolvedValueOnce({ data: { status: "ok", slots: [slot], bookings: [] } })
         .mockResolvedValueOnce({ data: { status } });
-      render(<DrivingPlanner credentials={{ dossierNumber: "TEST", birthDate: "1990-01-01" }} />);
+      const sessionToken = "9".repeat(64);
+      const onExpired = vi.fn();
+      render(<DrivingPlanner sessionToken={sessionToken} onExpired={onExpired} />);
       fireEvent.click(await screen.findByRole("button", { name: /11:00/ }));
       expect(mocks.track).not.toHaveBeenCalled();
       fireEvent.change(screen.getByLabelText(/Téléphone/), { target: { value: "0612345678" } });
@@ -484,7 +488,12 @@ describe("successful saved requests only", () => {
       fireEvent.click(screen.getByRole("checkbox", { name: /réservation est définitive/ }));
       fireEvent.click(screen.getByRole("button", { name: /Confirmer ma réservation/ }));
       await waitFor(() => expect(mocks.invoke).toHaveBeenCalledTimes(2));
-      await waitFor(() => expect(screen.getByRole("status")).toBeInTheDocument());
+      expect(await screen.findByRole("status")).toBeVisible();
+      expect(mocks.invoke).toHaveBeenNthCalledWith(1, "driving-booking", { body: { action: "list", sessionToken } });
+      expect(mocks.invoke).toHaveBeenNthCalledWith(2, "driving-booking", {
+        body: { action: "book", slotId: slot.id, phone: "0612345678", sessionToken },
+      });
+      expect(onExpired).not.toHaveBeenCalled();
       expect(mocks.track).not.toHaveBeenCalled();
     });
   }

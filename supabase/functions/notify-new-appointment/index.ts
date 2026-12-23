@@ -33,20 +33,45 @@ interface AppointmentNotification {
   appointmentTime: string;
 }
 
+const validPayload = (value: unknown): value is AppointmentNotification => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const fields = value as Record<string, unknown>;
+  const names = ["firstName", "lastName", "email", "formationChoice", "appointmentDate", "appointmentTime"];
+  if (Object.keys(value).length !== names.length || !names.every(key => {
+    const text = fields[key];
+    return typeof text === "string" && text.trim().length > 0 && text.length <= 160 && !/[\r\n]/.test(text);
+  })) return false;
+  const { email, appointmentDate, appointmentTime } = value as AppointmentNotification;
+  return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)
+    && /^\d{4}-\d{2}-\d{2}$/.test(appointmentDate)
+    && Number.isFinite(Date.parse(appointmentDate)) && new Date(appointmentDate).toISOString().slice(0, 10) === appointmentDate
+    && /^([01]\d|2[0-3]):[0-5]\d$/.test(appointmentTime);
+};
+
+const escapeText = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+  .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+
 const handler = async (req: Request): Promise<Response> => {
   const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
-
-  console.log("=== notify-new-appointment function called ===");
+  const reply = (status: number) => Response.json({ success: status === 200 }, {
+    status, headers: { ...corsHeaders, "Cache-Control": "no-store" },
+  });
 
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (req.method !== "POST") return reply(405);
+  if (Number(req.headers.get("content-length")) > 4096) return reply(413);
   try {
-    const data: AppointmentNotification = await req.json();
-    console.log("Appointment notification data:", data);
+    const data: unknown = await req.json().catch(() => null);
+    if (!validPayload(data)) return reply(400);
 
-    const { firstName, lastName, email, formationChoice, appointmentDate, appointmentTime } = data;
+    const { appointmentDate, appointmentTime } = data;
+    const firstName = escapeText(data.firstName);
+    const lastName = escapeText(data.lastName);
+    const formationChoice = escapeText(data.formationChoice);
+    const email = escapeText(data.email);
     const adminEmail = "montrouge@ecolet3p.fr";
 
     // Format the date for display
@@ -58,7 +83,7 @@ const handler = async (req: Request): Promise<Response> => {
       year: 'numeric'
     });
 
-    const emailSubject = `📅 Nouvelle demande de RDV : ${firstName} ${lastName} - ${formattedDate}`;
+    const emailSubject = "Nouvelle demande de rendez-vous à l’école";
 
     const emailHtml = `
       <!DOCTYPE html>
@@ -96,7 +121,7 @@ const handler = async (req: Request): Promise<Response> => {
                 <tr>
                   <td style="padding: 10px 0; color: #666; font-size: 14px; border-bottom: 1px solid #eee;">Email</td>
                   <td style="padding: 10px 0; border-bottom: 1px solid #eee;">
-                    <a href="mailto:${email}" style="color: #1976D2; text-decoration: none; font-weight: 600;">${email}</a>
+                    <span style="font-weight: 600;">${email}</span>
                   </td>
                 </tr>
               </table>
@@ -141,8 +166,6 @@ const handler = async (req: Request): Promise<Response> => {
       </html>
     `;
 
-    console.log("Sending admin notification to:", adminEmail);
-
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -158,7 +181,7 @@ const handler = async (req: Request): Promise<Response> => {
     });
 
     const emailResponse = await res.json();
-    console.log("Admin notification sent:", emailResponse);
+    const sent = res.ok && typeof emailResponse?.id === "string" && emailResponse.id.length > 0;
 
     // Log email to database
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
@@ -166,22 +189,15 @@ const handler = async (req: Request): Promise<Response> => {
       email_type: "admin_notification_appointment",
       recipient_email: adminEmail,
       subject: emailSubject,
-      status: emailResponse.id ? "sent" : "failed",
-      resend_id: emailResponse.id || null,
-      error_message: emailResponse.error?.message || null,
-      metadata: { firstName, lastName, email, formationChoice, appointmentDate, appointmentTime },
+      status: sent ? "sent" : "failed",
+      resend_id: sent ? emailResponse.id : null,
+      error_message: sent ? null : "Envoi indisponible",
+      metadata: {},
     });
 
-    return new Response(JSON.stringify({ success: true, emailResponse }), {
-      status: 200,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
-  } catch (error: any) {
-    console.error("Error in notify-new-appointment function:", error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
-    );
+    return reply(sent ? 200 : 502);
+  } catch {
+    return reply(500);
   }
 };
 

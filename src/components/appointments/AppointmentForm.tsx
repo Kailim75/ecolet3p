@@ -143,23 +143,7 @@ const AppointmentForm = () => {
         return;
       }
 
-      // Send confirmation email to visitor
-      try {
-        await supabase.functions.invoke('confirm-appointment', {
-          body: {
-            firstName: result.data.firstName,
-            lastName: result.data.lastName,
-            email: result.data.email,
-            formationChoice: result.data.formationChoice,
-            appointmentDate: format(result.data.appointmentDate, 'yyyy-MM-dd'),
-            appointmentTime: result.data.appointmentTime,
-          }
-        });
-        console.log('Confirmation email sent');
-      } catch (emailError) {
-        console.error('Failed to send confirmation email:', emailError);
-      }
-
+      // Le visiteur ne choisit jamais le destinataire ni le contenu d’un courriel.
       // Send notification to admin
       try {
         await supabase.functions.invoke('notify-new-appointment', {
@@ -183,7 +167,7 @@ const AppointmentForm = () => {
 
       toast({
         title: "Rendez-vous demandé !",
-        description: `Un email de confirmation a été envoyé à ${result.data.email}.`,
+        description: "L’école vous recontactera pour confirmer le rendez-vous.",
       });
 
       // Reset after showing success
