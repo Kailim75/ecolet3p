@@ -10,7 +10,11 @@ import { period, renewalSchedule } from "./course/renewalSchedule";
 import { validRenewalDate } from "./components/formations/renewalDates";
 import { activeProject, withCampaign } from "./components/formations/courseLinks";
 import { message } from "./components/preview52/contactMessage";
-import { renewalInfo, renewalJob } from "./data/renewals";
+import { examDate, examSchedule } from "./course/examSchedule";
+import { available } from "./components/formations/catalogueOffer";
+import rates from "./data/tarifs.json";
+import "./components/formations/InitialFormation.css";
+import "./components/formations/InitialProgram.css";
 import { fetchPublicSessions, publicLocation, publicHours, spotsLeft } from "./lib/publicSessions";
 import { analytics, initGA, publicPagePath, syncAnalyticsConsent, trackPageView } from "./lib/analytics";
 import { COOKIE_CONSENT_EVENT } from "./lib/cookieConsent";
@@ -18,9 +22,15 @@ import { isSitePreview, siteLeadMode } from "./lib/sitePreview";
 
 // En accès direct, le HTML est déjà complet. Brancher uniquement les commandes
 // et la liste vivante. Les formulaires React sont chargés à la demande.
-const job = renewalJob(location.pathname)!;
-const { category, path } = renewalInfo(job);
-const project = activeProject(path, "");
+function currentCourse() {
+  const project = activeProject(location.pathname, location.pathname.startsWith("/passerelles/") ? location.search : "");
+  if (!project || (project.kind !== "renew" && project.kind !== "bridge")) throw new Error("Fiche sans métier");
+  return project;
+}
+const project = currentCourse();
+const { job } = project;
+const bridge = project.kind === "bridge";
+const category = (bridge ? "passerelle-" : "continue-") + job;
 const sessions = document.getElementById("sessions")!;
 const root = document.getElementById("root")!;
 function fragment(name: string) {
@@ -41,7 +51,7 @@ function notice(text: string, persistent = false) {
 let busy = false;
 async function openForm(request: Request, trigger: HTMLElement) {
   if (busy) return;
-  if (typeof request === "object" && (!validRenewalDate(request, category) || !spotsLeft(request))) {
+  if (typeof request === "object" && (bridge ? !available(request) : !validRenewalDate(request, category) || !spotsLeft(request))) {
     void read();
     return;
   }
@@ -49,7 +59,7 @@ async function openForm(request: Request, trigger: HTMLElement) {
   const loading = notice("Ouverture du formulaire…", true);
   try {
     const { showDialog } = await import("./course/CourseDialog");
-    showDialog(job, request, trigger, () => { busy = false; });
+    showDialog(project, request, trigger, () => { busy = false; });
   } catch {
     busy = false;
     notice("Ouverture impossible. Réessayez ou appelez le 01 88 75 05 55.");
@@ -92,6 +102,16 @@ if (document.getElementById("course-alma")) {
   alma.onclick = () => void openForm("payment", alma);
   document.querySelector('#tarifs a[href="/paiement"]')?.replaceWith(alma);
 }
+if (bridge) {
+  const quote = fragment("quote");
+  quote.onclick = () => void openForm("quote", quote);
+  document.querySelector('#en-ligne a[href="/contact"]')?.replaceWith(quote);
+  const wide = matchMedia("(min-width: 768px)");
+  const displayProgram = () => document.querySelectorAll<HTMLDetailsElement>("#programme details.ip-item")
+    .forEach(item => { item.open = wide.matches; });
+  displayProgram();
+  wide.addEventListener("change", displayProgram);
+}
 root.append(dock);
 contacts(root);
 installMenu();
@@ -115,13 +135,18 @@ function updateDock(button?: HTMLElement) {
 }
 
 function showDates(rows: Awaited<ReturnType<typeof fetchPublicSessions>>, error = false) {
-  const { sessions: dates, next, unavailable, action } = renewalSchedule(job, rows, error ? "error" : "ready");
+  const schedule = bridge ? examSchedule("bridge", job, rows, error)
+    : renewalSchedule(job, rows, error ? "error" : "ready");
+  const { sessions: dates, next, unavailable, action } = schedule;
+  const reserved = "reserved" in schedule && schedule.reserved;
   const area = document.createElement("div");
   for (const row of dates) {
     const card = fragment("date");
     const count = spotsLeft(row);
-    if (row === next) card.querySelector(".vr-label")!.textContent = "Prochaine session";
-    card.querySelector("h2")!.textContent = period(row);
+    const exam = bridge ? examDate(row) : undefined;
+    if (row === reserved) card.id = "session-cma";
+    if (exam || row === next) card.querySelector(".vr-label")!.textContent = exam?.label ?? "Prochaine session";
+    card.querySelector("h2")!.textContent = exam?.date ?? period(row);
     const capacity = card.querySelector(".vr-available")!;
     const [hours, place] = card.querySelectorAll(".vr-time span");
     hours.textContent = publicHours(row).replace(/0?(\d{1,2}):(\d{2})/g, "$1 h $2").replace(/\s*\/\s*/, " et ");
@@ -129,6 +154,21 @@ function showDates(rows: Awaited<ReturnType<typeof fetchPublicSessions>>, error 
     if (count) {
       capacity.textContent = count === 1 ? "1 place disponible" : count + " places disponibles";
       const book = card.querySelector("button")!;
+      if (exam?.registered) {
+        capacity.className = "vr-full";
+        capacity.textContent = "Inscriptions à l’écrit closes";
+        book.querySelector("span")!.textContent = "Déjà inscrit à l’écrit";
+        card.querySelector(".vr-action p")!.textContent = "Confirmation CMA nécessaire";
+      } else if (exam?.cutoff) {
+        const cutoff = document.createElement("p");
+        cutoff.textContent = exam.cutoff;
+        card.querySelector(".vr-time")!.append(cutoff);
+      }
+      if (exam && exam.rate !== rates.passerelle) {
+        const info = document.createElement("p");
+        info.textContent = "Tarif particulier à vérifier avec l’école.";
+        book.parentElement!.append(info);
+      }
       book.onclick = () => void openForm(row, book);
     } else {
       capacity.className = "vr-full";
@@ -144,12 +184,21 @@ function showDates(rows: Awaited<ReturnType<typeof fetchPublicSessions>>, error 
   }
   if (!next) {
     const status = fragment("empty");
-    status.querySelector("h2")!.textContent = unavailable ? "Planning à vérifier" :
-      dates.length ? "Recevez les dates suivantes" : "Aucune session publiée pour le moment.";
+    const heading = status.querySelector("h2")!;
+    heading.textContent = unavailable ? (bridge ? "Planning indisponible" : "Planning à vérifier")
+      : reserved ? "Pas encore inscrit à l’écrit ?"
+      : dates.length ? (bridge ? "Toutes les sessions sont complètes" : "Recevez les dates suivantes")
+      : "Aucune session publiée pour le moment.";
     if (unavailable) status.querySelector("p")!.textContent = "Réessayez ou appelez l’école pour vérifier les dates et le tarif.";
     else status.querySelector("[data-contact]")!.remove();
+    if (bridge && dates.length) {
+      const links = fragment("registered");
+      if (!reserved) links.querySelector("a")!.remove();
+      heading.parentElement!.append(links);
+    }
     bind(status.querySelector("button")!);
-    area.append(status);
+    if (bridge) area.prepend(status);
+    else area.append(status);
   } else {
     const alternate = fragment("other");
     const button = alternate.querySelector("button")!;
@@ -161,7 +210,7 @@ function showDates(rows: Awaited<ReturnType<typeof fetchPublicSessions>>, error 
   sessions.replaceChildren(...area.childNodes);
   const primary = sessions.querySelector<HTMLButtonElement>(".vr-go")!;
   if (next && dates.length > 1) {
-    fallback.textContent = "Choisir une date";
+    fallback.textContent = bridge ? "Voir les dates" : "Choisir une date";
     dock.querySelector(".vr-go")!.replaceWith(fallback);
   } else {
     const button = primary.cloneNode(true) as HTMLButtonElement;
@@ -193,7 +242,17 @@ async function read(background = false) {
     pending = false;
   }
 }
-void read();
+void read().then(() => {
+  // Le remplacement du planning peut déplacer la section demandée.
+  if (bridge && /^#(sessions|tarifs|programme|en-ligne|acces|questions)$/.test(location.hash) && !interacted) {
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+  }
+});
+let interacted = false;
+if (bridge && location.hash) {
+  const interact = () => { interacted = true; };
+  for (const type of ["pointerdown", "keydown", "wheel"]) window.addEventListener(type, interact, { once: true });
+}
 const resume = () => {
   if (!document.hidden && Date.now() - lastRead >= 30_000) void read(true);
 };

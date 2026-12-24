@@ -106,7 +106,8 @@ async function transformHtml(template, route, ogImageUrl) {
     // Entrée Vite indépendante : la page publique ne charge ni l’accueil,
     // ni les effets des autres formations, ni l’espace d’administration.
     const manifest = JSON.parse(readFileSync(join(DIST, '.vite/manifest.json'), 'utf8'));
-    const direct = manifest[initial ? 'src/initialEntry.tsx' : 'src/renewalEntry.tsx'];
+    const light = !initial || route.path.startsWith('/passerelles/');
+    const direct = manifest[!light ? 'src/initialEntry.tsx' : 'src/renewalEntry.tsx'];
     const css = new Set(), modules = new Set();
     function include(chunk) {
       if (modules.has(chunk.file)) return;

@@ -6,13 +6,12 @@ import CallbackLink from "@/components/layout/CallbackLink";
 import ContactLink from "@/components/preview52/ContactLink";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import type { Job } from "@/components/preview52/types";
-import { deadline, sessionProject } from "@/components/preview52/schedule";
+import { examSchedule, examDate } from "@/course/examSchedule";
 import { usePublicSchedule } from "@/hooks/usePublicSchedule";
-import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
-import { publicHours, publicLocation, publicPrice, spotsLeft, type PublicSession } from "@/lib/publicSessions";
+import { publicHours, publicLocation, spotsLeft, type PublicSession } from "@/lib/publicSessions";
 import { bridgeInfo, initialInfo, initialSchema } from "@/data/initialCourses";
 import { activeProject } from "./courseLinks";
-import { available, offerForJob, orderSessions, requiresCma } from "./catalogueOffer";
+import { available, offerForJob } from "./catalogueOffer";
 import InitialContent from "./InitialContent";
 import "@/components/preview52/fonts.css";
 import "./Renewal.css";
@@ -45,9 +44,7 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
   const [active, setActive] = useState(false);
   const [inView, setInView] = useState(false);
   useEffect(() => setActive(true), []);
-  const sessions = orderSessions(rows, new Date(), offer);
-  const next = sessions.find(row => available(row) && !requiresCma(row));
-  const reserved = !next && sessions.find(row => requiresCma(row));
+  const { sessions, next, reserved } = examSchedule(kind, job, rows, status === "error");
   const loading = status === "loading";
   const failed = status === "error";
   const open = (row: PublicSession) => {
@@ -92,15 +89,11 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
     </div>}
     {sessions.map(row => {
       const remaining = spotsLeft(row);
-      const registered = requiresCma(row);
-      const format = sessionProject(row)?.format;
-      const cutoff = deadline(row);
-      const rhythm = format === "night" ? "Soirée" : format === "distance" ? "À distance" : "Journée";
-      const rate = row.price_override ?? row.formations.price;
+      const { registered, cutoff, label, date, rate } = examDate(row);
       return <article className="vr-book" key={row.id} id={reserved === row ? "session-cma" : undefined}>
         <div className="vr-date">
-          <span className="vr-label">{rhythm} · {publicPrice(row)}</span>
-          <h2>{formatSessionPeriod(row.start_date, row.end_date).replace(/^du /, "Du ")}</h2>
+          <span className="vr-label">{label}</span>
+          <h2>{date}</h2>
           {registered ? <span className="vr-full">Inscriptions à l’écrit closes</span> :
             <span className={remaining ? "vr-available" : "vr-full"}>{remaining ?
               remaining === 1 ? "1 place disponible" : remaining + " places disponibles" : "Session complète"}</span>}
@@ -108,7 +101,7 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
         <div className="vr-time">
           <p><Clock3 size={18} aria-hidden />{publicHours(row).replace(/0?(\d{1,2}):(\d{2})/g, "$1 h $2").replace(/\s*\/\s*/, " et ")}</p>
           <p><MapPin size={18} aria-hidden />{publicLocation(row)}</p>
-          {cutoff && !registered && remaining > 0 && <p>Clôture CMA le {formatSessionPeriod(cutoff)} à midi.</p>}
+          {cutoff && !registered && remaining > 0 && <p>{cutoff}</p>}
         </div>
         {remaining > 0 && <div className="vr-action">
           <button type="button" className="vr-go" aria-haspopup="dialog" onClick={() => open(row)}>
