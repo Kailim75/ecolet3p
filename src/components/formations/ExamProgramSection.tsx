@@ -1,3 +1,4 @@
+import programmes from "@/data/programmesInitiaux.json";
 import { motion } from "framer-motion";
 import CourseDetails from "./CourseDetails";
 import { Badge } from "@/components/ui/badge";
@@ -19,12 +20,13 @@ const troncCommun = [
   { code: "E", label: "Anglais", composition: "20 QCM", duree: "0h30", eliminatoire: "4/20", coef: 1 },
 ];
 
-const epreuvesSpecifiques: Record<Profession, { label: string; items: typeof troncCommun }> = {
+const epreuvesSpecifiques: Record<Profession, { label: string; source?: string; items: typeof troncCommun }> = {
   taxi: {
     label: "Épreuves spécifiques Taxi",
+    source: programmes.taxi.source,
     items: [
       { code: "F(T)", label: "Connaissance du territoire et réglementation locale", composition: "6 QCM + 2 QRC", duree: "0h20", eliminatoire: "6/20", coef: 3 },
-      { code: "G(T)", label: "Réglementation nationale spécifique aux taxis", composition: "12 QCM + 4 QRC", duree: "0h30", eliminatoire: "6/20", coef: 3 },
+      { code: "G(T)", label: "Réglementation nationale du taxi et gestion propre à cette activité", composition: "12 QCM + 4 QRC", duree: "0h30", eliminatoire: "6/20", coef: 3 },
     ],
   },
   vtc: {
@@ -36,9 +38,10 @@ const epreuvesSpecifiques: Record<Profession, { label: string; items: typeof tro
   },
   vmdtr: {
     label: "Épreuves spécifiques VMDTR",
+    source: programmes.vmdtr.source,
     items: [
-      { code: "F(M)", label: "Sécurité routière spécifique à l'usage et à la conduite de motocyclettes", composition: "12 QCM + 4 QRC", duree: "0h30", eliminatoire: "6/20", coef: 3 },
-      { code: "G(M)", label: "Prise en charge du passager", composition: "6 QCM + 2 QRC", duree: "0h20", eliminatoire: "6/20", coef: 3 },
+      { code: "F(M)", label: "Sécurité routière à moto et réglementation de l’activité VMDTR", composition: "12 QCM + 4 QRC", duree: "0h30", eliminatoire: "6/20", coef: 3 },
+      { code: "G(M)", label: "Prise en charge du passager et développement commercial", composition: "6 QCM + 2 QRC", duree: "0h20", eliminatoire: "6/20", coef: 3 },
     ],
   },
 };
@@ -65,9 +68,9 @@ const epreuvePratique: Record<Profession, { critere: string; points: string }[]>
 };
 
 const professionColors: Record<Profession, { header: string; accent: string; badge: string }> = {
-  taxi: { header: "bg-amber-600", accent: "text-amber-600", badge: "bg-amber-50 text-amber-700 border-amber-200" },
+  taxi: { header: "bg-amber-800", accent: "text-amber-800", badge: "bg-amber-50 text-amber-700 border-amber-200" },
   vtc: { header: "bg-emerald-700", accent: "text-emerald-700", badge: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  vmdtr: { header: "bg-orange-600", accent: "text-orange-600", badge: "bg-orange-50 text-orange-700 border-orange-200" },
+  vmdtr: { header: "bg-orange-800", accent: "text-orange-800", badge: "bg-orange-50 text-orange-700 border-orange-200" },
 };
 
 function WrittenExams({ items, label, headerClass = "bg-muted/80 border-b" }: {
@@ -142,8 +145,8 @@ const ExamProgramSection = ({ profession, compact }: ExamProgramSectionProps) =>
             Composition de l'examen T3P
           </h2>
           <p className="text-lg text-muted-foreground max-w-3xl mx-auto">
-            L'examen comporte <strong>7 épreuves écrites d'admissibilité</strong> (tronc commun + spécifiques) 
-            puis une <strong>épreuve pratique d'admission</strong>. Les épreuves sont composées de QCM et QRC.
+            L’examen comporte <strong>7 épreuves écrites d’admissibilité</strong>, puis une <strong>épreuve pratique d’admission</strong>.
+            À l’écrit, vous répondez à des questions à choix multiples (QCM) et à des questions à réponses courtes (QRC).
           </p>
         </motion.div>
 
@@ -183,6 +186,13 @@ const ExamProgramSection = ({ profession, compact }: ExamProgramSectionProps) =>
           >
             <WrittenExams items={specifiques.items} label={specifiques.label} headerClass={colors.header + " text-white"} />
           </CourseDetails>
+          {specifiques.source && (
+            <p className="mt-4 text-sm">
+              <a className="text-primary underline underline-offset-4" href={specifiques.source}>
+                Consulter le programme des épreuves écrites {profession === "taxi" ? "Taxi" : "VMDTR"} sur Légifrance
+              </a>
+            </p>
+          )}
         </motion.div>
 
         {/* Conditions d'admissibilité */}
@@ -222,9 +232,18 @@ const ExamProgramSection = ({ profession, compact }: ExamProgramSectionProps) =>
             </>}
           >
             <p className="text-muted-foreground mb-4 text-sm">
-              Mise en situation professionnelle de <strong>45 minutes maximum</strong> (dont minimum 20 min de conduite).
-              Le candidat doit réaliser une prestation de transport adaptée à la profession.
-              Évaluation sur <strong>20 points</strong>.
+              {profession === "vtc" ? (
+                <>Mise en situation professionnelle de <strong>45 minutes maximum</strong> (dont minimum 20 min de conduite). Le candidat doit réaliser une prestation de transport adaptée à la profession.</>
+              ) : (
+                <>
+                  {profession === "taxi"
+                    ? "Vous réalisez une course en taxi, de la préparation du trajet à la facturation."
+                    : "Vous simulez le transport d’un passager et de ses bagages. Un membre du jury joue le rôle du client derrière vous."}
+                  {" "}Vous conduisez en circulation pendant <strong>au moins 20 minutes</strong>.{" "}
+                  <a className="text-primary underline underline-offset-4" href={programmes[profession].pratique}>Voir l’article 3 sur Légifrance</a>.
+                </>
+              )}
+              {" "}Évaluation sur <strong>20 points</strong>.
             </p>
 
             <Card className="overflow-hidden md:mb-4">

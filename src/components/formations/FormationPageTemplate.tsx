@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/accordion";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import PricingPaymentBlock from "@/components/formations/PricingPaymentBlock";
+import programmes from "@/data/programmesInitiaux.json";
 import ExamProgramSection from "@/components/formations/ExamProgramSection";
 import CourseDetails from "./CourseDetails";
 import { CourseArticles, CourseNavigation } from "./CourseSections";
@@ -80,6 +81,7 @@ interface FormationPageProps {
   // Content
   category: string;
   profession: "taxi" | "vtc" | "vmdtr";
+  commonProgramModules?: ProgramModule[];
   programModules: ProgramModule[];
   prerequisites: Prerequisite[];
   faqs: FAQ[];
@@ -103,12 +105,16 @@ const FormationPageTemplate = ({
   title, description, canonical,
   heroImage, heroImageWebp, badge, badgeIcon: BadgeIcon, heading, subheading,
   price,
-  category, profession, programModules, prerequisites,
+  category, profession, commonProgramModules, programModules, prerequisites,
   faqs, relatedLinks, seoContent, programTotal,
   includes, crossSellLinks, blogLinks, ctaTitle,
   premiumPrice, premiumLabel, premiumFeatures, essentielFeatures,
 }: FormationPageProps) => {
   const isMobile = useIsMobile();
+  const programGroups = commonProgramModules ? [
+    { label: `${commonProgramModules.length} modules communs`, modules: commonProgramModules, columns: "lg:grid-cols-3 xl:grid-cols-5", codes: "ABCDE" },
+    { label: `${programModules.length} modules spécifiques ${profession === "taxi" ? "Taxi" : "moto-taxi (VMDTR)"}`, modules: programModules, columns: "", codes: "FG" },
+  ] : [{ label: "", modules: programModules, columns: "lg:grid-cols-3", codes: "" }];
   const pageUrl = new URL(canonical).pathname;
   const dynamicH1 = useDynamicH1(pageUrl, heading);
   const [registration, setRegistration] = useState<"essentiel" | "premium" | "quote" | null>(null);
@@ -211,7 +217,7 @@ const FormationPageTemplate = ({
   };
 
   return (
-    <Layout>
+    <Layout pilot={!!commonProgramModules}>
       <DynamicSEOHead
         pageUrl={new URL(canonical).pathname}
         defaultTitle={title}
@@ -287,7 +293,9 @@ const FormationPageTemplate = ({
         <div className="container-custom">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { icon: Calendar, value: "Depuis 2014", label: "Expérience des formateurs" },
+              commonProgramModules
+                ? { icon: Calendar, value: "7 épreuves", label: "5 communes et 2 spécifiques à l’écrit" }
+                : { icon: Calendar, value: "Depuis 2014", label: "Expérience des formateurs" },
               { icon: Users, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
               { icon: Trophy, value: "2 h", label: "De conduite avec la formule en salle" },
               { icon: Star, value: `${noteGoogle}/5`, label: `${nbAvisGoogle} avis` },
@@ -402,36 +410,42 @@ const FormationPageTemplate = ({
       </section>
 
       {/* Programme */}
-      <section id="programme" tabIndex={-1} className="scroll-mt-16 section-padding max-md:py-8 bg-background">
+      <section id="programme" tabIndex={-1} className={`scroll-mt-16 section-padding bg-background ${commonProgramModules ? "max-md:pt-4 max-md:pb-8" : "max-md:py-8"}`}>
         <div className="container-custom">
-          <div className="text-center mb-5 md:mb-10">
-            <h2 className="section-title mb-3">Programme de la formation</h2>
-            <p className="section-subtitle mx-auto">{programTotal ? `${programTotal} — tous les modules pour réussir votre examen` : "Tous les modules pour réussir votre examen"}</p>
+          <div className={commonProgramModules ? "text-center md:mb-10" : "text-center mb-5 md:mb-10"}>
+            <h2 className={commonProgramModules ? "section-title mb-1 md:mb-3" : "section-title mb-3"}>Programme de la formation</h2>
+            <p className="section-subtitle mx-auto">{commonProgramModules ? programTotal : programTotal ? `${programTotal} — tous les modules pour réussir votre examen` : "Tous les modules pour réussir votre examen"}</p>
           </div>
-          <div className="grid gap-2 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
-            {programModules.map(mod => (
-              <div key={mod.title} className={isMobile ? undefined : "card-t3p"}>
-                <CourseDetails
-                  compact={isMobile}
-                  desktopTitleClass="flex items-center justify-between gap-2 mb-3 text-base font-semibold text-primary"
-                  title={<>
-                    {mod.title}
-                    {mod.duration && (
-                      <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-secondary text-primary">{mod.duration}</span>
-                    )}
-                  </>}
-                >
-                  <ul className="space-y-2">
-                    {mod.topics.map((topic, j) => (
-                      <li key={j} className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" /> {topic}
-                      </li>
-                    ))}
-                  </ul>
-                </CourseDetails>
+          {programGroups.map(group => (
+            <div key={group.label} className={group.label ? "mt-4 md:mt-8" : undefined}>
+              {group.label && <p className="mb-2 text-base font-bold md:mb-5 md:text-lg">{group.label}</p>}
+              <div className={`grid ${group.label ? "gap-1" : "gap-2"} md:grid-cols-2 md:gap-6 ${group.columns}`} role={group.label ? "group" : undefined} aria-label={group.label || undefined}>
+                {group.modules.map((mod, i) => (
+                  <div key={mod.title} className={isMobile ? undefined : "card-t3p"}>
+                    <CourseDetails
+                      compact={isMobile}
+                      desktopTitleClass="flex items-center gap-2 mb-3 text-base font-semibold text-primary"
+                      title={<>
+                        {group.codes && <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-forest text-xs font-bold text-white">{group.codes[i]}</span>}
+                        <span>{mod.title}</span>
+                        {mod.duration && (
+                          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-secondary text-primary">{mod.duration}</span>
+                        )}
+                      </>}
+                    >
+                      <ul className="space-y-2">
+                        {mod.topics.map((topic, j) => (
+                          <li key={j} className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" /> {topic}
+                          </li>
+                        ))}
+                      </ul>
+                    </CourseDetails>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
 
           {/* Pricing */}
           {premiumFeatures && essentielFeatures && (
@@ -491,6 +505,17 @@ const FormationPageTemplate = ({
               );
             })}
           </div>
+          {commonProgramModules && profession !== "vtc" && (
+            <p className="mx-auto mt-5 max-w-3xl text-sm leading-6">
+              <a className="text-primary underline underline-offset-4" href={programmes[profession].conditions}>
+                Vérifier les conditions pour exercer {profession === "taxi" ? "comme taxi" : "à moto"}
+              </a>
+              {" · "}
+              <a className="text-primary underline underline-offset-4" href={programmes.casier}>
+                Consulter la liste des condamnations incompatibles
+              </a>
+            </p>
+          )}
         </div>
       </section>
 
@@ -523,7 +548,7 @@ const FormationPageTemplate = ({
             <h2 className="section-title mb-4">Financement accessible</h2>
             <p className="text-3xl md:text-4xl font-bold text-accent mb-2">{price}€</p>
             <p className="text-base text-muted-foreground mb-2">
-              Essentiel en <span className="whitespace-nowrap font-bold text-foreground">4 × {instalment}</span> sous réserve d’acceptation par Alma.
+              {premiumFeatures ? "Essentiel en " : "Paiement en "}<span className="whitespace-nowrap font-bold text-foreground">4 × {instalment}</span> sous réserve d’acceptation par Alma.
             </p>
             <div className="flex items-center justify-center gap-1.5 mb-6">
               <span className="text-xs text-muted-foreground">Propulsé par</span>

@@ -28,6 +28,20 @@ const T3P_CAMPUS_URL = 'https://www.t3pcampus.com/';
 // Titres, descriptions et H1 : src/data/seoPages.json (source unique partagée avec
 // l'application) + formule des pages départementales. Voir scripts/seoRoutes.mjs.
 const routes = buildRoutes();
+const programmes = JSON.parse(readFileSync(join(process.cwd(), 'src/data/programmesInitiaux.json'), 'utf8'));
+
+function initialProgram(path) {
+  const job = /^\/formations\/(taxi|vmdtr)$/.exec(path)?.[1];
+  if (!job) return '';
+  const { label, modules, source } = programmes[job];
+  const list = (items, start) => `<ol type="A" start="${start}">${items.map(item =>
+    `<li><strong>${escapeHtml(item.title)}</strong><ul>${item.topics.map(topic =>
+      `<li>${escapeHtml(topic)}</li>`).join('')}</ul></li>`).join('')}</ol>`;
+  return `<section id="programme"><h2>Programme de la formation</h2>
+    <h3>5 modules communs</h3>${list(programmes.common, 1)}
+    <h3>2 modules spécifiques ${escapeHtml(label)}</h3>${list(modules, 6)}
+    <a href="${escapeHtml(source)}">Consulter les épreuves écrites sur Légifrance</a></section>`;
+}
 
 // ─── HTML transformation ──────────────────────────────────────────────────────
 
@@ -159,6 +173,7 @@ async function transformHtml(template, route, ogImageUrl) {
         <p>${description}</p>
       </header>
       <p>ECOLE T3P — centre de formation Taxi, VTC et VMDTR agréé Préfecture (agréments n° ${agrements.taxiVtc} et ${agrements.vmdtr}), 3 rue Corneille, 92120 Montrouge. Téléphone : <a href="tel:+33188750555">01 88 75 05 55</a>.</p>
+      ${initialProgram(route.path)}
       <nav aria-label="Formations principales">
         <ul>
           <li><a href="/formations/taxi">Formation Taxi</a></li>
