@@ -1,4 +1,4 @@
-name: Vérification indépendante des cinq ouvertures VTC
+name: Vérification indépendante des cinq ouvertures par passerelle
 on:
   push:
     branches: [codex/controle-mobile-passerelles-20261224]
@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        metier: [vtc]
+        metier: [vtc, taxi, vmdtr]
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
