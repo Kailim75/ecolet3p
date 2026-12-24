@@ -100,7 +100,10 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
                 }
               }}
             >
-              <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" className="h-[48px] lg:h-[56px] w-auto block" width={187} height={56} loading="eager" decoding="async" />
+              <picture>
+                <source type="image/webp" media="(max-width: 880px)" srcSet="/images/ecole-t3p-mobile.webp" />
+                <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" className="h-[48px] lg:h-[56px] w-auto block" width={187} height={56} loading="eager" decoding="async" />
+              </picture>
             </Link>
 
             <nav aria-label="Navigation principale" className="hidden xl:flex items-center gap-0.5">

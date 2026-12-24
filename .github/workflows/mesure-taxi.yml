@@ -1,0 +1,29 @@
+name: Cinq mesures mobiles de la fiche Taxi
+on:
+  push:
+    branches: [codex/controle-mobile-taxi-20261224]
+permissions:
+  contents: read
+jobs:
+  cinq-essais:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compiler la branche avec un planning fictif
+        env:
+          VITE_SUPABASE_URL: https://planning.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_planification_fictive
+        run: |
+          npm ci --no-fund --no-audit --legacy-peer-deps
+          npm run build
+      - name: Tester sur le serveur local, sans déployer
+        run: |
+          npm install --prefix .github/mesure --no-fund --no-audit --ignore-scripts lighthouse@13 puppeteer-core@24
+          google-chrome --version
+          CHROME_PATH="$(command -v google-chrome)" node .github/mesure/taxi.mjs

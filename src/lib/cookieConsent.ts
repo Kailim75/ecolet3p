@@ -21,17 +21,20 @@ export const defaultCookiePreferences: CookiePreferences = {
   marketing: false,
 };
 
+let storageDenied = false;
 export const readCookieConsent = (): CookiePreferences | null => {
   if (typeof window === "undefined") return null;
 
-  const raw = window.localStorage.getItem(COOKIE_CONSENT_KEY);
-  if (!raw) return null;
-
+  if (storageDenied) return null;
   try {
+    const raw = window.localStorage.getItem(COOKIE_CONSENT_KEY);
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<CookiePreferences>;
     return {
       ...defaultCookiePreferences,
       ...parsed,
+      analytics: parsed.analytics === true,
+      marketing: parsed.marketing === true,
       essential: true,
     };
   } catch {
@@ -48,7 +51,16 @@ export const persistCookieConsent = (prefs: CookiePreferences): CookiePreference
   };
 
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(stored));
+    try {
+      window.localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(stored));
+      storageDenied = false;
+    } catch {
+      // Ne jamais réutiliser un ancien accord si le retrait ne peut être enregistré.
+      storageDenied = true;
+      stored.analytics = false;
+      stored.marketing = false;
+      try { window.localStorage.removeItem(COOKIE_CONSENT_KEY); } catch { /* Stockage interdit */ }
+    }
     window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_EVENT, { detail: stored }));
   }
 
