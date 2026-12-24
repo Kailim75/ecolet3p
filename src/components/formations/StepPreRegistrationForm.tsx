@@ -21,7 +21,7 @@ import InquiryForm, {
   trackProjectChoice,
   type InquiryDraft,
 } from "@/components/preview52/InquiryForm";
-import { urlChoice } from "./courseLinks";
+import { courseLabel, urlChoice } from "./courseLinks";
 import "@/components/preview52/Storefront.css";
 import { available, catalogueOffer, courseAvailability, offerForJob, orderSessions, requiresCma, suggestDates, type CatalogueOffer } from "./catalogueOffer";
 
@@ -198,6 +198,7 @@ function Registration(props: Props) {
       {project ? "Recevoir les prochaines dates" : "Demander un rappel sans choisir de date"}
     </button>
   );
+  const displayTitle = courseLabel(title);
   const categoryTitle = project ? jobs[project.job] : undefined;
   const canChange = !!project && project.kind !== "rental" && !props.service;
   const chosen = project && project.kind !== "rental"
@@ -254,7 +255,7 @@ function Registration(props: Props) {
             ) : gate ? (
               <div className="v52-stack">
                 <strong>
-                  {publicTitle(gate)} · {formatSessionPeriod(gate.start_date, gate.end_date)}
+                  {courseLabel(publicTitle(gate))} · {formatSessionPeriod(gate.start_date, gate.end_date)}
                 </strong>
                 <p>
                   Pour cet écrit, les inscriptions sont closes. La CMA a-t-elle déjà validé votre dossier et
@@ -317,9 +318,9 @@ function Registration(props: Props) {
                   <p>Votre choix · <strong>{chosen}</strong></p>
                 ) : (
                   <p>
-                    <strong>{title}</strong>
+                    <strong>{displayTitle}</strong>
                     {categoryTitle &&
-                      !title.toLowerCase().includes(categoryTitle.toLowerCase()) &&
+                      !displayTitle.toLowerCase().includes(categoryTitle.toLowerCase()) &&
                       " · " + categoryTitle}
                     {summary && " · " + summary}
                   </p>

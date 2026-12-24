@@ -270,3 +270,18 @@ it("annonce les places disponibles et distingue les sessions complètes ou rése
   const reserved = screen.getByText(/Inscriptions à l’écrit closes/).closest("article")!;
   expect(reserved).not.toHaveTextContent(/places? disponibles?/);
 });
+
+it("présente les dates et la confirmation CMA en Moto-taxi sans modifier le titre source", async () => {
+  const moto = {
+    ...closed, id: "moto", price_override: null,
+    formations: { title: "Formation VMDTR", category: "vmdtr", price: 990 },
+  };
+  vi.mocked(fetchPublicSessions).mockResolvedValue([moto]);
+  render(<MemoryRouter><FormationsSessionsSection category="vmdtr" /></MemoryRouter>);
+  expect(await screen.findByRole("heading", { name: "Formation Moto-taxi" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /Déjà inscrit à l’écrit/ }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("Formation Moto-taxi · du 11 au 22 janvier 2027");
+  expect(dialog).not.toHaveTextContent("VMDTR");
+  expect(moto.formations.title).toBe("Formation VMDTR");
+});
