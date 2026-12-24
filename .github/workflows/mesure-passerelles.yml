@@ -1,4 +1,4 @@
-name: Sept chargements à froid par passerelle
+name: Vérification indépendante des cinq ouvertures VTC
 on:
   push:
     branches: [codex/controle-mobile-passerelles-20261224]
@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        metier: [vtc, taxi, vmdtr]
+        metier: [vtc]
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
@@ -31,4 +31,6 @@ jobs:
           npm install --prefix .github/mesure --no-fund --no-audit --ignore-scripts lighthouse@13 puppeteer-core@24
           google-chrome --version
           export CHROME_PATH="$(command -v google-chrome)"
+          # Laisser se terminer les travaux de compilation et d’installation, sans ouvrir de navigateur.
+          sleep 20
           node .github/mesure/passerelles.mjs "${{ matrix.metier }}"
