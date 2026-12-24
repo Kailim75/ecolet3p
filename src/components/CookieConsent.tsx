@@ -1,4 +1,3 @@
-import { renewalJob } from "@/data/renewals";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Cookie, X, Check } from "lucide-react";
@@ -12,7 +11,7 @@ import {
 } from "@/lib/cookieConsent";
 
 const CookieConsent = ({ template = false }: { template?: boolean }) => {
-  const renewal = !!renewalJob(useLocation().pathname);
+  const renewal = /^\/formations\/(continue-)?(vtc|taxi|vmdtr)\/?$/.test(useLocation().pathname);
   const [isVisible, setIsVisible] = useState(template);
   const [showDetails, setShowDetails] = useState(template);
   const [preferences, setPreferences] = useState<CookiePreferences>(defaultCookiePreferences);

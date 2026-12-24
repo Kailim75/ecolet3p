@@ -51,7 +51,8 @@ function paymentEstimate(job: Job, kind: Path, format: Format, cost: number | nu
   }
 }
 
-function practiceTerms(job: Job, online: boolean) {
+function practiceTerms(job: Job, kind: Path, online: boolean) {
+  if (!online && kind === "initial") return "Conduite et véhicule d’examen inclus";
   const vehicle = job === "vmdtr" ? "moto" : "véhicule";
   return online
     ? `Conduite et ${vehicle} d’examen en supplément, sur devis`
@@ -141,7 +142,7 @@ function OfferCard({
       <p className="v533-payment">
         {installment ? (
           <><strong>4 × {installment} avec Alma</strong>, sous réserve d’acceptation</>
-        ) : online ? <strong>{practiceTerms(job, true)}</strong> : "Modalités de paiement à vérifier avec l’école"}
+        ) : online ? <strong>{practiceTerms(job, kind, true)}</strong> : "Modalités de paiement à vérifier avec l’école"}
       </p>
       <details className="v52-offer-details">
         <summary aria-label={`${theory} · Détail des prestations et conditions · ${label} · ${title}`}>
@@ -151,7 +152,7 @@ function OfferCard({
         <ul>
           <li>Frais du premier examen inclus</li>
           {!online && <li>Aide au dossier CMA</li>}
-          {!online && <li>{practiceTerms(job, false)}</li>}
+          {!online && <li>{practiceTerms(job, kind, false)}</li>}
           <li>{online ? "Suivi pédagogique" : "Accès à T3P Campus"}</li>
           <li>Fiches et examens blancs</li>
           <li>2ᵉ passage · Retour en cours ou véhicule, hors nouveaux frais CMA</li>
@@ -208,7 +209,10 @@ export function Offers(props: OffersProps) {
         </div>
       </div>
       <p className="v52-offer-common">
-        Le prix comprend le premier examen. En salle, il couvre aussi <strong>2 h de conduite et {job === "vmdtr" ? "la moto" : "le véhicule"} d’examen</strong>.
+        Le prix comprend le premier examen.{" "}
+        {kind === "initial"
+          ? <><strong>{practiceTerms(job, kind, false)}</strong> en salle.</>
+          : <>En salle, il couvre aussi <strong>2 h de conduite et {job === "vmdtr" ? "la moto" : "le véhicule"} d’examen</strong>.</>}
       </p>
       <div className="v52-offer-grid">
         {formats(kind).map((format) => (
@@ -368,13 +372,13 @@ export function Budget({ project, onPick, onQuote, rows = [], selectedId }: Budg
             En salle <span>{reference.label}</span>
           </strong>
           {session && <small className="v533-reference">{rhythm(kind, job, reference.format).title} · {formatSessionPeriod(session.start_date, session.end_date)}</small>}
-          {practiceTerms(job, false)}.
+          {practiceTerms(job, kind, false)}.
         </p>
         <p>
           <strong>
             En ligne <span>{euro(online)}</span>
           </strong>
-          {practiceTerms(job, true)} pour le premier passage. La location pour candidat libre est une offre distincte.
+          {practiceTerms(job, kind, true)} pour le premier passage. La location pour candidat libre est une offre distincte.
         </p>
       </div>
       {job === "taxi" && <p>En ligne pour Paris. Pour le 92, l’école doit vérifier votre secteur.</p>}

@@ -179,7 +179,16 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
         fireEvent.click(offers.getByRole("button", { name: goal }));
         const cards = offers.getAllByRole("article");
         expect(cards).toHaveLength(goal === "Première carte" ? 3 : 2);
+        const practice = goal === "Première carte"
+          ? "Conduite et véhicule d’examen inclus"
+          : "2 h de conduite";
+        expect(document.getElementById("formules")).toHaveTextContent(practice);
+        if (goal === "Première carte") {
+          expect(document.getElementById("formules")).not.toHaveTextContent(/2 h de conduite|35 h\b/);
+        }
         for (const card of cards) {
+          expect(card).toHaveTextContent("Frais du premier examen inclus");
+          expect(card).toHaveTextContent(card.dataset.format === "online" ? "en supplément, sur devis" : practice);
           expect(within(card).getByText(goal === "Première carte"
             ? "Formation théorique incluse"
             : "Formation théorique incluse pour les épreuves spécifiques")).toBeVisible();
@@ -202,6 +211,8 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expect(dialog()).toHaveTextContent("394 € de pratique");
     expect(inDialog().getByRole("button", { name: "Demander un devis pour la pratique" })).toBeVisible();
     expect(dialog()).toHaveTextContent("Les deux tarifs incluent la formation théorique et les frais du premier examen.");
+    expect(dialog()).toHaveTextContent("Conduite et véhicule d’examen inclus");
+    expect(dialog()).not.toHaveTextContent("2 h de conduite");
     fireEvent.click(inDialog().getByText("J’ai déjà un devis"));
     fireEvent.change(inDialog().getByLabelText(/Votre devis de conduite/), { target: { value: "218,40" } });
     expect(dialog()).toHaveTextContent("814,40 €");
@@ -326,6 +337,20 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     expectConfirmation();
   });
 
+  it("refuse à l’envoi une demande ouverte la veille si minuit est passé à Paris", async () => {
+    // L’écrit du mois est passé. Cette session ne dépend donc pas de sa clôture CMA.
+    const row = session("après-écrit", "2027-02-25");
+    vi.setSystemTime(new Date("2027-02-24T22:59:00Z"));
+    await visit("/", [row]);
+    fireEvent.click(screen.getByRole("button", { name: /Demander une place · Soir · 25 février/ }));
+    fillContact({ "Adresse postale": "12 rue des Essais", "Code postal": "92120", Ville: "Montrouge" });
+    vi.setSystemTime(new Date("2027-02-24T23:00:00Z"));
+    await act(async () => { press("Demander une place"); });
+    expect(fetchPublicSessions).toHaveBeenCalledWith({ id: row.id });
+    expect(inDialog().getByRole("alert")).toHaveTextContent("La session choisie n’est plus disponible");
+    expect(dialog()).not.toHaveTextContent("Demande simulée");
+  });
+
   it.each([
     ["/formations/vtc", "vtc", "990 €", /Devenez chauffeur/],
     ["/formations/taxi", "taxi", "990 €", /Devenez chauffeur/],
@@ -368,6 +393,7 @@ it("calcule le budget de la passerelle, sans hériter du seuil de la première c
   press("VTC");
   press("Passerelle");
   press("Comparer les budgets · VTC");
+  expect(dialog()).toHaveTextContent("2 h de conduite");
   fireEvent.click(inDialog().getByText("J’ai déjà un devis"));
   const input = inDialog().getByLabelText(/Votre devis de conduite/);
   fireEvent.change(input, { target: { value: "218,40" } });
@@ -532,6 +558,8 @@ describe("Accueil V6", () => {
     await visit();
     const hero = document.querySelector(".v52-hero")!;
     expect(hero).toHaveTextContent("990 € en salle");
+    expect(hero).toHaveTextContent("5 jours ou 10 soirées");
+    expect(hero).toHaveTextContent("Conduite et véhicule d’examen inclus");
     expect(hero).toHaveTextContent("4 × 247,50 € avec Alma");
     expect(hero).toHaveTextContent("Sous réserve d’acceptation");
     expect(hero).toHaveTextContent("Conduite et véhicule sur devis");
