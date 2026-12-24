@@ -142,7 +142,12 @@
   .vtc-renew .vr-action p {margin-top:6px;font-size:.83rem;}
   .vr-status {justify-items:start;align-content:center;}
   .vr-status .vr-go {width:100%;}
-  .vr-alternate {gap:14px 22px;flex-wrap:wrap;font-size:.86rem;}
+  .vr-alternate {font-size:.92rem;}
+  .vr-alternate a {display:none;}
+  .vr-alternate button {min-height:44px;}
+  .vr-dock .vr-long-callback {display:none;}
+  body:not(:has([data-renew-consent])) .vr-dock.vr-inview .vr-long-callback {display:inline;}
+  body:not(:has([data-renew-consent])) .vr-dock.vr-inview .vr-short-callback {display:none;}
   .vr-trust {gap:6px 12px;font-size:.87rem;padding:17px 0 24px;}
   .vr-trust a:last-child {margin:0;padding:0;border:0;}
   .vr-nav {gap:0 18px;font-size:.93rem;padding:4px 0;}
@@ -158,9 +163,9 @@
   .vr-dock :is(a,button):not(.vr-go) {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;font-weight:650;font-size:.78rem;}
   .vr-dock .vr-go {background:var(--gold);color:var(--ink);font-size:.91rem;padding:6px 8px;min-height:50px;margin-left:4px;text-align:center;}
   .vr-dock .vr-go svg {display:none;}
-  .vr-dock.vr-inview {grid-template-columns:1fr 1fr 1.6fr;}
-  .vr-dock.vr-inview .vr-cb {flex-direction:row;gap:7px;border:1px solid #fff9;border-radius:9px;font-size:.94rem;}
-  .vr-dock.vr-inview .vr-go {display:none;}
+  body:not(:has([data-renew-consent])) .vr-dock.vr-inview {grid-template-columns:1fr 1fr 1.6fr;}
+  body:not(:has([data-renew-consent])) .vr-dock.vr-inview .vr-cb {flex-direction:row;gap:7px;border:1px solid #fff9;border-radius:9px;font-size:.94rem;}
+  body:not(:has([data-renew-consent])) .vr-dock.vr-inview .vr-go {display:none;}
   body:has([role=dialog]) .vr-dock {display:none;}
 }
 @media (max-width:365px) {
@@ -182,6 +187,7 @@
 @media (prefers-reduced-motion: reduce) {html:has(.vtc-renew) {scroll-behavior:auto;}}
 
 /* Les deux choix ont le même poids et la barre d’appel reste accessible. */
+body:has([role=dialog]) [data-renew-consent] {display:none;}
 [data-renew-consent] .grid {grid-template-columns:repeat(2,minmax(0,1fr));}
 [data-renew-consent] .grid button {
   background:white; border:1px solid #103628; color:#103628; font-size:.875rem;
@@ -194,4 +200,16 @@
 @media (max-width:880px) {
   [data-renew-consent] {bottom:calc(68px + env(safe-area-inset-bottom));}
   [data-renew-consent] .overflow-y-auto {max-height:calc(100dvh - 100px - env(safe-area-inset-bottom));}
+}
+
+/* Différer le rendu des sections longues hors écran. Les liens directs et la
+   recherche dans la page restent utilisables. Ne pas différer le pied de page. */
+@media screen {
+  .vtc-renew :is(.vr-pair,.vr-columns,.vr-end) {
+    content-visibility:auto;
+    contain-intrinsic-block-size:auto 370px;
+  }
+}
+@media screen and (max-width:880px) {
+  .vtc-renew :is(.vr-columns,.vr-pair) {contain-intrinsic-block-size:auto 650px;}
 }

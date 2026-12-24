@@ -105,7 +105,7 @@ export default function FormationContinueVTC() {
     {!dialog && <nav aria-label="Actions rapides" className={inView ? "vr-dock vr-inview" : "vr-dock"}>
       <ContactLink channel="call" project={project} onPreview={preview} />
       <ContactLink channel="whatsapp" project={project} onPreview={preview} />
-      <CallbackLink className="vr-cb" project={project}><PhoneCall size={19} aria-hidden />{inView ? "Être rappelé" : "Rappel"}</CallbackLink>
+      <CallbackLink className="vr-cb" project={project}><PhoneCall size={19} aria-hidden /><span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span></CallbackLink>
       {status === "loading" ? <a href="#sessions" className="vr-go">Les dates</a> : next && sessions.length > 1 ?
         <a href="#sessions" className="vr-go">Choisir une date</a> : button(next)}
     </nav>}
