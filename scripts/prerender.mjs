@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { buildRoutes } from './seoRoutes.mjs';
-import { renderRenewal } from './renderRenewal.mjs';
+import { renderCourse } from './renderRenewal.mjs';
 
 const DIST = join(process.cwd(), 'dist');
 const SITE_URL = 'https://ecolet3p.fr';
@@ -28,20 +28,6 @@ const T3P_CAMPUS_URL = 'https://www.t3pcampus.com/';
 // Titres, descriptions et H1 : src/data/seoPages.json (source unique partagée avec
 // l'application) + formule des pages départementales. Voir scripts/seoRoutes.mjs.
 const routes = buildRoutes();
-const programmes = JSON.parse(readFileSync(join(process.cwd(), 'src/data/programmesInitiaux.json'), 'utf8'));
-
-function initialProgram(path) {
-  const job = /^\/formations\/(taxi|vmdtr)$/.exec(path)?.[1];
-  if (!job) return '';
-  const { label, modules, source } = programmes[job];
-  const list = (items, start) => `<ol type="A" start="${start}">${items.map(item =>
-    `<li><strong>${escapeHtml(item.title)}</strong><ul>${item.topics.map(topic =>
-      `<li>${escapeHtml(topic)}</li>`).join('')}</ul></li>`).join('')}</ol>`;
-  return `<section id="programme"><h2>Programme de la formation</h2>
-    <h3>5 modules communs</h3>${list(programmes.common, 1)}
-    <h3>2 modules spécifiques ${escapeHtml(label)}</h3>${list(modules, 6)}
-    <a href="${escapeHtml(source)}">Consulter les épreuves écrites sur Légifrance</a></section>`;
-}
 
 // ─── HTML transformation ──────────────────────────────────────────────────────
 
@@ -109,8 +95,9 @@ async function transformHtml(template, route, ogImageUrl) {
     return html.replace(h1Re, (_, open, close) => `${open}${escapeHtml(route.h1)}${close}`);
   }
 
-  if (/^\/formations\/continue-(vtc|taxi|vmdtr)$/.test(route.path)) {
-    const { markup, schema } = await renderRenewal(route.path);
+  if (/^\/formations\/(continue-)?(vtc|taxi|vmdtr)$/.test(route.path)) {
+    const initial = !route.path.includes('/continue-');
+    const { markup, schema } = await renderCourse(route.path, initial);
     // Les polices du titre et du texte peuvent se charger en parallèle du CSS.
     html = html.replace(/<link rel="preload" href="\/fonts\/(?:plus-jakarta-sans-800|inter-400)\.woff2"[^>]*>/g, '');
     html = html.replace(/<link rel="preload" as="image" [^>]+hero-formation-session\.jpg[^>]+>/,
@@ -119,7 +106,7 @@ async function transformHtml(template, route, ogImageUrl) {
     // Entrée Vite indépendante : la page publique ne charge ni l’accueil,
     // ni les effets des autres formations, ni l’espace d’administration.
     const manifest = JSON.parse(readFileSync(join(DIST, '.vite/manifest.json'), 'utf8'));
-    const direct = manifest['src/renewalEntry.tsx'];
+    const direct = manifest[initial ? 'src/initialEntry.tsx' : 'src/renewalEntry.tsx'];
     const css = new Set(), modules = new Set();
     function include(chunk) {
       if (modules.has(chunk.file)) return;
@@ -142,7 +129,7 @@ async function transformHtml(template, route, ogImageUrl) {
     // lui-même les textes, les tarifs et les données du cours, y compris sans JS.
     html = replaceOrFail(html, /<div class="seo-fallback"[\s\S]*?<\/div>\s*<\/body>/, '</body>', 'bloc de repli');
     html = replaceOrFail(html, /<div id="root"><\/div>/,
-      `<div id="root" data-renewal-prerender="true">${markup}</div>`, 'racine React');
+      `<div id="root" data-${initial ? "initial" : "renewal"}-prerender="true">${markup}</div>`, 'racine React');
     html = replaceOrFail(html, /<!-- JSON-LD LocalBusiness [^>]*-->\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/,
       `<script type="application/ld+json" data-rh="true">${schema}</script>`, 'catalogue JSON-LD');
     return html.replace('</head>', () => `${styles}
@@ -168,7 +155,6 @@ async function transformHtml(template, route, ogImageUrl) {
         <p>${description}</p>
       </header>
       <p>ECOLE T3P — centre de formation Taxi, VTC et VMDTR agréé Préfecture (agréments n° ${agrements.taxiVtc} et ${agrements.vmdtr}), 3 rue Corneille, 92120 Montrouge. Téléphone : <a href="tel:+33188750555">01 88 75 05 55</a>.</p>
-      ${initialProgram(route.path)}
       <nav aria-label="Formations principales">
         <ul>
           <li><a href="/formations/taxi">Formation Taxi</a></li>

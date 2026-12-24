@@ -78,7 +78,13 @@ export function upcoming(row: PublicSession, now: Date) {
   // Le flux public ne renvoie que "upcoming". Rejeter aussi un statut
   // remplacé pendant l'édition ou dans une simulation.
   if ("status" in row && row.status !== "upcoming") return false;
-  return Boolean(row.start_time) && starts(row) > parisTime(now);
+  if (!row.start_time) return false;
+  const local = parisTime(now);
+  // Pour une première carte, les demandes ferment à minuit à Paris, même
+  // pour un candidat déjà inscrit à l’écrit et un cours du soir.
+  return sessionProject(row)?.kind === "initial"
+    ? row.start_date > local.slice(0, 10)
+    : starts(row) > local;
 }
 
 export function canRequest(row: PublicSession, registered: boolean, now = new Date()) {

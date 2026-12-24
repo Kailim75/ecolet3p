@@ -39,7 +39,7 @@ const mobilityOffer: CatalogueOffer = { category: "mobilite-taxi", project: { ki
 // Une session déjà choisie ou une prestation seule garde son propre contexte.
 function initialOffer(props: Props): { offer: CatalogueOffer; changed: boolean } {
   const offer = catalogueOffer(props);
-  if (props.quickRenewal || props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
+  if (props.quickRenewal || (props.initialAlert && props.category && /^(vtc|taxi|vmdtr)$/.test(props.category)) || props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
     return { offer, changed: false };
   const { kind, job } = urlChoice(window.location.search);
   if (offer.choose && job) return { offer: offerForJob(offer.choose, job), changed: false };

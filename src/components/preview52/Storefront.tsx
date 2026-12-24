@@ -529,7 +529,7 @@ export default function Storefront({
               <>
                 <p className="v6-intro">
                   {landing?.kind === "bridge" ? "Préparez les épreuves spécifiques de votre nouveau métier." :
-                    "Préparez votre examen en 5 jours ou 10 soirées avec des professionnels du métier."}
+                    "5 jours ou 10 soirées en salle, premier examen compris. Conduite et véhicule d’examen inclus."}
                 </p>
                 <div className="v6-rate">
                   <strong>{next ? publicPrice(next) : roomPrice + " €"} en salle</strong>
