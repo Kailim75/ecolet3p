@@ -21,13 +21,14 @@ interface CatalogueCardProps {
 
 const CatalogueCard = ({ formation, onRegister, compact = false }: CatalogueCardProps) => {
   const isSoiree = formation.format === "soiree";
-  const features = compact ? [] : formation.features?.slice(0, 4) ?? [];
+  const bridge = formation.category === "passerelle";
+  const features = formation.features?.slice(0, compact ? (bridge ? 2 : 0) : 4) ?? [];
   if (formation.category === "initiale") features.unshift("Formation théorique incluse");
-  if (formation.category === "passerelle") features.unshift("Formation théorique incluse pour les épreuves spécifiques");
+  if (bridge) features.unshift("Formation théorique incluse pour les épreuves spécifiques");
   const hasAlma = formation.price >= 150;
   const mobility = formation.id === "mobilite-75" || formation.id === "mobilite-92";
   const Icon = mobility ? MapPin
-    : formation.category === "passerelle" ? ArrowLeftRight
+    : bridge ? ArrowLeftRight
     : formation.category === "continue" || formation.id === "renouvellement-carte-pro" ? IdCard
     : GraduationCap;
   const linkLabel = mobility ? "Voir les dates" : "En savoir plus";
@@ -63,10 +64,12 @@ const CatalogueCard = ({ formation, onRegister, compact = false }: CatalogueCard
         </div>
 
         {/* Duration */}
-        <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-3">
-          <Clock className="w-3.5 h-3.5" />
-          <span>{formation.duration}</span>
-        </div>
+        {!bridge && (
+          <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-3">
+            <Clock className="w-3.5 h-3.5" />
+            <span>{formation.duration}</span>
+          </div>
+        )}
 
         {/* Accroche */}
         {formation.accroche && (

@@ -39,7 +39,11 @@ export function commercialPage(pathname: string, search: string): { project?: Pr
     } };
   }
   if (path === "/formations/mobilite") return { project: { kind: "mobility", job: "taxi", sector } };
-  if (path === "/passerelle-vtc-taxi") return { project: job ? { kind: "bridge", job, sector: job === "taxi" ? sector : undefined } : undefined };
+  const bridge = /^\/passerelles\/(vtc|taxi|vmdtr)$/.exec(path);
+  if (bridge || path === "/passerelle-vtc-taxi") {
+    const destination = bridge ? bridge[1] as Job : job;
+    return { project: destination ? { kind: "bridge", job: destination, sector: destination === "taxi" ? sector : undefined } : undefined };
+  }
   if (path === "/services/location-vehicule-examen") return { project: job ? { kind: "rental", job } : undefined };
   if (path === "/renouvellement-carte-professionnelle" || path === "/formations/renouvellement")
     return { project: job ? { kind: "renew", job } : undefined };
@@ -68,6 +72,8 @@ export function urlChoice(search: string): { kind?: Project["kind"]; job?: Job }
 // n’est supposé : le formulaire pose la question.
 export function activeProject(pathname: string, search: string): Project | undefined {
   const page = commercialPage(pathname, search)?.project;
+  // Une passerelle est toujours celle de la fiche consultée, même avec une ancienne campagne.
+  if (page?.kind === "bridge" || pathname.replace(/\/+$/, "") === "/passerelle-vtc-taxi") return page;
   const choice = urlChoice(search);
   const known = choice.job ?? page?.job;
   // La mobilité n’existe que pour le Taxi : elle ne change jamais le métier d’une autre page.

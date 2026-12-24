@@ -9,7 +9,6 @@ function routes() {
     "/": {},
     "/formations": { target: "formules" },
     "/formations/renouvellement": { project: { job: "vtc", kind: "renew" }, target: "planning" },
-    "/passerelle-vtc-taxi": { project: { job: "taxi", kind: "bridge" }, target: "formules" },
     "/preparation-examen-en-ligne": {
       project: { job: "vtc", kind: "initial", format: "online" },
       target: "campus",

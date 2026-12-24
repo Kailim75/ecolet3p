@@ -95,7 +95,7 @@ async function transformHtml(template, route, ogImageUrl) {
     return html.replace(h1Re, (_, open, close) => `${open}${escapeHtml(route.h1)}${close}`);
   }
 
-  if (/^\/formations\/(continue-)?(vtc|taxi|vmdtr)$/.test(route.path)) {
+  if (/^\/(?:(?:formations\/(?:continue-)?|passerelles\/)(?:vtc|taxi|vmdtr)|passerelle-vtc-taxi)$/.test(route.path)) {
     const initial = !route.path.includes('/continue-');
     const { markup, schema } = await renderCourse(route.path, initial);
     // Les polices du titre et du texte peuvent se charger en parallèle du CSS.

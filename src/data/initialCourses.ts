@@ -31,8 +31,14 @@ export function initialInfo(job: Job) {
   return { ...guides[job], path, seo, price: rates.initiale, online: campus.prixFormationEnLigne };
 }
 
-export function initialSchema(job: Job) {
-  const { path, seo, price, online } = initialInfo(job);
+export function bridgeInfo(job: Job) {
+  const path = `/passerelles/${job}` as const;
+  const title = guides[job].title.replace("Formation", "Passerelle");
+  return { ...guides[job], title, path, seo: pages[path], price: rates.passerelle, online: campus.prixPasserelleEnLigne };
+}
+
+export function initialSchema(job: Job, bridge = false) {
+  const { path, seo, price, online } = bridge ? bridgeInfo(job) : initialInfo(job);
   const url = getCanonicalUrl(path);
   return {
     "@context": "https://schema.org", "@type": "Course", name: seo.h1, description: seo.description,
@@ -45,5 +51,18 @@ export function initialSchema(job: Job) {
       { "@type": "Offer", name: "En salle, premier examen, conduite et véhicule inclus", price, priceCurrency: "EUR", url: url + "#tarifs" },
       { "@type": "Offer", name: "En ligne avec premier examen, conduite et véhicule sur devis", price: online, priceCurrency: "EUR", url: url + "#en-ligne" },
     ],
+  };
+}
+
+export const indexPath = "/passerelle-vtc-taxi";
+export const indexSeo = pages[indexPath];
+
+export function bridgeIndexSchema() {
+  return {
+    "@context": "https://schema.org", "@type": "ItemList", name: indexSeo.h1,
+    url: getCanonicalUrl(indexPath),
+    itemListElement: (["vtc", "taxi", "vmdtr"] as const).map((job, i) => ({
+      "@type": "ListItem", position: i + 1, name: bridgeInfo(job).seo.h1, url: getCanonicalUrl(bridgeInfo(job).path),
+    })),
   };
 }

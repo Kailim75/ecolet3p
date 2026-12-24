@@ -10,7 +10,7 @@ import { deadline, sessionProject } from "@/components/preview52/schedule";
 import { usePublicSchedule } from "@/hooks/usePublicSchedule";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import { publicHours, publicLocation, publicPrice, spotsLeft, type PublicSession } from "@/lib/publicSessions";
-import { initialInfo, initialSchema } from "@/data/initialCourses";
+import { bridgeInfo, initialInfo, initialSchema } from "@/data/initialCourses";
 import { activeProject } from "./courseLinks";
 import { available, offerForJob, orderSessions, requiresCma } from "./catalogueOffer";
 import InitialContent from "./InitialContent";
@@ -27,16 +27,25 @@ const preview = () => {
 type Action = PublicSession | "alert" | "payment" | "quote";
 
 export default function InitialFormation({ job }: { job: Job }) {
+  return <ExamFormation job={job} kind="initial" />;
+}
+
+// Même calendrier et mêmes contrôles pour les formations préparant un examen.
+// Le métier et le type de dossier sont définis par la fiche, jamais par un tarif.
+export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "bridge" }) {
   const { search } = useLocation();
-  const { path, title, price, seo } = initialInfo(job);
-  const schema = initialSchema(job);
-  const project = activeProject(path, "");
-  const { rows, status, onRetry } = usePublicSchedule(job);
+  const bridge = kind === "bridge";
+  const { path, title, price, seo } = bridge ? bridgeInfo(job) : initialInfo(job);
+  const schema = initialSchema(job, bridge);
+  const project = activeProject(path, bridge ? search : "");
+  const offer = offerForJob(kind, job);
+  const category = offer.category;
+  const { rows, status, onRetry } = usePublicSchedule(category);
   const [dialog, setDialog] = useState<Action | null>(null);
   const [active, setActive] = useState(false);
   const [inView, setInView] = useState(false);
   useEffect(() => setActive(true), []);
-  const sessions = orderSessions(rows, new Date(), offerForJob("initial", job));
+  const sessions = orderSessions(rows, new Date(), offer);
   const next = sessions.find(row => available(row) && !requiresCma(row));
   const reserved = !next && sessions.find(row => requiresCma(row));
   const loading = status === "loading";
@@ -118,7 +127,7 @@ export default function InitialFormation({ job }: { job: Job }) {
     </DynamicSEOHead>
     <a className="vr-skip" href="#contenu">Aller au contenu</a>
     <Header />
-    <InitialContent job={job} search={search} schedule={active ? dates : undefined} contact={active ? contact : undefined}
+    <InitialContent job={job} bridge={bridge} search={search} schedule={active ? dates : undefined} contact={active ? contact : undefined}
       callBack={active ? callback : undefined}
       payment={active ? <button className="vr-link" onClick={() => setDialog("payment")}>Payer en 4 fois avec Alma {arrow}</button> : undefined}
       quote={active ? <button className="vr-link" onClick={() => setDialog("quote")}>Demander un devis pour la pratique {arrow}</button> : undefined} />
@@ -133,10 +142,12 @@ export default function InitialFormation({ job }: { job: Job }) {
     </nav>}
     {dialog && <Suspense fallback={<p role="status" className="vr-loading">Ouverture du formulaire…</p>}>
       {dialog === "payment" ?
-        <AlmaCheckout product={{ initial: { job, tier: "essentiel" }, formationTitle: title, price }} count={4} onClose={close} /> :
-        <StepPreRegistrationForm isOpen onClose={close} category={job} formationTitle={title} initialAlert={dialog === "alert"}
+        <AlmaCheckout product={bridge
+          ? { offerId: category, formationTitle: title, price }
+          : { initial: { job, tier: "essentiel" }, formationTitle: title, price }} count={4} onClose={close} /> :
+        <StepPreRegistrationForm isOpen onClose={close} category={category} formationTitle={title} initialAlert={dialog === "alert"}
           initialSession={typeof dialog === "object" ? dialog : undefined}
-          service={dialog === "quote" ? {type: "quote", job} : undefined} />}
+          service={dialog === "quote" ? {type: "quote", job, kind} : undefined} />}
     </Suspense>}
   </>;
 }
