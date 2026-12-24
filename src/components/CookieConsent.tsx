@@ -11,10 +11,10 @@ import {
   type CookiePreferences,
 } from "@/lib/cookieConsent";
 
-const CookieConsent = () => {
+const CookieConsent = ({ template = false }: { template?: boolean }) => {
   const renewal = !!renewalJob(useLocation().pathname);
-  const [isVisible, setIsVisible] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
+  const [isVisible, setIsVisible] = useState(template);
+  const [showDetails, setShowDetails] = useState(template);
   const [preferences, setPreferences] = useState<CookiePreferences>(defaultCookiePreferences);
 
   useEffect(() => {
@@ -90,7 +90,7 @@ const CookieConsent = () => {
             </div>
 
             {showDetails && (
-              <div className="py-4 border-t border-b border-border my-4 space-y-4">
+              <div data-consent-details="" className="py-4 border-t border-b border-border my-4 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-semibold text-primary text-sm">Cookies essentiels</p>

@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  isSameOffer, legacyHours, publicHours, publicLocation, publicPrice,
+  fetchPublicSessions, isSameOffer, legacyHours, publicHours, publicLocation, publicPrice,
   publicTitle, spotsLeft, type PublicSession,
 } from "./publicSessions";
 
@@ -44,6 +44,52 @@ describe("Sessions publiques", () => {
       { web_schedule: "10h30–17h30" }, { formations: { ...fco.formations, category: "vtc" } },
     ]) {
       expect(isSameOffer(fco, { ...fco, ...change })).toBe(false);
+    }
+  });
+});
+
+describe("Planning public sans ouverture de session utilisateur", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  function mockListing(response: Response, key = "sb_publishable_example") {
+    vi.stubEnv("VITE_SUPABASE_URL", "https://planning.example.org/");
+    vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", key);
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response);
+    vi.stubGlobal("fetch", fetcher);
+    return fetcher;
+  }
+
+  it("limite la lecture aux champs publics de la formation, dans l’ordre du calendrier", async () => {
+    const fetcher = mockListing(Response.json([fco]));
+    await expect(fetchPublicSessions({ category: "continue-vtc" })).resolves.toEqual([fco]);
+    expect(fetcher).toHaveBeenCalledOnce();
+    const [target, init] = fetcher.mock.calls[0];
+    const url = new URL(String(target));
+    expect(url.origin + url.pathname).toBe("https://planning.example.org/rest/v1/formation_sessions");
+    expect(url.searchParams.get("formations.category")).toBe("eq.continue-vtc");
+    expect(url.searchParams.get("formations.is_active")).toBe("eq.true");
+    expect(url.searchParams.get("status")).toBe("eq.upcoming");
+    expect(url.searchParams.get("start_date")).toMatch(/^gte\.\d{4}-\d{2}-\d{2}$/);
+    expect(url.searchParams.get("order")).toBe("start_date.asc,start_time.asc,id.asc");
+    expect(url.searchParams.get("select")).toContain("formations!inner(title,category,price)");
+    expect(url.searchParams.get("select")).not.toMatch(/notes|\*|email/);
+    expect(init).toMatchObject({ method: "GET", credentials: "omit", cache: "no-store" });
+    expect(init?.headers).toEqual({ apikey: "sb_publishable_example" });
+  });
+
+  it("accepte une liste vide et la configuration anonyme historique", async () => {
+    const fetcher = mockListing(Response.json([]), "eyJ.public.example");
+    await expect(fetchPublicSessions({ category: "continue-taxi" })).resolves.toEqual([]);
+    expect(fetcher.mock.calls[0][1]?.headers).toMatchObject({ Authorization: "Bearer eyJ.public.example" });
+  });
+
+  it("ne présente ni une erreur ni les dates d’un autre métier comme un planning valide", async () => {
+    for (const response of [new Response("", { status: 503 }), Response.json([fco]), Response.json({})]) {
+      mockListing(response);
+      await expect(fetchPublicSessions({ category: "continue-taxi" })).rejects.toThrow("Planning");
     }
   });
 });

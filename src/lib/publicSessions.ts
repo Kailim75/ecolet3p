@@ -68,13 +68,51 @@ export function legacyHours(notes: string | null): string | null {
     ? notes.trim() : null;
 }
 
+const publicFields = "id, start_date, end_date, start_time, end_time, max_participants, current_participants, location, price_override, web_title, web_schedule, web_mode, formations!inner(title, category, price)";
+
+// Lecture anonyme de la seule liste publique. Aucun chargement de la session
+// d’authentification, des services de stockage ou du client temps réel.
+// Un contrôle individuel avant envoi passe toujours par le client habituel.
+async function readCourseDates(url: string, key: string, category: string): Promise<PublicSession[]> {
+  const endpoint = new URL(url.replace(/\/+$/, "") + "/rest/v1/formation_sessions");
+  endpoint.search = new URLSearchParams({
+    select: publicFields.replace(/ /g, ""),
+    status: "eq.upcoming",
+    "formations.is_active": "eq.true",
+    "formations.category": "eq." + category,
+    start_date: "gte." + parisDate.format(new Date()),
+    order: "start_date.asc,start_time.asc,id.asc",
+  }).toString();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(endpoint, {
+      method: "GET", signal: controller.signal, credentials: "omit", cache: "no-store",
+      headers: { apikey: key, ...(key.startsWith("eyJ") && { Authorization: "Bearer " + key }) },
+    });
+    if (!response.ok) throw new Error("Planning indisponible");
+    const rows: PublicSession[] = await response.json();
+    if (!Array.isArray(rows) || rows.some(row => row?.formations?.category !== category ||
+        typeof row.start_date !== "string" || typeof row.start_time !== "string" ||
+        typeof row.end_time !== "string" || !row.id)) throw new Error("Planning incohérent");
+    return rows;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 type Filter = { category?: string; id?: string; limit?: number };
 export async function fetchPublicSessions({ category, id, limit }: Filter = {}): Promise<PublicSession[]> {
-  // Le SDK de données n’a pas à bloquer l’affichage du cours. Le planning
-  // démarre au montage et les requêtes partagent toujours le client existant.
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (url && key && !id && !limit && category && /^(continue-)?(taxi|vtc|vmdtr)$/.test(category)) {
+    return readCourseDates(url, key, category);
+  }
+  // Si les variables publiques sont absentes, conserver les valeurs de repli
+  // du client généré, sans recopier la configuration dans un second fichier.
   const { supabase } = await import("@/integrations/supabase/client");
   let query = supabase.from("formation_sessions")
-    .select("id, start_date, end_date, start_time, end_time, max_participants, current_participants, location, price_override, web_title, web_schedule, web_mode, formations!inner(title, category, price)")
+    .select(publicFields)
     .eq("status", "upcoming")
     .eq("formations.is_active", true)
     .gte("start_date", parisDate.format(new Date()));
