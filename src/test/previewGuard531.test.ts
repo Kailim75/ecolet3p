@@ -50,7 +50,9 @@ it("ne génère aucune conversion sur l’aperçu", () => {
   const gtag = vi.fn();
   vi.stubGlobal("gtag", gtag);
   expect(syncAnalyticsConsent()).toBe(false);
-  trackLeadConversion();
+  trackLeadConversion(crypto.randomUUID(), {
+    firstName: "Clara", lastName: "Martin", email: "clara@domaine.fr", phone: "0612345678",
+  });
   expect(gtag).not.toHaveBeenCalled();
 });
 

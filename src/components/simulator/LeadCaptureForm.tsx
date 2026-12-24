@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import type { SimulationInputs, SimulationResult } from "./SimulatorLevel1";
 import { trackLeadConversion } from "@/lib/trackConversion";
+import { useLeadAttempt } from "@/hooks/useLeadAttempt";
 import { analytics } from "@/lib/analytics";
 import {
   isValidEmail,
@@ -23,6 +24,7 @@ interface LeadCaptureFormProps {
 
 export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCaptureFormProps) {
   const submitting = useRef(false);
+  const attempt = useLeadAttempt();
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phone: "" });
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -52,11 +54,15 @@ export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCapt
     submitting.current = true;
     setLoading(true);
     try {
-      const { error } = await supabase.from("simulations").insert({
-        first_name: form.firstName.trim(),
-        last_name: form.lastName.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
+      const firstName = form.firstName.trim();
+      const lastName = form.lastName.trim();
+      const email = form.email.trim();
+      const phone = form.phone.trim();
+      const record = {
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        phone,
         profession: inputs.profession,
         hours_per_day: inputs.hoursPerDay,
         days_per_week: inputs.daysPerWeek,
@@ -67,9 +73,12 @@ export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCapt
         monthly_net: results.monthlyNet,
         simulation_level: 2,
         source: "simulateur-avance",
-      });
-
+      };
+      const id = attempt.idFor(record);
+      const { error } = await supabase.from("simulations").insert({ id, ...record });
       if (error) throw error;
+      attempt.complete();
+      try { trackLeadConversion(id, { firstName, lastName, email, phone }); } catch { /* La demande est déjà enregistrée. */ }
 
       // Trigger WhatsApp notification
       try {
@@ -87,7 +96,6 @@ export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCapt
         // Non-blocking
       }
 
-      try { trackLeadConversion(); } catch { /* La demande est déjà enregistrée. */ }
       try { analytics.trackFormSubmission("simulateur"); } catch { /* Mesure facultative. */ }
       setSubmitted(true);
       onSuccess();

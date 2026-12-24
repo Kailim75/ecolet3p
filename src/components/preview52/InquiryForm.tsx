@@ -24,6 +24,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { analytics, trackEvent } from "@/lib/analytics";
 import { trackLeadConversion } from "@/lib/trackConversion";
+import { useLeadAttempt } from "@/hooks/useLeadAttempt";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
@@ -266,8 +267,7 @@ type LeadDetails = {
 };
 
 function useSaveLead(callbackOnly = false) {
-  // A retry of the same request reuses the primary key, including after a lost response.
-  const attempt = useRef<{ key: string; id: string } | null>(null);
+  const attempt = useLeadAttempt();
   return async (
     values: typeof defaultContact,
     { type, project, title, reason, sessionId, details = [] }: LeadDetails,
@@ -298,14 +298,14 @@ function useSaveLead(callbackOnly = false) {
         .filter(Boolean)
         .join("\n"),
     };
+    let id: string;
     try {
-      const key = JSON.stringify(data);
-      if (attempt.current?.key !== key) attempt.current = { key, id: crypto.randomUUID() };
-      const { error } = await supabase.from("pre_registrations").insert({ id: attempt.current.id, ...data });
+      id = attempt.idFor(data);
+      const { error } = await supabase.from("pre_registrations").insert({ id, ...data });
       if (error?.code === "23505")
         return "Cette demande semble déjà enregistrée. Contactez l’école pour vérifier sa réception.";
       if (error) throw error;
-      attempt.current = null;
+      attempt.complete();
     } catch {
       return "Enregistrement non confirmé. Vérifiez votre connexion et réessayez.";
     }
@@ -313,7 +313,9 @@ function useSaveLead(callbackOnly = false) {
     if (!test && leadMode() === "live") {
       try {
         // Un élève déjà accompagné ne constitue pas un nouveau prospect.
-        if (type !== "retry") trackLeadConversion();
+        if (type !== "retry") trackLeadConversion(id, {
+          firstName: data.first_name, lastName: data.last_name, email, phone,
+        });
       } catch {
         /* La demande est déjà enregistrée. */
       }

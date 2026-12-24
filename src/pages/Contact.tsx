@@ -23,6 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { analytics } from "@/lib/analytics";
 import { trackLeadConversion } from "@/lib/trackConversion";
+import { useLeadAttempt } from "@/hooks/useLeadAttempt";
 import {
   isValidEmail,
   isValidFrenchPhone,
@@ -72,8 +73,7 @@ const formationChoices = [
 // contact_requests ne possède qu’une colonne full_name. Distinguer uniquement
 // les prénoms composés avec un séparateur lisible aussi dans les notifications.
 function contactName(first: string, last: string) {
-  const given = first.trim().replace(/\s+/g, " ");
-  return given + (given.includes(" ") ? " · " : " ") + last.trim().replace(/\s+/g, " ");
+  return first + (first.includes(" ") ? " · " : " ") + last;
 }
 
 const actionCards = [
@@ -100,6 +100,7 @@ const actionCards = [
 const Contact = () => {
   const { toast } = useToast();
   const locked = useRef(false);
+  const attempt = useLeadAttempt();
   const preview = isSitePreview();
   const [query] = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -170,18 +171,21 @@ const Contact = () => {
     setIsSubmitting(true);
 
     try {
+      const firstName = formData.firstName.trim().replace(/\s+/g, " ");
+      const lastName = formData.lastName.trim().replace(/\s+/g, " ");
+      const email = formData.email.trim();
+      const phone = formData.phone.trim();
       const record = {
-        full_name: contactName(formData.firstName, formData.lastName),
-        email: formData.email.trim(),
-        phone: formData.phone.trim(),
+        full_name: contactName(firstName, lastName),
+        email,
+        phone,
         formation: isPracticeQuote ? "Devis de conduite et véhicule du premier passage · Formation en ligne" : formData.formation || null,
         message: formData.message.trim() || null,
         status: "new",
       };
 
-      const { error: dbError } = await supabase
-        .from("contact_requests" as never)
-        .insert(record as never);
+      const id = attempt.idFor(record);
+      const { error: dbError } = await supabase.from("contact_requests").insert({ id, ...record });
 
       if (dbError) {
         console.error("Contact form DB error:", dbError);
@@ -194,8 +198,9 @@ const Contact = () => {
         return;
       }
 
+      attempt.complete();
+      try { trackLeadConversion(id, { firstName, lastName, email, phone }); } catch { /* Enregistrement confirmé. */ }
       setIsSubmitted(true);
-      try { trackLeadConversion(); } catch { /* Enregistrement confirmé. */ }
       try { analytics.trackFormSubmission("contact"); } catch { /* Mesure facultative. */ }
       try {
         await supabase.functions.invoke("notify-contact-request", { body: { record } });

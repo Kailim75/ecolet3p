@@ -24,6 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import tarifs from "@/data/tarifs.json";
 import { trackLeadConversion } from "@/lib/trackConversion";
+import { useLeadAttempt } from "@/hooks/useLeadAttempt";
 import { analytics } from "@/lib/analytics";
 import { EMAIL_REGEX, FRENCH_PHONE_REGEX } from "@/lib/formValidation";
 
@@ -58,6 +59,7 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
   const submitting = React.useRef(false);
+  const attempt = useLeadAttempt();
   const closeTimer = React.useRef<number | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -111,23 +113,28 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
     try {
       const formationLabel = formations.find((f) => f.value === formation)?.label || formation;
       const precisionsDb = message.trim() || null;
+      const { firstName, lastName, email, phone } = result.data;
       const baseRow = {
-        first_name: result.data.firstName,
-        last_name: result.data.lastName,
-        email: result.data.email,
-        phone: result.data.phone,
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        phone,
         formation_title: formationLabel,
         formation_duration: "Devis demandé",
       };
+      const record = { ...baseRow, message: precisionsDb };
+      const id = attempt.idFor(record);
       let { error: dbError } = await supabase
         .from("pre_registrations")
-        .insert({ ...baseRow, message: precisionsDb });
+        .insert({ id, ...record });
       // Column not yet present (schema cache / migration pending): keep the lead rather than fail.
       if (dbError && (dbError as { code?: string }).code === "PGRST204") {
-        ({ error: dbError } = await supabase.from("pre_registrations").insert(baseRow));
+        ({ error: dbError } = await supabase.from("pre_registrations").insert({ id, ...baseRow }));
       }
 
       if (dbError) throw dbError;
+      attempt.complete();
+      try { trackLeadConversion(id, { firstName, lastName, email, phone }); } catch { /* La demande est déjà enregistrée. */ }
 
       // notify-new-registration ignorait ce corps (« Ignored » : elle n'attend que
       // { type: "INSERT", table: "pre_registrations", record }) et n'affiche aucun message.
@@ -149,7 +156,6 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
         });
       } catch { /* non-blocking */ }
 
-      try { trackLeadConversion(); } catch { /* La demande est déjà enregistrée. */ }
       try { analytics.trackFormSubmission("devis"); } catch { /* Mesure facultative. */ }
       setIsSuccess(true);
       toast({ title: "Demande envoyée !", description: "Notre équipe vous recontactera pour préparer votre devis." });
