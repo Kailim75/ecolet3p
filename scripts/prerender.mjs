@@ -53,7 +53,7 @@ function replaceOrFail(html, pattern, replacement, what) {
 // une seconde série (constat du 15/09/2026 : deux descriptions et deux canoniques par
 // page une fois le JavaScript exécuté). Les expressions ci-dessous ne remplacent que
 // le début de la balise et conservent donc cet attribut.
-async function transformHtml(template, route, ogImageUrl, assetFiles) {
+async function transformHtml(template, route, ogImageUrl) {
   let html = template;
   const isHome = route.path === '/';
   const canonical = getCanonical(route.path);
@@ -102,8 +102,26 @@ async function transformHtml(template, route, ogImageUrl, assetFiles) {
     html = html.replace(/<link rel="preload" as="image" [^>]+hero-formation-session\.jpg[^>]+>/,
       `<link rel="preload" as="image" media="(max-width: 880px)" href="/images/hero-formation-session-768.webp" fetchpriority="high">
        <link rel="preload" as="image" media="(min-width: 881px)" href="/images/hero-formation-session-1200.webp" fetchpriority="high">`);
-    const entry = assetFiles.find(file => /^FormationContinueVTC-[\w-]+\.js$/.test(file));
-    if (entry) html = html.replace('</head>', `<link rel="modulepreload" crossorigin href="/assets/${entry}"></head>`);
+    // Entrée Vite indépendante : la page publique ne charge ni l’accueil,
+    // ni les effets des autres formations, ni l’espace d’administration.
+    const manifest = JSON.parse(readFileSync(join(DIST, '.vite/manifest.json'), 'utf8'));
+    const direct = manifest['src/renewalEntry.tsx'];
+    const css = new Set(), modules = new Set();
+    function include(chunk) {
+      if (modules.has(chunk.file)) return;
+      modules.add(chunk.file);
+      for (const key of chunk.imports ?? []) include(manifest[key]);
+      for (const file of chunk.css ?? []) css.add(file);
+    }
+    include(direct);
+    modules.delete(direct.file);
+    const styles = [
+      ...Array.from(css, file => `<link rel="stylesheet" crossorigin href="/${file}">`),
+      ...Array.from(modules, file => `<link rel="modulepreload" crossorigin href="/${file}">`),
+      `<script type="module" crossorigin src="/${direct.file}"></script>`,
+    ].join('\n');
+    html = html.replace(/<link rel="(?:modulepreload|stylesheet)"[^>]*href="\/assets\/[^"]+"[^>]*>/g, '');
+    html = replaceOrFail(html, /<script type="module"[^>]+src="\/assets\/[^"]+"><\/script>/, '', 'entrée initiale');
     // Retirer la copie de l'accueil et son catalogue. Le composant React fournit
     // lui-même les textes, les tarifs et les données du cours, y compris sans JS.
     html = replaceOrFail(html, /<div class="seo-fallback"[\s\S]*?<\/div>\s*<\/body>/, '</body>', 'bloc de repli');
@@ -111,12 +129,6 @@ async function transformHtml(template, route, ogImageUrl, assetFiles) {
       `<div id="root" data-vtc-prerender="true">${markup}</div>`, 'racine React');
     html = replaceOrFail(html, /<!-- JSON-LD LocalBusiness [^>]*-->\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/,
       `<script type="application/ld+json" data-rh="true">${schema}</script>`, 'catalogue JSON-LD');
-    // Si Vite a extrait les styles de la route, les appliquer dès le premier affichage.
-    const styles = assetFiles
-      .filter(file => /^(?:FormationContinueVTC|VtcRenewal|HomeFooter|Footer)-[\w-]+\.css$/.test(file))
-      .filter(file => !html.includes(`href="/assets/${file}"`))
-      .map(file => `<link rel="stylesheet" crossorigin href="/assets/${file}">`)
-      .join('\n');
     return html.replace('</head>', () => `${styles}
     <noscript><style>
       #root > header button, #root > header [aria-haspopup="dialog"],
@@ -193,7 +205,7 @@ async function main() {
     const ogImageUrl = route.imageBase
       ? `${SITE_URL}/assets/${imageMap[route.imageBase]}`
       : null;
-    const html = await transformHtml(template, route, ogImageUrl, assetFiles);
+    const html = await transformHtml(template, route, ogImageUrl);
 
     // L'accueil réécrit dist/index.html lui-même (gabarit déjà lu en mémoire).
     const outDir = join(DIST, route.path);

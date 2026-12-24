@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ArrowRight, Clock3, MapPin, PhoneCall } from "lucide-react";
-import { toast } from "sonner";
 import Header from "@/components/layout/Header";
 import CallbackLink from "@/components/layout/CallbackLink";
 import VtcRenewal, { courseSchema } from "@/components/formations/VtcRenewal";
@@ -16,7 +15,7 @@ import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import pages from "@/data/seoPages.json";
 import rates from "@/data/tarifs.json";
 import { almaOffers } from "@/lib/almaValidation";
-import "@/components/preview52/Storefront.css";
+import "@/components/preview52/fonts.css";
 import "./FormationContinueVTC.css";
 
 const StepPreRegistrationForm = lazy(() => import("@/components/formations/StepPreRegistrationForm"));
@@ -26,7 +25,9 @@ const seo = pages[path];
 const category = "continue-vtc";
 const offer = catalogueOffer({ category });
 const payment = almaOffers.find(o => o.id === category && o.amountCents === rates.continueVTC * 100);
-const preview = () => toast.info("Essai privé. Aucun appel ni message envoyé.");
+const preview = () => {
+  import("sonner").then(({ toast }) => toast.info("Essai privé. Aucun appel ni message envoyé.")).catch(() => {});
+};
 
 function period(row: PublicSession) {
   const text = formatSessionPeriod(row.start_date, row.end_date);
@@ -34,10 +35,13 @@ function period(row: PublicSession) {
   return twoDays ? text.replace(/^du /, "").replace(" au ", " et ") : text.replace(/^du /, "Du ");
 }
 
+// En accès direct, rattacher React à la fiche déjà générée, y compris sans réseau.
 export default function FormationContinueVTC() {
   const { search } = useLocation();
   const project = activeProject(path, "");
   const { status, rows, onRetry } = usePublicSchedule(category);
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => setInteractive(true), []);
   const [dialog, setDialog] = useState<PublicSession | "alert" | "payment" | null>(null);
   const intended = orderSessions(rows, new Date(), offer);
   const sessions = intended.filter(row => validVtcDate(row));
@@ -83,7 +87,9 @@ export default function FormationContinueVTC() {
         {remaining > 0 && <div className="vr-action">{button(row)}<p>Sans paiement · Place à confirmer</p></div>}
       </article>;
     })}
-    {status === "loading" && <div role="status" className="vr-book vr-status"><p>Vérification des places disponibles…</p>{contact}</div>}
+    {status === "loading" && <div role="status" className="vr-book vr-status">
+      <p>Vérification des places disponibles…</p>{contact}
+    </div>}
     {status !== "loading" && !next && <div className="vr-book vr-status">
       <div role="status"><h2>{unavailable ? "Planning à vérifier" : sessions.length ? "Recevez les dates suivantes" : "Aucune session publiée pour le moment."}</h2>
         <p>{unavailable ? "Réessayez ou appelez l’école pour vérifier les dates et le tarif." : "L’école vous prévient dès qu’une nouvelle date est disponible."}</p>
@@ -98,11 +104,12 @@ export default function FormationContinueVTC() {
     <DynamicSEOHead pageUrl={path} defaultTitle={seo.title} defaultDescription={seo.description} canonicalUrl={courseSchema.url}>
       <script type="application/ld+json">{JSON.stringify(courseSchema)}</script>
     </DynamicSEOHead>
-    <a className="v52-skip" href="#contenu">Aller au contenu</a>
+    <a className="vr-skip" href="#contenu">Aller au contenu</a>
     <Header />
-    <VtcRenewal schedule={dates} search={search} callBack={callback} contact={contact}
-      payment={payment && <button className="vr-link" onClick={() => setDialog("payment")}>Payer en 4 fois avec Alma <ArrowRight size={16} aria-hidden /></button>} />
-    {!dialog && <nav aria-label="Actions rapides" className={inView ? "vr-dock vr-inview" : "vr-dock"}>
+    <VtcRenewal search={search} schedule={interactive ? dates : undefined} callBack={interactive ? callback : undefined}
+      contact={interactive ? contact : undefined}
+      payment={interactive && payment ? <button className="vr-link" onClick={() => setDialog("payment")}>Payer en 4 fois avec Alma <ArrowRight size={16} aria-hidden /></button> : undefined} />
+    {interactive && !dialog && <nav aria-label="Actions rapides" className={inView ? "vr-dock vr-inview" : "vr-dock"}>
       <ContactLink channel="call" project={project} onPreview={preview} />
       <ContactLink channel="whatsapp" project={project} onPreview={preview} />
       <CallbackLink className="vr-cb" project={project}><PhoneCall size={19} aria-hidden /><span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span></CallbackLink>

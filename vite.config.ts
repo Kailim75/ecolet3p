@@ -16,12 +16,14 @@ export default defineConfig(({ mode }) => ({
   },
   build: {
     sourcemap: false,
+    manifest: true,
     rollupOptions: {
+      input: { index: path.resolve(__dirname, "index.html"), renewal: path.resolve(__dirname, "src/renewalEntry.tsx") },
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom'],
-          motion: ['framer-motion'],
-          ui: ['lucide-react'],
+        manualChunks(id) {
+          // Ne pas entraîner Framer Motion dans chaque écran qui utilise JSX.
+          if (/\/node_modules\/(?:react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return "vendor";
+          if (/\/node_modules\/(?:framer-motion|motion-dom|motion-utils)\//.test(id)) return "motion";
         },
       },
     },

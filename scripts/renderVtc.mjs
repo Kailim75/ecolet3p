@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import { createElement as h } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router-dom/server.js';
 import { createServer } from 'vite';
 
@@ -22,7 +22,7 @@ export async function renderVtc(path) {
       vite.ssrLoadModule('/src/components/layout/Header.tsx'),
       vite.ssrLoadModule('/src/components/formations/VtcRenewal.tsx'),
     ]);
-    const markup = renderToStaticMarkup(h(StaticRouter, { location: path }, h(Header), h(VtcRenewal)));
+    const markup = renderToString(h(StaticRouter, { location: path }, h("a", {className:"vr-skip", href:"#contenu"}, "Aller au contenu"), h(Header), h(VtcRenewal)));
     if (markup.match(/<h1\b/g)?.length !== 1 || !courseSchema)
       throw new Error('Fiche VTC incomplète. Vérifiez le titre principal et les données structurées.');
     const schema = JSON.stringify(courseSchema).replace(/</g, '\\u003c');

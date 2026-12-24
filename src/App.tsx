@@ -5,11 +5,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 
 import RedirectHandler from "./components/seo/RedirectHandler";
 import ScrollToHash from "@/components/layout/ScrollToHash";
-import AnalyticsProvider from "./components/analytics/AnalyticsProvider";
 import { AuthProvider } from "./hooks/useAuth";
 import { QuoteModalProvider } from "./components/quote/QuoteModalContext";
 import DeferredRender from "./components/performance/DeferredRender";
@@ -89,7 +88,7 @@ const PageFallback = () => (
   </div>
 );
 
-const App = ({ VtcPage = FormationContinueVTC }: { VtcPage?: React.ComponentType } = {}) => {
+const App = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -99,8 +98,6 @@ const App = ({ VtcPage = FormationContinueVTC }: { VtcPage?: React.ComponentType
             <div>
               <Toaster />
               <Sonner />
-              <BrowserRouter>
-                <AnalyticsProvider>
                   <RedirectHandler />
                   <ScrollToHash />
                   <Suspense fallback={<PageFallback />}>
@@ -118,7 +115,7 @@ const App = ({ VtcPage = FormationContinueVTC }: { VtcPage?: React.ComponentType
                       <Route path="/formations/vmdtr/:dept" element={<FormationDepartement metier="vmdtr" />} />
                       <Route path="/formations/mobilite" element={<MobilityRedirect />} />
                       <Route path="/formations/continue-taxi" element={<FormationContinueTaxi />} />
-                      <Route path="/formations/continue-vtc" element={<VtcPage />} />
+                      <Route path="/formations/continue-vtc" element={<FormationContinueVTC />} />
                       <Route path="/formations/continue-vmdtr" element={<FormationContinueVMDTR />} />
                       <Route path="/formations/renouvellement" element={<FormationRenouvellement />} />
                       <Route path="/stage-recuperation-points" element={<RecuperationPoints />} />
@@ -180,8 +177,6 @@ const App = ({ VtcPage = FormationContinueVTC }: { VtcPage?: React.ComponentType
                       <PWAStatus />
                     </Suspense>
                   </DeferredRender>
-                </AnalyticsProvider>
-              </BrowserRouter>
             </div>
           </TooltipProvider>
         </QuoteModalProvider>

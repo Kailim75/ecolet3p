@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Phone, Mail, MapPin, Clock, Star, ChevronDown } from "lucide-react";
 import { avisGoogle, noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/avis";
@@ -90,9 +90,9 @@ const homeGroups = [
   { title: "Zones desservies", links: cityLinks },
 ];
 
-function HomeFooterGroup({ title, links }: (typeof homeGroups)[number]) {
+function HomeFooterGroup({ title, links, index }: (typeof homeGroups)[number] & { index: number }) {
   const [open, setOpen] = useState(false);
-  const id = useId();
+  const id = "footer-group-" + index;
   return (
     <nav aria-label={title} className="home-footer-group" data-open={open}>
       <h2>
@@ -130,7 +130,7 @@ function HomeFooter({ pilot }: { pilot?: boolean }) {
             </address>
             {!pilot && <p>Nos formateurs exercent depuis 2014.</p>}
           </div>
-          {homeGroups.map(group => <HomeFooterGroup key={group.title} {...group} />)}
+          {homeGroups.map((group, index) => <HomeFooterGroup key={group.title} index={index} {...group} />)}
         </div>
         <p className="home-footer-payment">
           CB, Visa et Mastercard. <Link to={paymentLink.path}>4 fois sans frais avec Alma</Link> sous réserve d’acceptation.

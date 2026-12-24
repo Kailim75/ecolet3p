@@ -92,7 +92,7 @@ export default function VtcRenewal({ schedule, callBack, contact, payment, searc
               <span>{libelleAvisGoogle}</span><ArrowUpRight size={15} aria-hidden />
             </a>
             <span>Relevé du {reviewDate}</span>
-            <a href="https://www.hauts-de-seine.gouv.fr/contenu/telechargement/27561/191383/file/Liste%20centres%20de%20formation%20agr%C3%A9%C3%A9s%20VTC%2023%2010%202025.pdf#page=2">Agrément VTC n° {agreements.taxiVtc}<ArrowUpRight size={15} aria-hidden /></a>
+            <a href="https://www.hauts-de-seine.gouv.fr/sites/default/files/2026-12/Liste%20centres%20de%20formation%20agr%C3%A9%C3%A9s%20VTC%2007%2012%202026.pdf#page=2">Agrément VTC n° {agreements.taxiVtc}<ArrowUpRight size={15} aria-hidden /></a>
           </div>
           <nav aria-label="Sur cette fiche" className="vr-nav">
             <a href="#sessions">Dates</a><a href="#tarifs">Tarifs</a><a href="#programme">Programme</a><a href="#acces">Accès</a><a href="#questions">Questions</a>

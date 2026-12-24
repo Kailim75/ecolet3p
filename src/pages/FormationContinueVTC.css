@@ -1,3 +1,8 @@
+.vr-network {position:fixed;top:82px;left:1rem;right:1rem;z-index:44;margin:0 auto;width:fit-content;max-width:90%;padding:10px 14px;border:1px solid #103628;border-radius:8px;background:#fff2c8;color:#103628}
+.vr-skip {position:fixed;left:1rem;top:-150px;background:#fff;color:#103628;z-index:90;padding:1rem;font-family:"DM Sans",sans-serif}
+.vr-skip:focus {top:12px}
+#root[data-vtc-prerender] .vtc-renew {font-family:"DM Sans",sans-serif}
+[data-renew-consent], [data-renew-consent] h3 {font-family:"DM Sans",sans-serif}
 .vtc-renew, .vr-dock {
   --ink:#103628; --gold:#e7c173; --line:#d5dfd8;
   color:var(--ink); background:#fff; font:400 16px/1.53 "DM Sans",Inter,sans-serif;

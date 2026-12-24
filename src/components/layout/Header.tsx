@@ -65,7 +65,8 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
   // Les liens internes gardent les paramètres de campagne, jamais de donnée personnelle.
   const to = (path: string) =>
     pathname === "/" && path.startsWith("/#") ? { search, hash: path.slice(1) } : withCampaign(path, search);
-  const project = activeProject(pathname, search);
+  // Sur une fiche de renouvellement, le métier affiché reste celui du rappel.
+  const project = activeProject(pathname, pathname.startsWith("/formations/continue-") ? "" : search);
   function closeMenuForCallback() {
     setIsMenuOpen(false);
     return menuButton.current;

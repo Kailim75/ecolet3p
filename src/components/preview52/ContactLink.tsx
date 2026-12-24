@@ -2,7 +2,7 @@ import { MessageCircle, Phone } from "lucide-react";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import { analytics } from "@/lib/analytics";
 import { jobs, type Project, type Selection } from "./types";
-import { leadMode } from "./InquiryForm";
+import { siteLeadMode as leadMode } from "@/lib/sitePreview";
 
 const courses = {
   initial: "la formation initiale",
