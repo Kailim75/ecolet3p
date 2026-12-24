@@ -242,16 +242,24 @@ async function read(background = false) {
     pending = false;
   }
 }
-void read().then(() => {
-  // Le remplacement du planning peut déplacer la section demandée.
-  if (bridge && /^#(sessions|tarifs|programme|en-ligne|acces|questions)$/.test(location.hash) && !interacted) {
-    document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
-  }
-});
-let interacted = false;
-if (bridge && location.hash) {
-  const interact = () => { interacted = true; };
-  for (const type of ["pointerdown", "keydown", "wheel"]) window.addEventListener(type, interact, { once: true });
+const firstRead = read();
+if (bridge && /^#(sessions|tarifs|programme|en-ligne|acces|questions)$/.test(location.hash)) {
+  // La hauteur change quand arrivent les polices et le planning. Aligner une
+  // seule fois, sans déplacer un visiteur qui a déjà commencé à naviguer.
+  const hash = location.hash;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  for (const type of ["pointerdown", "keydown", "wheel", "touchstart", "hashchange", "pagehide"])
+    window.addEventListener(type, cancel, { signal: controller.signal, passive: true });
+  const loaded = document.readyState === "complete" ? Promise.resolve()
+    : new Promise<void>(resolve => window.addEventListener("load", () => resolve(), { once: true }));
+  void Promise.all([firstRead, loaded]).then(() => document.fonts.ready).then(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!controller.signal.aborted && location.hash === hash)
+        document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+      cancel();
+    }));
+  });
 }
 const resume = () => {
   if (!document.hidden && Date.now() - lastRead >= 30_000) void read(true);

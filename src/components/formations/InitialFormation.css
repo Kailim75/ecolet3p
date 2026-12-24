@@ -45,3 +45,4 @@
 @media screen and (max-width:880px) {
   .ic-course:has(#metiers) :is(.vr-columns,.vr-pair,.vr-end) {content-visibility:visible}
 }
+html:has(.ic-course #metiers):has(.ic-course :target) {scroll-behavior:auto}
