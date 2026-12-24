@@ -1,7 +1,7 @@
 .vr-network {position:fixed;top:82px;left:1rem;right:1rem;z-index:44;margin:0 auto;width:fit-content;max-width:90%;padding:10px 14px;border:1px solid #103628;border-radius:8px;background:#fff2c8;color:#103628}
 .vr-skip {position:fixed;left:1rem;top:-150px;background:#fff;color:#103628;z-index:90;padding:1rem;font-family:"DM Sans",sans-serif}
 .vr-skip:focus {top:12px}
-#root[data-vtc-prerender] .vtc-renew {font-family:"DM Sans",sans-serif}
+#root[data-renewal-prerender] .vtc-renew {font-family:"DM Sans",sans-serif}
 [data-renew-consent], [data-renew-consent] h3 {font-family:"DM Sans",sans-serif}
 .vtc-renew, .vr-dock {
   --ink:#103628; --gold:#e7c173; --line:#d5dfd8;
@@ -146,7 +146,8 @@
   .vtc-renew .vr-action .vr-go {min-height:48px;}
   .vtc-renew .vr-action p {margin-top:6px;font-size:.83rem;}
   .vr-status {justify-items:start;align-content:center;}
-  .vr-status .vr-go {width:100%;}
+  .vr-status h2, .vr-status .vr-go {text-wrap:balance;}
+  .vr-status .vr-go {width:100%;padding-inline:10px;gap:7px;}
   .vr-alternate {font-size:.92rem;}
   .vr-alternate a {display:none;}
   .vr-alternate button {min-height:44px;}

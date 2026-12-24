@@ -1,4 +1,4 @@
-import { validVtcDate } from "../formations/renewalDates";
+import { validRenewalDate } from "../formations/renewalDates";
 import { siteLeadMode } from "@/lib/sitePreview";
 import {
   Bell,
@@ -152,7 +152,7 @@ const defaultContact = {
 export type InquiryDraft = { key: string; contact: typeof defaultContact; started?: boolean };
 type Props = {
   request: Inquiry;
-  quickVtc?: boolean;
+  quickRenewal?: boolean;
   onDone: () => void;
   onChangeChoice: () => void;
   onRefresh: () => void;
@@ -779,7 +779,7 @@ export default function InquiryForm(props: Props) {
 
 function ContactRequest({
   request,
-  quickVtc,
+  quickRenewal,
   project,
   selection,
   onDone,
@@ -829,9 +829,9 @@ function ContactRequest({
   const started = useRef(draft?.started ?? false);
   // La fiche pilote recueille les coordonnées avant la constitution du dossier.
   // Après un changement de formation, la session réellement choisie fait foi.
-  const shortRequest = quickVtc && !advice && type === "place" &&
-    project?.kind === "renew" && project.job === "vtc" &&
-    selection?.row.formations.category === "continue-vtc";
+  const shortRequest = quickRenewal && !advice && type === "place" &&
+    project?.kind === "renew" &&
+    selection?.row.formations.category === "continue-" + project.job;
   const contact = useContact(
     draft?.contact ?? { ...defaultContact, sector: project?.sector || "" },
     callbackOnly ? callbackFields : shortRequest ? contactFields : registrationFields(type, project, advice),
@@ -912,7 +912,7 @@ function ContactRequest({
         if (
           !fresh ||
           !isSameOffer(row, fresh) ||
-          (shortRequest && !validVtcDate(fresh)) ||
+          (shortRequest && !validRenewalDate(fresh, row.formations.category)) ||
           // Les formations complémentaires n'ont pas d'examen T3P.
           // Une session T3P ne doit jamais passer par cette voie.
           (target ? !canRequest(fresh, target.registered || registered) : !!sessionProject(fresh) || !upcoming(fresh, new Date()))

@@ -12,7 +12,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { buildRoutes } from './seoRoutes.mjs';
-import { renderVtc } from './renderVtc.mjs';
+import { renderRenewal } from './renderRenewal.mjs';
 
 const DIST = join(process.cwd(), 'dist');
 const SITE_URL = 'https://ecolet3p.fr';
@@ -95,9 +95,9 @@ async function transformHtml(template, route, ogImageUrl) {
     return html.replace(h1Re, (_, open, close) => `${open}${escapeHtml(route.h1)}${close}`);
   }
 
-  if (route.path === '/formations/continue-vtc') {
-    const { markup, schema } = await renderVtc(route.path);
-    // La fiche utilise les polices Manrope et DM Sans déjà intégrées.
+  if (/^\/formations\/continue-(vtc|taxi|vmdtr)$/.test(route.path)) {
+    const { markup, schema } = await renderRenewal(route.path);
+    // Les polices du titre et du texte peuvent se charger en parallèle du CSS.
     html = html.replace(/<link rel="preload" href="\/fonts\/(?:plus-jakarta-sans-800|inter-400)\.woff2"[^>]*>/g, '');
     html = html.replace(/<link rel="preload" as="image" [^>]+hero-formation-session\.jpg[^>]+>/,
       `<link rel="preload" as="image" media="(max-width: 880px)" href="/images/hero-formation-session-768.webp" fetchpriority="high">
@@ -115,7 +115,14 @@ async function transformHtml(template, route, ogImageUrl) {
     }
     include(direct);
     modules.delete(direct.file);
+    // Télécharger le client du planning en parallèle. Il s’exécute seulement
+    // lors de la première lecture, indépendamment de l’activation du menu.
+    const client = manifest['src/integrations/supabase/client.ts']
+      ?? Object.values(manifest).find(chunk => chunk.isDynamicEntry && chunk.name === 'client');
+    if (client) modules.add(client.file);
     const styles = [
+      ...['manrope-bold', 'dm-sans-regular', 'dm-sans-bold'].map(name =>
+        `<link rel="preload" href="/fonts/${name}.woff2" as="font" type="font/woff2" crossorigin>`),
       ...Array.from(css, file => `<link rel="stylesheet" crossorigin href="/${file}">`),
       ...Array.from(modules, file => `<link rel="modulepreload" crossorigin href="/${file}">`),
       `<script type="module" crossorigin src="/${direct.file}"></script>`,
@@ -126,7 +133,7 @@ async function transformHtml(template, route, ogImageUrl) {
     // lui-même les textes, les tarifs et les données du cours, y compris sans JS.
     html = replaceOrFail(html, /<div class="seo-fallback"[\s\S]*?<\/div>\s*<\/body>/, '</body>', 'bloc de repli');
     html = replaceOrFail(html, /<div id="root"><\/div>/,
-      `<div id="root" data-vtc-prerender="true">${markup}</div>`, 'racine React');
+      `<div id="root" data-renewal-prerender="true">${markup}</div>`, 'racine React');
     html = replaceOrFail(html, /<!-- JSON-LD LocalBusiness [^>]*-->\s*<script type="application\/ld\+json">[\s\S]*?<\/script>/,
       `<script type="application/ld+json" data-rh="true">${schema}</script>`, 'catalogue JSON-LD');
     return html.replace('</head>', () => `${styles}

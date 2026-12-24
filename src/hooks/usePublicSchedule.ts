@@ -34,7 +34,8 @@ export function usePublicSchedule(category?: string) {
     const resume = () => {
       if (document.visibilityState !== "hidden" && Date.now() - lastRead >= 30_000) void read();
     };
-    setState({ category, rows: [], status: "loading" });
+    setState(previous => previous.category === category && previous.status === "loading"
+      ? previous : { category, rows: [], status: "loading" });
     void read();
     const timer = window.setInterval(resume, 120_000);
     document.addEventListener("visibilitychange", resume);

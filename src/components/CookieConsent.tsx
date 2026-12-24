@@ -1,3 +1,4 @@
+import { renewalJob } from "@/data/renewals";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Cookie, X, Check } from "lucide-react";
@@ -11,7 +12,7 @@ import {
 } from "@/lib/cookieConsent";
 
 const CookieConsent = () => {
-  const pilot = useLocation().pathname.replace(/\/$/, "") === "/formations/continue-vtc";
+  const renewal = !!renewalJob(useLocation().pathname);
   const [isVisible, setIsVisible] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [preferences, setPreferences] = useState<CookiePreferences>(defaultCookiePreferences);
@@ -60,7 +61,7 @@ const CookieConsent = () => {
 
   return (
     <div
-      data-renew-consent={pilot ? "true" : undefined}
+      data-renew-consent={renewal ? "true" : undefined}
       className="fixed inset-x-0 bottom-0 z-50 p-3 md:left-auto md:right-4 md:bottom-4 md:max-w-[440px] md:p-0 animate-fade-in-up"
       style={{ animationDuration: "0.3s" }}
     >
@@ -73,10 +74,10 @@ const CookieConsent = () => {
               </div>
               <div className="flex-1">
                 <h3 className="text-sm md:text-base font-bold text-primary mb-1">
-                  {pilot ? "Vos choix de cookies" : "🍪 Nous respectons votre vie privée"}
+                  {renewal ? "Vos choix de cookies" : "🍪 Nous respectons votre vie privée"}
                 </h3>
                 <p className="text-muted-foreground text-xs md:text-sm leading-relaxed">
-                  {pilot ? "Avec votre accord, Google Analytics mesure les visites et Google Ads mesure les demandes pour optimiser nos annonces."
+                  {renewal ? "Avec votre accord, Google Analytics mesure les visites et Google Ads mesure les demandes pour optimiser nos annonces."
                     : "Nous n'activons l'analytics qu'après votre accord."}{" "}
                   <Link to="/politique-de-confidentialite" className="text-primary hover:text-accent font-semibold underline">
                     En savoir plus
@@ -135,11 +136,11 @@ const CookieConsent = () => {
                     variant="outline"
                     className="border border-border text-foreground hover:bg-muted text-xs px-4 py-2.5 font-semibold w-full min-h-[44px]"
                   >
-                    {pilot ? "Tout refuser" : "Continuer sans analytics"}
+                    {renewal ? "Tout refuser" : "Continuer sans analytics"}
                   </Button>
                 )}
                 <Button onClick={acceptAll} className="btn-primary text-xs px-6 py-2.5 w-full min-h-[44px]">
-                  {pilot ? "Tout accepter" : "✓ Tout accepter"}
+                  {renewal ? "Tout accepter" : "✓ Tout accepter"}
                 </Button>
               </div>
               <button

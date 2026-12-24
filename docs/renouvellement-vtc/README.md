@@ -1,13 +1,13 @@
 # Formation continue VTC à Montrouge
 
-Une seule page pilote à l’adresse `/formations/continue-vtc`. Aucune autre fiche, session ou demande existante à migrer. Captures du 24 décembre 2026 avec la session publique reproduite en local. Les disponibilités changent en cours de journée.
+La page pilote à l’adresse `/formations/continue-vtc` partage désormais son [modèle avec le Taxi et le moto-taxi](../renouvellements/README.md). Captures du 24 décembre 2026 avec la session publique reproduite en local. Les disponibilités changent en cours de journée.
 
 ## Mettre à jour la fiche dans le projet Lovable
 
 - **Prix et durée** — Modifier les valeurs `continueVTC` et `dureeContinueHeures` dans `src/data/tarifs.json`. Le montant total, les quatre échéances, l’offre de paiement côté navigateur et les données de cours utilisent le même tarif. En cas de changement, vérifier également la session et le tarif autorisé côté serveur Alma avant de publier. Conserver cette vérification de sécurité indépendante.
 - **Planning** — Publier les sessions de formation continue VTC dans T3P Campus. La fiche lit le planning public déjà utilisé par le site. Aucun nombre de places, identifiant ni date à recopier dans le texte. Si le prix reçu diffère ou si le stage est à distance, la fiche demande de vérifier le planning. La demande ferme le jour du stage à minuit, heure de Paris. L’école confirme ensuite l’inscription.
-- **Contenu** — Modifier les paragraphes, le programme et les questions dans `src/components/formations/VtcRenewal.tsx`. Pour le titre, le titre principal et la description, chercher `/formations/continue-vtc` dans `src/data/seoPages.json`. La photo vient du centre. Le relevé Google est commun au site. Ne pas modifier le nombre d’avis sans actualiser la date du relevé.
-- **Coordonnées du candidat** — Le mode court de cette fiche demande nom, prénom, e-mail et téléphone. À la confirmation, recueillir les renseignements nécessaires au dossier dans Campus. Les autres entrées du site conservent leurs champs d’origine.
+- **Contenu** — Modifier les paragraphes, le programme et les questions dans `src/components/formations/RenewalContent.tsx`. Pour le titre, le titre principal et la description, chercher `/formations/continue-vtc` dans `src/data/seoPages.json`. La photo vient du centre. Le relevé Google est commun au site. Ne pas modifier le nombre d’avis sans actualiser la date du relevé.
+- **Coordonnées du candidat** — Le mode court des trois fiches de renouvellement demande nom, prénom, e-mail et téléphone. À la confirmation, recueillir les renseignements nécessaires au dossier dans Campus. Les autres entrées du site conservent leurs champs d’origine.
 - **Mesure** — Conserver les événements, les règles de consentement et l’exclusion des essais. Un clic sur le bouton ne suffit pas pour compter une conversion. L’enregistrement doit avoir abouti. Ne jamais transmettre de coordonnées à la mesure d’audience.
 
 ## Contrôler chaque modification

@@ -1,3 +1,4 @@
+import { renewalJob } from "@/data/renewals";
 import { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { motion, useReducedMotion, type Easing } from "framer-motion";
@@ -20,7 +21,7 @@ const PageTransition = ({ children }: PageTransitionProps) => {
   const { pathname } = useLocation();
   const prefersReduced = useReducedMotion();
 
-  if (prefersReduced || pathname.replace(/\/$/, "") === "/formations/continue-vtc") return <>{children}</>;
+  if (prefersReduced || renewalJob(pathname)) return <>{children}</>;
 
   return (
     <motion.div

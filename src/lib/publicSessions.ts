@@ -1,4 +1,3 @@
-import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
 type Session = Database["public"]["Tables"]["formation_sessions"]["Row"];
@@ -71,6 +70,9 @@ export function legacyHours(notes: string | null): string | null {
 
 type Filter = { category?: string; id?: string; limit?: number };
 export async function fetchPublicSessions({ category, id, limit }: Filter = {}): Promise<PublicSession[]> {
+  // Le SDK de données n’a pas à bloquer l’affichage du cours. Le planning
+  // démarre au montage et les requêtes partagent toujours le client existant.
+  const { supabase } = await import("@/integrations/supabase/client");
   let query = supabase.from("formation_sessions")
     .select("id, start_date, end_date, start_time, end_time, max_participants, current_participants, location, price_override, web_title, web_schedule, web_mode, formations!inner(title, category, price)")
     .eq("status", "upcoming")

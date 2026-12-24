@@ -191,17 +191,25 @@ it("propose d’abord les nouvelles dates Taxi et garde le contrôle CMA pour le
   expect(dates.compareDocumentPosition(course) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
-it("ouvre le formulaire des prochaines dates FCO Taxi directement si aucune date n’est publiée", async () => {
+it.each([
+  ["taxi", FormationContinueTaxi, "Taxi"],
+  ["vtc", FormationContinueVTC, "VTC"],
+  ["vmdtr", FormationContinueVMDTR, "Moto-taxi"],
+] as const)("ouvre directement l’alerte de renouvellement %s sans date publiée", async (job, Page, label) => {
   vi.mocked(fetchPublicSessions).mockResolvedValue([]);
-  render(<MemoryRouter initialEntries={["/formations/continue-taxi"]}><FormationContinueTaxi /></MemoryRouter>);
-  await screen.findByText(/Aucune date publiée/);
+  render(<MemoryRouter initialEntries={["/formations/continue-" + job]}><Page /></MemoryRouter>);
+  await screen.findByText("Aucune session publiée pour le moment.");
   expect(screen.queryByRole("button", { name: "Demander une place" })).toBeNull();
-  // En-tête, bloc des sessions, tarif et bas de page.
-  const buttons = screen.getAllByRole("button", { name: "Recevoir les prochaines dates" });
-  expect(buttons).toHaveLength(4);
-  expect(screen.getByText(/Cette demande ne réserve pas de place/)).toBeVisible();
-  fireEvent.click(buttons[0]);
-  expect(screen.getByRole("dialog", { name: "Dates de formation" })).toHaveTextContent("Renouvellement Taxi");
+  // Le bloc des sessions et la barre mobile se relaient selon la zone à l'écran.
+  const alert = { name: "Recevoir les prochaines dates" };
+  const sessions = screen.getByRole("region", { name: /Sessions de formation continue/ });
+  const actions = screen.getByRole("navigation", { name: "Actions rapides" });
+  expect(within(actions).getByRole("button", alert)).toBeInTheDocument();
+  fireEvent.click(within(sessions).getByRole("button", alert));
+  const dialog = await screen.findByRole("dialog", { name: "Dates de formation" }, { timeout: 5000 });
+  expect(dialog).toHaveTextContent("Renouvellement " + label);
+  expect(dialog).toHaveTextContent("Cette demande ne réserve pas de place.");
+  expect(dialog.querySelectorAll("input[required]")).toHaveLength(4);
   expect(fetchPublicSessions).toHaveBeenCalledOnce();
 });
 
