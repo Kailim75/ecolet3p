@@ -75,6 +75,7 @@ export default function InitialContent({ job, schedule, callBack, contact, payme
             <p className="vr-eyebrow">À Montrouge</p><h2>En salle · {price} €</h2>
             <p>Choisissez 5 journées ou 10 soirées. Le prix comprend les cours, les révisions sur T3P Campus et le premier examen CMA.</p>
             <p><strong>Conduite et véhicule d’examen inclus</strong></p>
+            <p>Les nouveaux frais d’examen CMA restent à votre charge en cas de second passage.</p>
             <h3>Paiement en 4 fois sans frais</h3>
             <p>Après confirmation de votre place, vous pouvez régler en 4 mensualités de {(price / 4).toFixed(2).replace(".", ",")} € avec Alma, sous réserve d’acceptation. Financement personnel, hors CPF.</p>
             {payment ?? <a href={internal("/paiement")} className="vr-link">Modalités de paiement</a>}
@@ -93,8 +94,7 @@ export default function InitialContent({ job, schedule, callBack, contact, payme
       <div className="vr-wrap">
         <CourseAccess contact={contact} callBack={callBack} />
         <section className="vr-columns" id="questions" tabIndex={-1}>
-          <div><p className="vr-eyebrow">Avant de vous inscrire</p><h2>Questions fréquentes</h2>
-            <p>Les nouveaux frais d’examen CMA en cas de second passage restent à votre charge.</p></div>
+          <div><p className="vr-eyebrow">Avant de vous inscrire</p><h2>Questions fréquentes</h2></div>
           <div>{questions.map(([q, a]) => <details key={q}><summary>{q}<ChevronDown aria-hidden /></summary><p>{a}</p></details>)}</div>
         </section>
         <div className="vr-end">

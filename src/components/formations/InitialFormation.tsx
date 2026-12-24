@@ -38,6 +38,7 @@ export default function InitialFormation({ job }: { job: Job }) {
   useEffect(() => setActive(true), []);
   const sessions = orderSessions(rows, new Date(), offerForJob("initial", job));
   const next = sessions.find(row => available(row) && !requiresCma(row));
+  const reserved = !next && sessions.find(row => requiresCma(row));
   const loading = status === "loading";
   const failed = status === "error";
   const open = (row: PublicSession) => {
@@ -69,6 +70,17 @@ export default function InitialFormation({ job }: { job: Job }) {
       </div>
       <button className="vr-go" onClick={failed ? onRetry : alert}>{failed ? "Réessayer" : "Recevoir les prochaines dates"}{arrow}</button>
     </div>}
+    {!next && sessions.length > 0 && <div className="vr-book vr-status ic-wait">
+      <div>
+        <h2>{reserved ? "Pas encore inscrit à l’écrit ?" : "Toutes les sessions sont complètes"}</h2>
+        <p>Recevez les prochaines dates dès leur ouverture.</p>
+        <div className="vr-contacts">
+          {reserved && <a href="#session-cma">Déjà inscrit à l’écrit ? Voir les dates</a>}
+          {callback}
+        </div>
+      </div>
+      <button className="vr-go" onClick={alert}>Recevoir les prochaines dates{arrow}</button>
+    </div>}
     {sessions.map(row => {
       const remaining = spotsLeft(row);
       const registered = requiresCma(row);
@@ -76,7 +88,7 @@ export default function InitialFormation({ job }: { job: Job }) {
       const cutoff = deadline(row);
       const rhythm = format === "night" ? "Soirée" : format === "distance" ? "À distance" : "Journée";
       const rate = row.price_override ?? row.formations.price;
-      return <article className="vr-book" key={row.id}>
+      return <article className="vr-book" key={row.id} id={reserved === row ? "session-cma" : undefined}>
         <div className="vr-date">
           <span className="vr-label">{rhythm} · {publicPrice(row)}</span>
           <h2>{formatSessionPeriod(row.start_date, row.end_date).replace(/^du /, "Du ")}</h2>
@@ -97,7 +109,7 @@ export default function InitialFormation({ job }: { job: Job }) {
         </div>}
       </article>;
     })}
-    {!!sessions.length && <div className="vr-alternate"><button onClick={alert}>Recevoir les prochaines dates</button>{callback}</div>}
+    {next && <div className="vr-alternate"><button onClick={alert}>Recevoir les prochaines dates</button>{callback}</div>}
   </>;
   const close = () => setDialog(null);
   return <>
@@ -114,7 +126,7 @@ export default function InitialFormation({ job }: { job: Job }) {
       <ContactLink channel="call" project={project} onPreview={preview} />
       <ContactLink channel="whatsapp" project={project} onPreview={preview} />
       <CallbackLink className="vr-cb" project={project}><PhoneCall size={19} aria-hidden /><span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span></CallbackLink>
-      {loading || failed || sessions.length > 1 || (sessions.length === 1 && requiresCma(sessions[0])) ?
+      {loading || failed || (next && sessions.length > 1) ?
         <a href="#sessions" className="vr-go">Voir les dates</a> : next ?
           <button className="vr-go" onClick={() => open(next)}>Demander une place</button> :
           <button className="vr-go" onClick={alert}>Recevoir les dates</button>}
