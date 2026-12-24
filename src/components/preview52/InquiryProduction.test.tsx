@@ -71,13 +71,13 @@ it.each([
   expect(insert).not.toHaveBeenCalled();
 });
 
-function openForm(request: Inquiry = { type: "callback" }) {
+function openForm(request: Inquiry = { type: "callback" }, technicalTest = false) {
   trackInquiryOpen(request);
   render(<InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />);
   for (const [name, value] of Object.entries({
-    ...(request.type === "callback" ? {} : { Nom: "Test", "Adresse e-mail": "test@example.com" }),
-    Prénom: "Essai",
-    Téléphone: "0639980001",
+    ...(request.type === "callback" ? {} : { Nom: "Martin", "Adresse e-mail": "camille@domaine.fr" }),
+    Prénom: technicalTest ? "Essai" : "Camille",
+    Téléphone: technicalTest ? "0639980001" : "0612345678",
   }))
     fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
 }
@@ -113,7 +113,7 @@ it.each([
     expect(window.gtag).not.toHaveBeenCalled();
     expect(window.dataLayer).toEqual(analytics ? [] : [open]);
     expect(insert.mock.calls[0][0]).toMatchObject({
-      first_name: "Essai", phone: "0639980001", email: "", last_name: "", session_id: null,
+      first_name: "Camille", phone: "0612345678", email: "", last_name: "", session_id: null,
     });
     expect(insert.mock.calls[0][0].message).not.toContain("ESSAI V5.2");
     localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing, analytics }));
@@ -123,6 +123,7 @@ it.each([
     if (marketing)
       expect(window.gtag).toHaveBeenCalledWith("event", "conversion", {
         send_to: expect.stringMatching(/^AW-/),
+        transaction_id: insert.mock.calls[0][0].id,
         value: 1,
         currency: "EUR",
       });
@@ -131,11 +132,20 @@ it.each([
   },
 );
 
+it("écarte un rappel fictif en production même en l’absence de nom et d’e-mail", async () => {
+  localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing: true }));
+  openForm({ type: "callback" }, true);
+  fireEvent.click(screen.getByRole("button", { name: "Être rappelé" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+  expect(insert).toHaveBeenCalledOnce();
+  expect(window.gtag).not.toHaveBeenCalled();
+});
+
 it.each(["simulate", "test"])("aucune mesure de demande en mode %s, même avec les accords", async (mode) => {
   localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing: true, analytics: true }));
   if (mode === "simulate") vi.stubGlobal("location", new URL("https://preview--ecolet3p.lovable.app/"));
   else vi.stubEnv("VITE_SUPABASE_URL", "https://sqnraqojjyfupblfggub.supabase.co");
-  openForm();
+  openForm({ type: "callback" }, true);
   fireEvent.click(screen.getByRole("button", { name: "Être rappelé" }));
   expect(await screen.findByRole("status")).toBeVisible();
   expect(insert).toHaveBeenCalledTimes(mode === "test" ? 1 : 0);

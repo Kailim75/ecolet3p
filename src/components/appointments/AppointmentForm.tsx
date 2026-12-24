@@ -35,6 +35,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { isValidFrenchPhone, MESSAGE_TELEPHONE_INVALIDE } from "@/lib/formValidation";
 import { cn } from "@/lib/utils";
 import { trackLeadConversion } from "@/lib/trackConversion";
+import { useLeadAttempt } from "@/hooks/useLeadAttempt";
 
 // Validation schema
 const appointmentSchema = z.object({
@@ -81,6 +82,7 @@ const timeSlots = [
 const AppointmentForm = () => {
   const { toast } = useToast();
   const submitting = useRef(false);
+  const attempt = useLeadAttempt();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof AppointmentData, string>>>({});
@@ -134,17 +136,18 @@ const AppointmentForm = () => {
     setIsSubmitting(true);
 
     try {
-      const { error: dbError } = await supabase
-        .from('appointments')
-        .insert({
-          first_name: result.data.firstName,
-          last_name: result.data.lastName,
-          email: result.data.email,
-          formation_choice: result.data.formationChoice,
-          appointment_date: format(result.data.appointmentDate, 'yyyy-MM-dd'),
-          appointment_time: result.data.appointmentTime,
-          notes: `Téléphone : ${result.data.phone}`,
-        });
+      const { firstName, lastName, email, phone } = result.data;
+      const record = {
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        formation_choice: result.data.formationChoice,
+        appointment_date: format(result.data.appointmentDate, 'yyyy-MM-dd'),
+        appointment_time: result.data.appointmentTime,
+        notes: `Téléphone : ${phone}`,
+      };
+      const id = attempt.idFor(record);
+      const { error: dbError } = await supabase.from('appointments').insert({ id, ...record });
 
       if (dbError) {
         console.error('Database error:', dbError);
@@ -155,6 +158,9 @@ const AppointmentForm = () => {
         });
         return;
       }
+
+      attempt.complete();
+      try { trackLeadConversion(id, { firstName, lastName, email, phone }); } catch { /* La demande est déjà enregistrée. */ }
 
       // Send notification to admin
       try {
@@ -173,7 +179,6 @@ const AppointmentForm = () => {
         console.error('Failed to send admin notification:', notifyError);
       }
 
-      try { trackLeadConversion(); } catch { /* La demande est déjà enregistrée. */ }
       setIsSuccess(true);
 
       toast({

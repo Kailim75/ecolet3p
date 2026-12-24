@@ -151,6 +151,16 @@ async function expectSaved() {
   expect(mocks.invoke).not.toHaveBeenCalled();
 }
 
+// Le filtre local reçoit l'identifiant écrit et les indices de test. La balise elle-même
+// est vérifiée dans trackConversion.test.ts, sans envoyer ces coordonnées à Google.
+function expectLocalFilter(phone: string) {
+  const { id } = mocks.insert.mock.calls[0][0];
+  expect(id).toMatch(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i);
+  expect(mocks.track).toHaveBeenCalledWith(id, {
+    firstName: "Test", lastName: "Conversion", email: "test@example.com", phone,
+  });
+}
+
 describe("successful saved requests only", () => {
   beforeEach(() => {
     // Exercer le parcours du site public à date fixe, avec stockage et réseau entièrement simulés.
@@ -195,6 +205,7 @@ describe("successful saved requests only", () => {
       await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       if (!failed) await screen.findByText("Demande envoyée avec succès");
       expect(mocks.track).toHaveBeenCalledTimes(failed ? 0 : 1);
+      if (!failed) expectLocalFilter("0639980012");
       expect(mocks.formSubmit).toHaveBeenCalledTimes(failed ? 0 : 1);
     });
     it(`quote request ${name}`, async () => {
@@ -210,6 +221,7 @@ describe("successful saved requests only", () => {
       await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       if (!failed) await screen.findByText("Demande envoyée !");
       expect(mocks.track).toHaveBeenCalledTimes(failed ? 0 : 1);
+      if (!failed) expectLocalFilter("0612345678");
       expect(mocks.formSubmit).toHaveBeenCalledTimes(failed ? 0 : 1);
     });
     it(`appointment request ${name}`, async () => {
@@ -228,6 +240,7 @@ describe("successful saved requests only", () => {
       await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       if (!failed) await screen.findByText("Demande envoyée !");
       expect(mocks.track).toHaveBeenCalledTimes(failed ? 0 : 1);
+      if (!failed) expectLocalFilter("0639980012");
     });
     for (const form of ["standard", "step"]) {
       it(`${form} pre-registration ${name}`, async () => {
@@ -264,9 +277,46 @@ describe("successful saved requests only", () => {
       await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(failed ? 0 : 1));
       expect(mocks.track).toHaveBeenCalledTimes(failed ? 0 : 1);
+      if (!failed) expectLocalFilter("0612345678");
       expect(mocks.formSubmit).toHaveBeenCalledTimes(failed ? 0 : 1);
     });
   }
+  it("reuses the contact ID after a failed attempt and renews it for a new request", async () => {
+    mocks.insert.mockReturnValueOnce(insertResult({ message: "offline" })).mockReturnValue(insertResult(null));
+    render(<MemoryRouter><Contact /></MemoryRouter>);
+    submitContact();
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" })));
+    expect(mocks.track).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer ma demande" }));
+    await screen.findByText("Demande envoyée avec succès");
+    const firstId = mocks.insert.mock.calls[0][0].id;
+    expect(mocks.insert.mock.calls[1][0].id).toBe(firstId);
+    expect(mocks.track).toHaveBeenCalledTimes(1);
+    expectLocalFilter("0639980012");
+    fireEvent.click(screen.getByRole("button", { name: "Envoyer une autre demande" }));
+    submitContact();
+    await screen.findByText("Demande envoyée avec succès");
+    const secondId = mocks.insert.mock.calls[2][0].id;
+    expect(secondId).not.toBe(firstId);
+    expect(mocks.track.mock.calls.map(([id]) => id)).toEqual([firstId, secondId]);
+  });
+
+  it("keeps the same ID for a quote schema fallback and reports only the successful save", async () => {
+    mocks.insert.mockReturnValueOnce(insertResult({ code: "PGRST204" })).mockReturnValue(insertResult(null));
+    render(<QuoteRequestModal isOpen onClose={vi.fn()} preselectedFormation="vtc" />);
+    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
+    await screen.findByPlaceholderText("Jean");
+    fillPerson();
+    fireEvent.click(screen.getByRole("button", { name: /Suivant/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Envoyer$/ }));
+    await screen.findByText("Demande envoyée !");
+    expect(mocks.insert).toHaveBeenCalledTimes(2);
+    expect(mocks.insert.mock.calls[1][0].id).toBe(mocks.insert.mock.calls[0][0].id);
+    expect(mocks.track).toHaveBeenCalledTimes(1);
+    expectLocalFilter("0612345678");
+    expect(mocks.formSubmit).toHaveBeenCalledTimes(1);
+  });
+
   const fcoProps = {
     isOpen: true,
     onClose: vi.fn(),
