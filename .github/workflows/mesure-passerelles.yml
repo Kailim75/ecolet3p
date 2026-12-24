@@ -1,11 +1,11 @@
-name: Cinq mesures mobiles par passerelle
+name: Sept chargements à froid par passerelle
 on:
   push:
     branches: [codex/controle-mobile-passerelles-20261224]
 permissions:
   contents: read
 jobs:
-  cinq-essais:
+  controle:
     strategy:
       fail-fast: false
       matrix:
