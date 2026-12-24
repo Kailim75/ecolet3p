@@ -1,369 +1,136 @@
-import { courseLabel } from "./courseLinks";
-import CourseActions from "@/components/formations/CourseActions";
-import type { PublicSession } from "@/lib/publicSessions";
-import { useState } from "react";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { Link } from "react-router-dom";
-import DynamicSEOHead, { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
-import { getPageSeo } from "@/lib/seoPages";
-import {
-  Check, ArrowRight, Phone,
-  Home, ChevronRight, RefreshCw,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import Layout from "@/components/layout/Layout";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
-import { catalogueOffer, requestLabel, suggestDates, type CourseAvailability } from "./catalogueOffer";
-import FormationsSessionsSection from "./FormationsSessionsSection";
-import CourseDetails from "./CourseDetails";
-import { CourseArticles, CourseNavigation } from "./CourseSections";
-import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
+import { memo, lazy, Suspense, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { ArrowRight, Clock3, MapPin, PhoneCall } from "lucide-react";
+import SiteHeader from "@/components/layout/Header";
+import CallbackLink from "@/components/layout/CallbackLink";
+import RenewalContent, { courseSchema } from "@/components/formations/RenewalContent";
+import { validRenewalDate } from "@/components/formations/renewalDates";
+import { orderSessions, catalogueOffer } from "@/components/formations/catalogueOffer";
+import { activeProject } from "@/components/formations/courseLinks";
+import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
+import ContactLink from "@/components/preview52/ContactLink";
+import { usePublicSchedule } from "@/hooks/usePublicSchedule";
+import { publicHours, publicLocation, spotsLeft, type PublicSession } from "@/lib/publicSessions";
+import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
+import pages from "@/data/seoPages.json";
+import { renewalInfo } from "@/data/renewals";
+import type { Job } from "../preview52/types";
+import { almaOffers } from "@/lib/almaValidation";
+import "@/components/preview52/fonts.css";
+import "./Renewal.css";
 
-interface ProgramModule {
-  title: string;
-  duration: string;
-  topics: string[];
-}
-
-interface FAQ {
-  question: string;
-  answer: string;
-}
-
-interface RelatedLink {
-  title: string;
-  desc: string;
-  path: string;
-}
-
-interface BlogLink {
-  title: string;
-  description: string;
-  path: string;
-}
-
-interface ContinueFormationProps {
-  // SEO
-  title: string;
-  description: string;
-  canonical: string;
-  ogTitle: string;
-  ogDescription: string;
-
-  // Hero
-  badge: string;
-  badgeIcon: LucideIcon;
-  heading: string;
-  subheading: string;
-  duration: string;
-  price: number;
-  format: string;
-
-  // Content
-  category: string;
-  objectives: string[];
-  regulatoryText: string;
-  programModules: ProgramModule[];
-  seoContent: { title: string; text: string }[];
-  faqs: FAQ[];
-  relatedLinks: RelatedLink[];
-
-  // Optional
-  extraSection?: React.ReactNode;
-  blogLinks?: BlogLink[];
-  heroBackground?: string;
-}
-
-const ContinueFormationTemplate = ({
-  title, description, canonical, ogTitle, ogDescription,
-  badge, badgeIcon: BadgeIcon, heading, subheading,
-  duration, price, format,
-  category, objectives, regulatoryText, programModules,
-  seoContent, faqs, relatedLinks,
-  extraSection, blogLinks, heroBackground,
-}: ContinueFormationProps) => {
-  const isMobile = useIsMobile();
-  const pageUrl = new URL(canonical).pathname;
-  const dynamicH1 = useDynamicH1(pageUrl, heading);
-  const [showPreRegistration, setShowPreRegistration] = useState(false);
-  const [next, setNext] = useState<PublicSession>();
-  const [availability, setAvailability] = useState<CourseAvailability>("loading");
-  const { project } = catalogueOffer({ category });
-
-  const courseSchema = {
-    "@context": "https://schema.org",
-    "@type": "Course",
-    "name": dynamicH1,
-    "description": getPageSeo(pageUrl)?.description ?? description,
-    "provider": {
-      "@type": "EducationalOrganization",
-      "name": "ECOLE T3P",
-      "url": "https://ecolet3p.fr",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "3 rue Corneille",
-        "addressLocality": "Montrouge",
-        "postalCode": "92120",
-        "addressRegion": "Hauts-de-Seine",
-        "addressCountry": "FR"
-      }
-    },
-    "offers": { "@type": "Offer", "price": price, "priceCurrency": "EUR" },
-    "timeRequired": `PT${duration.replace(/\D/g, "")}H`
-  };
-
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": faqs.map(f => ({
-      "@type": "Question", "name": f.question,
-      "acceptedAnswer": { "@type": "Answer", "text": f.answer }
-    }))
-  };
-
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      { "@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://ecolet3p.fr/" },
-      { "@type": "ListItem", "position": 2, "name": "Formations", "item": "https://ecolet3p.fr/formations" },
-      { "@type": "ListItem", "position": 3, "name": badge, "item": canonical },
-    ]
-  };
-
-  return (
-    <Layout>
-      <DynamicSEOHead
-        pageUrl={new URL(canonical).pathname}
-        defaultTitle={title}
-        defaultDescription={description}
-        canonicalUrl={canonical}
-      >
-        <script type="application/ld+json">{JSON.stringify(courseSchema)}</script>
-        <script type="application/ld+json">{JSON.stringify(faqSchema)}</script>
-        <script type="application/ld+json">{JSON.stringify(breadcrumbSchema)}</script>
-      </DynamicSEOHead>
-
-      {/* Breadcrumb */}
-      <div className="bg-muted py-3 border-b border-border mt-[72px] lg:mt-20">
-        <div className="container-custom">
-          <nav className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Link to="/" className="hover:text-primary transition-colors flex items-center gap-1">
-              <Home className="w-4 h-4" /> Accueil
-            </Link>
-            <ChevronRight className="w-4 h-4" />
-            <Link to="/formations" className="hover:text-primary transition-colors">Formations</Link>
-            <ChevronRight className="w-4 h-4" />
-            <span className="text-foreground font-medium">{courseLabel(badge)}</span>
-          </nav>
-        </div>
-      </div>
-
-      {/* Hero */}
-      <section className="py-6 md:py-8 lg:py-14 bg-primary relative overflow-hidden">
-        {heroBackground && (
-          <>
-            {/* Card image — positioned right, larger and more visible */}
-            <div
-              className="absolute right-0 top-1/2 -translate-y-1/2 w-[55%] md:w-[45%] h-[130%] bg-contain bg-no-repeat bg-right-center opacity-20 md:opacity-25"
-              style={{ backgroundImage: `url(${heroBackground})` }}
-            />
-            {/* Gradient overlay for text readability */}
-            <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/95 to-primary/40" />
-          </>
-        )}
-        <div className="container-custom relative z-10">
-          <div className="max-w-3xl">
-            <span className="hidden items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/15 text-white mb-5 md:inline-flex">
-              <BadgeIcon className="w-4 h-4" /> {courseLabel(badge)}
-            </span>
-            <h1 className="text-[26px] md:text-[36px] lg:text-[46px] font-bold text-white leading-tight mb-3 md:mb-5">
-              {dynamicH1}
-            </h1>
-            <p className="mb-3 text-white text-lg">
-              <strong className="font-bold text-2xl text-[#e7c173]">{price} €</strong> · {format} · {duration}
-            </p>
-            <p className="text-white/90 text-base md:text-lg mb-5 max-w-2xl">{subheading}</p>
-            <CourseActions project={project} next={next} availability={availability} onRequest={() => setShowPreRegistration(true)} />
-          </div>
-        </div>
-      </section>
-
-      <CourseNavigation />
-      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} onAvailability={setAvailability} onRequestDates={() => setShowPreRegistration(true)} />
-
-      {/* Cadre réglementaire */}
-      <section className="section-padding max-md:py-8 bg-muted">
-        <div className="container-custom">
-          <div className="max-w-3xl mx-auto">
-            <div className="card-t3p border-l-4 border-l-primary">
-              <h2 className="text-lg font-bold text-primary mb-3 flex items-center gap-2">
-                <RefreshCw className="w-5 h-5" /> Cadre réglementaire
-              </h2>
-              <p className="text-muted-foreground text-sm leading-relaxed">{regulatoryText}</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Objectifs */}
-      <section className="section-padding max-md:py-8 bg-background">
-        <div className="container-custom">
-          <h2 className="section-title text-center mb-5 md:mb-10">Objectifs de la formation</h2>
-          <div className="grid sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
-            {objectives.map((obj, i) => (
-              <div key={i} className="flex items-center gap-4 p-4 bg-card rounded-xl border border-border">
-                <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
-                  <Check className="w-5 h-5 text-primary" />
-                </div>
-                <span className="text-sm font-medium text-foreground">{obj}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Programme */}
-      <section id="programme" tabIndex={-1} className="scroll-mt-16 section-padding max-md:py-8 bg-muted">
-        <div className="container-custom">
-          <div className="text-center mb-5 md:mb-10">
-            <h2 className="section-title mb-3">Programme de formation</h2>
-            <p className="section-subtitle mx-auto">Contenu détaillé de vos {duration} de formation</p>
-          </div>
-          <div className="grid gap-2 md:grid-cols-2 md:gap-6 max-w-4xl mx-auto">
-            {programModules.map(mod => (
-              <div key={mod.title} className={isMobile ? undefined : "card-t3p"}>
-                <CourseDetails
-                  compact={isMobile}
-                  desktopTitleClass="flex items-center justify-between gap-2 mb-3 text-base font-semibold text-primary"
-                  title={<>
-                    {mod.title}
-                    <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-bold text-primary">{mod.duration}</span>
-                  </>}
-                >
-                  <ul className="space-y-2">
-                    {mod.topics.map(topic => (
-                      <li key={topic} className="flex items-start gap-2 text-sm text-muted-foreground">
-                        <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" /> {topic}
-                      </li>
-                    ))}
-                  </ul>
-                </CourseDetails>
-              </div>
-            ))}
-          </div>
-
-          {/* Simple pricing */}
-          <div id="tarifs" tabIndex={-1} className="scroll-mt-16 mt-8 md:mt-14 max-w-md mx-auto">
-            <div className="card-t3p text-center border-2 border-primary/20">
-              <h3 className="text-lg font-bold text-foreground mb-2">Tarif tout compris</h3>
-              <p className="text-4xl font-bold text-primary mb-1">{price}€</p>
-              <p className="text-sm text-muted-foreground mb-6">TTC — Attestation de stage incluse</p>
-              <button
-                onClick={() => setShowPreRegistration(true)}
-                className="btn-cta-orange w-full px-6 py-3.5 font-bold rounded-lg inline-flex items-center justify-center gap-2"
-              >
-                {requestLabel(availability)} <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Extra section (calculator, cross-sell, etc.) */}
-      {extraSection}
-
-      {/* FAQ */}
-      <section className="section-padding max-md:py-8 bg-muted">
-        <div className="container-custom">
-          <h2 className="section-title text-center mb-5 md:mb-10">Questions fréquentes</h2>
-          <div className="max-w-3xl mx-auto">
-            <Accordion type="single" collapsible className="space-y-3">
-              {faqs.map((faq, i) => (
-                <AccordionItem key={i} value={`faq-${i}`} className="bg-card rounded-xl border border-border px-5">
-                  <AccordionTrigger className="text-left text-sm font-medium">{faq.question}</AccordionTrigger>
-                  <AccordionContent forceMount className="text-sm text-muted-foreground data-[state=closed]:hidden">{faq.answer}</AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </div>
-      </section>
-
-      {/* Related Links */}
-      <section className="section-padding max-md:py-8 bg-background">
-        <div className="container-custom">
-          <h2 className="section-title text-center mb-8">Formations complémentaires</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
-            {relatedLinks.map((link, i) => (
-              <Link key={i} to={link.path} className="card-t3p group">
-                <h3 className="text-sm font-semibold text-primary mb-1 group-hover:text-accent transition-colors">{link.title}</h3>
-                <p className="text-xs text-muted-foreground">{link.desc}</p>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* SEO Content */}
-      {seoContent.length > 0 && (
-        <section className="section-padding max-md:py-8 bg-background">
-          <div className="container-custom max-w-4xl">
-            <h2 className="section-title text-center mb-6">Pour aller plus loin</h2>
-            <div className="space-y-3">
-              {seoContent.map((block) => (
-                <CourseDetails key={block.title} compact heading="h3" title={block.title} desktopTitleClass="">
-                  <p className="text-muted-foreground leading-relaxed">{block.text}</p>
-                </CourseDetails>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      <CourseArticles links={blogLinks} />
-
-      {/* CTA */}
-      <section className="py-16 bg-primary">
-        <div className="container-custom text-center">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">Renouvelez votre carte professionnelle</h2>
-          <p className="text-white/90 mb-5 max-w-xl mx-auto">
-            {courseLabel(badge)} · {format} · {price} €. {suggestDates(availability) ? "Demandez les prochaines dates à l’école." : "L’école vous confirme la date après votre demande."}
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <button
-              onClick={() => setShowPreRegistration(true)}
-              className="btn-cta-orange px-8 py-4 font-bold rounded-lg inline-flex items-center gap-2"
-            >
-              {requestLabel(availability)} <ArrowRight className="w-5 h-5" />
-            </button>
-            <a href="tel:+33188750555" className="text-white/80 hover:text-white font-semibold inline-flex items-center gap-2">
-              <Phone className="w-5 h-5" /> 01 88 75 05 55
-            </a>
-          </div>
-        </div>
-      </section>
-
-      {/* Pre-Registration Dialog — StepPreRegistrationForm gère son propre Dialog.
-          L'identité FCO (badge, durée, prix, catégorie) est transmise telle quelle :
-          aucun repli vers le parcours d'examen initial. */}
-      <StepPreRegistrationForm
-        initialAlert={suggestDates(availability)}
-        isOpen={showPreRegistration}
-        onClose={() => setShowPreRegistration(false)}
-        defaultFormation={badge}
-        continueMode
-        category={category}
-        formationTitle={badge}
-        formationSummary={`${duration} · ${format}`}
-      />
-    </Layout>
-  );
+// Le menu ne dépend ni du planning ni de la position de défilement.
+const Header = memo(SiteHeader);
+const StepPreRegistrationForm = lazy(() => import("@/components/formations/StepPreRegistrationForm"));
+const AlmaCheckout = lazy(() => import("@/components/formations/AlmaCheckout"));
+const preview = () => {
+  import("sonner").then(({ toast }) => toast.info("Essai privé. Aucun appel ni message envoyé.")).catch(() => {});
 };
 
-export default ContinueFormationTemplate;
+function period(row: PublicSession) {
+  const text = formatSessionPeriod(row.start_date, row.end_date);
+  const twoDays = row.end_date && Date.parse(row.end_date) - Date.parse(row.start_date) === 86400000;
+  return twoDays ? text.replace(/^du /, "").replace(" au ", " et ") : text.replace(/^du /, "Du ");
+}
+
+// En accès direct, rattacher React à la fiche déjà générée, y compris sans réseau.
+export default function ContinueFormationTemplate({ job }: { job: Job }) {
+  const { path, category, price, card } = renewalInfo(job);
+  const seo = pages[path];
+  const schema = courseSchema(job);
+  const offer = catalogueOffer({ category });
+  const payment = almaOffers.find(o => o.id === category && o.amountCents === price * 100);
+  const { search } = useLocation();
+  const project = activeProject(path, "");
+  const { status, rows, onRetry } = usePublicSchedule(category);
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => setInteractive(true), []);
+  const [dialog, setDialog] = useState<PublicSession | "alert" | "payment" | null>(null);
+  const intended = orderSessions(rows, new Date(), offer);
+  const sessions = intended.filter(row => validRenewalDate(row, category));
+  const next = sessions.find(row => spotsLeft(row) > 0);
+  const unavailable = status === "error" || intended.some(r =>
+    r.web_mode === "distance" || (r.price_override ?? r.formations.price) !== price);
+  // Un seul bouton de demande visible quand la session est déjà à portée de pouce.
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    // Le lien téléphonique du HTML initial est remplacé dès l’activation.
+    // Ne jamais masquer le raccourci des dates à cause de cet ancien élément.
+    if (!interactive || status === "loading") {
+      setInView(false);
+      return;
+    }
+    const target = document.querySelector("#sessions .vr-go");
+    if (!target || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.intersectionRatio >= 0.99),
+      { rootMargin: "-78px 0px -70px", threshold: [0, 0.99, 1] });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [interactive, status, next?.id, sessions.length, unavailable]);
+  const action = next ? "Demander une place" : unavailable ? "Vérifier les dates" : "Recevoir les prochaines dates";
+  const request = (row?: PublicSession) => {
+    if (row && validRenewalDate(row, category) && spotsLeft(row)) setDialog(row);
+    else if (row || unavailable) onRetry();
+    else setDialog("alert");
+  };
+  const button = (row?: PublicSession) => <button className="vr-go" onClick={() => request(row)}>
+    {row ? "Demander une place" : action}<ArrowRight size={19} aria-hidden />
+  </button>;
+  const callback = <CallbackLink project={project} className="vr-link">Être rappelé</CallbackLink>;
+  const contact = <ContactLink channel="call" header project={project} onPreview={preview} />;
+  const dates = <>
+    {sessions.map(row => {
+      const remaining = spotsLeft(row);
+      return <article className="vr-book" key={row.id}>
+        <div className="vr-date">
+          <span className="vr-label">{row === next ? "Prochaine session" : "Session"}</span>
+          <h2>{period(row)}</h2>
+          <span className={remaining ? "vr-available" : "vr-full"}>{remaining
+            ? remaining === 1 ? "1 place disponible" : remaining + " places disponibles"
+            : "Session complète"}</span>
+        </div>
+        <div className="vr-time">
+          <p><Clock3 size={18} aria-hidden />{publicHours(row).replace(/0?(\d{1,2}):(\d{2})/g, "$1 h $2").replace(/\s*\/\s*/, " et ")}</p>
+          <p><MapPin size={18} aria-hidden />{publicLocation(row)}</p>
+        </div>
+        {remaining > 0 && <div className="vr-action">{button(row)}<p>Sans paiement · Place à confirmer</p></div>}
+      </article>;
+    })}
+    {status === "loading" && <div role="status" className="vr-book vr-status">
+      <p>Vérification des places disponibles…</p>{contact}
+    </div>}
+    {status !== "loading" && !next && <div className="vr-book vr-status">
+      <div role="status"><h2>{unavailable ? "Planning à vérifier" : sessions.length ? "Recevez les dates suivantes" : "Aucune session publiée pour le moment."}</h2>
+        <p>{unavailable ? "Réessayez ou appelez l’école pour vérifier les dates et le tarif." : "L’école vous prévient dès qu’une nouvelle date est disponible."}</p>
+        {unavailable && contact}
+      </div>
+      {button()}
+    </div>}
+    {next && unavailable && <p>Pour les autres dates, vérifiez les conditions auprès de l’école. {callback}</p>}
+    {next && !unavailable && <div className="vr-alternate"><button onClick={() => setDialog("alert")}>Recevoir les prochaines dates</button>{callback}</div>}
+  </>;
+  return <>
+    <DynamicSEOHead pageUrl={path} defaultTitle={seo.title} defaultDescription={seo.description} canonicalUrl={schema.url}>
+      <script type="application/ld+json">{JSON.stringify(schema)}</script>
+    </DynamicSEOHead>
+    <a className="vr-skip" href="#contenu">Aller au contenu</a>
+    <Header />
+    <RenewalContent job={job} search={search} schedule={interactive ? dates : undefined} callBack={interactive ? callback : undefined}
+      contact={interactive ? contact : undefined}
+      payment={interactive && payment ? <button className="vr-link" onClick={() => setDialog("payment")}>Payer en 4 fois avec Alma <ArrowRight size={16} aria-hidden /></button> : undefined} />
+    {interactive && !dialog && <nav aria-label="Actions rapides" className={inView ? "vr-dock vr-inview" : "vr-dock"}>
+      <ContactLink channel="call" project={project} onPreview={preview} />
+      <ContactLink channel="whatsapp" project={project} onPreview={preview} />
+      <CallbackLink className="vr-cb" project={project}><PhoneCall size={19} aria-hidden /><span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span></CallbackLink>
+      {status === "loading" ? <a href="#sessions" className="vr-go">Les dates</a> : next && sessions.length > 1 ?
+        <a href="#sessions" className="vr-go">Choisir une date</a> : button(next)}
+    </nav>}
+    {dialog && <Suspense fallback={<p role="status" className="vr-loading">Ouverture du formulaire…</p>}>
+      {dialog === "payment" && payment ? <AlmaCheckout product={{ offerId: category, formationTitle: payment.title, price }}
+        count={4} onClose={() => setDialog(null)} /> :
+        <StepPreRegistrationForm isOpen onClose={() => setDialog(null)} category={category}
+          formationTitle={`Formation continue ${card}`} quickRenewal initialAlert={dialog === "alert"}
+          initialSession={typeof dialog === "object" ? dialog : undefined} />}
+    </Suspense>}
+  </>;
+}

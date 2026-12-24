@@ -47,8 +47,8 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-function open(quickVtc = true, row = session) {
-  render(<StepPreRegistrationForm isOpen onClose={vi.fn()} quickVtc={quickVtc}
+function open(quickRenewal = true, row = session) {
+  render(<StepPreRegistrationForm isOpen onClose={vi.fn()} quickRenewal={quickRenewal}
     category={row.formations.category} initialSession={row} />);
 }
 
@@ -108,7 +108,7 @@ it("refuse la demande si la dernière place disparaît avant la validation", asy
 
 it.each([
   ["continue-vtc", false, 8],
-  ["continue-taxi", true, 8],
+  ["continue-taxi", false, 8],
   ["mobilite-taxi", true, 8],
 ] as const)("préserve les champs du parcours %s avec le mode rapide à %s", (category, quick, count) => {
   open(quick, { ...session, formations: { ...session.formations, category } });
