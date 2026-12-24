@@ -95,7 +95,7 @@ async function transformHtml(template, route, ogImageUrl) {
     return html.replace(h1Re, (_, open, close) => `${open}${escapeHtml(route.h1)}${close}`);
   }
 
-  if (/^\/formations\/(continue-)?(vtc|taxi|vmdtr)$/.test(route.path)) {
+  if (/^\/(?:(?:formations\/(?:continue-)?|passerelles\/)(?:vtc|taxi|vmdtr)|passerelle-vtc-taxi)$/.test(route.path)) {
     const initial = !route.path.includes('/continue-');
     const { markup, schema } = await renderCourse(route.path, initial);
     // Les polices du titre et du texte peuvent se charger en parallèle du CSS.
@@ -106,7 +106,8 @@ async function transformHtml(template, route, ogImageUrl) {
     // Entrée Vite indépendante : la page publique ne charge ni l’accueil,
     // ni les effets des autres formations, ni l’espace d’administration.
     const manifest = JSON.parse(readFileSync(join(DIST, '.vite/manifest.json'), 'utf8'));
-    const direct = manifest[initial ? 'src/initialEntry.tsx' : 'src/renewalEntry.tsx'];
+    const light = !initial || route.path.startsWith('/passerelles/');
+    const direct = manifest[!light ? 'src/initialEntry.tsx' : 'src/renewalEntry.tsx'];
     const css = new Set(), modules = new Set();
     function include(chunk) {
       if (modules.has(chunk.file)) return;

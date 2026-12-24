@@ -39,7 +39,7 @@ const mobilityOffer: CatalogueOffer = { category: "mobilite-taxi", project: { ki
 // Une session déjà choisie ou une prestation seule garde son propre contexte.
 function initialOffer(props: Props): { offer: CatalogueOffer; changed: boolean } {
   const offer = catalogueOffer(props);
-  if (props.quickRenewal || (props.initialAlert && props.category && /^(vtc|taxi|vmdtr)$/.test(props.category)) || props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
+  if (props.quickRenewal || (props.initialAlert && props.category && /^(passerelle-)?(vtc|taxi|vmdtr)$/.test(props.category)) || props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
     return { offer, changed: false };
   const { kind, job } = urlChoice(window.location.search);
   if (offer.choose && job) return { offer: offerForJob(offer.choose, job), changed: false };
@@ -65,7 +65,7 @@ interface Props {
   quickRenewal?: boolean;
   offerId?: string;
   premium?: boolean;
-  service?: { type: "quote" | "rental"; job: Job };
+  service?: { type: "quote" | "rental"; job: Job; kind?: "initial" | "bridge" };
 }
 
 export default function StepPreRegistrationForm(props: Props) {
@@ -75,6 +75,7 @@ export default function StepPreRegistrationForm(props: Props) {
       key={[
         props.service?.type,
         props.service?.job,
+        props.service?.kind,
         props.offerId,
         props.premium,
         props.category,
@@ -131,7 +132,7 @@ function Registration(props: Props) {
       const { type, job } = props.service;
       return type === "rental"
         ? { type, project: { job, kind: "rental" } }
-        : { type, project: { job, kind: "initial", format: "online" } };
+        : { type, project: { job, kind: props.service.kind ?? "initial", format: "online" } };
     }
     if (initialSession && !gate && available(initialSession)) return inquiryFor(initialSession, false, premium);
     if (props.initialAlert && project && !initialSession && !initialSessionId) return datesInquiry();

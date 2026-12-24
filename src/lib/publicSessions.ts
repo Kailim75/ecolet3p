@@ -105,7 +105,7 @@ type Filter = { category?: string; id?: string; limit?: number };
 export async function fetchPublicSessions({ category, id, limit }: Filter = {}): Promise<PublicSession[]> {
   const url = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  if (url && key && !id && !limit && category && /^(continue-)?(taxi|vtc|vmdtr)$/.test(category)) {
+  if (url && key && !id && !limit && category && /^(continue-|passerelle-)?(taxi|vtc|vmdtr)$/.test(category)) {
     return readCourseDates(url, key, category);
   }
   // Si les variables publiques sont absentes, conserver les valeurs de repli

@@ -131,6 +131,9 @@ const App = () => {
                       <Route path="/ma-carte-professionnelle" element={<MaCarteProfessionnelle />} />
                       <Route path="/services/location-vehicule-examen" element={<LocationVehiculeExamen />} />
                       <Route path="/passerelle-vtc-taxi" element={<PasserelleVtcTaxi />} />
+                      <Route path="/passerelles/vtc" element={<PasserelleVtcTaxi />} />
+                      <Route path="/passerelles/taxi" element={<PasserelleVtcTaxi />} />
+                      <Route path="/passerelles/vmdtr" element={<PasserelleVtcTaxi />} />
                       <Route path="/formation-accessibilite-pmr" element={<FormationAccessibilitePMR />} />
                       <Route path="/accompagnement-gestion-activite" element={<AccompagnementGestionActivite />} />
                       <Route path="/aide-administrative-creation-entreprise" element={<AideAdministrativeCreationEntreprise />} />

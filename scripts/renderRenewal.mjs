@@ -18,20 +18,22 @@ export async function renderCourse(path, initial) {
     esbuild: { jsx: 'automatic' },
   });
   try {
-    const [{ default: Header }, { default: Content, courseSchema }, { initialSchema }, { default: Templates }] = await Promise.all([
+    const index = path === '/passerelle-vtc-taxi';
+    const bridge = path.startsWith('/passerelles/');
+    const [{ default: Header }, { default: Content, courseSchema }, { initialSchema, bridgeIndexSchema }, { default: Templates }] = await Promise.all([
       vite.ssrLoadModule('/src/components/layout/Header.tsx'),
-      vite.ssrLoadModule(initial ? '/src/components/formations/InitialContent.tsx' : '/src/components/formations/RenewalContent.tsx'),
+      vite.ssrLoadModule(index ? '/src/components/formations/BridgeIndex.tsx' : initial ? '/src/components/formations/InitialContent.tsx' : '/src/components/formations/RenewalContent.tsx'),
       vite.ssrLoadModule('/src/data/initialCourses.ts'),
-      initial ? {} : vite.ssrLoadModule('/src/course/RenewalTemplates.tsx'),
+      initial && !bridge ? {} : vite.ssrLoadModule('/src/course/RenewalTemplates.tsx'),
     ]);
     const job = path.match(/(vtc|taxi|vmdtr)$/)?.[1];
-    if (!job) throw new Error('Métier inconnu pour ' + path);
+    if (!job && !index) throw new Error('Métier inconnu pour ' + path);
     const markup = renderToString(h(StaticRouter, { location: path },
       h("a", {className:"vr-skip", href:"#contenu"}, "Aller au contenu"),
-      h(Header), h(Content, { job }), initial ? null : h(Templates, { job })));
-    if (markup.match(/<h1\b/g)?.length !== 1 || !markup.includes('id="programme"'))
+      h(Header), h(Content, { job, bridge }), Templates ? h(Templates, { job, bridge }) : null));
+    if (markup.match(/<h1\b/g)?.length !== 1 || !markup.includes(index ? 'id="metiers"' : 'id="programme"'))
       throw new Error('Fiche incomplète pour ' + path);
-    const schema = JSON.stringify(initial ? initialSchema(job) : courseSchema(job)).replace(/</g, '\\u003c');
+    const schema = JSON.stringify(index ? bridgeIndexSchema() : initial ? initialSchema(job, bridge) : courseSchema(job)).replace(/</g, '\\u003c');
     return { markup, schema };
   } finally {
     await vite.close();

@@ -22,3 +22,27 @@
   .ic-course .ic-offers #en-ligne {padding-top:28px;border-top:1px solid var(--line)}
   .ic-course .vr-date h2 {font-size:clamp(1.23rem,5.7vw,1.56rem)}
 }
+.ic-course .br-links {display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:32px}
+.ic-course .br-links h2 {font-size:clamp(1.15rem,2vw,1.52rem)}
+.ic-course .br-links div {display:flex;gap:12px}
+.ic-course .br-links a {display:flex;min-height:48px;align-items:center;justify-content:center;gap:14px;padding:10px 24px;text-decoration:none;border:1px solid #799486;border-radius:9px}
+.ic-course .br-links a:hover,.ic-course .br-links a[aria-current] {background:var(--ink);color:white}
+.br-index .br-links {padding:32px;background:white;border-radius:16px;border:1px solid var(--line);box-shadow:0 10px 24px #10362810}
+.br-index .br-links a {background:var(--gold);border-color:transparent}
+.br-index .vr-hero .vr-proof {display:block;max-width:44ch}
+@media (max-width:880px) {
+  .ic-course .br-links {display:block}
+  .ic-course .br-links div {gap:6px;margin-top:12px;flex-wrap:wrap}
+  .ic-course .br-links a {flex:1 0 auto;gap:4px;padding:10px;font-size:.95rem}
+  .ic-course .br-links a svg {display:none}
+  .br-index .br-links {padding:20px}
+  .br-index .br-links div {display:grid;grid-template-columns:1fr;gap:10px}
+  .br-index .br-links a {justify-content:space-between;padding-inline:18px}
+  .br-index .br-links a svg {display:block}
+}
+/* Sur petit écran, la hauteur du texte de la passerelle dépend du métier.
+   Calculer les blocs avant le défilement pour aligner les liens directs. */
+@media screen and (max-width:880px) {
+  .ic-course:has(#metiers) :is(.vr-columns,.vr-pair,.vr-end) {content-visibility:visible}
+}
+html:has(.ic-course #metiers):has(.ic-course :target) {scroll-behavior:auto}

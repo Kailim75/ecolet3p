@@ -11,7 +11,7 @@ import {
 } from "@/lib/cookieConsent";
 
 const CookieConsent = ({ template = false }: { template?: boolean }) => {
-  const renewal = /^\/formations\/(continue-)?(vtc|taxi|vmdtr)\/?$/.test(useLocation().pathname);
+  const renewal = /^\/(?:(?:formations\/(?:continue-)?|passerelles\/)(?:vtc|taxi|vmdtr)|passerelle-vtc-taxi)\/?$/.test(useLocation().pathname);
   const [isVisible, setIsVisible] = useState(template);
   const [showDetails, setShowDetails] = useState(template);
   const [preferences, setPreferences] = useState<CookiePreferences>(defaultCookiePreferences);

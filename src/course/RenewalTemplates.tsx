@@ -2,14 +2,15 @@ import { ArrowRight, Clock3, MapPin, PhoneCall, MessageCircle, Phone } from "luc
 import CookieConsent from "@/components/CookieConsent";
 import { courseHome } from "@/components/formations/courseLinks";
 import type { Job } from "@/components/preview52/types";
+import rates from "@/data/tarifs.json";
 import { renewalInfo } from "@/data/renewals";
 import { almaOffers } from "@/lib/almaValidation";
 
 // Ces fragments restent inertes jusqu'à leur utilisation. Les données du
 // planning ne sont jamais intégrées à la compilation de la page.
-export default function RenewalTemplates({ job }: { job: Job }) {
-  const { category, price } = renewalInfo(job);
-  const callback = courseHome("", { kind: "renew", job }) + "#rappel";
+export default function RenewalTemplates({ job, bridge = false }: { job: Job; bridge?: boolean }) {
+  const { category, price } = bridge ? { category: "passerelle-" + job, price: rates.passerelle } : renewalInfo(job);
+  const callback = courseHome("", { kind: bridge ? "bridge" : "renew", job }) + "#rappel";
   const request = <button type="button" className="vr-go" aria-haspopup="dialog"><span>Demander une place</span><ArrowRight size={19} aria-hidden /></button>;
   const call = <a href="tel:+33188750555" aria-label="Appeler l’école au 01 88 75 05 55" data-contact="call"><Phone size={20} aria-hidden />01 88 75 05 55</a>;
   const reminder = <a className="vr-link" href={callback} aria-haspopup="dialog">Être rappelé</a>;
@@ -43,6 +44,10 @@ export default function RenewalTemplates({ job }: { job: Job }) {
       </div>
     </template>
     <template id="course-other"><div className="vr-alternate"><button type="button">Recevoir les prochaines dates</button>{reminder}</div></template>
+    {bridge && <>
+      <template id="course-quote"><button className="vr-link" type="button">Demander un devis pour la pratique <ArrowRight size={16} aria-hidden /></button></template>
+      <template id="course-registered"><div className="vr-contacts"><a href="#session-cma">Déjà inscrit à l’écrit ? Voir les dates</a>{reminder}</div></template>
+    </>}
     <template id="course-reminder">{reminder}</template>
     {almaOffers.some(o => o.id === category && o.amountCents === price * 100) &&
       <template id="course-alma"><button className="vr-link" type="button">Payer en 4 fois avec Alma <ArrowRight size={16} aria-hidden /></button></template>}

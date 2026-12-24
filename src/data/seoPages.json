@@ -45,9 +45,24 @@
     "h1": "Formation continue moto-taxi à Montrouge"
   },
   "/passerelle-vtc-taxi": {
-    "title": "Passerelle VTC Taxi VMDTR — dès 396€ | ECOLE T3P",
-    "description": "Déjà chauffeur VTC, Taxi ou VMDTR ? Préparez une seconde carte pro : passerelle à 665 € en salle à Montrouge ou 396 € en ligne, frais d'examen inclus.",
-    "h1": "Passerelle VTC, Taxi ou moto-taxi : préparez une seconde carte pro"
+    "title": "Passerelles VTC, Taxi et moto-taxi | École T3P",
+    "description": "Choisissez le métier visé pour préparer votre seconde carte. Deux écrits spécifiques et une épreuve pratique. 665 € à Montrouge, 396 € en ligne.",
+    "h1": "Passerelles VTC, Taxi et moto-taxi"
+  },
+  "/passerelles/vtc": {
+    "title": "Passerelle VTC à Montrouge 665 € ou en ligne 396 €",
+    "description": "Préparez les deux écrits et la conduite pour la carte VTC. Premier examen CMA inclus. 665 € à Montrouge ou 396 € en ligne, pratique sur devis.",
+    "h1": "Passerelle VTC à Montrouge (665 €) ou en ligne (396 €)"
+  },
+  "/passerelles/taxi": {
+    "title": "Passerelle Taxi à Montrouge 665 € ou en ligne 396 €",
+    "description": "Préparez les deux écrits et la conduite pour la carte Taxi. Premier examen CMA inclus. 665 € à Montrouge ou 396 € en ligne, pratique sur devis.",
+    "h1": "Passerelle Taxi à Montrouge (665 €) ou en ligne (396 €)"
+  },
+  "/passerelles/vmdtr": {
+    "title": "Passerelle moto-taxi à Montrouge 665 € ou en ligne 396 €",
+    "description": "Préparez les deux écrits et la conduite pour la carte moto-taxi. Premier examen CMA inclus. 665 € à Montrouge ou 396 € en ligne, pratique sur devis.",
+    "h1": "Passerelle moto-taxi à Montrouge (665 €) ou en ligne (396 €)"
   },
   "/stage-recuperation-points": {
     "title": "Stage Récupération de Points Montrouge 92 | ECOLE T3P",

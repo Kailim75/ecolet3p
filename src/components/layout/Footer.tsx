@@ -12,7 +12,7 @@ const siloFormationsInitiales = [
   { name: "Formation VTC — 990€", path: "/formations/vtc" },
   { name: "Formation Taxi — 990€", path: "/formations/taxi" },
   { name: "Formation Moto-taxi", path: "/formations/vmdtr" },
-  { name: "Passerelle Taxi ↔ VTC", path: "/passerelle-vtc-taxi" },
+  { name: "Passerelles VTC, Taxi et moto-taxi", path: "/passerelle-vtc-taxi" },
   { name: "Préparation en ligne à l’examen", path: "/preparation-examen-en-ligne" },
   // T3P Campus, l'autre site de l'école : un lien depuis chaque page, pour
   // que les moteurs de recherche le connaissent (relevé du 01/10/2026 : aucun).
