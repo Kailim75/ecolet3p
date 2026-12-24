@@ -318,7 +318,7 @@ export const SERVICE_PUBLIC_LINKS = {
   },
   vmdtr: {
     fiche: "https://www.service-public.fr/professionnels-entreprises/vosdroits/F31027",
-    titre: "Carte professionnelle VMDTR (taxi moto)",
+    titre: "Carte professionnelle Moto-taxi",
   },
 } as const;
 
@@ -333,5 +333,5 @@ export const DEPARTEMENT_CODES = DEPARTEMENTS_IDF.map((d) => d.code);
 export const METIER_LABELS: Record<Metier, { short: string; long: string; article: string }> = {
   vtc: { short: "VTC", long: "Voiture de Transport avec Chauffeur (VTC)", article: "la formation VTC" },
   taxi: { short: "Taxi", long: "Taxi (Transport Public Particulier)", article: "la formation Taxi" },
-  vmdtr: { short: "VMDTR (taxi moto)", long: "Véhicule Motorisé à Deux ou Trois Roues (VMDTR / taxi moto)", article: "la formation VMDTR" },
+  vmdtr: { short: "Moto-taxi", long: "Véhicule Motorisé à Deux ou Trois Roues (VMDTR / moto-taxi)", article: "la formation moto-taxi" },
 };

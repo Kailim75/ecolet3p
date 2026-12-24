@@ -24,7 +24,7 @@ describe("Header", () => {
     const names = ["Passerelle", "Mobilité Taxi", "Location examen", "Préparation en ligne", "Contact"];
     for (const name of names) expect(menu.getByRole("link", { name, hidden: true })).toBeInTheDocument();
     for (const group of ["Première carte", "Renouvellement"])
-      for (const job of ["VTC", "Taxi", "VMDTR (taxi moto)"])
+      for (const job of ["VTC", "Taxi", "Moto-taxi"])
         expect(menu.getByRole("link", { name: group + " " + job, hidden: true })).toBeInTheDocument();
     expect(menu.getByRole("link", { name: "Renouvellement Taxi", hidden: true })).toHaveAttribute("href", "/formations/continue-taxi");
   });

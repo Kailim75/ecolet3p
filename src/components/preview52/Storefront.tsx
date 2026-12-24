@@ -7,7 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   MapPin,
-  Check,
+  RefreshCw,
   Phone,
   Play,
   Star,
@@ -22,8 +22,8 @@ import lesson from "@/assets/center/formation-whiteboard.jpg";
 import reception from "@/assets/center/accueil-reception.jpg";
 import room from "@/assets/center/salle-formation-equipee.jpg";
 import promotion from "@/assets/center/groupe-promotion-1.jpg";
-import { jobs, type Project, type Job, type Inquiry, type Selection } from "./types";
-import { planningProject, planningSearch, previewEntry } from "./entry";
+import { jobs, type Project, type Job, type OverviewFilter, type Inquiry, type Selection } from "./types";
+import { overviewFromUrl, planningProject, planningSearch, previewEntry } from "./entry";
 import { canRequest, chronological, compatible, needsExam, recommend, sessionProject } from "./schedule";
 import Calendar from "./Calendar";
 import ContactLink from "./ContactLink";
@@ -219,16 +219,16 @@ export default function Storefront({
   const entry = previewEntry(window.location) ?? {};
   const data = usePublicSchedule();
   const mobile = useIsMobile();
-  const [family, setFamily] = useState<Family>();
-  const [overviewKey, setOverviewKey] = useState(0);
+  const [overview, setOverview] = useState<OverviewFilter>(() => overviewFromUrl(window.location));
   const initialProject = planningProject(window.location) ?? entry.project;
   const [project, setProject] = useState<Project | undefined>(initialProject);
   // Métier et objectif filtrés dans la vue d’ensemble du planning.
-  const [hint, setHint] = useState<Project>();
+  const hint: Project | undefined = overview.kind && overview.job
+    ? { kind: overview.kind, job: overview.job, format: overview.format } : undefined;
   // Dernier métier choisi par le visiteur. Aucun métier n’est supposé avant ce choix.
-  const [lastJob, setLastJob] = useState<Job | undefined>(initialProject?.job);
+  const [lastJob, setLastJob] = useState<Job | undefined>(initialProject?.job ?? overview.job);
   const [view, setView] = useState<View>({
-    job: initialProject?.job ?? "vtc",
+    job: initialProject?.job ?? overview.job ?? "vtc",
     kind: initialProject?.kind === "bridge" ? "bridge" : "initial",
   });
   const [selected, setSelected] = useState<Selection>();
@@ -240,16 +240,16 @@ export default function Storefront({
   const activeSearch = useRef(window.location.search);
   const calendarProject = project ?? view;
   const job = calendarProject.job;
-  // Utiliser le parcours actif choisi dans la navigation, pas seulement la route initiale.
-  const isRenew = (project ?? initialProject)?.kind === "renew";
-  const landing = entry.project;
-  const canSplit = almaOffers.some(offer => offer.id === "initiale-" + (landing?.job ?? "vtc") + "-journee" &&
-    offer.amountCents === prices.initiale * 100);
+  // Une seule offre pilote le titre, le prix, les prestations et la prochaine date.
+  const landing = project ?? hint;
+  const isRenew = (landing?.kind ?? overview.kind) === "renew";
   const initialContact = useRef(false);
-  const next =
-    landing && data.status === "ready" && landing.format !== "online"
-      ? recommend(data.rows, landing, selected?.row.id)
-      : undefined;
+  const next = landing && data.status === "ready" && landing.format !== "online"
+    ? recommend(data.rows, landing, selected?.row.id) : undefined;
+  const roomPrice = landing?.kind === "bridge" ? prices.passerelle : prices.initiale;
+  const canSplit = (!next || (next.price_override ?? next.formations.price) === prices.initiale)
+    && almaOffers.some(offer => offer.id === "initiale-" + (landing?.job ?? "vtc") + "-journee" &&
+      offer.amountCents === prices.initiale * 100);
   const month = new Date(avisGoogle.releveLe + "T12:00Z").toLocaleDateString("fr-FR", {
     month: "long",
     year: "numeric",
@@ -283,9 +283,10 @@ export default function Storefront({
       setPanel(null);
       const previous = planningProject(window.location) ?? previewEntry(window.location)?.project;
       setProject(previous);
-      setLastJob(previous?.job);
-      setFamily(undefined);
-      setView({ job: previous?.job ?? "vtc", kind: previous?.kind === "bridge" ? "bridge" : "initial" });
+      const restored = overviewFromUrl(window.location);
+      setLastJob(previous?.job ?? restored.job);
+      setOverview(restored);
+      setView({ job: previous?.job ?? restored.job ?? "vtc", kind: previous?.kind === "bridge" ? "bridge" : "initial" });
       setSelected((choice) => choice && previous && compatible(choice.row, previous) ? choice : undefined);
     };
     window.addEventListener("popstate", restore);
@@ -300,19 +301,19 @@ export default function Storefront({
     draft.current = null;
     setPanel(null);
   }
-  function linkSection(id: string, filters?: Project | null) {
-    const search = planningSearch(window.location.search, filters === null ? undefined : filters ?? project);
+  function linkSection(id: string, filters?: Project | null, list = overview) {
+    const search = planningSearch(window.location.search, filters === null ? undefined : filters ?? project, list);
     const replace = window.location.hash === "#" + id;
     if (replace && window.location.search === search) return;
     activeSearch.current = search;
     if (onSection) onSection(id, search, replace);
-    else window.history[replace ? "replaceState" : "pushState"](window.history.state, "", search + "#" + id);
+    else window.history[replace ? "replaceState" : "pushState"](window.history.state, "", window.location.pathname + search + "#" + id);
   }
-  function go(id: string, keepDraft = false, filters?: Project | null) {
+  function go(id: string, keepDraft = false, filters?: Project | null, list = overview) {
     if (!keepDraft) draft.current = null;
     setPanel(null);
     returnTo.current = null;
-    linkSection(id, filters);
+    linkSection(id, filters, list);
     requestAnimationFrame(() => {
       const section = document.getElementById(id);
       if (section) {
@@ -323,11 +324,18 @@ export default function Storefront({
     });
   }
   function showAll(kind?: Family) {
+    const list: OverviewFilter = { kind, job: kind === "mobility" ? "taxi" : undefined };
     setSelected(undefined);
     setProject(undefined);
-    setFamily(kind);
-    setOverviewKey(n => n + 1);
-    go("planning", false, null);
+    setLastJob(list.job);
+    setOverview(list);
+    go("planning", false, null, list);
+  }
+  function filterOverview(list: OverviewFilter) {
+    setOverview(list);
+    setLastJob(list.job);
+    if (list.job) setView({ job: list.job, kind: list.kind === "bridge" ? "bridge" : "initial" });
+    linkSection("planning", null, list);
   }
   function choose(topic: Topic, preferred: Job | undefined = lastJob) {
     open({ page: "choices", topic, job: preferred });
@@ -354,8 +362,7 @@ export default function Storefront({
     go("formules", sameOffer(project, p), next);
   }
   function selectProject(p: Project) {
-    setFamily(undefined);
-    setHint(undefined);
+    setOverview({});
     setLastJob(p.job);
     if (!sameOffer(project, p) || (project?.format === "online") !== (p.format === "online") || project?.sector !== p.sector)
       draft.current = null;
@@ -404,15 +411,15 @@ export default function Storefront({
     go(p?.format === "online" ? "formules" : "planning", true, p);
   }
   function startLanding() {
-    if (!landing) return project ? go("planning") : showAll();
+    if (!landing) return go("planning");
     if (landing.format === "online") return go("campus");
-    if (next) return select(sessionProject(next) ?? landing, next, false);
+    if (next) return select({ ...landing, ...sessionProject(next) }, next, false);
     pick(landing);
   }
   const quick = [
     { title: "Devenir VTC", action: () => browse({ job: "vtc", kind: "initial" }) },
     { title: "Devenir taxi", action: () => browse({ job: "taxi", kind: "initial" }) },
-    { title: "Devenir taxi moto", action: () => browse({ job: "vmdtr", kind: "initial" }) },
+    { title: "Devenir moto-taxi", action: () => browse({ job: "vmdtr", kind: "initial" }) },
     { title: "Renouveler ma carte", action: () => choose("renew") },
     { title: "Passerelle", action: () => choose("bridge") },
     { title: "Mobilité Taxi", action: () => choose("mobility", "taxi") },
@@ -448,7 +455,7 @@ export default function Storefront({
           <div className="v52-classroom">
             <img
               key={slide}
-              className="v52-photo"
+              className={slide === 0 ? "v52-photo v63-lesson" : "v52-photo"}
               src={slides[slide].url}
               alt={slides[slide].alt}
               fetchPriority={slide === 0 ? "high" : "auto"}
@@ -478,41 +485,58 @@ export default function Storefront({
             <h1 id="titre-formation">
               {isRenew
                 ? "Renouvelez votre carte"
+                : landing?.kind === "mobility"
+                  ? "Mobilité Taxi"
                 : landing?.kind === "bridge"
                   ? "Changez de métier"
                   : landing?.kind === "rental"
                     ? "Louez votre véhicule"
                     : "Devenez chauffeur"}
               <span>
-                {landing && landing.kind !== "rental"
+                {landing?.kind === "mobility"
+                  ? landing.sector === "75" ? "Paris" : landing.sector === "92" ? "Hauts-de-Seine" : "Paris ou Hauts-de-Seine"
+                  : landing && landing.kind !== "rental"
                   ? jobs[landing.job]
                   : landing
                     ? "pour l’examen"
                     : "Taxi, VTC ou moto-taxi"}
               </span>
             </h1>
-            {isRenew && landing ? (
-              <p><b>{jobRates[landing.job]} €</b> · {prices.dureeContinueHeures} h à Montrouge · Deux jours en salle</p>
+            {isRenew ? (
+              <>
+                <p className="v6-intro">Formation continue à Montrouge sur deux jours en salle.</p>
+                <div className="v6-rate">
+                  <strong>{next ? publicPrice(next) : landing ? jobRates[landing.job] + " €" : "Tarif selon votre carte"}</strong>
+                  <span>{prices.dureeContinueHeures} h · Attestation en fin de stage</span>
+                </div>
+              </>
+            ) : landing?.kind === "mobility" ? (
+              <div className="v6-rate">
+                <strong>{next ? publicPrice(next) : prices.mobiliteGeographique + " €"}</strong>
+                <span>{landing.sector ? (landing.sector === "75" ? prices.dureeMobilite75Heures : prices.dureeMobilite92Heures) + " h à Montrouge"
+                  : "Durée selon le département"}</span>
+              </div>
             ) : landing?.kind === "rental" ? (
               <p>Véhicule pour candidat libre sur présentation de votre convocation.</p>
+            ) : landing?.format === "online" || landing?.format === "distance" ? (
+              <div className="v6-rate">
+                <strong>{landing.format === "online"
+                  ? (landing.kind === "bridge" ? campus.prixPasserelleEnLigne : campus.prixFormationEnLigne) + " € en ligne"
+                  : next ? publicPrice(next) + " à distance" : "Cours à distance"}</strong>
+                {landing.format === "online" && <span>Conduite et véhicule sur devis</span>}
+              </div>
             ) : (
               <>
                 <p className="v6-intro">
                   {landing?.kind === "bridge" ? "Préparez les épreuves spécifiques de votre nouveau métier." :
-                    "Préparez votre examen à Montrouge en 5 jours ou 10 soirées, avec des professionnels du métier."}
+                    "Préparez votre examen en 5 jours ou 10 soirées avec des professionnels du métier."}
                 </p>
                 <div className="v6-rate">
-                  <strong>{landing?.kind === "bridge" ? prices.passerelle : prices.initiale} € en salle</strong>
+                  <strong>{next ? publicPrice(next) : roomPrice + " €"} en salle</strong>
                   {landing?.kind !== "bridge" && canSplit && (
                     <span>ou 4 × {prices.almaInitiale4x} € avec Alma<small>Sous réserve d’acceptation</small></span>
                   )}
                 </div>
-                <ul className="v6-inclusions" aria-label="Inclus dans la formule en salle">
-                  <li><Check aria-hidden />Premier examen inclus</li>
-                  <li><Check aria-hidden />2 h de conduite</li>
-                  <li><Check aria-hidden />Véhicule d’examen</li>
-                  <li><Check aria-hidden />Aide au dossier CMA</li>
-                </ul>
                 <p className="v6-campus-link">
                   <button onClick={() => compare({job: landing?.job ?? view.job, kind: landing?.kind === "bridge" ? "bridge" : "initial", format: "online"})}>
                     {landing?.kind === "bridge" ? campus.prixPasserelleEnLigne : campus.prixFormationEnLigne} € en ligne
@@ -541,7 +565,14 @@ export default function Storefront({
                       ? "Voir ce créneau"
                       : "Voir les sessions"}
               </button>
-              <button className="v6-hero-callback" onClick={callback} aria-label="Être rappelé gratuitement">Être rappelé</button>
+              {(!landing || landing.kind === "initial") && !isRenew && (
+                <button className="v63-renew" onClick={() => choose("renew")} aria-haspopup="dialog">
+                  <RefreshCw size={17} aria-hidden /> Je renouvelle ma carte
+                </button>
+              )}
+              {(!header || isRenew) && (
+                <button className="v6-hero-callback" onClick={callback} aria-label="Être rappelé gratuitement">Être rappelé</button>
+              )}
             </div>
             <a className="v52-rating" href="#avis">
               <span>
@@ -563,11 +594,12 @@ export default function Storefront({
               </button>
             ))}
           </div>
-          {!mobile && (
+          {(!mobile || header) && (
             <button className="v52-link" onClick={() => open({ page: "guide" })}>Trouver ma formation</button>
           )}
         </section>
-        <nav id="services" aria-label="Accès rapides" className={mobile ? "v52-wrap v6-services" : "v52-wrap v52-quick"}>
+        {/* En production, les services sont déjà dans le menu commun de l’école. */}
+        {header ? <div id="services" /> : <nav id="services" aria-label="Accès rapides" className={mobile ? "v52-wrap v6-services" : "v52-wrap v52-quick"}>
           {mobile ? (
             <details open={(window.location.hash.slice(1) || entry.target) === "services"}>
               <summary>Formations et services <ChevronDown size={20} aria-hidden /></summary>
@@ -577,9 +609,9 @@ export default function Storefront({
               </div>
             </details>
           ) : shortcuts}
-        </nav>
+        </nav>}
         <div id="formations" />
-        <Offers
+        {!isRenew && <Offers
           {...view}
           rows={data.status === "ready" ? data.rows : []}
           selectedId={currentSelection?.row.id}
@@ -589,8 +621,8 @@ export default function Storefront({
           onCompare={compare}
           onPick={pick}
           onGuarantee={guarantee}
-        />
-        <Commitments onGuarantee={guarantee} />
+        />}
+        {!isRenew && <Commitments onGuarantee={guarantee} />}
         <section className="v532-stories" id="avis" aria-labelledby="titre-avis">
           <div className="v52-wrap">
             <div className="v532-stories-head">
@@ -633,12 +665,11 @@ export default function Storefront({
         </section>
         <div id="sessions" />
         <Calendar
-          overviewKey={overviewKey}
           {...data}
-          family={family}
+          overviewFilter={overview}
+          onOverviewFilter={filterOverview}
           overview={!project}
           onOverview={() => showAll()}
-          onContext={setHint}
           onCallback={(p, row, registered) => select(p, row, registered, "callback")}
           project={calendarProject}
           selectedId={currentSelection?.row.id}
@@ -683,7 +714,7 @@ export default function Storefront({
           job={view.job}
           onOffer={(j) => choose("online", j)}
           onQuote={(j) => choose("quote", j)}
-          onGuarantee={() => go("engagements")}
+          onGuarantee={() => isRenew ? guarantee() : go("engagements")}
           onRevision={() => ask({ type: "revision" })}
         />
         <section className="v52-faq v52-wrap" id="faq">
@@ -785,7 +816,7 @@ export default function Storefront({
           <ContactLink channel="call" onPreview={call} />
           <ContactLink channel="whatsapp" project={project ?? hint} selected={currentSelection}
             onPreview={() => ask({ type: "whatsapp", project: project ?? hint })} />
-          <button className="v52-primary" onClick={callback} aria-label="Être rappelé par l’école">
+          <button className="v63-callback" onClick={callback} aria-label="Être rappelé par l’école">
             <Phone aria-hidden />
             Être rappelé
           </button>

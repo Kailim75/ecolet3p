@@ -9,12 +9,12 @@ const CrossSellSection = () => (
     <div className="container-custom">
       <div className="max-w-2xl mx-auto card-t3p border-2 border-primary/20 overflow-hidden">
         <div className="bg-primary p-6 -m-5 mb-4 rounded-t-xl">
-          <h3 className="text-lg font-bold text-white mb-1">Vous n'avez pas encore votre carte VMDTR ?</h3>
+          <h3 className="text-lg font-bold text-white mb-1">Vous n'avez pas encore votre carte Moto-taxi ?</h3>
           <p className="text-white/80 text-sm">Obtenez votre carte professionnelle avec notre formation initiale</p>
         </div>
         <div className="pt-2 space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Formation initiale VMDTR</span>
+            <span className="text-muted-foreground">Formation initiale Moto-taxi</span>
             <span className="font-bold text-primary text-xl">990€</span>
           </div>
           <ul className="space-y-2 text-sm text-muted-foreground">
@@ -27,7 +27,7 @@ const CrossSellSection = () => (
             to="/formations/vmdtr"
             className="btn-cta-orange w-full px-6 py-3.5 font-bold rounded-lg inline-flex items-center justify-center gap-2"
           >
-            Découvrir la formation initiale VMDTR <ArrowRight className="w-4 h-4" />
+            Découvrir la formation initiale Moto-taxi <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </div>
@@ -38,15 +38,15 @@ const CrossSellSection = () => (
 const FormationContinueVMDTR = () => (
   <ContinueFormationTemplate
     heroBackground={carteVmdtr}
-    title="Renouvellement Carte VMDTR (Taxi Moto) : Formation Continue 14h | 250€"
-    description="Formation continue obligatoire VMDTR (taxi moto) 14h pour renouvellement de carte professionnelle. Centre agréé Préfecture à Montrouge (92). 250€, attestation remise le jour même."
+    title="Renouvellement carte Moto-taxi (VMDTR) : Formation Continue 14h | 250€"
+    description="Formation continue obligatoire Moto-taxi (VMDTR) 14h pour renouvellement de carte professionnelle. Centre agréé Préfecture à Montrouge (92). 250€, attestation remise le jour même."
     canonical="https://ecolet3p.fr/formations/continue-vmdtr"
-    ogTitle="Renouvellement Carte VMDTR Taxi Moto — Formation Continue 14h"
-    ogDescription="Renouvelez votre carte VMDTR (taxi moto). Formation continue obligatoire 14h à 250€ à Montrouge (92). Centre agréé Préfecture, attestation le jour même."
+    ogTitle="Renouvellement carte Moto-taxi (VMDTR) — Formation Continue 14h"
+    ogDescription="Renouvelez votre carte Moto-taxi (VMDTR). Formation continue obligatoire 14h à 250€ à Montrouge (92). Centre agréé Préfecture, attestation le jour même."
     badge="Formation Continue VMDTR (FCO)"
     badgeIcon={RefreshCw}
-    heading="Renouvellement Carte VMDTR (Taxi Moto) — Formation Continue 14h"
-    subheading="Stage de 14h obligatoire tous les 5 ans pour le renouvellement de votre carte professionnelle VMDTR taxi moto (FCO). Attestation délivrée le jour même, nouvelles sessions régulièrement à Montrouge (92), accessible toute l'Île-de-France."
+    heading="Renouvellement carte Moto-taxi (VMDTR) — Formation Continue 14h"
+    subheading="VMDTR signifie « véhicule motorisé à deux ou trois roues ». Renouvelez votre carte professionnelle tous les 5 ans avec ce stage de 14 h à Montrouge. Vous recevez votre attestation le jour même."
     duration="14h"
     price={tarifs.continueVMDTR}
     format="2 jours"
@@ -137,7 +137,7 @@ const FormationContinueVMDTR = () => (
       { title: "Payer sa formation en 4× sans frais avec Alma", description: "Les facilités de paiement pour financer votre formation de chauffeur.", path: "/blog/facilites-paiement-formation-taxi-vtc" },
     ]}
     relatedLinks={[
-      { title: "Formation VMDTR Initiale", desc: "Obtenez votre carte professionnelle VMDTR — 990€ tout compris", path: "/formations/vmdtr" },
+      { title: "Formation initiale Moto-taxi", desc: "Obtenez votre carte professionnelle VMDTR — 990€ tout compris", path: "/formations/vmdtr" },
       { title: "Formation Continue Taxi", desc: "Renouvelez votre carte Taxi — 250€", path: "/formations/continue-taxi" },
       { title: "Formation Continue VTC", desc: "Renouvelez votre carte VTC — 170€", path: "/formations/continue-vtc" },
       { title: "Renouvellement carte pro", desc: "Tout savoir sur le renouvellement de carte", path: "/renouvellement-carte-professionnelle?metier=vmdtr" },

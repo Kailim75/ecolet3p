@@ -133,11 +133,11 @@
 .v52-header .v52-primary {
   min-height: 44px;
 }
-:is(.v52-header, .v52-hero, .v52-footer, .v52-mobile) .v52-primary {
+:is(.v52-header, .v52-hero, .v52-footer) .v52-primary {
   background: var(--sun);
   color: var(--pine);
 }
-:is(.v52-header, .v52-hero, .v52-footer, .v52-mobile) .v52-primary:hover {
+:is(.v52-header, .v52-hero, .v52-footer) .v52-primary:hover {
   background: #f8dca0;
 }
 .v52-hero {
@@ -146,6 +146,7 @@
   background: var(--pine);
 }
 .v52-classroom {
+  overflow: hidden;
   position: absolute;
   inset: 0 0 0 auto;
   width: 48%;
@@ -155,6 +156,10 @@
   height: 100%;
   object-fit: cover;
   object-position: center 43%;
+}
+.v63-lesson {
+  transform: scale(1.16);
+  transform-origin: 40% 42%;
 }
 .v52-slides {
   position: absolute;
@@ -240,6 +245,15 @@
   display: flex;
   gap: 14px;
   margin: 18px 0 8px;
+}
+.v52-actions .v63-renew {
+  border: 1px solid #ffffff99;
+  background: transparent;
+  padding-inline: 14px;
+}
+.v52-actions .v63-renew:hover,
+.v52-mobile .v63-callback:hover {
+  background: #ffffff19;
 }
 .v52-actions .v6-hero-callback {
   padding-inline: 8px;
@@ -658,7 +672,11 @@
     line-height: 1.15;
     font-weight: 700;
   }
-  .v52-mobile .v52-primary {
+  .v52-mobile .v63-callback {
+    color: white;
+    background: transparent;
+    border: 1px solid #ffffff80;
+    border-radius: 10px;
     flex-direction: row;
     gap: 8px;
     min-height: 48px;
@@ -686,6 +704,7 @@
     max-width: 55%;
   }
   .v52-actions {
+    flex-wrap: wrap;
     gap: 6px;
     font-size: .94rem;
   }
@@ -851,7 +870,7 @@
   .v531-school-actions .v52-primary {
     padding-inline: 8px;
   }
-  .v52-mobile .v52-primary {
+  .v52-mobile .v63-callback {
     font-size: .82rem;
   }
   .v52-rating {
@@ -967,24 +986,6 @@
   font-weight: 400;
   font-size: .83rem;
 }
-.v6-inclusions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  row-gap: 6px;
-  font-size: clamp(.93rem, 1.13vw, 1rem);
-}
-.v6-inclusions li {
-  display: flex;
-  align-items: flex-start;
-  line-height: 1.4;
-  gap: 6px;
-}
-.v6-inclusions svg {
-  color: var(--sun);
-  flex: none;
-  width: 17px;
-  height: 1.4em;
-}
 .v52-hero .v6-campus-link {
   font-size: .95rem;
   color: #e1ece5;
@@ -1067,10 +1068,6 @@
     padding: 0;
     border: 0;
   }
-  .v6-inclusions {
-    grid-template-columns: 1fr;
-    row-gap: 3px;
-  }
 }
 @media (max-width: 700px) {
   .v52-hero .v6-intro {max-width:100%}
@@ -1082,14 +1079,20 @@
   .v6-rate strong {font-size:clamp(1.18rem, 5.2vw, 1.52rem)}
   .v6-rate > span {font-size: .88rem; padding-left:10px}
   .v6-rate small {font-size:.78rem}
-  .v6-inclusions {
-    font-size: clamp(.855rem, 3.61vw, 1rem);
-    grid-template-columns: 1.08fr 1fr;
-  }
-  .v6-inclusions li {gap: 4px}
-  .v6-inclusions svg {width: 14px}
   .v52-hero .v6-campus-link {font-size: .91rem}
-  .v52-actions {margin-top: 10px}
+  .v52-actions {
+    flex-direction: column;
+    margin-top: 10px;
+    gap: 5px;
+  }
+  .v52-actions .v63-renew {
+    min-height: 44px;
+    border-color: #ffffff75;
+  }
+  .v63-lesson {
+    transform: scale(1.26);
+    transform-origin: 43% 46%;
+  }
   .v6-agenda {
     display: block;
     text-align: center;
@@ -1115,7 +1118,6 @@
   .v6-director {padding-left:12px}
 }
 @media (max-width: 365px) {
-  .v6-inclusions {grid-template-columns: 1fr 1fr}
   .v6-rate > span {border: none; padding: 0}
   .v6-dates span {display: block}
 }

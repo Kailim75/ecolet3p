@@ -2,12 +2,12 @@
   "/": {
     "title": "ECOLE T3P : formation Taxi VTC VMDTR Montrouge — dès 596€",
     "description": "École T3P, centre agréé à Montrouge pour Taxi, VTC et moto-taxi. 990 € en salle ou 596 € en ligne hors pratique, premier examen inclus.",
-    "h1": "Formation Taxi, VTC et VMDTR à Montrouge ou en ligne, dès 596 €"
+    "h1": "Formation Taxi, VTC et moto-taxi à Montrouge ou en ligne, dès 596 €"
   },
   "/formations": {
     "title": "Formations Taxi VTC VMDTR | ECOLE T3P",
     "description": "Formations Taxi, VTC et VMDTR : initiale 990 € en salle à Montrouge ou 596 € en ligne, passerelle 665 € en salle ou 396 € en ligne, continue dès 170 €.",
-    "h1": "Nos formations Taxi, VTC et VMDTR à Montrouge"
+    "h1": "Nos formations Taxi, VTC et moto-taxi à Montrouge"
   },
   "/formations/taxi": {
     "title": "Formation Taxi à Montrouge 990 € ou en ligne 596 €",
@@ -37,17 +37,17 @@
   "/formations/renouvellement": {
     "title": "Formation continue Taxi VTC VMDTR à Montrouge, dès 170€",
     "description": "Choisissez votre formation continue et réservez votre session à Montrouge : VTC 170 €, Taxi 250 €, VMDTR 250 €. 14 h, attestation remise le jour même.",
-    "h1": "Choisissez et réservez votre formation continue VTC, Taxi ou VMDTR"
+    "h1": "Choisissez et réservez votre formation continue VTC, Taxi ou moto-taxi"
   },
   "/formations/continue-vmdtr": {
     "title": "Formation Continue VMDTR 14h Montrouge — 250€ | ECOLE T3P",
     "description": "Formation continue VMDTR (moto-taxi) de 14 h à Montrouge pour renouveler votre carte professionnelle. 250 €, attestation remise le jour même, centre agréé.",
-    "h1": "Formation continue VMDTR (moto-taxi) pour renouveler votre carte pro"
+    "h1": "Formation continue moto-taxi pour renouveler votre carte pro"
   },
   "/passerelle-vtc-taxi": {
     "title": "Passerelle VTC Taxi VMDTR — dès 396€ | ECOLE T3P",
     "description": "Déjà chauffeur VTC, Taxi ou VMDTR ? Préparez une seconde carte pro : passerelle à 665 € en salle à Montrouge ou 396 € en ligne, frais d'examen inclus.",
-    "h1": "Passerelle VTC, Taxi ou VMDTR : préparez une seconde carte pro"
+    "h1": "Passerelle VTC, Taxi ou moto-taxi : préparez une seconde carte pro"
   },
   "/stage-recuperation-points": {
     "title": "Stage Récupération de Points Montrouge 92 | ECOLE T3P",

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { BrowserRouter } from "react-router-dom";
 import Index from "@/pages/Index";
 import { HelmetProvider } from "react-helmet-async";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchPublicSessions, type PublicSession } from "@/lib/publicSessions";
 import Storefront from "./Storefront";
 import { planningProject, planningSearch } from "./entry";
@@ -102,7 +102,7 @@ it("un refus de dossier clos ouvre les choix admissibles, sans choisir ni saisir
 it("un lien partagé conserve projet, métier, rythme et campagne à la réouverture", async () => {
   const taxiMoto = { ...evening, id: "moto", formations: { ...evening.formations, category: "vmdtr" } };
   await load("/?utm_source=exemple", [morning, taxiMoto]);
-  click("Devenir taxi moto");
+  click("Devenir moto-taxi");
   click("Voir les dates du soir · Première carte Moto-taxi");
   const path = window.location.href;
   expect(path).toContain("?utm_source=exemple&objectif=premiere-carte&metier=vmdtr&rythme=soir#planning");
@@ -184,7 +184,7 @@ it("synchronise le lien et le choix d’horaire avec la navigation réelle de l�
 
 it("conserve le raccourci moto-taxi avant même le choix d’un horaire", async () => {
   await load("/?utm_source=exemple");
-  click("Devenir taxi moto");
+  click("Devenir moto-taxi");
   const path = window.location.href;
   expect(path).toContain("?utm_source=exemple&objectif=premiere-carte&metier=vmdtr#formules");
   cleanup();
@@ -245,4 +245,91 @@ it("n’invente aucun échéancier pour un tarif à confirmer", async () => {
   click("Comparer les prix · Première carte VTC · Le soir");
   expect(screen.getByRole("dialog")).toHaveTextContent("Demandez le tarif");
   expect(dialog().queryByText("J’ai déjà un devis")).toBeNull();
+});
+
+describe("V6.3 · parcours et tarifs de la vitrine", () => {
+  const renewal = (job: string, price: number): PublicSession => ({
+    ...morning, id: "stage-" + job,
+    start_date: "2027-01-21", end_date: "2027-01-22", end_time: "17:30",
+    formations: { title: "Formation continue", category: "continue-" + job, price },
+  });
+  const calendar = () => within(screen.getByRole("region", { name: "Prochaines sessions" }));
+  const hero = () => document.querySelector(".v52-hero")!;
+
+  it.each([["taxi", "Taxi", 250], ["vtc", "VTC", 170], ["vmdtr", "Moto-taxi", 250]] as const)(
+    "utilise le même métier et le même tarif dans le bandeau, la session et la demande %s",
+    async (job, label, price) => {
+      const rows = [evening, renewal(job, price)];
+      await load("/", rows);
+      click("Je renouvelle ma carte");
+      fireEvent.click(dialog().getByRole("button", { name: label }));
+      click("Voir les sessions · " + label);
+      const path = window.location.href;
+      for (const reload of [false, true]) {
+        if (reload) { cleanup(); await load(path, rows); }
+        expect(hero()).toHaveTextContent("Renouvelez votre carte");
+        expect(hero().querySelector("h1 span")).toHaveTextContent(label);
+        expect(hero()).toHaveTextContent(price + " €");
+        expect(hero()).toHaveTextContent("14 h");
+        expect(hero()).not.toHaveTextContent(/990|596|examen|conduite|Alma/i);
+        expect(document.getElementById("formules")).toBeNull();
+        expect(document.getElementById("planning")).toHaveTextContent(price + " €");
+        fireEvent.click(calendar().getByRole("button", { name: /Demander une place · Stage/ }));
+        expect(screen.getByRole("dialog")).toHaveTextContent("Renouvellement " + label);
+        expect(screen.getByRole("dialog")).toHaveTextContent(price + " €");
+        click("Fermer la fenêtre");
+      }
+    },
+  );
+
+  it("affiche le prix spécifique d’un stage puis revient à la formation initiale", async () => {
+    await load("/?objectif=renouvellement&metier=taxi#planning", [{ ...renewal("taxi", 250), price_override: 215 }]);
+    expect(hero()).toHaveTextContent("215 €");
+    expect(hero()).not.toHaveTextContent("250 €");
+    fireEvent.click(calendar().getByRole("button", { name: "Toutes les formations" }));
+    expect(window.location.search).toBe("");
+    expect(hero()).toHaveTextContent("990 € en salle");
+    expect(document.getElementById("formules")).toBeVisible();
+  });
+
+  it("conserve un métier seul, la famille puis le rythme en vue générale après rechargement", async () => {
+    await load("/?utm_source=exemple#planning");
+    const reload = async () => {
+      const path = window.location.href;
+      cleanup();
+      await load(path);
+      expect(window.location.search).toContain("utm_source=exemple");
+    };
+    fireEvent.click(calendar().getByRole("button", { name: "Taxi" }));
+    await reload();
+    expect(calendar().getByRole("button", { name: "Taxi" })).toHaveAttribute("aria-pressed", "true");
+    expect(calendar().getByRole("button", { name: "Tous" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(calendar().getByText("Modifier"));
+    fireEvent.click(calendar().getByRole("button", { name: "Soir" }));
+    await reload();
+    expect(calendar().getByText("Formation initiale · Soir")).toBeVisible();
+    expect(calendar().getByRole("button", { name: "Taxi" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(calendar().getByRole("button", { name: "Toutes les formations" }));
+    expect(window.location.search).toBe("?utm_source=exemple");
+    click("Voir les dates · Mobilité Taxi");
+    await reload();
+    expect(calendar().getByRole("group", { name: "Département de mobilité" })).toBeVisible();
+    expect(hero()).toHaveTextContent("440 €");
+  });
+
+  it("conserve le menu commun et une seule rangée de raccourcis sur la page publique", async () => {
+    window.history.replaceState(null, "", "/");
+    vi.mocked(fetchPublicSessions).mockResolvedValue([renewal("taxi", 250)]);
+    await act(async () => { render(<BrowserRouter><HelmetProvider><Index /></HelmetProvider></BrowserRouter>); });
+    expect(screen.queryByRole("navigation", { name: "Accès rapides" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Trouver ma formation" })).toBeVisible();
+    click("Voir les sessions");
+    fireEvent.click(calendar().getByRole("button", { name: "Taxi" }));
+    expect(window.location.search).toBe("?metier=taxi");
+    click("Je renouvelle ma carte");
+    click("Voir les sessions · Taxi");
+    expect(hero()).toHaveTextContent("250 €");
+    expect(window.location.search).toBe("?objectif=renouvellement&metier=taxi");
+    expect(insert).not.toHaveBeenCalled();
+  });
 });

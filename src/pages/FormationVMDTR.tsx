@@ -9,14 +9,14 @@ import agrements from "@/data/agrements.json";
 const FormationVMDTR = () => (
   <FormationPageTemplate
     title="Formation moto-taxi à Montrouge 990 € ou en ligne 596 €"
-    description="Formation VMDTR (taxi moto) agréée Préfecture à Montrouge (92). En salle à 990 € ou théorie en ligne à 596 €. Premier examen CMA inclus, pratique sur devis en ligne."
+    description="Formation Moto-taxi (VMDTR) agréée Préfecture à Montrouge (92). En salle à 990 € ou théorie en ligne à 596 €. Premier examen CMA inclus, pratique sur devis en ligne."
     canonical="https://ecolet3p.fr/formations/vmdtr"
     heroImage={heroImageVMDTR}
     heroImageWebp={heroImageVMDTRWebp}
     badge="Formation VMDTR"
     badgeIcon={Bike}
     heading="Formation moto-taxi à Montrouge (990 €) ou en ligne (596 €)"
-    subheading={`En salle à ${tarifs.initiale} €, 5 journées ou 10 soirées avec 2 h de conduite et le véhicule d’examen. En ligne à ${t3pCampus.prixFormationEnLigne} €, la pratique est sur devis. La théorie et le premier examen sont inclus dans les deux formules.`}
+    subheading="VMDTR signifie « véhicule motorisé à deux ou trois roues ». En salle, les 5 journées ou 10 soirées incluent 2 h de conduite et la moto d’examen. En ligne, la pratique est sur devis. La théorie et le premier examen sont inclus dans les deux formules."
     duration="Journée ou soir, en salle"
     price={tarifs.initiale}
     thirdTag={{ icon: Award, label: `Agrément VMDTR n° ${agrements.vmdtr}` }}

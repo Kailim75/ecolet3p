@@ -61,7 +61,7 @@ const practiceQuote = "pratique-en-ligne";
 const formationChoices = [
   { id: "taxi", label: "Taxi", price: "990€", icon: CarTaxiFront },
   { id: "vtc", label: "VTC", price: "990€", icon: Car },
-  { id: "vmdtr", label: "Taxi-moto (VMDTR)", price: "990€", icon: Bike },
+  { id: "vmdtr", label: "Moto-taxi", price: "990€", icon: Bike },
   { id: "continue", label: "Formation continue", price: "170€ à 250€", icon: RefreshCw },
   { id: "passerelle", label: "Passerelle", price: "665 €", icon: ArrowLeftRight },
   { id: "mobilite-taxi", label: "Mobilité Taxi", price: "440 €", icon: MapPin },
@@ -331,7 +331,7 @@ const Contact = () => {
                 <SeoH1Text path="/contact" />
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted-foreground md:text-lg">
-                Une question sur nos formations Taxi, VTC, VMDTR ou sur votre renouvellement de carte ?
+                Une question sur nos formations Taxi, VTC, moto-taxi ou sur votre renouvellement de carte ?
                 Notre équipe vous répond rapidement par téléphone, email ou WhatsApp.
               </p>
 

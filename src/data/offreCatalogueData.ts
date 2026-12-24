@@ -181,7 +181,7 @@ export const formationsPasserelles: FormationOffer[] = [
   {
     id: "passerelle-taxi",
     title: "Passerelle Taxi",
-    subtitle: "Pour les VTC/VMDTR voulant devenir Taxi",
+    subtitle: "Pour les VTC/Moto-taxi voulant devenir Taxi",
     price: tarifs.passerelle,
     duration: `${tarifs.dureePasserelleTaxiHeures} heures`,
     durationHours: tarifs.dureePasserelleTaxiHeures,
@@ -194,7 +194,7 @@ export const formationsPasserelles: FormationOffer[] = [
   {
     id: "passerelle-vtc",
     title: "Passerelle VTC",
-    subtitle: "Pour les Taxi/VMDTR voulant devenir VTC",
+    subtitle: "Pour les Taxi/Moto-taxi voulant devenir VTC",
     price: tarifs.passerelle,
     duration: `${tarifs.dureePasserelleHeures} heures`,
     durationHours: tarifs.dureePasserelleHeures,
@@ -207,7 +207,7 @@ export const formationsPasserelles: FormationOffer[] = [
   {
     id: "passerelle-vmdtr",
     title: "Passerelle VMDTR",
-    subtitle: "Pour les Taxi/VTC voulant devenir VMDTR",
+    subtitle: "Pour les Taxi/VTC voulant devenir Moto-taxi",
     price: tarifs.passerelle,
     duration: `${tarifs.dureePasserelleHeures} heures`,
     durationHours: tarifs.dureePasserelleHeures,

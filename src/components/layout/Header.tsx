@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { activeProject, courseHome, withCampaign } from "@/components/formations/courseLinks";
+import { activeProject, withCampaign } from "@/components/formations/courseLinks";
+import CallbackLink from "./CallbackLink";
 import { contact, directLinks, firstCard, mainCta, more, renewal, siteNav } from "./siteNav";
 
 // Inline SVG icons to avoid lucide-react bundle on critical path
@@ -44,6 +45,7 @@ const chip =
 /** Sur l’accueil, le rappel s’ouvre dans la page avec le projet en cours. */
 const Header = ({ onCallback }: { onCallback?: () => void }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
   const location = useLocation();
@@ -63,14 +65,20 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
   // Les liens internes gardent les paramètres de campagne, jamais de donnée personnelle.
   const to = (path: string) =>
     pathname === "/" && path.startsWith("/#") ? { search, hash: path.slice(1) } : withCampaign(path, search);
-  const callback = courseHome(search, activeProject(pathname, search)) + "#rappel";
+  const project = activeProject(pathname, search);
+  function closeMenuForCallback() {
+    setIsMenuOpen(false);
+    return menuButton.current;
+  }
   const callbackButton = (extra = "") =>
     onCallback ? (
       <button type="button" className={cta + extra} onClick={() => { setIsMenuOpen(false); onCallback(); }}>
         {mainCta}
       </button>
     ) : (
-      <Link className={cta + extra} to={callback}>{mainCta}</Link>
+      <CallbackLink className={cta + extra} project={project} onOpen={isMenuOpen ? closeMenuForCallback : undefined}>
+        {mainCta}
+      </CallbackLink>
     );
 
   return (
@@ -161,6 +169,7 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
               <span className="hidden sm:block">{callbackButton()}</span>
               <button
                 type="button"
+                ref={menuButton}
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
                 className="w-11 h-11 flex items-center justify-center text-white"
                 aria-expanded={isMenuOpen}

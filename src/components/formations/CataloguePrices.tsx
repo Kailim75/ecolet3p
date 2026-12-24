@@ -18,7 +18,7 @@ const prices = [
     inPerson: true,
   },
   {
-    title: "Initiale taxi moto",
+    title: "Initiale Moto-taxi",
     format: "5 jours ou 10 soirées",
     total: tarifs.initiale,
     href: "/formations/vmdtr",
@@ -32,7 +32,7 @@ const prices = [
   },
   {
     title: "Passerelle T3P",
-    format: `${tarifs.dureePasserelleHeures} h vers VTC ou taxi moto, ${tarifs.dureePasserelleTaxiHeures} h vers Taxi`,
+    format: `${tarifs.dureePasserelleHeures} h vers VTC ou Moto-taxi, ${tarifs.dureePasserelleTaxiHeures} h vers Taxi`,
     total: tarifs.passerelle,
     href: "#passerelles",
   },
@@ -49,7 +49,7 @@ const prices = [
     href: "/formations/continue-taxi",
   },
   {
-    title: "Renouvellement taxi moto",
+    title: "Renouvellement Moto-taxi",
     format: `${tarifs.dureeContinueHeures} h`,
     total: tarifs.continueVMDTR,
     href: "/formations/continue-vmdtr",

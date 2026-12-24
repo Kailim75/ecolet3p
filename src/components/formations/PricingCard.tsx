@@ -1,3 +1,4 @@
+import { courseLabel } from "./courseLinks";
 import { Euro, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import AlmaPaymentButton from "./AlmaPaymentButton";
@@ -23,7 +24,7 @@ const PricingCard = ({ title, offerId, price, duration, features, examFees, onRe
         POPULAIRE
       </div>
 
-      <h3 className="text-xl font-bold text-foreground mb-1">{title}</h3>
+      <h3 className="text-xl font-bold text-foreground mb-1">{courseLabel(title)}</h3>
       <p className="text-sm text-muted-foreground mb-6">Durée : {duration}</p>
 
       <div className="mb-6">

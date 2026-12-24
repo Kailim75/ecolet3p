@@ -237,7 +237,7 @@ const Formations = () => {
         <div className="container-custom">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-10">
             <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Formations initiales</h2>
-            <p className="text-muted-foreground max-w-2xl">Obtenez votre carte professionnelle Taxi, VTC ou VMDTR. En salle à Montrouge, en journée ou en soirée.</p>
+            <p className="text-muted-foreground max-w-2xl">Obtenez votre carte professionnelle Taxi, VTC ou Moto-taxi. En salle à Montrouge, en journée ou en soirée.</p>
           </motion.div>
 
           {/* Soirée */}

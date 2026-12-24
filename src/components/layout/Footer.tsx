@@ -11,7 +11,7 @@ import "./HomeFooter.css";
 const siloFormationsInitiales = [
   { name: "Formation VTC — 990€", path: "/formations/vtc" },
   { name: "Formation Taxi — 990€", path: "/formations/taxi" },
-  { name: "Formation VMDTR Moto-Taxi", path: "/formations/vmdtr" },
+  { name: "Formation Moto-taxi", path: "/formations/vmdtr" },
   { name: "Passerelle Taxi ↔ VTC", path: "/passerelle-vtc-taxi" },
   { name: "Préparation en ligne à l’examen", path: "/preparation-examen-en-ligne" },
   // T3P Campus, l'autre site de l'école : un lien depuis chaque page, pour
@@ -25,7 +25,7 @@ const siloServices = [
   { name: "Guide renouvellement →", path: "/formations/renouvellement" },
   { name: "Renouvellement VTC", path: "/formations/continue-vtc" },
   { name: "Renouvellement Taxi", path: "/formations/continue-taxi" },
-  { name: "Renouvellement VMDTR", path: "/formations/continue-vmdtr" },
+  { name: "Renouvellement Moto-taxi", path: "/formations/continue-vmdtr" },
   { name: "Mobilité Taxi · Paris et Hauts-de-Seine", path: "/formations/mobilite" },
   { name: "Récupération de points", path: "/stage-recuperation-points" },
   { name: "Accessibilité PMR", path: "/formation-accessibilite-pmr" },
@@ -39,8 +39,8 @@ const siloServices = [
 const siloBlog = [
   { name: "Devenir chauffeur VTC 2026", path: "/blog/comment-devenir-chauffeur-vtc-2026" },
   { name: "Devenir chauffeur Taxi 2026", path: "/blog/comment-devenir-chauffeur-taxi-2026" },
-  { name: "VMDTR : guide du moto-taxi", path: "/blog/formation-vmdtr-2026-devenir-conducteur-moto-taxi" },
-  { name: "VTC vs Taxi vs VMDTR 2026", path: "/blog/vtc-taxi-vmdtr-2026-quel-metier-choisir" },
+  { name: "Guide du moto-taxi", path: "/blog/formation-vmdtr-2026-devenir-conducteur-moto-taxi" },
+  { name: "VTC, Taxi ou Moto-taxi en 2026", path: "/blog/vtc-taxi-vmdtr-2026-quel-metier-choisir" },
   { name: "Financement formation T3P", path: "/blog/facilites-paiement-formation-taxi-vtc" },
   { name: "Tous les articles →", path: "/blog" },
 ];

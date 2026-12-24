@@ -62,7 +62,7 @@ const formations = [
   },
   {
     id: "vmdtr",
-    label: "Renouvellement VMDTR",
+    label: "Renouvellement Moto-taxi",
     icon: Bike,
     color: "#1B4332",
     bgColor: "rgba(27,67,50,0.08)",
@@ -70,7 +70,7 @@ const formations = [
     duration: "14h",
     format: "2 jours",
     path: "/formations/continue-vmdtr",
-    badge: "Formation Continue VMDTR",
+    badge: "Formation continue Moto-taxi",
     highlights: [
       "Réglementation moto-taxi 2026",
       "Sécurité & équipements obligatoires",
@@ -78,8 +78,8 @@ const formations = [
       "Législation spécifique VMDTR",
       "Attestation le jour même",
     ],
-    description: "Obligatoire tous les 5 ans. Maintien de la carte professionnelle VMDTR.",
-    cta: "Réserver ma place VMDTR",
+    description: "Obligatoire tous les 5 ans. Maintien de la carte professionnelle Moto-taxi (VMDTR).",
+    cta: "Réserver ma place Moto-taxi",
   },
 ];
 
@@ -328,10 +328,10 @@ const FormationRenouvellement = () => {
         <div className="container-custom">
           <div className="text-center mb-10">
             <h2 className="section-title mb-3">Tableau comparatif</h2>
-            <p className="section-subtitle mx-auto">VTC vs Taxi vs VMDTR — les différences en un coup d'œil</p>
+            <p className="section-subtitle mx-auto">Comparez les stages VTC, Taxi et Moto-taxi</p>
           </div>
 
-          <p className="md:hidden max-w-4xl mx-auto text-xs text-muted-foreground text-right mb-2">Faites glisser le tableau pour voir la colonne VMDTR →</p>
+          <p className="md:hidden max-w-4xl mx-auto text-xs text-muted-foreground text-right mb-2">Faites glisser le tableau pour voir la colonne Moto-taxi →</p>
           <div className="max-w-4xl mx-auto overflow-x-auto rounded-xl border border-border shadow-sm">
             <table className="w-full bg-card text-sm">
               <thead>
@@ -339,7 +339,7 @@ const FormationRenouvellement = () => {
                   <th className="text-left px-5 py-4 text-white font-semibold">Critère</th>
                   <th className="text-center px-5 py-4 text-white font-semibold">VTC</th>
                   <th className="text-center px-5 py-4 text-white font-semibold">Taxi</th>
-                  <th className="text-center px-5 py-4 text-white font-semibold">VMDTR</th>
+                  <th className="text-center px-5 py-4 text-white font-semibold">Moto-taxi</th>
                 </tr>
               </thead>
               <tbody>
@@ -494,7 +494,7 @@ const FormationRenouvellement = () => {
             {[
               { title: "Formation initiale VTC", desc: "Obtenez votre première carte professionnelle VTC — 990€ en salle, 596€ en ligne", path: "/formations/vtc" },
               { title: "Formation initiale Taxi", desc: "Obtenez votre première carte professionnelle Taxi — 990€ en salle, 596€ en ligne", path: "/formations/taxi" },
-              { title: "Formation initiale VMDTR", desc: "Obtenez votre première carte professionnelle VMDTR — 990€ en salle, 596€ en ligne", path: "/formations/vmdtr" },
+              { title: "Formation initiale Moto-taxi", desc: "Obtenez votre première carte professionnelle VMDTR — 990€ en salle, 596€ en ligne", path: "/formations/vmdtr" },
               { title: "Passerelle VTC ↔ Taxi", desc: "Préparez l’examen pour une seconde carte professionnelle — 665€", path: "/passerelle-vtc-taxi" },
               { title: "Stage récupération de points", desc: "Récupérez jusqu'à 4 points sur votre permis de conduire", path: "/stage-recuperation-points" },
               { title: "Formation accessibilité PMR", desc: "Obligatoire pour transporter des personnes à mobilité réduite", path: "/formation-accessibilite-pmr" },

@@ -107,6 +107,7 @@ function expectConfirmation() {
 
 it("simule une demande de dates en une étape avec les quatre coordonnées obligatoires", () => {
   show({ type: "alert", project: selection.project, month: "2027-03" });
+  expect(screen.queryByText(/Préparez votre/)).not.toBeInTheDocument();
   expectEmptyContact();
   expect(screen.getAllByRole("textbox")).toHaveLength(4);
   expect(screen.queryByLabelText(/Mois souhaité/)).not.toBeInTheDocument();
@@ -274,6 +275,8 @@ it("la reprise en ligne rappelle la prestation et les frais sans nouveau tarif",
 it("revalide la dernière place et empêche un double envoi", async () => {
   vi.mocked(fetchPublicSessions).mockResolvedValueOnce([{ ...selection.row, current_participants: 12 }]);
   show({ type: "place", selection });
+  expect(screen.getByText("Préparez votre adresse postale.")).toBeVisible();
+  expect(screen.queryByText(/carte professionnelle/i)).not.toBeInTheDocument();
   fillContact();
   fillAddress();
   const submit = screen.getByRole("button", { name: "Demander une place" });
@@ -419,6 +422,17 @@ it.each([
   expectConfirmation();
 });
 
+it.each([
+  { kind: "renew", job: "taxi" },
+  { kind: "renew", job: "vtc" },
+  { kind: "mobility", job: "taxi", sector: "75" },
+] as const)("prévient avant la saisie des huit coordonnées pour $kind $job", (project) => {
+  show({ type: "place", selection: { ...selection, project } });
+  expect(screen.getAllByRole("textbox")).toHaveLength(8);
+  expect(screen.getByRole("group", { name: /Préparez votre carte professionnelle et votre adresse postale/ }))
+    .toContainElement(contactField("Nom"));
+});
+
 it("exige le numéro de carte pour une FCO et conserve ses zéros initiaux", async () => {
   const row = { ...selection.row, formations: { title: "FCO Taxi", category: "continue-taxi", price: 239 } };
   vi.mocked(fetchPublicSessions).mockResolvedValueOnce([row]);
@@ -444,6 +458,7 @@ it.each([
   { kind: "renew", job: "vmdtr" },
 ] as const)("garde les quatre coordonnées pour $kind $job", (project) => {
   show({ type: "place", selection: { ...selection, project } });
+  expect(screen.queryByText(/Préparez votre/)).not.toBeInTheDocument();
   expectEmptyContact();
   expect(screen.getAllByRole("textbox")).toHaveLength(4);
 });

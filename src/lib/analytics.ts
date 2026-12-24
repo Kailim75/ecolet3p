@@ -11,6 +11,7 @@ import { readCookieConsent, type CookiePreferences } from "@/lib/cookieConsent";
  * Refus total : aucune balise n'est chargée, rien n'est envoyé.
  */
 const GTM_ID = "GTM-KRJWD5VH";
+const GA4_ID = "G-132135YEV7";
 const GTM_SCRIPT_ID = "t3p-gtm-script";
 const GOOGLE_ADS_ID = "AW-18546542995";
 const GTAG_SCRIPT_ID = "t3p-gtag-script";
@@ -258,9 +259,15 @@ export const analytics = {
     trackEvent('formation_cta_click', 'Formations', formationName);
   },
 
-  // Pre-registration
-  trackPreRegistrationStart: (formationName: string) => {
-    trackEvent('preregistration_start', 'Pre-Registration', formationName);
+  // Le conteneur ne relaie pas cet événement personnalisé. Cibler uniquement la
+  // propriété GA4 existante, sans ajouter de balise ni utiliser le form_start automatique.
+  trackPreRegistrationStart: (formName: string) => {
+    if (!isGAEnabled() || readCookieConsent()?.analytics !== true || typeof window.gtag !== "function") return;
+    window.gtag("event", "preregistration_start", {
+      send_to: GA4_ID,
+      event_category: "Forms",
+      event_label: formName,
+    });
   },
 
   trackPreRegistrationComplete: (formationName: string) => {
