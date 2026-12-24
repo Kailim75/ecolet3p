@@ -293,3 +293,23 @@ it("présente les dates et la confirmation CMA en Moto-taxi sans modifier le tit
   expect(dialog).not.toHaveTextContent("VMDTR");
   expect(moto.formations.title).toBe("Formation VMDTR");
 });
+
+it.each([
+  ["taxi", FormationTaxi, "Territoire et réglementation locale", "gestion spécifique au taxi", "LEGIARTI000049335667"],
+  ["vmdtr", FormationVMDTR, "Réglementation VMDTR et sécurité à moto", "développement commercial spécifiques au VMDTR", "LEGIARTI000049335664"],
+] as const)("sépare les 5 modules communs des 2 spécifiques sur la fiche initiale %s", async (job, Page, first, second, article) => {
+  vi.mocked(fetchPublicSessions).mockResolvedValue([]);
+  render(<MemoryRouter initialEntries={["/formations/" + job]}><Page /></MemoryRouter>);
+  await screen.findByText("Aucune session publiée pour le moment.");
+  const panel = within(document.querySelector<HTMLElement>("#programme")!);
+  const common = panel.getByRole("group", { name: "5 modules communs" });
+  const special = panel.getByRole("group", { name: /2 modules spécifiques/ });
+  expect(within(common).getAllByRole("heading")).toHaveLength(5);
+  expect(within(special).getAllByRole("heading")).toHaveLength(2);
+  expect(common).toHaveTextContent("Français");
+  expect(common).toHaveTextContent("Anglais de niveau A2");
+  expect(special).toHaveTextContent(first);
+  expect(special).toHaveTextContent(second);
+  expect(screen.getByRole("link", { name: /épreuves écrites .*Légifrance/ }).getAttribute("href")).toContain(article);
+  expect(document.body).not.toHaveTextContent(/Premium|1\s?190\s?€|Depuis 2014/i);
+});

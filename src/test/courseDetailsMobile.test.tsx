@@ -23,10 +23,10 @@ afterEach(() => {
 });
 
 it.each([
-  ["VTC", FormationVTC, "Statut VTC"],
-  ["Taxi", FormationTaxi, "Statut du taxi"],
-  ["VMDTR", FormationVMDTR, "Statut moto-taxi"],
-] as const)("permet de déplier les détails %s sans masquer le prix, les dates ni les prérequis", (_, Page, topic) => {
+  ["VTC", FormationVTC, "Statut VTC", /^Le cadre réglementaire/],
+  ["Taxi", FormationTaxi, "Repérage des gares, des aéroports et des lieux d’intérêt", "Carte professionnelle et licence de taxi"],
+  ["VMDTR", FormationVMDTR, "Réservation préalable et interdiction de la maraude", "La réservation en moto-taxi"],
+] as const)("permet de déplier les détails %s sans masquer le prix, les dates ni les prérequis", (_, Page, topic, guideTitle) => {
   vi.stubGlobal("innerWidth", 390);
   vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
   render(<MemoryRouter><Page /></MemoryRouter>);
@@ -43,7 +43,7 @@ it.each([
   fireEvent.click(panel.querySelector("summary")!);
   expect(subject).toBeVisible();
   expect(screen.getByText(/Tronc commun — 5 épreuves/).closest("details")).not.toHaveAttribute("open");
-  const guide = screen.getByText(/^Le cadre réglementaire/).closest("details")!;
+  const guide = screen.getByText(guideTitle).closest("details")!;
   expect(guide.querySelector("p")).not.toBeVisible();
   fireEvent.click(guide.querySelector("summary")!);
   expect(guide.querySelector("p")).toBeVisible();
@@ -53,6 +53,6 @@ it.each([
   vi.stubGlobal("innerWidth", 768);
   render(<MemoryRouter><Page /></MemoryRouter>);
   expect(screen.getByText(topic)).toBeVisible();
-  expect(screen.getByText(/^Le cadre réglementaire/).closest("details")).toBeNull();
+  expect(screen.getByText(guideTitle).closest("details")).toBeNull();
   expect(screen.getByText(/Tronc commun — 5 épreuves/).closest("details")).toBeNull();
 });
