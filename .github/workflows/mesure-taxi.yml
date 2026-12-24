@@ -26,4 +26,8 @@ jobs:
         run: |
           npm install --prefix .github/mesure --no-fund --no-audit --ignore-scripts lighthouse@13 puppeteer-core@24
           google-chrome --version
-          CHROME_PATH="$(command -v google-chrome)" node .github/mesure/taxi.mjs
+          export CHROME_PATH="$(command -v google-chrome)"
+          node .github/mesure/taxi.mjs
+          for job in vtc taxi vmdtr; do
+            node .github/mesure/taxi.mjs "$job"
+          done

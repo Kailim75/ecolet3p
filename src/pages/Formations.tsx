@@ -198,7 +198,7 @@ const Formations = () => {
         <div className="container-custom">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-8 text-center">
             <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Tarifs en un coup d'œil</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">Les formations initiales et passerelles en salle comprennent le premier examen, 2 h de conduite et le véhicule d’examen.</p>
+            <p className="text-muted-foreground max-w-2xl mx-auto">Première carte en salle, premier examen compris. Conduite et véhicule d’examen inclus. Les passerelles en salle comprennent le premier examen, 2 h de conduite et le véhicule d’examen.</p>
           </motion.div>
           <motion.div
             initial={{ opacity: 0, y: 20 }}

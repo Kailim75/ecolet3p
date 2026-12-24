@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PublicSession } from "@/lib/publicSessions";
 import type { Project } from "./types";
-import { canRequest, deadline, parisTime, recommend } from "./schedule";
+import { canRequest, deadline, parisTime, recommend, upcoming } from "./schedule";
 import Calendar from "./Calendar";
 
 const now = new Date("2026-12-19T13:00:00+01:00");
@@ -39,6 +39,30 @@ describe("Règles partagées du calendrier et du guide", () => {
     expect(canRequest(february, true, new Date("2027-01-22T11:00:00Z"))).toBe(true);
     expect(canRequest(february, true, new Date("2027-02-08T17:00:00Z"))).toBe(false);
     expect(parisTime(new Date("2027-05-01T22:00:00Z"))).toBe("2027-05-02 00:00");
+  });
+
+  it.each(["vtc", "taxi", "vmdtr"])("ferme la première carte %s à minuit à Paris, même en soirée", (job) => {
+    const row = session("soir", "2027-02-08", job);
+    const veille = new Date("2027-02-07T22:59:59Z");
+    const jour = new Date("2027-02-07T23:00:00Z");
+    expect(upcoming(row, veille)).toBe(true);
+    expect(canRequest(row, false, veille)).toBe(false); // clôture CMA passée
+    expect(canRequest(row, true, veille)).toBe(true);
+    expect(canRequest({ ...row, current_participants: 10 }, true, veille)).toBe(false);
+    expect(upcoming(row, jour)).toBe(false);
+    expect(canRequest(row, true, jour)).toBe(false);
+  });
+
+  it("applique la veille en heure d’été, sans fermer les autres parcours", () => {
+    const row = session("été", "2027-07-12");
+    const jour = new Date("2027-07-11T22:00:00Z");
+    expect(deadline(row)).toBeUndefined();
+    expect(canRequest(row, false, new Date("2027-07-11T21:59:59Z"))).toBe(true);
+    expect(canRequest(row, false, jour)).toBe(false);
+    expect(recommend([row], vtc, row.id, jour)).toBeUndefined();
+    for (const category of ["passerelle-vtc", "continue-taxi", "mobilite-taxi"]) {
+      expect(canRequest(session("autre", row.start_date, category), false, jour)).toBe(true);
+    }
   });
 
   it("ne réserve janvier qu’aux inscrits et garde mars quand l’élève le sélectionne", () => {

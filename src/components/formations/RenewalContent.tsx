@@ -1,17 +1,16 @@
 import { memo, type ReactNode } from "react";
-import { ArrowUpRight, Check, ChevronDown, MapPin, Phone, Star } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
 import SiteFooter from "../layout/Footer";
 import { withCampaign } from "./courseLinks";
 import { renewalInfo } from "../../data/renewals";
 import type { Job } from "../preview52/types";
 import rates from "../../data/tarifs.json";
 import pages from "../../data/seoPages.json";
-import { avisGoogle, noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "../../lib/avis";
+import { Classroom, CourseTrust, CourseAccess } from "./CourseShared";
 import { getCanonicalUrl, SITE_URL } from "../../lib/siteConfig";
 
 const Footer = memo(SiteFooter);
 const hours = rates.dureeContinueHeures;
-const reviewDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" }).format(new Date(avisGoogle.releveLe));
 
 // Ce contenu sert au rendu React et à la version HTML produite par le build.
 // eslint-disable-next-line react-refresh/only-export-components
@@ -43,7 +42,7 @@ interface Props {
 }
 
 export default function RenewalContent({ job, schedule, callBack, contact, payment, search = "" }: Props) {
-  const { label, card, price, approval, proof } = renewalInfo(job);
+  const { label, card, price } = renewalInfo(job);
   const quiz = job === "vtc" ? "quiz corrigé" : "quiz";
   const internal = (path: string) => withCampaign(path, search);
   return (
@@ -57,17 +56,7 @@ export default function RenewalContent({ job, schedule, callBack, contact, payme
               <a className="vr-go" href="tel:+33188750555">Appeler pour les dates</a>
             </div>}
           </section>
-          <div className="vr-trust">
-            <a href={urlAvisGoogle} className="vr-rating">
-              <Star size={18} fill="currentColor" aria-hidden /><strong>{noteGoogle}/5</strong>
-              <span>{libelleAvisGoogle}</span><ArrowUpRight size={15} aria-hidden />
-            </a>
-            <span>Relevé du {reviewDate}</span>
-            <a href={proof}>Agrément {card} n° {approval}<ArrowUpRight size={15} aria-hidden /></a>
-          </div>
-          <nav aria-label="Sur cette fiche" className="vr-nav">
-            <a href="#sessions">Dates</a><a href="#tarifs">Tarifs</a><a href="#programme">Programme</a><a href="#acces">Accès</a><a href="#questions">Questions</a>
-          </nav>
+          <CourseTrust job={job} />
           <div className="vr-pair">
             <div>
               <h2>À qui s’adresse le stage ?</h2>
@@ -90,21 +79,7 @@ export default function RenewalContent({ job, schedule, callBack, contact, payme
 
         <RenewalProgram job={job} />
         <div className="vr-wrap">
-          <section id="acces" tabIndex={-1} className="vr-columns">
-            <div>
-              <p className="vr-eyebrow">Sur place</p>
-              <h2>Venir à l’école</h2>
-              <p><strong>3 rue Corneille, 92120 Montrouge</strong><br />Métro 4 · Mairie de Montrouge</p>
-              <a href="https://www.google.com/maps/search/?api=1&query=3+rue+Corneille+92120+Montrouge">Ouvrir l’itinéraire <ArrowUpRight size={16} aria-hidden /></a>
-            </div>
-            <div>
-              <h3>Accueil et accessibilité</h3>
-              <p>Vous êtes en situation de handicap ? Avant de vous déplacer, contactez l’école pour vérifier l’accès à la salle et les aménagements possibles avec l’équipe.</p>
-              <p>Du lundi au vendredi de 9 h 30 à 12 h 30 et de 13 h 30 à 18 h.</p>
-              <div className="vr-contacts">{contact ?? <a href="tel:+33188750555" data-contact="call" aria-label="Appeler l’école au 01 88 75 05 55"><Phone size={20} aria-hidden />01 88 75 05 55</a>}{callBack}</div>
-              <a href="mailto:montrouge@ecolet3p.fr">montrouge@ecolet3p.fr</a>
-            </div>
-          </section>
+          <CourseAccess contact={contact} callBack={callBack} />
           <RenewalQuestions job={job} />
           <div className="vr-end">
             <section><h2>Articles utiles</h2>
@@ -137,11 +112,7 @@ const RenewalHero = memo(function RenewalHero({ job }: { job: Job }) {
           <div className="vr-fee"><strong>{price} €</strong><span>2 jours · {hours} h en salle</span></div>
           <p className="vr-proof"><Check size={19} aria-hidden /> Attestation remise à la fin du stage</p>
         </div>
-        <figure>
-          <picture><source media="(max-width: 880px)" srcSet="/images/hero-formation-session-768.webp" />
-            <img src="/images/hero-formation-session-1200.webp" alt="Un formateur devant les élèves dans la salle de cours de Montrouge" width="1344" height="896" /></picture>
-          <figcaption><MapPin size={16} aria-hidden />3 rue Corneille, Montrouge</figcaption>
-        </figure>
+        <Classroom />
       </div>
     </section>
   );

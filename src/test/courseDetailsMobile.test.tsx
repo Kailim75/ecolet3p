@@ -10,7 +10,7 @@ vi.mock("@/components/layout/Layout", () => ({ default: ({ children }: { childre
 vi.mock("@/components/seo/DynamicSEOHead", () => ({
   default: () => null, useDynamicH1: (_path: string, heading: string) => heading,
 }));
-vi.mock("@/components/formations/FormationsSessionsSection", () => ({ default: () => <p>Planning public</p> }));
+vi.mock("@/hooks/usePublicSchedule", () => ({ usePublicSchedule: () => ({ status: "ready", rows: [], onRetry: vi.fn() }) }));
 vi.mock("@/components/formations/NextCMASessionBanner", () => ({ default: () => null }));
 vi.mock("@/components/formations/StepPreRegistrationForm", () => ({ default: () => null }));
 vi.mock("@/components/formations/AlmaPaymentButton", () => ({ default: () => null }));
@@ -32,7 +32,7 @@ it.each([
   render(<MemoryRouter><Page /></MemoryRouter>);
 
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/990 €.*596 €/);
-  expect(screen.getByText("Planning public")).toBeVisible();
+  expect(screen.getByText("Aucune session publiée pour le moment.")).toBeVisible();
   expect(screen.getByText("Conditions d'accès")).toBeVisible();
   expect(screen.getByText(/Les nouveaux frais d.examen CMA/)).toBeVisible();
   expect(screen.getByText(/Conditions d.admissibilité aux épreuves écrites/).closest("details")).toBeNull();

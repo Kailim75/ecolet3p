@@ -6,13 +6,19 @@ import puppeteer from 'puppeteer-core';
 import lighthouse from 'lighthouse';
 
 const root=path.resolve('dist');
-const route='/formations/continue-taxi';
+const category = process.argv[2] || 'continue-taxi';
+const initial = category!=='continue-taxi';
+const route='/formations/'+category;
 const mimes={html:'text/html; charset=utf-8',js:'application/javascript',css:'text/css',json:'application/json',svg:'image/svg+xml',ico:'image/x-icon',jpg:'image/jpeg',webp:'image/webp',png:'image/png',woff2:'font/woff2',txt:'text/plain'};
 const start=new Date(Date.now()+10*86400000).toISOString().slice(0,10);
 const end=new Date(Date.now()+11*86400000).toISOString().slice(0,10);
-const title="Formation continue Taxi";
-const session={id:'a1111111-1111-4111-8111-111111111111',start_date:start,end_date:end,start_time:'09:30:00',end_time:'17:30:00',max_participants:8,current_participants:0,location:'3 rue Corneille, 92120 Montrouge',price_override:null,web_mode:'presentiel',web_title:title,web_schedule:'09:30 – 12:30 / 13:30 – 17:30',formations:{title,category:'continue-taxi',price:250}};
+const title=initial ? ({taxi:"Formation Taxi",vtc:"Formation VTC",vmdtr:"Formation moto-taxi"})[category] : "Formation continue Taxi";
+const session={id:'a1111111-1111-4111-8111-111111111111',start_date:start,end_date:end,start_time:'09:30:00',end_time:'17:30:00',max_participants:8,current_participants:0,location:'3 rue Corneille, 92120 Montrouge',price_override:null,web_mode:'presentiel',web_title:title,web_schedule:'09:30 – 12:30 / 13:30 – 17:30',formations:{title,category,price:initial ? 990 : 250}};
 
+if (initial) {
+  session.start_date='2027-03-08';
+  session.end_date='2027-03-12';
+}
 const server=http.createServer((req,res)=>{
   let file=path.resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname);
   if (!file.startsWith(root+'/')||!fs.existsSync(file)) return res.writeHead(404).end();
@@ -29,7 +35,7 @@ await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const site='http://127.0.0.1:'+server.address().port;
 const scores=[];
 try {
-  for (let i=1;i<=5;i++){
+  for (let i=1;i<=(initial?1:5);i++){
     const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox','--lang=fr-FR']});
     try {
       const page=await browser.newPage();
@@ -42,7 +48,7 @@ try {
       await cdp.send('Fetch.enable',{patterns:[{urlPattern:'*/rest/v1/formation_sessions*'}]});
       cdp.on('Fetch.requestPaused', async({request,requestId})=>{
         const url=new URL(request.url);
-        if (!['GET','OPTIONS'].includes(request.method)||url.pathname!='/rest/v1/formation_sessions'||url.searchParams.get('formations.category')!=='eq.continue-taxi'){
+        if (!['GET','OPTIONS'].includes(request.method)||url.pathname!='/rest/v1/formation_sessions'||url.searchParams.get('formations.category')!=='eq.'+category){
           errors.push('Requête imprévue');
           return cdp.send('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'});
         }
@@ -62,10 +68,10 @@ try {
       const score=perf===null?null:Math.round(perf*100);
       const metric=name=>lhr.audits[name].numericValue;
       const valid=score!==null && !lhr.runtimeError && !errors.length && reads>0 && screen.h1?.includes(title) && screen.available?.includes('8 places') && screen.cta?.includes('Demander une place') && screen.date && screen.image;
-      console.log('MESURE',JSON.stringify({i,score,valid,accessibility:lhr.categories.accessibility.score,seo:lhr.categories.seo.score,lcp:metric('largest-contentful-paint'),tbt:metric('total-blocking-time'),cls:metric('cumulative-layout-shift'),bytes:metric('total-byte-weight'),lh:lhr.lighthouseVersion,bench:lhr.environment.benchmarkIndex,screen,errors,warnings:lhr.runWarnings}));
+      console.log('MESURE',JSON.stringify({category,i,score,valid,accessibility:lhr.categories.accessibility.score,seo:lhr.categories.seo.score,lcp:metric('largest-contentful-paint'),tbt:metric('total-blocking-time'),cls:metric('cumulative-layout-shift'),bytes:metric('total-byte-weight'),lh:lhr.lighthouseVersion,bench:lhr.environment.benchmarkIndex,screen,errors,warnings:lhr.runWarnings}));
       scores.push(valid?score:null);
     } finally { await browser.close(); }
   }
 } finally { server.close(); }
 console.log('RESULTAT',JSON.stringify(scores));
-if(scores.some(n=>n===null||n<90)) process.exitCode=1;
+if(scores.some(n=>n===null||(!initial && n<90))) process.exitCode=1;

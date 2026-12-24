@@ -36,6 +36,30 @@
       ]
     }
   ],
+  "vtc": {
+    "label": "VTC",
+    "modules": [
+      {
+        "title": "Développement commercial et gestion de l’activité VTC",
+        "topics": [
+          "Calcul du coût d’un trajet, fixation du prix et devis",
+          "Recherche de clients, relations avec les plateformes et fidélisation"
+        ]
+      },
+      {
+        "title": "Réglementation nationale de l’activité VTC",
+        "topics": [
+          "Statut VTC",
+          "Carte professionnelle et inscription de l’exploitant au registre des VTC",
+          "Réservation préalable, justificatifs et règles de prise en charge"
+        ]
+      }
+    ],
+    "source": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000049335667",
+    "conditions": "https://entreprendre.service-public.gouv.fr/vosdroits/F31027",
+    "pratique": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000035487758/",
+    "objectif": "Établir un devis, contrôler les justificatifs de réservation et organiser la prise en charge du client."
+  },
   "taxi": {
     "label": "Taxi",
     "modules": [
@@ -56,7 +80,9 @@
     ],
     "source": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000049335667",
     "conditions": "https://entreprendre.service-public.gouv.fr/vosdroits/F21907",
-    "pratique": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000034379046"
+    "pratique": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000035487758/",
+    "secours": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000034389424",
+    "objectif": "Déterminer où prendre en charge un client, choisir l’itinéraire et facturer la course au tarif réglementé."
   },
   "vmdtr": {
     "label": "moto-taxi (VMDTR)",
@@ -81,8 +107,9 @@
       }
     ],
     "source": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000049335664/",
-    "conditions": "https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000023086525/LEGISCTA000039677766/",
-    "pratique": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000036834380"
+    "conditions": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039784429",
+    "pratique": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000036834380",
+    "objectif": "Vérifier une réservation, équiper le passager et adapter sa conduite au transport d’une personne et de ses bagages."
   },
   "casier": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000034389382"
 }

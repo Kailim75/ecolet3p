@@ -1,0 +1,24 @@
+.ic-course .vr-intro {padding-bottom:94px}
+.ic-course .vr-intro .vr-proof + .vr-proof {margin-top:4px}
+.ic-course .vr-hero .ic-online {display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#f5dcaa;margin-top:8px}
+.ic-course .ic-purpose {padding-bottom:clamp(28px,3vw,48px)}
+.ic-course .ic-purpose div>p:first-child {margin-top:0}
+.ic-course .ic-purpose details {margin-top:20px}
+.ic-course .ic-offers {border-top:1px solid var(--line);padding-top:clamp(28px,3vw,48px)}
+.ic-course .ic-offers .vr-eyebrow {color:#355840;margin:0 0 15px}
+.ic-course .ic-offers .vr-link {text-align:left}
+.ic-course .ic-offers h2 {text-wrap:balance}
+.ic-course .vr-book .vr-time p {font-variant-numeric:tabular-nums}
+.ic-course .vr-label {letter-spacing:.08em}
+.ic-course .vr-time p:last-child:not(:nth-child(2)) {font-size:.92rem}
+.ic-course #en-ligne,.ic-course #tarifs,.ic-course main [id] {scroll-margin-top:94px}
+.ic-course .vr-status h2 {max-width:29ch}
+@media (max-width:880px) {
+  .ic-course .vr-intro {padding-bottom:6px}
+  .ic-course .vr-hero .ic-online {margin-top:1px;font-size:.95rem}
+  .ic-course .vr-intro .vr-proof {font-size:clamp(.87rem,3.8vw,1rem);line-height:1.35;gap:6px}
+  .ic-course .vr-hero figure {height:clamp(110px,31vw,172px)}
+  .ic-course .vr-book {min-height:218px}
+  .ic-course .ic-offers #en-ligne {padding-top:28px;border-top:1px solid var(--line)}
+  .ic-course .vr-date h2 {font-size:clamp(1.23rem,5.7vw,1.56rem)}
+}
