@@ -1,3 +1,4 @@
+import { validVtcDate } from "./renewalDates";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -38,7 +39,7 @@ const mobilityOffer: CatalogueOffer = { category: "mobilite-taxi", project: { ki
 // Une session déjà choisie ou une prestation seule garde son propre contexte.
 function initialOffer(props: Props): { offer: CatalogueOffer; changed: boolean } {
   const offer = catalogueOffer(props);
-  if (props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
+  if (props.quickVtc || props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
     return { offer, changed: false };
   const { kind, job } = urlChoice(window.location.search);
   if (offer.choose && job) return { offer: offerForJob(offer.choose, job), changed: false };
@@ -61,6 +62,7 @@ interface Props {
   initialAlert?: boolean;
   initialSession?: PublicSession;
   formationSummary?: string;
+  quickVtc?: boolean;
   offerId?: string;
   premium?: boolean;
   service?: { type: "quote" | "rental"; job: Job };
@@ -79,6 +81,7 @@ export default function StepPreRegistrationForm(props: Props) {
         props.formationTitle,
         props.defaultFormation,
         props.initialSessionId,
+        props.quickVtc,
       ].join(":")}
       {...props}
     />
@@ -152,7 +155,8 @@ function Registration(props: Props) {
     fetchPublicSessions({ category })
       .then((rows) => {
         if (!active) return;
-        const matching = orderSessions(rows, new Date(), offer);
+        const matching = orderSessions(rows, new Date(), offer).filter(row =>
+          !props.quickVtc || category !== "continue-vtc" || validVtcDate(row));
         setSessions(matching);
         setStatus("ready");
         const row = focusId && matching.find((item) => item.id === focusId);
@@ -167,7 +171,7 @@ function Registration(props: Props) {
     return () => {
       active = false;
     };
-  }, [onDates, category, revision, offer, focusId, premium]);
+  }, [onDates, category, revision, offer, focusId, premium, props.quickVtc]);
 
   function dates() {
     setStatus("loading");
@@ -223,7 +227,7 @@ function Registration(props: Props) {
           <header>
             <Dialog.Description>
               {mode === "simulate"
-                ? "Aperçu V6 · Sans envoi"
+                ? (props.quickVtc ? "Essai privé · Aucun envoi" : "Aperçu V6 · Sans envoi")
                 : mode === "test"
                   ? "Essai · Coordonnées fictives uniquement"
                   : "École T3P · Montrouge"}
@@ -247,6 +251,7 @@ function Registration(props: Props) {
             {request ? (
               <InquiryForm
                 request={request}
+                quickVtc={props.quickVtc && category === "continue-vtc"}
                 onDone={onClose}
                 onChangeChoice={request.type === "alert" && canChange ? changeCourse : dates}
                 onRefresh={() => setRevision((n) => n + 1)}

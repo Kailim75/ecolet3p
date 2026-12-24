@@ -20,7 +20,7 @@ const PageTransition = ({ children }: PageTransitionProps) => {
   const { pathname } = useLocation();
   const prefersReduced = useReducedMotion();
 
-  if (prefersReduced) return <>{children}</>;
+  if (prefersReduced || pathname.replace(/\/$/, "") === "/formations/continue-vtc") return <>{children}</>;
 
   return (
     <motion.div

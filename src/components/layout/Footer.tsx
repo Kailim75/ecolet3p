@@ -111,7 +111,7 @@ function HomeFooterGroup({ title, links }: (typeof homeGroups)[number]) {
   );
 }
 
-function HomeFooter() {
+function HomeFooter({ pilot }: { pilot?: boolean }) {
   return (
     <footer className="home-footer">
       <div className="home-footer-inner">
@@ -128,7 +128,7 @@ function HomeFooter() {
                 <a href="mailto:montrouge@ecolet3p.fr">montrouge@ecolet3p.fr</a>
               </div>
             </address>
-            <p>Nos formateurs exercent depuis 2014.</p>
+            {!pilot && <p>Nos formateurs exercent depuis 2014.</p>}
           </div>
           {homeGroups.map(group => <HomeFooterGroup key={group.title} {...group} />)}
         </div>
@@ -164,8 +164,8 @@ const AccordionSection = ({ title, children }: { title: string; children: React.
   );
 };
 
-const Footer = ({ home = false }: { home?: boolean }) => {
-  if (home) return <HomeFooter />;
+const Footer = ({ home = false, pilot = false }: { home?: boolean; pilot?: boolean }) => {
+  if (home) return <HomeFooter pilot={pilot} />;
   return (
     <footer className="bg-primary text-white">
       <div className="container-custom py-10 md:py-16">

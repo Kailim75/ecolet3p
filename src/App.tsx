@@ -89,7 +89,7 @@ const PageFallback = () => (
   </div>
 );
 
-const App = () => {
+const App = ({ VtcPage = FormationContinueVTC }: { VtcPage?: React.ComponentType } = {}) => {
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -118,7 +118,7 @@ const App = () => {
                       <Route path="/formations/vmdtr/:dept" element={<FormationDepartement metier="vmdtr" />} />
                       <Route path="/formations/mobilite" element={<MobilityRedirect />} />
                       <Route path="/formations/continue-taxi" element={<FormationContinueTaxi />} />
-                      <Route path="/formations/continue-vtc" element={<FormationContinueVTC />} />
+                      <Route path="/formations/continue-vtc" element={<VtcPage />} />
                       <Route path="/formations/continue-vmdtr" element={<FormationContinueVMDTR />} />
                       <Route path="/formations/renouvellement" element={<FormationRenouvellement />} />
                       <Route path="/stage-recuperation-points" element={<RecuperationPoints />} />

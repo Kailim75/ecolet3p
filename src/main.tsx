@@ -58,10 +58,23 @@ new MutationObserver((_, observer) => {
   observer.disconnect();
 }).observe(rootElement, { childList: true });
 
-createRoot(rootElement).render(
-  <React.StrictMode>
-    <HelmetProvider>
-      <App />
-    </HelmetProvider>
-  </React.StrictMode>
-);
+function mount(VtcPage?: React.ComponentType) {
+  createRoot(rootElement).render(
+    <React.StrictMode>
+      <HelmetProvider>
+        <App VtcPage={VtcPage} />
+      </HelmetProvider>
+    </React.StrictMode>
+  );
+}
+
+// Conserver le cours lisible jusqu'au chargement de son module interactif.
+// Les autres entrées du site gardent leur chargement habituel.
+if (rootElement.dataset.vtcPrerender) {
+  import("./pages/FormationContinueVTC").then(({ default: Page }) => mount(Page), () => {
+    // Réseau coupé : conserver la fiche et le lien d’appel du HTML.
+    rootElement.querySelectorAll("button, [aria-haspopup=dialog]").forEach(node => node.setAttribute("hidden", ""));
+  });
+} else {
+  mount();
+}

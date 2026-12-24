@@ -32,7 +32,7 @@ function message(project?: Project, selected?: Selection) {
 
 export default function ContactLink({ channel, onPreview, project, selected, header }: Props) {
   const call = channel === "call";
-  const label = header ? "Appeler l’école" : call ? "Appeler" : "WhatsApp";
+  const label = header ? "Appeler l’école au 01 88 75 05 55" : call ? "Appeler" : "WhatsApp";
   const content = <>
     {call ? <Phone size={20} aria-hidden /> : <MessageCircle size={20} aria-hidden />}
     {header ? <span>01 88 75 05 55</span> : label}

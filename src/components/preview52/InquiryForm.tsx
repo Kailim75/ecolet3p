@@ -1,3 +1,4 @@
+import { validVtcDate } from "../formations/renewalDates";
 import { siteLeadMode } from "@/lib/sitePreview";
 import {
   Bell,
@@ -151,6 +152,7 @@ const defaultContact = {
 export type InquiryDraft = { key: string; contact: typeof defaultContact; started?: boolean };
 type Props = {
   request: Inquiry;
+  quickVtc?: boolean;
   onDone: () => void;
   onChangeChoice: () => void;
   onRefresh: () => void;
@@ -777,6 +779,7 @@ export default function InquiryForm(props: Props) {
 
 function ContactRequest({
   request,
+  quickVtc,
   project,
   selection,
   onDone,
@@ -824,9 +827,14 @@ function ContactRequest({
   const advice = adviceOnly || verification || type === "advice";
   const draft = draftRef?.current?.key === draftKey ? draftRef.current : null;
   const started = useRef(draft?.started ?? false);
+  // La fiche pilote recueille les coordonnées avant la constitution du dossier.
+  // Après un changement de formation, la session réellement choisie fait foi.
+  const shortRequest = quickVtc && !advice && type === "place" &&
+    project?.kind === "renew" && project.job === "vtc" &&
+    selection?.row.formations.category === "continue-vtc";
   const contact = useContact(
     draft?.contact ?? { ...defaultContact, sector: project?.sector || "" },
-    callbackOnly ? callbackFields : registrationFields(type, project, advice),
+    callbackOnly ? callbackFields : shortRequest ? contactFields : registrationFields(type, project, advice),
   );
   const { sector, examDate, examTime, centre } = contact.values;
   const visit = type === "visit";
@@ -904,6 +912,7 @@ function ContactRequest({
         if (
           !fresh ||
           !isSameOffer(row, fresh) ||
+          (shortRequest && !validVtcDate(fresh)) ||
           // Les formations complémentaires n'ont pas d'examen T3P.
           // Une session T3P ne doit jamais passer par cette voie.
           (target ? !canRequest(fresh, target.registered || registered) : !!sessionProject(fresh) || !upcoming(fresh, new Date()))
@@ -1253,7 +1262,9 @@ function ContactRequest({
             {withCall ? <PhoneCall aria-hidden size={18} /> : <ArrowRight aria-hidden size={19} />}
             {pending ? "Vérification en cours…" : action}
           </button>
-          {note && <p className="v52-form-note">{note}</p>}
+          {note && <p className="v52-form-note">{shortRequest
+            ? "Aucun paiement à cette étape. Vous compléterez votre dossier avec l’école."
+            : note}</p>}
           <PrivacyNote callbackOnly={callbackOnly} />
           {problem && row && (
             <button type="button" onClick={change}>

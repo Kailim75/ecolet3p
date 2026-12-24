@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Cookie, X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/lib/cookieConsent";
 
 const CookieConsent = () => {
+  const pilot = useLocation().pathname.replace(/\/$/, "") === "/formations/continue-vtc";
   const [isVisible, setIsVisible] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [preferences, setPreferences] = useState<CookiePreferences>(defaultCookiePreferences);
@@ -59,6 +60,7 @@ const CookieConsent = () => {
 
   return (
     <div
+      data-renew-consent={pilot ? "true" : undefined}
       className="fixed inset-x-0 bottom-0 z-50 p-3 md:left-auto md:right-4 md:bottom-4 md:max-w-[440px] md:p-0 animate-fade-in-up"
       style={{ animationDuration: "0.3s" }}
     >
@@ -71,10 +73,11 @@ const CookieConsent = () => {
               </div>
               <div className="flex-1">
                 <h3 className="text-sm md:text-base font-bold text-primary mb-1">
-                  🍪 Nous respectons votre vie privée
+                  {pilot ? "Vos choix de cookies" : "🍪 Nous respectons votre vie privée"}
                 </h3>
                 <p className="text-muted-foreground text-xs md:text-sm leading-relaxed">
-                  Nous n'activons l'analytics qu'après votre accord.{" "}
+                  {pilot ? "Avec votre accord, Google Analytics mesure les visites et Google Ads mesure les demandes pour optimiser nos annonces."
+                    : "Nous n'activons l'analytics qu'après votre accord."}{" "}
                   <Link to="/politique-de-confidentialite" className="text-primary hover:text-accent font-semibold underline">
                     En savoir plus
                   </Link>
@@ -132,14 +135,15 @@ const CookieConsent = () => {
                     variant="outline"
                     className="border border-border text-foreground hover:bg-muted text-xs px-4 py-2.5 font-semibold w-full min-h-[44px]"
                   >
-                    Continuer sans analytics
+                    {pilot ? "Tout refuser" : "Continuer sans analytics"}
                   </Button>
                 )}
                 <Button onClick={acceptAll} className="btn-primary text-xs px-6 py-2.5 w-full min-h-[44px]">
-                  ✓ Tout accepter
+                  {pilot ? "Tout accepter" : "✓ Tout accepter"}
                 </Button>
               </div>
               <button
+                aria-expanded={showDetails}
                 onClick={() => setShowDetails(!showDetails)}
                 className="text-xs font-semibold text-primary hover:text-accent transition-colors underline text-center"
               >

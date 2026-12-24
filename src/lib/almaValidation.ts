@@ -1,3 +1,5 @@
+import rates from "../data/tarifs.json";
+
 // Le catalogue associe chaque référence à son tarif en centimes et à son libellé.
 // src/test/almaPayment.test.ts vérifie la correspondance avec toutes les cartes du site.
 type Offer = Readonly<{ id: string; title: string; amountCents: number }>;
@@ -23,7 +25,7 @@ export const almaOffers: readonly Offer[] = [
   ...formats("premium-taxi", "Formation Taxi Premium", 119000),
   ...formats("premium-vtc", "Formation VTC Premium", 119000),
   ...formats("premium-vmdtr", "Formation VMDTR Premium", 119000),
-  { id: "continue-vtc", title: "Formation Continue VTC", amountCents: 17000 },
+  { id: "continue-vtc", title: "Formation Continue VTC", amountCents: rates.continueVTC * 100 },
   { id: "continue-taxi", title: "Formation Continue Taxi", amountCents: 25000 },
   { id: "continue-vmdtr", title: "Formation Continue VMDTR", amountCents: 25000 },
   { id: "passerelle-taxi", title: "Passerelle Taxi", amountCents: 66500 },
