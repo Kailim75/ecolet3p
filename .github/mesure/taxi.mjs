@@ -33,6 +33,8 @@ try {
     const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1','--no-sandbox','--lang=fr-FR']});
     try {
       const page=await browser.newPage();
+      // Laisser Chrome terminer son démarrage à vide. Aucun accès au site avant Lighthouse.
+      await new Promise(resolve=>setTimeout(resolve,5000));
       const errors=[];
       page.on('pageerror',err=>errors.push(err.message));
       const cdp=await page.createCDPSession();
