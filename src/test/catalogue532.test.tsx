@@ -25,7 +25,15 @@ it.each([
   const link = screen.getByRole("link");
   const url = new URL(link.getAttribute("href")!, "https://ecolet3p.fr");
   const project = catalogueOffer({ offerId: offer.id }).project!;
-  expect(link).toHaveAccessibleName(expect.stringContaining(offer.title));
+  // Le catalogue parle au candidat, tandis que le paiement conserve son intitulé exact.
+  const label = project.job === "vmdtr"
+    ? project.kind === "bridge" ? "Passerelle Moto-taxi" : "Formation Moto-taxi"
+    : offer.title;
+  expect(link).toHaveAccessibleName(expect.stringContaining(label));
+  if (project.job === "vmdtr") {
+    expect(screen.getByText(label)).toBeVisible();
+    expect(offer.title).toContain("VMDTR");
+  }
   if (project.kind === "mobility") {
     expect(url.pathname).toBe("/");
     expect(url.hash).toBe("#planning");
