@@ -5,17 +5,22 @@ import CallbackDialog from "@/components/layout/CallbackDialog";
 import RenewalMessages from "@/components/layout/RenewalMessages";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import AlmaCheckout from "@/components/formations/AlmaCheckout";
-import type { Job } from "@/components/preview52/types";
+import type { Project } from "@/components/preview52/types";
 import type { PublicSession } from "@/lib/publicSessions";
+import rates from "@/data/tarifs.json";
 import { renewalInfo } from "@/data/renewals";
 import { almaOffers } from "@/lib/almaValidation";
 
-export type Request = "callback" | "alert" | "payment" | PublicSession;
+export type Request = "callback" | "alert" | "quote" | "payment" | PublicSession;
 
 // Les messages de confirmation (notamment Alma) survivent à la fermeture.
 let messages: ReturnType<typeof createRoot> | undefined;
-export function showDialog(job: Job, request: Request, trigger: HTMLElement, done: () => void) {
-  const { category, price, card } = renewalInfo(job);
+export function showDialog(project: Project, request: Request, trigger: HTMLElement, done: () => void) {
+  const { job, kind } = project;
+  const bridge = kind === "bridge";
+  const { category, price, card } = bridge
+    ? { category: "passerelle-" + job, price: rates.passerelle, card: job === "taxi" ? "Taxi" : job.toUpperCase() }
+    : renewalInfo(job);
   const offer = almaOffers.find(o => o.id === category && o.amountCents === price * 100);
   if (!offer && request === "payment") throw new Error("Tarif à confirmer");
   if (!messages) {
@@ -33,9 +38,10 @@ export function showDialog(job: Job, request: Request, trigger: HTMLElement, don
     else document.getElementById("sessions")?.focus({ preventScroll: true });
   };
   root.render(<BrowserRouter>
-    {request === "callback" ? <CallbackDialog trigger={trigger} project={{ kind: "renew", job }} onClose={close} /> :
+    {request === "callback" ? <CallbackDialog trigger={trigger} project={project} onClose={close} /> :
       request === "payment" && offer ? <AlmaCheckout product={{ offerId: category, formationTitle: offer.title, price }} count={4} onClose={close} /> :
-        <StepPreRegistrationForm isOpen onClose={close} category={category} formationTitle={`Formation continue ${card}`}
-          quickRenewal initialAlert={request === "alert"} initialSession={typeof request === "object" ? request : undefined} />}
+        <StepPreRegistrationForm isOpen onClose={close} category={category} formationTitle={bridge ? "Passerelle " + card : "Formation continue " + card}
+          service={request === "quote" && bridge ? { type: "quote", job, kind: "bridge" } : undefined}
+          quickRenewal={!bridge} initialAlert={request === "alert"} initialSession={typeof request === "object" ? request : undefined} />}
   </BrowserRouter>);
 }

@@ -41,7 +41,7 @@ describe("Règles partagées du calendrier et du guide", () => {
     expect(parisTime(new Date("2027-05-01T22:00:00Z"))).toBe("2027-05-02 00:00");
   });
 
-  it.each(["vtc", "taxi", "vmdtr"])("ferme la première carte %s à minuit à Paris, même en soirée", (job) => {
+  it.each(["vtc", "taxi", "vmdtr", "passerelle-vtc", "passerelle-taxi", "passerelle-vmdtr"])("ferme les demandes pour %s à minuit à Paris, même en soirée", (job) => {
     const row = session("soir", "2027-02-08", job);
     const veille = new Date("2027-02-07T22:59:59Z");
     const jour = new Date("2027-02-07T23:00:00Z");
@@ -60,7 +60,10 @@ describe("Règles partagées du calendrier et du guide", () => {
     expect(canRequest(row, false, new Date("2027-07-11T21:59:59Z"))).toBe(true);
     expect(canRequest(row, false, jour)).toBe(false);
     expect(recommend([row], vtc, row.id, jour)).toBeUndefined();
-    for (const category of ["passerelle-vtc", "continue-taxi", "mobilite-taxi"]) {
+    for (const category of ["passerelle-vtc", "passerelle-taxi", "passerelle-vmdtr"]) {
+      expect(canRequest(session("autre", row.start_date, category), true, jour)).toBe(false);
+    }
+    for (const category of ["continue-taxi", "mobilite-taxi"]) {
       expect(canRequest(session("autre", row.start_date, category), false, jour)).toBe(true);
     }
   });

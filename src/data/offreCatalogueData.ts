@@ -177,12 +177,20 @@ export const formationsContinues: FormationOffer[] = [
 ];
 
 // ============ 3. PASSERELLES ============
+const prestationsPasserelle = [
+  "Premier examen CMA inclus",
+  "Conduite et véhicule d’examen inclus en salle",
+  "Retour en cours sans frais de formation après un échec à l’écrit",
+  "Véhicule fourni au deuxième passage après un échec à la conduite, hors nouveaux frais CMA",
+];
+
 export const formationsPasserelles: FormationOffer[] = [
   {
     id: "passerelle-taxi",
     title: "Passerelle Taxi",
     subtitle: "Pour les VTC/Moto-taxi voulant devenir Taxi",
     price: tarifs.passerelle,
+    features: prestationsPasserelle,
     duration: `${tarifs.dureePasserelleTaxiHeures} heures`,
     durationHours: tarifs.dureePasserelleTaxiHeures,
     alma4x: "166,25€/mois",
@@ -196,6 +204,7 @@ export const formationsPasserelles: FormationOffer[] = [
     title: "Passerelle VTC",
     subtitle: "Pour les Taxi/Moto-taxi voulant devenir VTC",
     price: tarifs.passerelle,
+    features: prestationsPasserelle,
     duration: `${tarifs.dureePasserelleHeures} heures`,
     durationHours: tarifs.dureePasserelleHeures,
     alma4x: "166,25€/mois",
@@ -209,6 +218,7 @@ export const formationsPasserelles: FormationOffer[] = [
     title: "Passerelle VMDTR",
     subtitle: "Pour les Taxi/VTC voulant devenir Moto-taxi",
     price: tarifs.passerelle,
+    features: prestationsPasserelle,
     duration: `${tarifs.dureePasserelleHeures} heures`,
     durationHours: tarifs.dureePasserelleHeures,
     alma4x: "166,25€/mois",

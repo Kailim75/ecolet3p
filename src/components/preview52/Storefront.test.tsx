@@ -179,12 +179,13 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
         fireEvent.click(offers.getByRole("button", { name: goal }));
         const cards = offers.getAllByRole("article");
         expect(cards).toHaveLength(goal === "Première carte" ? 3 : 2);
-        const practice = goal === "Première carte"
-          ? "Conduite et véhicule d’examen inclus"
-          : "2 h de conduite";
-        expect(document.getElementById("formules")).toHaveTextContent(practice);
-        if (goal === "Première carte") {
-          expect(document.getElementById("formules")).not.toHaveTextContent(/2 h de conduite|35 h\b/);
+        const practice = "Conduite et véhicule d’examen inclus";
+        expect(offers.getByText(practice, { selector: "strong" })).toBeVisible();
+        expect(document.getElementById("formules")).not.toHaveTextContent(/\b(2|7|14|35) h(?:eures?)?\b/);
+        if (goal === "Passerelle") {
+          const target = job === "Moto-taxi" ? "vmdtr" : job.toLowerCase();
+          expect(offers.getByRole("link", { name: "Programme de la passerelle " + job }))
+            .toHaveAttribute("href", "/passerelles/" + target + "#programme");
         }
         for (const card of cards) {
           expect(card).toHaveTextContent("Frais du premier examen inclus");
@@ -192,6 +193,12 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
           expect(within(card).getByText(goal === "Première carte"
             ? "Formation théorique incluse"
             : "Formation théorique incluse pour les épreuves spécifiques")).toBeVisible();
+          if (goal === "Passerelle") {
+            fireEvent.click(card.querySelector("summary")!);
+            expect(within(card).getByText(/Retour en cours sans frais de formation/)).toBeVisible();
+            expect(within(card).getByText(/Véhicule fourni au deuxième passage/)).toBeVisible();
+            expect(within(card).getByText(/Les nouveaux frais CMA restent à votre charge/)).toBeVisible();
+          }
         }
       }
     }
@@ -393,7 +400,10 @@ it("calcule le budget de la passerelle, sans hériter du seuil de la première c
   press("VTC");
   press("Passerelle");
   press("Comparer les budgets · VTC");
-  expect(dialog()).toHaveTextContent("2 h de conduite");
+  expect(dialog()).toHaveTextContent("Conduite et véhicule d’examen inclus");
+  expect(dialog()).not.toHaveTextContent("2 h de conduite");
+  expect(dialog()).toHaveTextContent("en supplément, sur devis pour le premier passage");
+  expect(dialog()).toHaveTextContent("En cas d’échec, en salle comme en ligne");
   fireEvent.click(inDialog().getByText("J’ai déjà un devis"));
   const input = inDialog().getByLabelText(/Votre devis de conduite/);
   fireEvent.change(input, { target: { value: "218,40" } });
