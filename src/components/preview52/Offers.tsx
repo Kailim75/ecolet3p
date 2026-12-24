@@ -150,6 +150,7 @@ function OfferCard({
         </summary>
         <ul>
           <li>Frais du premier examen inclus</li>
+          {!online && <li>Aide au dossier CMA</li>}
           {!online && <li>{practiceTerms(job, false)}</li>}
           <li>{online ? "Suivi pédagogique" : "Accès à T3P Campus"}</li>
           <li>Fiches et examens blancs</li>

@@ -1,4 +1,4 @@
-import type { Job, Project } from "./types";
+import type { Job, OverviewFilter, Project } from "./types";
 
 type Entry = { project?: Project; target?: string };
 
@@ -54,6 +54,7 @@ const storefrontSections = new Set([
 export function planningProject({ hash, search }: Pick<Location, "hash" | "search">): Project | undefined {
   if (!storefrontSections.has(hash)) return;
   const query = new URLSearchParams(search);
+  if (query.get("vue") === "ensemble") return;
   const job = query.get("metier");
   if (job !== "taxi" && job !== "vtc" && job !== "vmdtr") return;
   const kind = (Object.keys(objectives) as Project["kind"][]).find(
@@ -74,14 +75,37 @@ export function planningProject({ hash, search }: Pick<Location, "hash" | "searc
   return project;
 }
 
-export function planningSearch(search: string, project?: Project) {
+// Le planning général garde ses filtres, même sans métier ou objectif complet.
+// "vue" distingue la liste filtrée d’une sélection de formation (avec ses créneaux).
+export function overviewFromUrl({ hash, search }: Pick<Location, "hash" | "search">): OverviewFilter {
+  if (!storefrontSections.has(hash)) return {};
+  const query = new URLSearchParams(search);
+  const target = query.get("metier");
+  const job = target === "taxi" || target === "vtc" || target === "vmdtr" ? target : undefined;
+  if (query.get("vue") !== "ensemble") return query.has("objectif") ? {} : { job };
+  const kind = (["initial", "bridge", "renew", "mobility"] as const)
+    .find(key => objectives[key] === query.get("objectif"));
+  const format = kind === "initial" ? (["day", "night", "distance"] as const)
+    .find(key => rhythms[key] === query.get("rythme")) : undefined;
+  return { job: kind === "mobility" ? "taxi" : job, kind, format };
+}
+
+export function planningSearch(search: string, project?: Project, overview?: OverviewFilter) {
   const query = new URLSearchParams(search);
   for (const key of ["objectif", "metier", "rythme", "departement"]) query.delete(key);
+  if (query.get("vue") === "ensemble") query.delete("vue");
   if (project) {
     query.set("objectif", objectives[project.kind]);
     query.set("metier", project.job);
     if (project.format) query.set("rythme", rhythms[project.format]);
     if (project.job === "taxi" && project.sector) query.set("departement", project.sector);
+  } else if (overview) {
+    if (overview.kind) {
+      query.set("vue", "ensemble");
+      query.set("objectif", objectives[overview.kind]);
+    }
+    if (overview.job) query.set("metier", overview.job);
+    if (overview.format) query.set("rythme", rhythms[overview.format]);
   }
   const value = query.toString();
   return value ? "?" + value : "";

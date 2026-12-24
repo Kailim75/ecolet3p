@@ -147,7 +147,7 @@ const defaultContact = {
   examTime: "",
   centre: "",
 };
-export type InquiryDraft = { key: string; contact: typeof defaultContact };
+export type InquiryDraft = { key: string; contact: typeof defaultContact; started?: boolean };
 type Props = {
   request: Inquiry;
   onDone: () => void;
@@ -409,14 +409,22 @@ function useContact(
   };
 }
 
-function ContactFields({ contact }: { contact: ReturnType<typeof useContact> }) {
+function ContactFields({ contact, onEdit }: { contact: ReturnType<typeof useContact>; onEdit?: () => void }) {
   const prefix = useId();
+  const preparation = contact.fields.some(({ key }) => key === "cardNumber")
+    ? "Préparez votre carte professionnelle et votre adresse postale."
+    : contact.fields.some(({ key }) => key === "street")
+      ? "Préparez votre adresse postale."
+      : null;
   return (
-    <fieldset className="v52-contact">
+    <fieldset className="v52-contact" onChange={onEdit}>
       <legend>
-        {leadMode() === "live"
-          ? "Tous les champs ci-dessous sont obligatoires"
-          : "Utilisez des données fictives · Tous les champs sont requis"}
+        {preparation && <strong className="v52-prepare">{preparation}</strong>}
+        {leadMode() !== "live"
+          ? "Utilisez des données fictives · Tous les champs sont requis"
+          : preparation
+            ? `${contact.fields.length} champs obligatoires`
+            : "Tous les champs ci-dessous sont obligatoires"}
       </legend>
       <div className={contact.fields === callbackFields ? "v52-contact-grid v52-callback-grid" : "v52-contact-grid"}>
         {contact.fields.map(({ key, label, type, example, max }) => {
@@ -812,10 +820,10 @@ function ContactRequest({
     !adviceOnly && project?.kind === "bridge" && ["place", "online", "quote", "callback"].includes(type);
   const verification = bridgeCheck && !!eligible && eligible !== "yes";
   const advice = adviceOnly || verification || type === "advice";
+  const draft = draftRef?.current?.key === draftKey ? draftRef.current : null;
+  const started = useRef(draft?.started ?? false);
   const contact = useContact(
-    draftRef?.current?.key === draftKey
-      ? draftRef.current.contact
-      : { ...defaultContact, sector: project?.sector || "" },
+    draft?.contact ?? { ...defaultContact, sector: project?.sector || "" },
     callbackOnly ? callbackFields : registrationFields(type, project, advice),
   );
   const { sector, examDate, examTime, centre } = contact.values;
@@ -835,8 +843,18 @@ function ContactRequest({
     ? rates.initialePremium + " €"
     : row && (showPrice || extra) ? publicPrice(row) : project && showPrice ? amount(project) + " €" : "";
   const action = advice ? actions.advice : actions[type as keyof typeof actions];
+  // Première saisie des coordonnées, même si le candidat corrige ensuite la date.
+  const startRegistration = () => {
+    if (started.current || advice || (type !== "place" && type !== "online")) return;
+    started.current = true;
+    try {
+      analytics.trackPreRegistrationStart(inquiryLabel(type, project) + " - " + storefront);
+    } catch {
+      /* La saisie doit rester possible même si la mesure d’audience est bloquée. */
+    }
+  };
   const change = () => {
-    if (draftRef && !advice) draftRef.current = { key: draftKey, contact: contact.values };
+    if (draftRef && !advice) draftRef.current = { key: draftKey, contact: contact.values, started: started.current };
     onChangeChoice();
   };
   const general = () => {
@@ -1223,7 +1241,7 @@ function ContactRequest({
               </button>
             </div>
           )}
-          <ContactFields contact={contact} />
+          <ContactFields contact={contact} onEdit={startRegistration} />
           {problem && (
             <p role="alert" className="v52-form-error" tabIndex={-1}>
               {problem}

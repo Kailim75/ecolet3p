@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Bell, ChevronDown } from "lucide-react";
 import { publicHours, publicLocation, publicPrice, type PublicSession } from "@/lib/publicSessions";
 import rates from "@/data/tarifs.json";
-import { jobs, type Job, type Project } from "./types";
+import { jobs, type Job, type OverviewFilter, type Project } from "./types";
 import {
   canRequest,
   chronological,
@@ -23,16 +23,14 @@ interface Props {
   status: "loading" | "ready" | "error";
   selectedId?: string;
   overview?: boolean;
-  overviewKey?: number;
-  family?: "initial" | "renew" | "mobility";
+  overviewFilter: OverviewFilter;
+  onOverviewFilter: (filter: OverviewFilter) => void;
   onOverview?: () => void;
   onCallback?: (project: Project, row: PublicSession, registered: boolean) => void;
   onRetry: () => void;
   onFilter: (project: Project) => void;
   onSelect: (project: Project, row: PublicSession, registered: boolean) => void;
   onAlert: (project: Project, month: string) => void;
-  /** Métier et objectif filtrés dans la vue d’ensemble, pour les demandes de rappel. */
-  onContext?: (project: Project | undefined) => void;
 }
 
 const kinds = {
@@ -50,7 +48,6 @@ const families = {
   bridge: "Passerelle",
 } as const;
 type Family = keyof typeof families;
-type OverviewFilter = { job?: Job; kind?: Family; format?: "day" | "night" | "distance" };
 const categories = Object.keys(families) as Family[];
 const professions = Object.keys(jobs) as Job[];
 
@@ -99,9 +96,9 @@ function Filters({
 }) {
   const p = overview ? filter : project;
   const reset = () => {
-    setFilter({});
     if (onOverview) onOverview();
-    else if (!overview) onFilter({ job: project.job, kind: "initial" });
+    else if (overview) setFilter({});
+    else onFilter({ job: project.job, kind: "initial" });
   };
   return (
     <div className="calendar-filters">
@@ -563,16 +560,10 @@ export default function Calendar(props: Props) {
   const { project, selectedId, rows, status, onFilter, onAlert, onRetry } = props;
   const [now, setNow] = useState(() => new Date());
   const [expanded, setExpanded] = useState(false);
-  const [filter, setFilter] = useState<OverviewFilter>({ kind: props.family });
+  const filter = props.overviewFilter;
   useEffect(() => {
-    setFilter({ kind: props.family });
     setExpanded(false);
-  }, [props.family, props.overview, props.overviewKey]);
-  const { onContext, overview } = props;
-  useEffect(() => {
-    const job = filter.kind === "mobility" ? "taxi" : filter.job;
-    onContext?.(overview && filter.kind && job ? { kind: filter.kind, job, format: filter.format } : undefined);
-  }, [onContext, overview, filter]);
+  }, [props.overview, project.job, project.kind, project.format, project.sector]);
   useEffect(() => {
     const refresh = () => setNow(new Date());
     const timer = window.setInterval(refresh, 15000);
@@ -641,7 +632,7 @@ export default function Calendar(props: Props) {
           project={project}
           overview={props.overview}
           filter={filter}
-          setFilter={setFilter}
+          setFilter={props.onOverviewFilter}
           onOverview={props.onOverview}
           onFilter={(p) => {
             setExpanded(false);

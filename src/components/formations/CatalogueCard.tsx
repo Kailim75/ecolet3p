@@ -1,3 +1,4 @@
+import { courseLabel } from "./courseLinks";
 import { motion, type Easing } from "framer-motion";
 import { Moon, Sun, ArrowRight, Clock, CheckCircle2, GraduationCap, IdCard, MapPin, ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -53,7 +54,7 @@ const CatalogueCard = ({ formation, onRegister, compact = false }: CatalogueCard
         <div className="mb-3">
           <div className="min-w-0">
             <h3 className="font-bold text-lg text-foreground group-hover:text-primary transition-colors leading-tight">
-              {formation.title}
+              {courseLabel(formation.title)}
             </h3>
             {formation.subtitle && (
               <p className="text-sm text-muted-foreground mt-1">{formation.subtitle}</p>
@@ -120,7 +121,7 @@ const CatalogueCard = ({ formation, onRegister, compact = false }: CatalogueCard
             />
           )}
           <Button variant="ghost" className="min-h-11 w-full text-sm font-semibold text-forest underline underline-offset-4 hover:bg-secondary hover:text-forest" asChild>
-            <PrefetchLink to={formation.link} aria-label={`${linkLabel} · ${formation.title}${formation.format ? (isSoiree ? " du soir" : " en journée") : ""}`}>
+            <PrefetchLink to={formation.link} aria-label={`${linkLabel} · ${courseLabel(formation.title)}${formation.format ? (isSoiree ? " du soir" : " en journée") : ""}`}>
               {linkLabel}
             </PrefetchLink>
           </Button>

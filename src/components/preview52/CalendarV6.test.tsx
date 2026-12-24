@@ -1,7 +1,9 @@
+import { useState, type ComponentProps } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { PublicSession } from "@/lib/publicSessions";
 import Calendar from "./Calendar";
+import type { OverviewFilter } from "./types";
 
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
@@ -24,9 +26,16 @@ function session(category: string, start_date: string, extras: Partial<PublicSes
   };
 }
 
+function OverviewCalendar({ family, onOverview, ...props }:
+  Omit<ComponentProps<typeof Calendar>, "overviewFilter" | "onOverviewFilter"> & { family?: OverviewFilter["kind"] }) {
+  const [filter, setFilter] = useState<OverviewFilter>({ kind: family });
+  return <Calendar {...props} overviewFilter={filter} onOverviewFilter={setFilter}
+    onOverview={() => { setFilter({}); onOverview?.(); }} />;
+}
+
 function show(rows: PublicSession[], status: "loading" | "ready" | "error" = "ready") {
   const handlers = { onAlert: vi.fn(), onCallback: vi.fn(), onSelect: vi.fn(), onFilter: vi.fn(), onRetry: vi.fn() };
-  render(<Calendar {...handlers} overview project={{ job: "vtc", kind: "initial" }} status={status} rows={rows} />);
+  render(<OverviewCalendar {...handlers} overview project={{ job: "vtc", kind: "initial" }} status={status} rows={rows} />);
   return handlers;
 }
 
@@ -127,7 +136,7 @@ it("en cas d’échec, propose de réessayer sans publier de prix ou de date de 
 it("ouvre le bon type demandé depuis l’accueil et restitue tous les métiers", () => {
   const handlers = { onAlert: vi.fn(), onSelect: vi.fn(), onFilter: vi.fn(), onRetry: vi.fn(), onOverview: vi.fn() };
   const display = (family: "renew" | "mobility") => (
-    <Calendar {...handlers} overview family={family} project={{ job: "vtc", kind: "initial" }}
+    <OverviewCalendar key={family} {...handlers} overview family={family} project={{ job: "vtc", kind: "initial" }}
       status="ready" rows={[first, mobility, renew]} />
   );
   const { rerender } = render(display("renew"));

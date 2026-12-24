@@ -1,12 +1,14 @@
+import { courseLabel } from "./courseLinks";
 import CourseActions from "@/components/formations/CourseActions";
 import type { PublicSession } from "@/lib/publicSessions";
 import { useState } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Link } from "react-router-dom";
 import DynamicSEOHead, { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
 import { getPageSeo } from "@/lib/seoPages";
 import {
   Check, ArrowRight, Phone,
-  Home, ChevronRight, RefreshCw, MapPin,
+  Home, ChevronRight, RefreshCw,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Layout from "@/components/layout/Layout";
@@ -19,6 +21,7 @@ import {
 import { catalogueOffer, requestLabel, suggestDates, type CourseAvailability } from "./catalogueOffer";
 import FormationsSessionsSection from "./FormationsSessionsSection";
 import CourseDetails from "./CourseDetails";
+import { CourseArticles, CourseNavigation } from "./CourseSections";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 
 interface ProgramModule {
@@ -84,6 +87,7 @@ const ContinueFormationTemplate = ({
   seoContent, faqs, relatedLinks,
   extraSection, blogLinks, heroBackground,
 }: ContinueFormationProps) => {
+  const isMobile = useIsMobile();
   const pageUrl = new URL(canonical).pathname;
   const dynamicH1 = useDynamicH1(pageUrl, heading);
   const [showPreRegistration, setShowPreRegistration] = useState(false);
@@ -155,13 +159,13 @@ const ContinueFormationTemplate = ({
             <ChevronRight className="w-4 h-4" />
             <Link to="/formations" className="hover:text-primary transition-colors">Formations</Link>
             <ChevronRight className="w-4 h-4" />
-            <span className="text-foreground font-medium">{badge}</span>
+            <span className="text-foreground font-medium">{courseLabel(badge)}</span>
           </nav>
         </div>
       </div>
 
       {/* Hero */}
-      <section className="py-8 lg:py-14 bg-primary relative overflow-hidden">
+      <section className="py-6 md:py-8 lg:py-14 bg-primary relative overflow-hidden">
         {heroBackground && (
           <>
             {/* Card image — positioned right, larger and more visible */}
@@ -175,10 +179,10 @@ const ContinueFormationTemplate = ({
         )}
         <div className="container-custom relative z-10">
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/15 text-white mb-5">
-              <BadgeIcon className="w-4 h-4" /> {badge}
+            <span className="hidden items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/15 text-white mb-5 md:inline-flex">
+              <BadgeIcon className="w-4 h-4" /> {courseLabel(badge)}
             </span>
-            <h1 className="text-[26px] md:text-[36px] lg:text-[46px] font-bold text-white leading-tight mb-5">
+            <h1 className="text-[26px] md:text-[36px] lg:text-[46px] font-bold text-white leading-tight mb-3 md:mb-5">
               {dynamicH1}
             </h1>
             <p className="mb-3 text-white text-lg">
@@ -190,10 +194,11 @@ const ContinueFormationTemplate = ({
         </div>
       </section>
 
+      <CourseNavigation />
       <FormationsSessionsSection category={category} onNext={setNext} preferred={project} onAvailability={setAvailability} onRequestDates={() => setShowPreRegistration(true)} />
 
       {/* Cadre réglementaire */}
-      <section className="section-padding bg-muted">
+      <section className="section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
           <div className="max-w-3xl mx-auto">
             <div className="card-t3p border-l-4 border-l-primary">
@@ -207,9 +212,9 @@ const ContinueFormationTemplate = ({
       </section>
 
       {/* Objectifs */}
-      <section className="section-padding bg-background">
+      <section className="section-padding max-md:py-8 bg-background">
         <div className="container-custom">
-          <h2 className="section-title text-center mb-10">Objectifs de la formation</h2>
+          <h2 className="section-title text-center mb-5 md:mb-10">Objectifs de la formation</h2>
           <div className="grid sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
             {objectives.map((obj, i) => (
               <div key={i} className="flex items-center gap-4 p-4 bg-card rounded-xl border border-border">
@@ -224,32 +229,37 @@ const ContinueFormationTemplate = ({
       </section>
 
       {/* Programme */}
-      <section className="section-padding bg-muted">
+      <section id="programme" tabIndex={-1} className="scroll-mt-16 section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
-          <div className="text-center mb-10">
+          <div className="text-center mb-5 md:mb-10">
             <h2 className="section-title mb-3">Programme de formation</h2>
             <p className="section-subtitle mx-auto">Contenu détaillé de vos {duration} de formation</p>
           </div>
-          <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-            {programModules.map((mod, i) => (
-              <div key={i} className="card-t3p">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-base font-semibold text-primary">{mod.title}</h3>
-                  <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-secondary text-primary">{mod.duration}</span>
-                </div>
-                <ul className="space-y-2">
-                  {mod.topics.map((topic, j) => (
-                    <li key={j} className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" /> {topic}
-                    </li>
-                  ))}
-                </ul>
+          <div className="grid gap-2 md:grid-cols-2 md:gap-6 max-w-4xl mx-auto">
+            {programModules.map(mod => (
+              <div key={mod.title} className={isMobile ? undefined : "card-t3p"}>
+                <CourseDetails
+                  compact={isMobile}
+                  desktopTitleClass="flex items-center justify-between gap-2 mb-3 text-base font-semibold text-primary"
+                  title={<>
+                    {mod.title}
+                    <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-bold text-primary">{mod.duration}</span>
+                  </>}
+                >
+                  <ul className="space-y-2">
+                    {mod.topics.map(topic => (
+                      <li key={topic} className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" /> {topic}
+                      </li>
+                    ))}
+                  </ul>
+                </CourseDetails>
               </div>
             ))}
           </div>
 
           {/* Simple pricing */}
-          <div className="mt-14 max-w-md mx-auto">
+          <div id="tarifs" tabIndex={-1} className="scroll-mt-16 mt-8 md:mt-14 max-w-md mx-auto">
             <div className="card-t3p text-center border-2 border-primary/20">
               <h3 className="text-lg font-bold text-foreground mb-2">Tarif tout compris</h3>
               <p className="text-4xl font-bold text-primary mb-1">{price}€</p>
@@ -268,26 +278,10 @@ const ContinueFormationTemplate = ({
       {/* Extra section (calculator, cross-sell, etc.) */}
       {extraSection}
 
-      {/* SEO Content */}
-      {seoContent.length > 0 && (
-        <section className="section-padding bg-background">
-          <div className="container-custom max-w-4xl">
-            <h2 className="section-title text-center mb-6">Pour aller plus loin</h2>
-            <div className="space-y-3">
-              {seoContent.map((block) => (
-                <CourseDetails key={block.title} compact heading="h3" title={block.title} desktopTitleClass="">
-                  <p className="text-muted-foreground leading-relaxed">{block.text}</p>
-                </CourseDetails>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* FAQ */}
-      <section className="section-padding bg-muted">
+      <section className="section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
-          <h2 className="section-title text-center mb-10">Questions fréquentes</h2>
+          <h2 className="section-title text-center mb-5 md:mb-10">Questions fréquentes</h2>
           <div className="max-w-3xl mx-auto">
             <Accordion type="single" collapsible className="space-y-3">
               {faqs.map((faq, i) => (
@@ -301,28 +295,8 @@ const ContinueFormationTemplate = ({
         </div>
       </section>
 
-      {/* Blog Links */}
-      {blogLinks && blogLinks.length > 0 && (
-        <section className="section-padding bg-muted">
-          <div className="container-custom">
-            <h2 className="section-title text-center mb-8">Articles utiles</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
-              {blogLinks.map((link, i) => (
-                <Link key={i} to={link.path} className="card-t3p group">
-                  <h3 className="text-sm font-semibold text-primary mb-1 group-hover:text-accent transition-colors">{link.title}</h3>
-                  <p className="text-xs text-muted-foreground">{link.description}</p>
-                  <span className="text-xs font-semibold text-accent mt-2 inline-flex items-center gap-1">
-                    Lire l'article <ArrowRight className="w-3 h-3" />
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* Related Links */}
-      <section className="section-padding bg-background">
+      <section className="section-padding max-md:py-8 bg-background">
         <div className="container-custom">
           <h2 className="section-title text-center mb-8">Formations complémentaires</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
@@ -336,12 +310,30 @@ const ContinueFormationTemplate = ({
         </div>
       </section>
 
+      {/* SEO Content */}
+      {seoContent.length > 0 && (
+        <section className="section-padding max-md:py-8 bg-background">
+          <div className="container-custom max-w-4xl">
+            <h2 className="section-title text-center mb-6">Pour aller plus loin</h2>
+            <div className="space-y-3">
+              {seoContent.map((block) => (
+                <CourseDetails key={block.title} compact heading="h3" title={block.title} desktopTitleClass="">
+                  <p className="text-muted-foreground leading-relaxed">{block.text}</p>
+                </CourseDetails>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <CourseArticles links={blogLinks} />
+
       {/* CTA */}
       <section className="py-16 bg-primary">
         <div className="container-custom text-center">
           <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">Renouvelez votre carte professionnelle</h2>
           <p className="text-white/90 mb-5 max-w-xl mx-auto">
-            {badge} · {format} · {price} €. {suggestDates(availability) ? "Demandez les prochaines dates à l’école." : "L’école vous confirme la date après votre demande."}
+            {courseLabel(badge)} · {format} · {price} €. {suggestDates(availability) ? "Demandez les prochaines dates à l’école." : "L’école vous confirme la date après votre demande."}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button

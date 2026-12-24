@@ -1,7 +1,8 @@
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import ContactLink from "@/components/preview52/ContactLink";
-import { activeProject, courseHome } from "@/components/formations/courseLinks";
+import CallbackLink from "./CallbackLink";
+import { activeProject } from "@/components/formations/courseLinks";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState, useEffect } from "react";
 
@@ -39,12 +40,12 @@ const MobileStickyBar = () => {
       <div className="[&>*]:flex [&>*]:min-h-12 [&>*]:w-full [&>*]:flex-col [&>*]:items-center [&>*]:justify-center [&>*]:gap-1">
         <ContactLink channel="whatsapp" project={project} onPreview={preview} />
       </div>
-      <Link
-        className="inline-flex min-h-12 items-center justify-center rounded-lg bg-[#e7c173] px-2 text-[#103628]"
-        to={courseHome(search, project) + "#rappel"}
+      <CallbackLink
+        className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/60 px-2 text-white hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        project={project}
       >
         Être rappelé
-      </Link>
+      </CallbackLink>
     </nav>
   );
 };

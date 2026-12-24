@@ -88,6 +88,14 @@
   font-size: 13px;
   font-weight: 500;
 }
+.v52-contact .v52-prepare {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--pine);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  font-weight: 700;
+}
 .v52-contact-grid,
 .v52-inquiry-slots {
   display: grid;
@@ -240,6 +248,15 @@
   }
 }
 @media (max-width: 430px) {
+  .v52-dialog:has(.v52-prepare) {
+    max-height: 96dvh;
+  }
+  .v52-inquiry .v52-contact:has(.v52-prepare) .v52-contact-grid {
+    row-gap: 7px;
+  }
+  .v52-inquiry .v52-contact input {
+    scroll-margin-block: 2rem;
+  }
   .v52-inquiry .v52-request-summary {
     gap: 8px;
     padding: 9px 10px;

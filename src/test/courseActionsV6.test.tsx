@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from "react";
 import FormationTaxi from "@/pages/FormationTaxi";
+import FormationVTC from "@/pages/FormationVTC";
+import FormationVMDTR from "@/pages/FormationVMDTR";
+import FormationContinueVTC from "@/pages/FormationContinueVTC";
+import FormationContinueVMDTR from "@/pages/FormationContinueVMDTR";
 import FormationContinueTaxi from "@/pages/FormationContinueTaxi";
 import { courseAvailability, type CourseAvailability } from "@/components/formations/catalogueOffer";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
@@ -220,4 +224,49 @@ it("respecte les horaires, le distanciel et les limites de capacité", () => {
   expect(courseAvailability([closed, full], project, new Date())).toBe("registered");
   expect(courseAvailability([open], { ...project, format: "day" }, new Date())).toBe("empty");
   expect(courseAvailability([{ ...open, web_mode: "distance" }], project, new Date())).toBe("open");
+});
+
+
+it.each([
+  ["vtc", FormationVTC],
+  ["taxi", FormationTaxi],
+  ["vmdtr", FormationVMDTR],
+  ["continue-taxi", FormationContinueTaxi],
+  ["continue-vtc", FormationContinueVTC],
+  ["continue-vmdtr", FormationContinueVMDTR],
+] as const)("relie les trois raccourcis à leur rubrique, même sans date publiée sur %s", async (category, Page) => {
+  vi.mocked(fetchPublicSessions).mockResolvedValue([]);
+  render(<MemoryRouter initialEntries={["/formations/" + category + "?utm_source=test&telephone=06"]}><Page /></MemoryRouter>);
+  await screen.findByText("Aucune session publiée pour le moment.");
+
+  const nav = within(screen.getByRole("navigation", { name: "Sur cette fiche" }));
+  for (const [label, id] of [["Dates", "sessions"], ["Tarifs", "tarifs"], ["Programme", "programme"]]) {
+    expect(nav.getByRole("link", { name: label })).toHaveAttribute("href", "#" + id);
+    expect(document.querySelectorAll("#" + id)).toHaveLength(1);
+    expect(document.getElementById(id)).toHaveAttribute("tabindex", "-1");
+  }
+  expect(document.getElementById("tarifs")).toHaveTextContent(/€|Prix/);
+  const articles = screen.getByRole("heading", { name: "Articles utiles" }).closest("section")!;
+  expect(screen.getByRole("heading", { name: "Questions fréquentes" }).compareDocumentPosition(articles)
+    & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  for (const article of within(articles).getAllByRole("link")) {
+    expect(article.getAttribute("href")).toMatch(/^\/blog\/.+\?utm_source=test$/);
+  }
+  if (category.includes("vmdtr")) expect(screen.getByText(/^VMDTR signifie/)).toBeVisible();
+  if (category.startsWith("continue-")) {
+    const panel = document.querySelector("#programme details")!;
+    expect(panel.querySelector("ul")).not.toBeVisible();
+    fireEvent.click(panel.querySelector("summary")!);
+    expect(panel.querySelector("ul")).toBeVisible();
+  }
+});
+
+it("annonce les places disponibles et distingue les sessions complètes ou réservées", async () => {
+  vi.mocked(fetchPublicSessions).mockResolvedValue([open, { ...open, id: "unique", current_participants: 11 }, full, closed]);
+  render(<Course onRequest={vi.fn()} />);
+  expect(await screen.findByText("10 places disponibles")).toBeVisible();
+  expect(screen.getByText("1 place disponible")).toBeVisible();
+  expect(screen.getByText("Complet")).toBeVisible();
+  const reserved = screen.getByText(/Inscriptions à l’écrit closes/).closest("article")!;
+  expect(reserved).not.toHaveTextContent(/places? disponibles?/);
 });

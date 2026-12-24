@@ -1,4 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
+import CallbackLink from "@/components/layout/CallbackLink";
 import { commercialPage, courseHome, withCampaign } from "./courseLinks";
 import { requestLabel, type CourseAvailability } from "./catalogueOffer";
 import { compatible, sessionProject } from "@/components/preview52/schedule";
@@ -53,7 +54,7 @@ export default function CourseActions({ project, next, availability, onRequest, 
         ) : (
           <Link className={primary} to={home + "#planning"}>Voir les sessions</Link>
         )}
-        <Link className={secondary} to={home + "#rappel"}>Être rappelé</Link>
+        <CallbackLink project={project} className={secondary}>Être rappelé</CallbackLink>
       </div>
       {project?.kind === "initial" && (
         <p className="mt-3 text-sm">

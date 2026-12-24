@@ -32,22 +32,22 @@ const results = [
   { value: "2", label: "modules spécifiques à préparer" },
   { value: "2 h", label: "de conduite en formule présentielle" },
   { value: `${noteGoogle}/5`, label: `sur ${nbAvisGoogle} avis Google` },
-  { value: `${tarifs.dureePasserelleHeures} h`, label: `de formation vers VTC ou VMDTR (${tarifs.dureePasserelleTaxiHeures} h vers Taxi)` },
+  { value: `${tarifs.dureePasserelleHeures} h`, label: `de formation vers VTC ou moto-taxi (${tarifs.dureePasserelleTaxiHeures} h vers Taxi)` },
 ];
 
 const programSteps = [
   { step: "1", title: "Analyse de votre situation", desc: "Vérification de vos résultats T3P et orientation vers les modules adaptés." },
-  { step: "2", title: "Préparation modules spécifiques", desc: "Formation intensive aux 2 modules propres à la profession visée (VTC, Taxi ou VMDTR)." },
+  { step: "2", title: "Préparation modules spécifiques", desc: "Formation intensive aux 2 modules propres à la profession visée (VTC, Taxi ou moto-taxi)." },
   { step: "3", title: "Conduite pratique incluse", desc: "2 heures de conduite avec véhicule fourni pour la présentation à l'examen pratique." },
   { step: "4", title: "Passage de l'examen CMA", desc: "Frais du premier examen CMA inclus, accompagnement le jour J et suivi jusqu'à l'obtention de la carte." },
 ];
 
 const faqs = [
-  { question: "Quelle est la différence entre passerelle et formation initiale ?", answer: "La passerelle est réservée aux titulaires d'un résultat d'examen T3P de moins de 3 ans. Elle permet de passer d'une profession à une autre (VTC, Taxi ou VMDTR) à 665€ tout compris, contre 990€ pour une formation initiale complète. Vous ne passez que les 2 modules spécifiques à la nouvelle profession." },
+  { question: "Quelle est la différence entre passerelle et formation initiale ?", answer: "La passerelle est réservée aux titulaires d'un résultat d'examen T3P de moins de 3 ans. Elle permet de passer d'une profession à une autre (VTC, Taxi ou moto-taxi) à 665€ tout compris, contre 990€ pour une formation initiale complète. Vous ne passez que les 2 modules spécifiques à la nouvelle profession." },
   { question: "Combien de temps dure la passerelle ?", answer: "La passerelle vers VTC ou moto-taxi dure 7 h. Vers Taxi, comptez 14 h avec les modules propres au taxi. Le tarif de 665 € inclut les frais du premier examen CMA dans les trois cas." },
   { question: "Que comprend le tarif de 665€ ?", answer: "Le tarif inclut la préparation aux 2 modules spécifiques de la profession visée, 2 heures de conduite pour la présentation à l'examen pratique, les frais du premier examen CMA et la mise à disposition du véhicule le jour de l'examen. Paiement en 4× 166,25€ sans frais via Alma." },
   { question: "Que se passe-t-il en cas d’échec ?", answer: "En salle comme en ligne, nous vous accueillons à nouveau en cours après un premier échec à l’écrit ou fournissons un véhicule pour le deuxième passage après un échec à la conduite. Les nouveaux frais CMA restent à votre charge." },
-  { question: "Quelles passerelles sont possibles ?", answer: "Toutes les directions sont possibles : Taxi vers VTC, VTC vers Taxi, VTC vers VMDTR, Taxi vers VMDTR, VMDTR vers VTC, VMDTR vers Taxi. Les épreuves spécifiques doivent avoir lieu dans les trois ans qui suivent la notification de votre admissibilité à l’écrit complet." },
+  { question: "Quelles passerelles sont possibles ?", answer: "Toutes les directions sont possibles : Taxi vers VTC, VTC vers Taxi, VTC vers moto-taxi, Taxi vers moto-taxi, moto-taxi vers VTC, moto-taxi vers Taxi. Les épreuves spécifiques doivent avoir lieu dans les trois ans qui suivent la notification de votre admissibilité à l’écrit complet." },
   { question: "Quels documents dois-je fournir ?", answer: "Vos résultats d'examen T3P datant de moins de 3 ans, une pièce d'identité en cours de validité, un justificatif de domicile de moins de 3 mois et une photo d'identité. Notre équipe vous accompagne pour le reste des démarches." },
   { question: "Combien de temps faut-il pour obtenir la seconde carte ?", answer: "La formation est accélérée. Après l'examen, les délais dépendent de la préfecture (généralement 2 à 4 semaines). Nous vous accompagnons dans toutes les démarches administratives jusqu'à l'obtention de votre carte." },
   { question: "Que change concrètement la double carte pour mon activité ?", answer: "La double carte permet de basculer d'une activité à l'autre selon la demande, de capter des courses supplémentaires et de réduire les temps morts, sans dépendre d'une seule plateforme. Les gains dépendent de votre activité, de vos horaires et de votre secteur." },
@@ -328,7 +328,7 @@ const PasserelleVtcTaxi = () => {
               <p className="text-muted-foreground mb-4">
                 La passerelle T3P est encadrée par l'arrêté du 6 avril 2017 modifié relatif aux examens de chauffeur 
                 de transport public particulier de personnes. Elle permet aux chauffeurs ayant réussi l'examen T3P 
-                de passer d'une profession à une autre (VTC, Taxi ou VMDTR) sans repasser l'intégralité de l'examen. 
+                de passer d'une profession à une autre (VTC, Taxi ou moto-taxi) sans repasser l'intégralité de l'examen.
                 Le candidat ne doit réussir que les 2 épreuves spécifiques à la profession visée.
               </p>
               <p className="text-muted-foreground mb-4">

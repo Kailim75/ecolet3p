@@ -10,6 +10,13 @@ export type Project = {
   sector?: "75" | "92";
 };
 
+// Un filtre partiel (ex. Taxi, tous objectifs) n’est pas encore une demande de formation.
+export type OverviewFilter = {
+  job?: Job;
+  kind?: Exclude<Project["kind"], "rental">;
+  format?: "day" | "night" | "distance";
+};
+
 export const jobs: Record<Job, string> = { vtc: "VTC", taxi: "Taxi", vmdtr: "Moto-taxi" };
 export type Selection = { project: Project; row: PublicSession; registered: boolean };
 export type Inquiry =

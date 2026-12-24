@@ -1,3 +1,4 @@
+import { courseLabel } from "./courseLinks";
 import { requestLabel, suggestDates, type CourseAvailability } from "./catalogueOffer";
 import CourseActions from "@/components/formations/CourseActions";
 import type { PublicSession } from "@/lib/publicSessions";
@@ -25,6 +26,7 @@ import StepPreRegistrationForm from "@/components/formations/StepPreRegistration
 import PricingPaymentBlock from "@/components/formations/PricingPaymentBlock";
 import ExamProgramSection from "@/components/formations/ExamProgramSection";
 import CourseDetails from "./CourseDetails";
+import { CourseArticles, CourseNavigation } from "./CourseSections";
 import { useIsMobile } from "@/hooks/use-mobile";
 import NextCMASessionBanner from "@/components/formations/NextCMASessionBanner";
 import AlmaLogo from "@/components/logo/AlmaLogo";
@@ -136,18 +138,18 @@ const FormationPageTemplate = ({
   const crossFormationLinks: Record<string, { label: string; path: string; desc: string }[]> = {
     vtc: [
       { label: "Formation Taxi", path: "/formations/taxi", desc: "Maraude, borne taxi — même tarif 990€" },
-      { label: "Formation VMDTR", path: "/formations/vmdtr", desc: "Moto-taxi — mobilité maximale" },
+      { label: "Formation Moto-taxi", path: "/formations/vmdtr", desc: "Moto-taxi — mobilité maximale" },
       { label: "Passerelle VTC → Taxi", path: "/passerelle-vtc-taxi?metier=taxi", desc: "Double carte en 14h — 665€" },
     ],
     taxi: [
       { label: "Formation VTC", path: "/formations/vtc", desc: "Uber, Bolt, Heetch — même tarif 990€" },
-      { label: "Formation VMDTR", path: "/formations/vmdtr", desc: "Moto-taxi — diversifiez votre activité" },
+      { label: "Formation Moto-taxi", path: "/formations/vmdtr", desc: "Moto-taxi — diversifiez votre activité" },
       { label: "Passerelle Taxi → VTC", path: "/passerelle-vtc-taxi?metier=vtc", desc: "Double carte en 7h — 665€" },
     ],
     vmdtr: [
-      { label: "Formation VTC", path: "/formations/vtc", desc: "Complémentaire avec le VMDTR" },
+      { label: "Formation VTC", path: "/formations/vtc", desc: "Complémentaire avec le moto-taxi" },
       { label: "Formation Taxi", path: "/formations/taxi", desc: "Élargi à toutes courses — 990€" },
-      { label: "Renouvellement VMDTR", path: "/formations/continue-vmdtr", desc: "Formation continue obligatoire" },
+      { label: "Renouvellement Moto-taxi", path: "/formations/continue-vmdtr", desc: "Formation continue obligatoire" },
     ],
   };
   const relatedFormations = crossFormationLinks[profession] || [];
@@ -236,19 +238,19 @@ const FormationPageTemplate = ({
             <ChevronRight className="w-4 h-4" />
             <Link to="/formations" className="hover:text-primary transition-colors">Formations</Link>
             <ChevronRight className="w-4 h-4" />
-            <span className="text-foreground font-medium">{badge}</span>
+            <span className="text-foreground font-medium">{courseLabel(badge)}</span>
           </nav>
         </div>
       </div>
 
       {/* Hero */}
-      <section className="relative py-8 lg:py-14 bg-primary overflow-hidden">
+      <section className="relative py-6 md:py-8 lg:py-14 bg-primary overflow-hidden">
         <div className="absolute inset-0">
           <picture>
             {heroImageWebp && <source type="image/webp" srcSet={heroImageWebp} />}
             <img
               src={heroImage}
-              alt={badge}
+              alt={courseLabel(badge)}
               className="w-full h-full object-cover"
               style={{ filter: "blur(2px) brightness(0.35)" }}
               loading="eager"
@@ -261,13 +263,13 @@ const FormationPageTemplate = ({
         <div className="absolute inset-0 bg-primary/65" />
         <div className="container-custom relative z-10">
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/15 text-white mb-5">
-              <BadgeIcon className="w-4 h-4" /> {badge}
+            <span className="hidden items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/15 text-white mb-5 md:inline-flex">
+              <BadgeIcon className="w-4 h-4" /> {courseLabel(badge)}
             </span>
-            <h1 className="text-[26px] md:text-[36px] lg:text-[46px] font-bold text-white leading-tight mb-5">
+            <h1 className="text-[26px] md:text-[36px] lg:text-[46px] font-bold text-white leading-tight mb-3 md:mb-5">
               {dynamicH1}
             </h1>
-            <p className="text-white/80 text-base md:text-lg mb-6 max-w-2xl">{subheading}</p>
+            <p className="text-white/80 text-base md:text-lg mb-3 md:mb-6 max-w-2xl">{subheading}</p>
 
             <p className="mb-5 text-white">
               En salle, <strong className="text-[#e7c173]">4 × {instalment}</strong> sous réserve d’acceptation par Alma.
@@ -277,6 +279,7 @@ const FormationPageTemplate = ({
         </div>
       </section>
 
+      <CourseNavigation />
       <FormationsSessionsSection category={category} onNext={setNext} preferred={project} onAvailability={setAvailability} onRequestDates={() => setRegistration("essentiel")} />
 
       {/* Reassurance bar */}
@@ -305,9 +308,9 @@ const FormationPageTemplate = ({
 
       {/* Ce que comprend */}
       {includes && includes.length > 0 && (
-        <section className="section-padding bg-background">
+        <section className="section-padding max-md:py-8 bg-background">
           <div className="container-custom">
-            <h2 className="section-title text-center mb-10">Votre formation en salle comprend</h2>
+            <h2 className="section-title text-center mb-5 md:mb-10">Votre formation en salle comprend</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
               {["Formation théorique incluse", ...includes].map((item, i) => (
                 <div key={i} className="flex items-start gap-3 p-4 bg-card rounded-xl border border-border">
@@ -323,10 +326,10 @@ const FormationPageTemplate = ({
       )}
 
       {/* Tableau des formats : en salle (990 €, véhicule fourni) ou en ligne (T3P Campus) */}
-      <section className="section-padding bg-muted">
+      <section id="tarifs" tabIndex={-1} className="scroll-mt-16 section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
           {/* Titre formulé comme les recherches « prix formation taxi » (Search Console, 09/2026) */}
-          <h2 className="section-title text-center mb-3">Prix de la {badge.split(" ").map((mot) => (mot === mot.toUpperCase() ? mot : mot.toLowerCase())).join(" ")}</h2>
+          <h2 className="section-title text-center mb-3">Prix de la {courseLabel(badge).split(" ").map((mot) => (mot === mot.toUpperCase() ? mot : mot.toLowerCase())).join(" ")}</h2>
           <p className="mx-auto mb-6 max-w-2xl text-center text-muted-foreground">
             Les trois formules incluent la formation théorique et les frais du premier examen CMA.
           </p>
@@ -399,9 +402,9 @@ const FormationPageTemplate = ({
       </section>
 
       {/* Programme */}
-      <section className="section-padding bg-background">
+      <section id="programme" tabIndex={-1} className="scroll-mt-16 section-padding max-md:py-8 bg-background">
         <div className="container-custom">
-          <div className="text-center mb-10">
+          <div className="text-center mb-5 md:mb-10">
             <h2 className="section-title mb-3">Programme de la formation</h2>
             <p className="section-subtitle mx-auto">{programTotal ? `${programTotal} — tous les modules pour réussir votre examen` : "Tous les modules pour réussir votre examen"}</p>
           </div>
@@ -472,9 +475,9 @@ const FormationPageTemplate = ({
       <NextCMASessionBanner />
 
       {/* Prérequis */}
-      <section className="section-padding bg-muted">
+      <section className="section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
-          <h2 className="section-title text-center mb-10">Conditions d'accès</h2>
+          <h2 className="section-title text-center mb-5 md:mb-10">Conditions d'accès</h2>
           <div className="grid sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
             {prerequisites.map((p, i) => {
               const PIcon = p.icon;
@@ -497,9 +500,9 @@ const FormationPageTemplate = ({
       <GoogleReviews />
 
       {/* FAQ */}
-      <section className="section-padding bg-muted">
+      <section className="section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
-          <h2 className="section-title text-center mb-10">Questions fréquentes</h2>
+          <h2 className="section-title text-center mb-5 md:mb-10">Questions fréquentes</h2>
           <div className="max-w-3xl mx-auto">
             <Accordion type="single" collapsible className="space-y-3">
               {faqs.map((faq, i) => (
@@ -533,28 +536,8 @@ const FormationPageTemplate = ({
         </div>
       </section>
 
-      {/* SEO Content */}
-      {seoContent.length > 0 && (
-        <section className="section-padding bg-background">
-          <div className="container-custom max-w-4xl space-y-2 md:space-y-8">
-            {seoContent.map(block => (
-              <div key={block.title}>
-                <CourseDetails
-                  compact={isMobile}
-                  heading="h2"
-                  title={block.title}
-                  desktopTitleClass="text-xl font-bold text-primary mb-4"
-                >
-                  <p className="text-muted-foreground leading-relaxed">{block.text}</p>
-                </CourseDetails>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Cross-sell / Related Links */}
-      <section className="section-padding bg-muted">
+      <section className="section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
           <h2 className="section-title text-center mb-8">{crossSellLinks ? "Complétez votre parcours" : "Découvrez aussi"}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
@@ -573,29 +556,9 @@ const FormationPageTemplate = ({
         </div>
       </section>
 
-      {/* Blog Articles utiles */}
-      {blogLinks && blogLinks.length > 0 && (
-        <section className="section-padding bg-background">
-          <div className="container-custom">
-            <h2 className="section-title text-center mb-8">Articles utiles</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
-              {blogLinks.map((link, i) => (
-                <Link key={i} to={link.path} className="card-t3p group">
-                  <h3 className="text-sm font-semibold text-primary mb-1 group-hover:text-accent transition-colors">{link.title}</h3>
-                  <p className="text-xs text-muted-foreground">{link.desc}</p>
-                  <span className="text-xs font-semibold text-accent mt-2 inline-flex items-center gap-1">
-                    Lire l'article <ArrowRight className="w-3 h-3" />
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* ── Maillage interne croisé Taxi ↔ VTC ↔ VMDTR ── */}
       {relatedFormations.length > 0 && (
-        <section className="section-padding bg-muted/50 border-t border-border">
+        <section className="section-padding max-md:py-8 bg-muted/50 border-t border-border">
           <div className="container-custom">
             <h2 className="section-title text-center mb-2">Vous hésitez entre plusieurs métiers ?</h2>
             <p className="text-center text-muted-foreground text-sm mb-8 max-w-xl mx-auto">
@@ -623,6 +586,28 @@ const FormationPageTemplate = ({
 
       {/* ── Maillage SEO : pages par département ── */}
       <DepartementLinksBlock metier={profession} />
+
+      {/* SEO Content */}
+      {seoContent.length > 0 && (
+        <section className="section-padding max-md:py-8 bg-background">
+          <div className="container-custom max-w-4xl space-y-2 md:space-y-8">
+            {seoContent.map(block => (
+              <div key={block.title}>
+                <CourseDetails
+                  compact={isMobile}
+                  heading="h2"
+                  title={block.title}
+                  desktopTitleClass="text-xl font-bold text-primary mb-4"
+                >
+                  <p className="text-muted-foreground leading-relaxed">{block.text}</p>
+                </CourseDetails>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <CourseArticles links={blogLinks} />
 
       <section className="py-16 bg-primary">
 

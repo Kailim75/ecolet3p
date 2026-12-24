@@ -93,6 +93,8 @@ describe("Agenda V5.2", () => {
       rows,
       status,
       onFilter: vi.fn(),
+      overviewFilter: {},
+      onOverviewFilter: vi.fn(),
       onAlert: vi.fn(),
       onSelect: vi.fn(),
       onRetry: vi.fn(),

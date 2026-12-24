@@ -10,7 +10,8 @@ import {
 } from "@/lib/publicSessions";
 import { courseAvailability, orderSessions, requiresCma, type CourseAvailability } from "./catalogueOffer";
 import { canRequest, compatible, deadline, sessionProject } from "@/components/preview52/schedule";
-import { courseHome } from "./courseLinks";
+import CallbackLink from "@/components/layout/CallbackLink";
+import { withCampaign } from "./courseLinks";
 import type { Project } from "@/components/preview52/types";
 import StepPreRegistrationForm from "./StepPreRegistrationForm";
 
@@ -58,16 +59,16 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvail
   if (!selected && status === "ready" && !dates.length && (category || limit) && !onRequestDates) return null;
 
   return (
-    <section id="sessions" className="py-7 md:py-10 bg-white scroll-mt-20">
+    <section id="sessions" tabIndex={-1} className="py-7 md:py-10 bg-white scroll-mt-16">
       <div className="container-custom">
-        <div className="text-center mb-8">
+        <div className="text-center mb-5 md:mb-8">
           <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Prochaines sessions</h2>
           {status === "loading" && <p role="status">Chargement des sessions…</p>}
           {status === "error" && (
             <p role="alert">
               Le calendrier est indisponible.{" "}
               <button type="button" className="underline" onClick={onRetry}>Réessayer</button>
-              {" ou "}<Link to="/contact" className="underline">nous contacter</Link>.
+              {" ou "}<Link to={withCampaign("/contact", search)} className="underline">nous contacter</Link>.
             </p>
           )}
           {status === "ready" && (
@@ -75,10 +76,10 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvail
               {dates.length
                 ? category?.startsWith("continue-") || category === "mobilite-taxi"
                   ? "Choisissez votre stage. L’école vous confirme ensuite votre place."
-                  : "L’école confirme votre place en cours. L’inscription à l’examen est une démarche distincte."
+                  : "L’école confirme votre place après vérification. L’inscription à l’examen est une démarche distincte."
                 : onRequestDates
                   ? "Aucune session publiée pour le moment."
-                  : <>Aucune date à venir pour le moment. <Link className="underline" to="/contact">Demander un rappel</Link></>}
+                  : <>Aucune date à venir pour le moment. <Link className="underline" to={withCampaign("/contact", search)}>Demander un rappel</Link></>}
             </p>
           )}
         </div>
@@ -91,7 +92,7 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvail
               const cutoff = deadline(session);
               const fmt = getSessionFormat(session.start_time);
               return (
-                <article key={session.id} className="card-t3p flex flex-col gap-3 border-t-4 border-t-gold">
+                <article key={session.id} className="card-t3p flex flex-col gap-2 border-t-4 border-t-gold p-4 md:gap-3 md:p-6">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wide bg-primary/10 text-primary">
                       {categoryLabel(session.formations.category)}
@@ -125,7 +126,7 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvail
                       <>
                         {!closed && <p className="flex items-center gap-1.5 text-sm font-medium">
                           <Users className="w-4 h-4 text-primary" />
-                          {spots === 1 ? "1 place en cours" : `${spots} places en cours`}
+                          {spots === 1 ? "1 place disponible" : `${spots} places disponibles`}
                         </p>}
                         <button type="button" className={`rounded-lg py-3 px-3 text-sm font-semibold w-full ${closed ? "border border-primary text-primary hover:bg-primary/5" : "bg-primary text-white hover:bg-primary/90"}`}
                           onClick={() => setSelected(session)}>
@@ -135,7 +136,7 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvail
                     ) : (
                       <div className="flex items-center justify-between flex-wrap gap-2 text-sm">
                         <span className="font-bold text-destructive">Complet</span>
-                        <Link className="underline" to={courseHome(search, sessionProject(session) ?? preferred) + "#rappel"}>Demander un rappel</Link>
+                        <CallbackLink project={sessionProject(session) ?? preferred} className="underline">Demander un rappel</CallbackLink>
                       </div>
                     )}
                   </div>
@@ -158,7 +159,7 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvail
         )}
         {(limit || category) && (
           <div className="text-center mt-6">
-            <Link to="/formations#sessions" className="text-primary font-semibold underline">
+            <Link to={withCampaign("/formations#sessions", search)} className="text-primary font-semibold underline">
               Voir toutes les formations et sessions
             </Link>
           </div>

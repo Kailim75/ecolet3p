@@ -17,7 +17,13 @@ Tous passent par `trackEvent` (`src/lib/analytics.ts`), uniquement sur le site p
 
 Le clic sur le bouton et l’ouverture du formulaire sont un seul et même événement (`cta_click`) : ils ne sont pas dédoublés pour ne pas fausser les rapports existants.
 
-## Événement ajouté
+## Début de préinscription (V6.3)
+
+Le formulaire commun envoie `preregistration_start` à la propriété GA4 existante lors de la première modification d’un champ de coordonnées, après accord « mesure d’audience » sur le site en ligne. L’ouverture, le focus et la correction de la date dans un même dossier ne déclenchent pas de nouveau départ. Seul le libellé de catalogue est transmis. Aucune valeur saisie, aucun identifiant de session et aucune conversion publicitaire ne sont ajoutés.
+
+Dans GA4, filtrer sur la catégorie d’appareil « mobile ». Pour « Demander une place » et « Préparer mon inscription en ligne », suivre le parcours `preregistration_start` puis `form_submit` sur la même période et pour le même libellé V6. Le second événement suit l’enregistrement confirmé. Exclure les demandes de conseil, les rappels et le `form_start` automatique. Vérifier la réception des deux événements avant de conclure sur l’évolution du taux de complétion.
+
+## Choix du projet
 
 | Moment | Événement | Libellé |
 | --- | --- | --- |

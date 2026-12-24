@@ -84,3 +84,8 @@ export function withCampaign(path: string, search: string) {
   const [base, hash] = path.split("#");
   return base + (base.includes("?") ? "&" : "?") + extra + (hash ? "#" + hash : "");
 }
+
+// Les références internes et les intitulés validés par Alma restent inchangés.
+export function courseLabel(title: string) {
+  return title.replace(/\bVMDTR\b/g, "Moto-taxi");
+}

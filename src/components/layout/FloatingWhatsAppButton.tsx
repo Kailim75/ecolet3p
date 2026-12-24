@@ -121,7 +121,7 @@ const FloatingWhatsAppButton: React.FC = () => {
               className="absolute -left-2 top-3 w-0 h-0 border-t-8 border-t-transparent border-r-8 border-r-card border-b-8 border-b-transparent"
             />
             <p className="text-sm text-foreground">
-              👋 Bonjour ! Une question sur nos formations Taxi, VTC ou VMDTR ? Envoyez-nous un message !
+              👋 Bonjour ! Une question sur nos formations Taxi, VTC ou moto-taxi ? Envoyez-nous un message !
             </p>
             <span className="text-xs text-muted-foreground mt-1 block">
               ECOLE T3P

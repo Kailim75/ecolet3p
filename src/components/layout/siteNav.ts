@@ -5,7 +5,7 @@ export type NavItem = NavLink | { name: string; children: NavLink[] };
 const jobLinks = (prefix: string): NavLink[] => [
   { name: "VTC", path: prefix + "vtc" },
   { name: "Taxi", path: prefix + "taxi" },
-  { name: "VMDTR (taxi moto)", path: prefix + "vmdtr" },
+  { name: "Moto-taxi", path: prefix + "vmdtr" },
 ];
 
 export const firstCard = { name: "Première carte", children: jobLinks("/formations/") };

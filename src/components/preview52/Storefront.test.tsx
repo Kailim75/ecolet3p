@@ -136,7 +136,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     const quick = within(screen.getByRole("navigation", { name: "Accès rapides" })).getAllByRole("button");
     expect(quick).toHaveLength(7);
     expect(quick[1]).toHaveAccessibleName("Devenir taxi");
-    expect(quick[2]).toHaveAccessibleName("Devenir taxi moto");
+    expect(quick[2]).toHaveAccessibleName("Devenir moto-taxi");
     expect(quick.slice(3).map((button) => button.textContent)).toEqual([
       "Renouveler ma carte",
       "Passerelle",

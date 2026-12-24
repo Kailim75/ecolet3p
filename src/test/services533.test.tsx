@@ -138,7 +138,7 @@ it("conserve une séparation lisible du prénom composé et du nom à particule 
   vi.stubEnv("VITE_CRM_LEADS_MODE", undefined);
   vi.stubGlobal("location", new URL("https://ecolet3p.fr/contact"));
   render(<MemoryRouter initialEntries={["/contact?projet=vmdtr#formulaire"]}><Contact /></MemoryRouter>);
-  expect(screen.getByRole("button", { name: /Taxi-moto/ })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: /Moto-taxi/ })).toHaveAttribute("aria-pressed", "true");
   fill();
   fireEvent.click(screen.getByRole("checkbox"));
   fireEvent.click(screen.getByRole("button", { name: "Envoyer ma demande" }));
