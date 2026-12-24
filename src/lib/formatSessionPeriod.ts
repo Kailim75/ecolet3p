@@ -1,28 +1,17 @@
-import { format, isSameMonth, isSameYear } from "date-fns";
-import { fr } from "date-fns/locale";
+// Les dates du planning sont des jours civils ISO, indépendants du fuseau du visiteur.
+// Les formats natifs évitent de charger un calendrier et une locale au premier écran.
+const dateFormat = (year: boolean) => new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "UTC", day: "numeric", month: "long", ...(year && { year: "numeric" }),
+});
+const complete = dateFormat(true);
+const short = dateFormat(false);
 
-/**
- * Formate la période d'une session en français.
- *
- * Une session s'étale souvent sur plusieurs jours (ex. les soirées du 14 au 25 septembre) :
- * n'afficher que la date de début laisse croire à une session d'une seule journée.
- * Les mois restent en minuscules, conformément à l'usage français — ne pas appliquer
- * de classe CSS `capitalize` sur le résultat, elle mettrait une majuscule à chaque mot.
- */
-export const formatSessionPeriod = (startDate: string, endDate?: string | null): string => {
+export function formatSessionPeriod(startDate: string, endDate?: string | null): string {
   const start = new Date(startDate);
-
-  if (!endDate || endDate === startDate) {
-    return format(start, "d MMMM yyyy", { locale: fr });
-  }
-
+  if (!endDate || endDate === startDate) return complete.format(start);
   const end = new Date(endDate);
-
-  if (isSameYear(start, end) && isSameMonth(start, end)) {
-    return `du ${format(start, "d", { locale: fr })} au ${format(end, "d MMMM yyyy", { locale: fr })}`;
-  }
-  if (isSameYear(start, end)) {
-    return `du ${format(start, "d MMMM", { locale: fr })} au ${format(end, "d MMMM yyyy", { locale: fr })}`;
-  }
-  return `du ${format(start, "d MMMM yyyy", { locale: fr })} au ${format(end, "d MMMM yyyy", { locale: fr })}`;
-};
+  const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
+  const first = !sameYear ? complete.format(start) :
+    start.getUTCMonth() === end.getUTCMonth() ? start.getUTCDate() : short.format(start);
+  return `du ${first} au ${complete.format(end)}`;
+}

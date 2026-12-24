@@ -5,13 +5,12 @@ import SiteHeader from "@/components/layout/Header";
 import CallbackLink from "@/components/layout/CallbackLink";
 import RenewalContent, { courseSchema } from "@/components/formations/RenewalContent";
 import { validRenewalDate } from "@/components/formations/renewalDates";
-import { orderSessions, catalogueOffer } from "@/components/formations/catalogueOffer";
+import { renewalSchedule, period } from "@/course/renewalSchedule";
 import { activeProject } from "@/components/formations/courseLinks";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import ContactLink from "@/components/preview52/ContactLink";
 import { usePublicSchedule } from "@/hooks/usePublicSchedule";
 import { publicHours, publicLocation, spotsLeft, type PublicSession } from "@/lib/publicSessions";
-import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import pages from "@/data/seoPages.json";
 import { renewalInfo } from "@/data/renewals";
 import type { Job } from "../preview52/types";
@@ -27,18 +26,11 @@ const preview = () => {
   import("sonner").then(({ toast }) => toast.info("Essai privé. Aucun appel ni message envoyé.")).catch(() => {});
 };
 
-function period(row: PublicSession) {
-  const text = formatSessionPeriod(row.start_date, row.end_date);
-  const twoDays = row.end_date && Date.parse(row.end_date) - Date.parse(row.start_date) === 86400000;
-  return twoDays ? text.replace(/^du /, "").replace(" au ", " et ") : text.replace(/^du /, "Du ");
-}
-
-// En accès direct, rattacher React à la fiche déjà générée, y compris sans réseau.
+// Navigation interne dans l’application et aperçu de l’éditeur.
 export default function ContinueFormationTemplate({ job }: { job: Job }) {
   const { path, category, price, card } = renewalInfo(job);
   const seo = pages[path];
   const schema = courseSchema(job);
-  const offer = catalogueOffer({ category });
   const payment = almaOffers.find(o => o.id === category && o.amountCents === price * 100);
   const { search } = useLocation();
   const project = activeProject(path, "");
@@ -46,11 +38,7 @@ export default function ContinueFormationTemplate({ job }: { job: Job }) {
   const [interactive, setInteractive] = useState(false);
   useEffect(() => setInteractive(true), []);
   const [dialog, setDialog] = useState<PublicSession | "alert" | "payment" | null>(null);
-  const intended = orderSessions(rows, new Date(), offer);
-  const sessions = intended.filter(row => validRenewalDate(row, category));
-  const next = sessions.find(row => spotsLeft(row) > 0);
-  const unavailable = status === "error" || intended.some(r =>
-    r.web_mode === "distance" || (r.price_override ?? r.formations.price) !== price);
+  const { sessions, next, unavailable, action } = renewalSchedule(job, rows, status);
   // Un seul bouton de demande visible quand la session est déjà à portée de pouce.
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -67,7 +55,6 @@ export default function ContinueFormationTemplate({ job }: { job: Job }) {
     observer.observe(target);
     return () => observer.disconnect();
   }, [interactive, status, next?.id, sessions.length, unavailable]);
-  const action = next ? "Demander une place" : unavailable ? "Vérifier les dates" : "Recevoir les prochaines dates";
   const request = (row?: PublicSession) => {
     if (row && validRenewalDate(row, category) && spotsLeft(row)) setDialog(row);
     else if (row || unavailable) onRetry();

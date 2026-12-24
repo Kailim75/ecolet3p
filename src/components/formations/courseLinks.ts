@@ -4,6 +4,7 @@ import type { Job, Project } from "@/components/preview52/types";
 // Conservation locale des seuls paramètres de campagne sur les liens internes.
 // Le suivi reste soumis aux préférences existantes, sans nouvelle balise.
 export function campaign(search: string) {
+  if (!search) return "";
   const input = new URLSearchParams(search);
   const output = new URLSearchParams();
   for (const key of ["utm_source", "utm_medium", "utm_campaign", "utm_id", "utm_content", "utm_term", "gclid"]) {

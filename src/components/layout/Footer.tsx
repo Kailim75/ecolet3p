@@ -117,7 +117,10 @@ function HomeFooter({ pilot }: { pilot?: boolean }) {
       <div className="home-footer-inner">
         <div className="home-footer-main">
           <div className="home-footer-centre">
-            <img src="/images/ecole-t3p-logo-white.svg" alt="École T3P" width="144" height="48" loading="lazy" decoding="async" />
+            <picture>
+              <source type="image/webp" media="(max-width: 880px)" srcSet="/images/ecole-t3p-mobile.webp" />
+              <img src="/images/ecole-t3p-logo-white.svg" alt="École T3P" width="144" height="48" loading="lazy" decoding="async" />
+            </picture>
             <address>
               <a href={urlAvisGoogle} target="_blank" rel="noopener noreferrer" aria-label="3 rue Corneille, 92120 Montrouge sur Google Maps">
                 3 rue Corneille, 92120 Montrouge <span aria-hidden="true">↗</span>
@@ -173,7 +176,10 @@ const Footer = ({ home = false, pilot = false }: { home?: boolean; pilot?: boole
 
           {/* Col 1 : Info centre — 2 colonnes sur lg */}
           <div className="pb-6 md:pb-0 lg:col-span-1">
-            <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" width="168" height="56" className="h-14 w-auto mb-4 block" loading="lazy" decoding="async" />
+            <picture>
+              <source type="image/webp" media="(max-width: 880px)" srcSet="/images/ecole-t3p-mobile.webp" />
+              <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" width="168" height="56" className="h-14 w-auto mb-4 block" loading="lazy" decoding="async" />
+            </picture>
             <p className="text-white/80 text-xs mb-4 leading-relaxed">
               Centre de formation agréé Préfecture des Hauts-de-Seine.<br />
               Agréments n° {agrements.taxiVtc} et {agrements.vmdtr}.{!pilot && " Depuis 2014."}

@@ -129,11 +129,6 @@ async function transformHtml(template, route, ogImageUrl) {
     }
     include(direct);
     modules.delete(direct.file);
-    // Télécharger le client du planning en parallèle. Il s’exécute seulement
-    // lors de la première lecture, indépendamment de l’activation du menu.
-    const client = manifest['src/integrations/supabase/client.ts']
-      ?? Object.values(manifest).find(chunk => chunk.isDynamicEntry && chunk.name === 'client');
-    if (client) modules.add(client.file);
     const styles = [
       ...['manrope-bold', 'dm-sans-regular', 'dm-sans-bold'].map(name =>
         `<link rel="preload" href="/fonts/${name}.woff2" as="font" type="font/woff2" crossorigin>`),
