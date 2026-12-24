@@ -11,7 +11,7 @@ import {
 import { courseAvailability, orderSessions, requiresCma, type CourseAvailability } from "./catalogueOffer";
 import { canRequest, compatible, deadline, sessionProject } from "@/components/preview52/schedule";
 import CallbackLink from "@/components/layout/CallbackLink";
-import { withCampaign } from "./courseLinks";
+import { courseLabel, withCampaign } from "./courseLinks";
 import type { Project } from "@/components/preview52/types";
 import StepPreRegistrationForm from "./StepPreRegistrationForm";
 
@@ -101,7 +101,7 @@ const FormationsSessionsSection = ({ category, limit, onNext, preferred, onAvail
                       <fmt.Icon className="w-3 h-3" />{fmt.label}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-primary leading-snug">{publicTitle(session)}</h3>
+                  <h3 className="text-base font-bold text-primary leading-snug">{courseLabel(publicTitle(session))}</h3>
                   <div className="flex items-center gap-2 text-sm">
                     <CalendarDays className="w-4 h-4 text-primary shrink-0" />
                     {formatSessionPeriod(session.start_date, session.end_date)}
