@@ -416,13 +416,55 @@ function useContact(
 
 function ContactFields({ contact, onEdit }: { contact: ReturnType<typeof useContact>; onEdit?: () => void }) {
   const prefix = useId();
+  const fieldset = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    const fields = fieldset.current;
+    const panel = fields?.closest<HTMLElement>(".v52-scroll");
+    const dialog = panel?.closest<HTMLElement>(".v52-dialog");
+    if (!fields || !panel || !dialog) return;
+
+    // Sous le clavier, déplacer uniquement le contenu de la fenêtre, sans perdre la saisie.
+    const viewport = window.visualViewport;
+    const reveal = () => {
+      const input = document.activeElement;
+      if (!(input instanceof HTMLInputElement) || !fields.contains(input)) return;
+      const box = input.getBoundingClientRect();
+      const bounds = panel.getBoundingClientRect();
+      if (box.top < bounds.top || box.bottom > bounds.bottom) {
+        panel.scrollTop += (box.top + box.bottom - bounds.top - bounds.bottom) / 2;
+      }
+    };
+    const fit = () => {
+      const reduced = viewport && viewport.scale === 1 && viewport.height < window.innerHeight - 1;
+      dialog.style.maxHeight = reduced ? `${viewport.height * 0.96}px` : "";
+      dialog.style.top = reduced ? `${viewport.offsetTop + viewport.height / 2}px` : "";
+      reveal();
+    };
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(reveal) : null;
+    observer?.observe(panel);
+    fields.addEventListener("focusin", reveal);
+    fields.addEventListener("input", reveal);
+    window.addEventListener("resize", fit);
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
+    return () => {
+      observer?.disconnect();
+      fields.removeEventListener("focusin", reveal);
+      fields.removeEventListener("input", reveal);
+      window.removeEventListener("resize", fit);
+      viewport?.removeEventListener("resize", fit);
+      viewport?.removeEventListener("scroll", fit);
+      dialog.style.maxHeight = "";
+      dialog.style.top = "";
+    };
+  }, []);
   const preparation = contact.fields.some(({ key }) => key === "cardNumber")
     ? "Préparez votre carte professionnelle et votre adresse postale."
     : contact.fields.some(({ key }) => key === "street")
       ? "Préparez votre adresse postale."
       : null;
   return (
-    <fieldset className="v52-contact" onChange={onEdit}>
+    <fieldset ref={fieldset} className="v52-contact" onChange={onEdit}>
       <legend>
         {preparation && <strong className="v52-prepare">{preparation}</strong>}
         {leadMode() !== "live"
