@@ -48,7 +48,11 @@ export function commercialPage(pathname: string, search: string): { project?: Pr
     const destination = bridge ? bridge[1] as Job : job;
     return { project: destination ? { kind: "bridge", job: destination, sector: destination === "taxi" ? sector : undefined } : undefined };
   }
-  if (path === "/services/location-vehicule-examen") return { project: job ? { kind: "rental", job } : undefined };
+  const rental = /^\/services\/location-vehicule-examen(?:\/(vtc|taxi|vmdtr))?$/.exec(path);
+  if (rental) {
+    const vehicle = (rental[1] as Job | undefined) ?? job;
+    return { project: vehicle ? { kind: "rental", job: vehicle } : undefined };
+  }
   if (path === "/renouvellement-carte-professionnelle" || path === "/formations/renouvellement")
     return { project: job ? { kind: "renew", job } : undefined };
   return undefined;
@@ -77,6 +81,7 @@ export function urlChoice(search: string): { kind?: Project["kind"]; job?: Job }
 export function activeProject(pathname: string, search: string): Project | undefined {
   const page = commercialPage(pathname, search)?.project;
   // Le choix de la fiche prévaut sur une ancienne campagne.
+  if (pathname.replace(/\/+$/, "") === "/services/location-vehicule-examen" || page?.kind === "rental") return page;
   if (page?.kind === "mobility" || page?.kind === "bridge" || pathname.replace(/\/+$/, "") === "/passerelle-vtc-taxi") return page;
   const choice = urlChoice(search);
   const known = choice.job ?? page?.job;
@@ -108,4 +113,13 @@ export function legacyMobilityLink(pathname: string, search: string, hash: strin
   if (!sector) return;
   const anchor = /^#(sessions|tarifs|programme|acces|questions)$/.test(hash) ? hash : "#sessions";
   return withCampaign("/formations/mobilite/" + sector + anchor, search);
+}
+/** Anciennes campagnes de location. Un métier inconnu laisse le choix ouvert. */
+export function legacyRentalLink(pathname: string, search: string, hash: string) {
+  const path = pathname.replace(/\/+$/, "");
+  if (path !== "/services/location-vehicule-examen") return;
+  const job = activeProject(path, search)?.job;
+  if (!job) return;
+  const anchor = /^#(sessions|tarifs|programme|acces|questions|vehicules)$/.test(hash) ? hash : "";
+  return withCampaign(path + "/" + job + anchor, search);
 }

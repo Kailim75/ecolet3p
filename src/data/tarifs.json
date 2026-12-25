@@ -1,5 +1,6 @@
 {
   "initiale": 990,
+  "locationExamen": { "vtc": 189, "taxi": 249, "vmdtr": 299 },
   "initialePremium": 1190,
   "fraisExamenCMA": 241,
   "almaInitiale4x": "247,50",

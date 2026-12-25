@@ -105,13 +105,18 @@ const Contact = () => {
   const [query] = useSearchParams();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  // Seul le métier explicite d’une fiche location peut préremplir ce devis.
+  const vehicle = query.get("metier");
+  const quoteJob = vehicle === "taxi" ? "Taxi" : vehicle === "vmdtr" ? "Moto-taxi" : vehicle === "vtc" ? "VTC" : "";
+  const quoteText = query.get("projet") === practiceQuote && quoteJob
+    ? "Examen " + quoteJob + " · Je souhaite un devis pour la conduite et le véhicule du premier passage." : "";
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
     email: "",
     phone: "",
     formation: formationChoices.find(({ id }) => id === query.get("projet"))?.id ?? "",
-    message: "",
+    message: quoteText,
     consent: false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -155,6 +160,7 @@ const Contact = () => {
     setFormData((prev) => ({
       ...prev,
       formation: prev.formation === id ? "" : id,
+      message: prev.formation === practiceQuote && prev.message === quoteText ? "" : prev.message,
     }));
   };
 

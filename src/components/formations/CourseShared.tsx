@@ -16,7 +16,7 @@ export function Classroom() {
   );
 }
 
-export function CourseTrust({ job, proofUrl }: { job: Job; proofUrl?: string }) {
+export function CourseTrust({ job, proofUrl, rental = false }: { job: Job; proofUrl?: string; rental?: boolean }) {
   const { card, proof, approval } = renewalInfo(job);
   return <>
     <div className="vr-trust">
@@ -28,7 +28,8 @@ export function CourseTrust({ job, proofUrl }: { job: Job; proofUrl?: string }) 
       <a href={proofUrl ?? proof}>Agrément {card} n° {approval}<ArrowUpRight size={15} aria-hidden /></a>
     </div>
     <nav aria-label="Sur cette fiche" className="vr-nav">
-      <a href="#sessions">Dates</a><a href="#tarifs">Tarifs</a><a href="#programme">Programme</a><a href="#acces">Accès</a><a href="#questions">Questions</a>
+      <a href="#sessions">{rental ? "Disponibilité" : "Dates"}</a><a href="#tarifs">{rental ? "Tarif" : "Tarifs"}</a>
+      <a href="#programme">{rental ? "Déroulement" : "Programme"}</a><a href="#acces">Accès</a><a href="#questions">Questions</a>
     </nav>
   </>;
 }
