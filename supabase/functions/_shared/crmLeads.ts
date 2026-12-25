@@ -184,14 +184,24 @@ export async function pushBatch(deps: PushDeps, cfg: PushConfig): Promise<PushSu
     let o: Outcome;
     try {
       const source = await deps.loadSource(row.source_table, row.source_id);
-      const sessionId = row.source_table === "pre_registrations" && str(source?.session_id);
-      const session = sessionId ? await deps.loadSession(sessionId) : null;
+      const registration = row.source_table === "pre_registrations" ? source : null;
+      const sessionId = str(registration?.session_id);
+      const snapshot = registration?.crm_session_snapshot as Row | null | undefined;
+      // Conserver les horaires saisis, même si le planning a changé pendant une reprise.
+      // Seules les demandes anciennes sans instantané relisent la session courante.
+      const session = snapshot ?? (sessionId ? await deps.loadSession(sessionId) : null);
+      const changed = snapshot != null
+        ? !sessionId || snapshot.id !== sessionId || !snapshot.start_date
+        : session?.updated_at && Date.parse(String(session.updated_at)) > Date.parse(String(source?.created_at));
       const built = buildPayload(row.source_table, source, session);
       const tooLong = "payload" in built && (
         (built.payload.message?.length ?? 0) > CRM_LIMITS.message ||
         (built.payload.session_requested?.length ?? 0) > CRM_LIMITS.session_requested);
       if ("skip" in built) {
         o = { outcome: "ignored", crm_result: `local_${built.skip}` };
+      } else if (changed) {
+        // Ne pas substituer une autre date quand le choix initial ne peut plus être établi.
+        o = { outcome: "needs_review", crm_result: "local_session_changed", error: "session_changed" };
       } else if (sessionId && !session?.start_date) {
         // Ne pas déclarer la demande transmise sans le créneau choisi.
         o = { outcome: "retry", error: "session_unavailable" };

@@ -8,27 +8,80 @@ const testOrigins = [
   "http://localhost:5173",
 ];
 
+type Approval = { amount_cents: number; order: unknown; approved_plan: unknown };
+type Claim = (code: string) => Promise<Approval | null>;
+type Instalment = { purchase_amount: number; due_date: string };
+
 interface CheckoutConfig {
   key?: string;
   mode?: string;
   send: typeof fetch;
-  claim?: (code: string) => Promise<{ amount_cents: number; order: unknown } | null>;
+  claim?: Claim;
 }
 
-// Un mode absent ou une clé inconnue ne doivent jamais activer le paiement réel par défaut.
+// Une clé de production ne suffit jamais à elle seule à activer le mode réel.
 function environment({ key, mode }: CheckoutConfig) {
-  if (!key?.trim()) return null;
-  const inferred = key.startsWith("sk_test_") ? "sandbox" : key.startsWith("sk_live_") ? "live" : null;
-  if (mode && inferred && mode !== inferred) return null;
-  if (mode && mode !== "live" && mode !== "sandbox") return null;
-  return inferred;
+  if (!key || /\s/.test(key)) return null;
+  if (mode === "live" && /^sk_live_.+/.test(key)) return "live";
+  if ((!mode || mode === "sandbox") && /^sk_test_.+/.test(key)) return "sandbox";
+  return null;
 }
 
-export async function handleCheckout(req: Request, config: CheckoutConfig): Promise<Response> {
+function validPlan(plan: unknown, total: number): plan is Instalment[] {
+  if (!Array.isArray(plan) || plan.length !== 4) return false;
+  let previous = "";
+  let sum = 0;
+  for (const item of plan) {
+    if (!item || !Number.isSafeInteger(item.purchase_amount) || item.purchase_amount <= 0 ||
+        typeof item.due_date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.due_date) ||
+        item.due_date <= previous) return false;
+    const date = new Date(item.due_date + "T00:00:00Z");
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== item.due_date) return false;
+    sum += item.purchase_amount;
+    previous = item.due_date;
+  }
+  return sum === total && plan[0].purchase_amount * 10 <= total * 3;
+}
+
+const parisDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+// Les dates Alma sont des timestamps Unix en secondes. Le contrat porte sur
+// les jours civils français et peut prévoir des intervalles irréguliers.
+function matchesPlan(plan: unknown, approved: Instalment[]) {
+  if (!Array.isArray(plan) || plan.length !== approved.length) return false;
+  return approved.every(({ purchase_amount, due_date }, index) => {
+    const item = plan[index];
+    return item?.state === "pending" && item.is_check === false &&
+      item.customer_fee === 0 && item.customer_interest === 0 &&
+      item.purchase_amount === purchase_amount &&
+      (item.original_purchase_amount == null || item.original_purchase_amount === purchase_amount) &&
+      (item.total_amount == null || item.total_amount === purchase_amount) &&
+      Number.isSafeInteger(item.due_date) && item.due_date > 0 && item.due_date < 253402300800 &&
+      parisDate.format(new Date(item.due_date * 1000)) === due_date;
+  });
+}
+
+// Point d’entrée public. La clé de test n’autorise que le catalogue fictif.
+export function handleCheckout(req: Request, config: CheckoutConfig) {
+  return checkout(req, config);
+}
+
+// Le banc local injecte sa propre source fictive. Ce point d’entrée n’est
+// relié à aucune route HTTP déployée et ne reçoit jamais le client du centre.
+export function handleSandboxFixture(req: Request, config: {
+  key: string; send: typeof fetch; claimFixture: Claim;
+}) {
+  return checkout(req, { key: config.key, mode: "sandbox", send: config.send }, config.claimFixture);
+}
+
+async function checkout(req: Request, config: CheckoutConfig, fixture?: Claim): Promise<Response> {
   const mode = environment(config);
   const origin = req.headers.get("origin");
-  const permitted = origin && (siteOrigins.includes(origin) ||
-    (mode === "sandbox" && testOrigins.includes(origin)));
+  const permitted = origin && (fixture
+    ? mode === "sandbox" && (origin === "http://localhost:5173" || origin === "http://localhost:8080")
+    : siteOrigins.includes(origin) || (mode === "sandbox" && testOrigins.includes(origin)));
   const headers = {
     ...(permitted ? { "Access-Control-Allow-Origin": origin } : {}),
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
@@ -51,19 +104,24 @@ export async function handleCheckout(req: Request, config: CheckoutConfig): Prom
     const input = await req.json().catch(() => null);
     const code = input?.authorization_code;
     const authorized = typeof code === "string" && /^[a-f0-9]{64}$/.test(code) && Object.keys(input).length === 1;
-    // Le bac à sable conserve les essais de catalogue sans accès aux vrais dossiers.
-    // En mode réel, aucune coordonnée, référence ni somme ne vient du navigateur.
-    if (mode === "live" && (!authorized || !config.claim)) return reply(403, { error: "approval_required" });
-    if (mode !== "live" && code !== undefined) return reply(403, { error: "sandbox_only" });
-    const approval = mode === "live" ? await config.claim!(code) : null;
-    if (mode === "live" && !approval) return reply(403, { error: "approval_required" });
+    const requiresCode = mode === "live" || !!fixture;
+    const claim = fixture ?? config.claim;
+    if (requiresCode && (!authorized || !claim)) return reply(403, { error: "approval_required" });
+    if (!requiresCode && code !== undefined) return reply(403, { error: "sandbox_only" });
+    const approval = requiresCode ? await claim!(code) : null;
+    if (requiresCode && !approval) return reply(403, { error: "approval_required" });
     const checked = validateAlmaRequest(approval ? approval.order : input);
     if (checked.ok === false) return reply(400, { error: checked.error });
     const v = checked.value;
-    if (approval && (approval.amount_cents !== v.offer.amountCents || !v.phone ||
-        Math.ceil(v.offer.amountCents / v.installments) * 10 > v.offer.amountCents * 3)) {
-      return reply(403, { error: "approval_mismatch" });
+    let approved: Instalment[] | undefined;
+    if (approval) {
+      if (approval.amount_cents !== v.offer.amountCents || !v.phone || v.installments !== 4 ||
+          !validPlan(approval.approved_plan, v.offer.amountCents)) {
+        return reply(403, { error: "approval_mismatch" });
+      }
+      approved = approval.approved_plan;
     }
+    const payOrigin = mode === "sandbox" ? "https://pay.sandbox.getalma.eu" : "https://pay.getalma.eu";
     const baseUrl = mode === "sandbox" ? "https://api.sandbox.getalma.eu" : "https://api.getalma.eu";
     // Ne jamais renvoyer un essai d’intégration sur le domaine public.
     // Les URL proviennent uniquement des listes contrôlées ci-dessus.
@@ -103,7 +161,10 @@ export async function handleCheckout(req: Request, config: CheckoutConfig): Prom
       (payment?.processing_status == null && ["not_ready", "not_started", "scored_yes", "scored_maybe"].includes(payment?.state));
     if (!pending || payment.state === "scored_no" || payment.expired_at || payment.cancelation_reason ||
         typeof payment.id !== "string" || !payment.id.trim() || !isAlmaCheckoutURL(payment.url) ||
+        new URL(payment.url).origin !== payOrigin ||
         payment.purchase_amount !== v.offer.amountCents || payment.installments_count !== v.installments ||
+        (payment.total_amount != null && payment.total_amount !== v.offer.amountCents) ||
+        (approved && !matchesPlan(payment.payment_plan, approved)) ||
         (payment.custom_data?.offer_id != null && payment.custom_data.offer_id !== v.offer.id)) {
       return reply(502, { error: "payment_not_confirmed" });
     }

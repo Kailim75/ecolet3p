@@ -21,8 +21,7 @@ import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import lesson from "@/assets/center/formation-whiteboard.jpg";
 import reception from "@/assets/center/accueil-reception.jpg";
 import room from "@/assets/center/salle-formation-equipee.jpg";
-import promotion from "@/assets/center/groupe-promotion-1.jpg?w=800&format=webp";
-import promotionSet from "@/assets/center/groupe-promotion-1.jpg?w=400;800;1200&format=webp&as=srcset";
+import ClassFilm from "../school/ClassFilm";
 import { jobs, type Project, type Job, type OverviewFilter, type Inquiry, type Selection } from "./types";
 import { overviewFromUrl, planningProject, planningSearch, previewEntry } from "./entry";
 import { canRequest, chronological, compatible, needsExam, recommend, sessionProject } from "./schedule";
@@ -712,19 +711,7 @@ export default function Storefront({
           onAlert={(p, month) => ask({ type: "alert", project: p, month })}
         />
         <section className="v52-school v52-wrap" id="ecole" aria-labelledby="titre-ecole">
-          <figure>
-            <img
-              width={1600}
-              height={1200}
-              src={promotion}
-              srcSet={promotionSet}
-              sizes="(max-width: 700px) 90vw, (max-width: 1279px) 44vw, 560px"
-              decoding="async"
-              alt="Élèves et formateurs réunis devant le centre de Montrouge"
-              loading="lazy"
-            />
-            <figcaption>Une promotion devant l’école, à l’époque de Drop Academy.</figcaption>
-          </figure>
+          <ClassFilm name="cours-montrouge" />
           <div className="v52-stack">
             <h2 id="titre-ecole">En cours à Montrouge</h2>
             <div className="v6-director">
@@ -734,7 +721,7 @@ export default function Storefront({
             </div>
             <dl className="v532-subjects">
               <div><dt>Réglementation et sécurité</dt><dd>Quels documents présenter lors d’un contrôle ?</dd></div>
-              <div><dt>Français et anglais</dt><dd>Comment confirmer une adresse avec un passager ?</dd></div>
+              <div><dt>Français et anglais</dt><dd>Comment confirmer une adresse avec un passager&#8239;?</dd></div>
               <div><dt>Gestion</dt><dd>Que vous reste-t-il sur une course après les frais ?</dd></div>
               <div><dt>Spécialité Taxi</dt><dd>Quel itinéraire proposer à votre client et pourquoi ?</dd></div>
             </dl>

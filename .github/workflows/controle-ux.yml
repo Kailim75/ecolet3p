@@ -35,3 +35,15 @@ jobs:
           engines=(webkit chromium webkit firefox)
           python -m playwright install --with-deps "${engines[${{ matrix.parcours }}]}"
           python .github/mesure/browsers.py "${{ matrix.parcours }}"
+      - name: Vérifier le certificat public de Supabase sans envoyer de requête HTTP
+        if: matrix.parcours == 0
+        run: |
+          node <<'JS'
+          const tls = require('node:tls')
+          const host = 'siazopelatvphcyngyor.supabase.co'
+          const socket = tls.connect({host, port: 443, servername: host, rejectUnauthorized: true}, () => {
+            console.log("Certificat approuvé", socket.authorized, "pour", host, socket.getProtocol())
+            socket.end()
+          })
+          socket.setTimeout(15000, () => socket.destroy(new Error("Délai de connexion dépassé")))
+          JS

@@ -137,6 +137,48 @@ describe("pushBatch", () => {
     expect(Object.keys(JSON.parse(String(init.body))).sort()).toEqual(["created_at", "email", "first_name", "formation_title", "last_name", "message", "phone", "session_requested", "source_id", "source_site", "source_table"]);
     expect(complete).toHaveBeenCalledWith("o1", "lt", { outcome: "sent", crm_result: "inserted" });
   });
+  it("transmet le créneau de la demande à chaque tentative sans relire un planning modifié", async () => {
+    const f = vi.fn(async () => json(200, { result: "inserted" }));
+    const hours = "09:30 – 12:30 et 13:30 – 17:30";
+    const source = {
+      id: row.source_id, created_at: created, session_id: "s1", formation_duration: "Demander une place",
+      first_name: "Camille", last_name: "Martin", email: "camille@example.com",
+      crm_session_snapshot: {
+        id: "s1", start_date: "2030-01-21", end_date: "2030-01-22", start_time: "09:30:00",
+        end_time: "17:30:00", web_schedule: hours,
+      },
+    };
+    const { deps } = makeDeps([{ ...row, source_table: "pre_registrations" }], f as never, source);
+    vi.mocked(deps.loadSession).mockResolvedValue({ start_date: "2030-01-28", end_date: "2030-01-29" });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect(await pushBatch(deps, { endpoint: ENDPOINT, token: "tok" })).toMatchObject({ sent: 1 });
+      const [, init] = f.mock.calls[attempt] as unknown as [string, RequestInit];
+      const payload = JSON.parse(String(init.body));
+      expect(payload.session_requested).toBe("Demander une place — Session du 21/01/2030 au 22/01/2030, " + hours);
+      expect(payload).not.toHaveProperty("crm_session_snapshot");
+      expect(Object.keys(payload)).toHaveLength(11);
+    }
+    expect(deps.loadSession).not.toHaveBeenCalled();
+  });
+  it.each([
+    { session_id: "s2", crm_session_snapshot: { id: "s1", start_date: "2030-01-21" } },
+    { session_id: null, crm_session_snapshot: { id: "s1", start_date: "2030-01-21" } },
+    { session_id: "s1", crm_session_snapshot: { id: "s1" } },
+    { session_id: "s1", crm_session_snapshot: null },
+  ])("demande une vérification si le choix initial n’est plus certain %#", async (values) => {
+    const f = vi.fn();
+    const { deps, complete } = makeDeps([{ ...row, source_table: "pre_registrations" }], f as never, {
+      id: row.source_id, created_at: created, ...values,
+    });
+    vi.mocked(deps.loadSession).mockResolvedValue({
+      start_date: "2030-01-28", updated_at: "2026-11-12T10:01:00Z",
+    });
+    expect(await pushBatch(deps, { endpoint: ENDPOINT, token: "tok" })).toMatchObject({ sent: 0, review: 1 });
+    expect(complete).toHaveBeenCalledWith("o1", "lt", {
+      outcome: "needs_review", crm_result: "local_session_changed", error: "session_changed",
+    });
+    expect(f).not.toHaveBeenCalled();
+  });
   it("garde les plages publiques et le même identifiant lors d’une reprise du planning", async () => {
     const f = vi.fn(async () => json(200, { result: "inserted" }));
     const { deps, complete } = makeDeps([{ ...row, source_table: "pre_registrations" }], f as never, {

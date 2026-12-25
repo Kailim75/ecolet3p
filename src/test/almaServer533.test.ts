@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { almaOffers, validateAlmaRequest } from "@/lib/almaValidation";
-import { handleCheckout } from "../../supabase/functions/create-alma-payment/handler.ts";
+import { handleCheckout, handleSandboxFixture } from "../../supabase/functions/create-alma-payment/handler.ts";
 import { almaOffers as serverOffers, validateAlmaRequest as serverValidation } from "../../supabase/functions/create-alma-payment/validate.ts";
 
 const fields = {
@@ -98,23 +98,43 @@ it("bloque les commandes ambiguës, les appels hors site et toute clé réelle e
 
 describe("Dossier autorisé en mode réel avec prestataire fictif", () => {
   const code = "c".repeat(64);
-  const approved = { amount_cents: 99000, order: { ...order, offer_id: "initiale-vtc-soiree" } };
-  const key = "sk_live_fixture";
-  const send = vi.fn(async () => Response.json({
-    ...provider, url: "https://pay.getalma.eu/fixture", purchase_amount: 99000,
+  // Horaires du soir en UTC, juste après minuit à Paris, avant et après le passage à l’heure d’été.
+  const approved_plan = [
+    { due_date: "2027-03-19", purchase_amount: 24750 },
+    { due_date: "2027-04-04", purchase_amount: 24750 },
+    { due_date: "2027-04-27", purchase_amount: 24750 },
+    { due_date: "2027-06-02", purchase_amount: 24750 },
+  ];
+  const plan = [
+    "2027-03-18T23:01Z", "2027-04-03T22:01Z", "2027-04-26T22:01Z", "2027-06-01T22:01Z",
+  ].map(stamp => ({
+    due_date: Date.parse(stamp) / 1000, purchase_amount: 24750, original_purchase_amount: 24750,
+    customer_fee: 0, customer_interest: 0, is_check: false, state: "pending",
   }));
+  const approved = { amount_cents: 99000, approved_plan, order: { ...order, offer_id: "initiale-vtc-soiree" } };
+  const key = "sk_live_fixture";
+  const valid = {
+    ...provider, url: "https://pay.getalma.eu/fixture", purchase_amount: 99000,
+    total_amount: 99000, payment_plan: plan,
+  };
+  const send = vi.fn(async () => Response.json(valid));
   it("refuse toute commande directe et toute altération du code avant l’appel réseau", async () => {
     const claim = vi.fn();
     for (const body of [order, { authorization_code: code, ...order }, { authorization_code: "court" }]) {
-      expect((await handleCheckout(request(body), { key, claim, send })).status).toBe(403);
+      expect((await handleCheckout(request(body), { key, mode: "live", claim, send })).status).toBe(403);
     }
     expect(claim).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
   });
   it("refuse une autorisation inconnue, un montant différent ou une première échéance trop élevée", async () => {
     for (const invalid of [null, { ...approved, amount_cents: 1 },
+      { ...approved, approved_plan: undefined }, { ...approved, approved_plan: approved_plan.slice(1) },
+      { ...approved, approved_plan: [...approved_plan].reverse() },
+      { ...approved, approved_plan: [{ ...approved_plan[0], due_date: "2027-02-30" }, ...approved_plan.slice(1)] },
+      { ...approved, approved_plan: [{ ...approved_plan[0], purchase_amount: 24749 }, ...approved_plan.slice(1)] },
+      { ...approved, approved_plan: approved_plan.map((item, i) => ({...item, purchase_amount: [39900,19700,19700,19700][i]})) },
       { ...approved, order: { ...approved.order, installments_count: 3 } }]) {
-      const response = await handleCheckout(request({ authorization_code: code }), { key, send, claim: async () => invalid });
+      const response = await handleCheckout(request({ authorization_code: code }), { key, mode: "live", send, claim: async () => invalid });
       expect(response.status).toBe(403);
     }
     expect(send).not.toHaveBeenCalled();
@@ -122,9 +142,63 @@ describe("Dossier autorisé en mode réel avec prestataire fictif", () => {
   it("une seule demande avec l’offre et les coordonnées issues du dossier", async () => {
     const claim = vi.fn().mockResolvedValueOnce(approved).mockResolvedValue(null);
     const results = await Promise.all([0, 1].map(() =>
-      handleCheckout(request({ authorization_code: code }), { key, claim, send })));
+      handleCheckout(request({ authorization_code: code }), { key, mode: "live", claim, send })));
     expect(results.map(r => r.status).sort()).toEqual([200, 403]);
     expect(send).toHaveBeenCalledOnce();
     expect(await results[0].json()).toMatchObject({ purchase_amount: 99000, offer_id: "initiale-vtc-soiree" });
+  });
+
+  it("n’active pas le paiement réel avec la clé seule et réserve le code au mode explicite", async () => {
+    const claim = vi.fn().mockResolvedValue(approved);
+    const post = () => request({ authorization_code: code });
+    const transport = vi.fn();
+    expect((await handleCheckout(post(), { key, claim, send: transport })).status).toBe(503);
+    expect((await handleCheckout(post(), { key: "sk_test_fixture", claim, send: transport })).status).toBe(403);
+    expect(claim).not.toHaveBeenCalled();
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { payment_plan: undefined }, { payment_plan: plan.slice(1) }, { payment_plan: [...plan].reverse() },
+    { payment_plan: [plan[1], ...plan.slice(1)] },
+    { payment_plan: plan.map((item, i) => ({ ...item, purchase_amount: [39900,19700,19700,19700][i] })) },
+    { url: "https://pay.sandbox.getalma.eu/fixture" }, { url: "https://autre.getalma.eu/fixture" },
+    { total_amount: 99001 },
+    ...[
+      { customer_fee: 1 }, { customer_interest: 1 }, { customer_fee: undefined }, { is_check: true },
+      { state: "paid" }, { state: "covered" }, { purchase_amount: 24751 }, { original_purchase_amount: 24800 },
+      { total_amount: 24752 }, { due_date: plan[0].due_date - 120 }, { due_date: plan[0].due_date * 1000 },
+      { due_date: plan[0].due_date + 86400 },
+    ].map(delta => ({ payment_plan: [{ ...plan[0], ...delta }, ...plan.slice(1)] })),
+  ])("exclut toute URL ou échéance non conforme au dossier %#", async invalid => {
+    const response = await handleCheckout(request({ authorization_code: code }), {
+      key, mode: "live", claim: async () => approved, send: async () => Response.json({ ...valid, ...invalid }),
+    });
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({error:"payment_not_confirmed"});
+  });
+
+  it("réserve les essais avec code au banc local et au seul domaine de test", async () => {
+    const claimFixture = vi.fn().mockResolvedValue(approved);
+    const transport = vi.fn(async (url: string | Request | URL, init?: RequestInit) => {
+      expect(url).toBe("https://api.sandbox.getalma.eu/v1/payments");
+      expect(init?.redirect).toBe("error");
+      expect(new Headers(init?.headers).get("Authorization")).toBe("Alma-Auth sk_test_fixture");
+      return Response.json({ ...valid, url: provider.url });
+    });
+    const local = (origin = "http://localhost:5173") => request({authorization_code:code}, origin);
+    const options = { key: "sk_test_fixture", send: transport, claimFixture };
+    for (const origin of [site, preview]) expect((await handleSandboxFixture(local(origin), options)).status).toBe(403);
+    for (const wrong of [key, "", "inconnue"]) {
+      expect((await handleSandboxFixture(local(), { ...options, key: wrong })).status).toBe(403);
+    }
+    expect(claimFixture).not.toHaveBeenCalled();
+    expect(transport).not.toHaveBeenCalled();
+    expect((await handleSandboxFixture(local(), options)).status).toBe(200);
+    transport.mockResolvedValueOnce(Response.json(valid));
+    expect((await handleSandboxFixture(local(), options)).status).toBe(502);
+    expect((await handleCheckout(request(), { key: "sk_test_fixture", send: async () => Response.json({
+      ...provider, url: valid.url,
+    }) })).status).toBe(502);
   });
 });
