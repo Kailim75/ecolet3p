@@ -262,7 +262,11 @@ async function read(background = false) {
     pending = false;
   }
 }
-const firstRead = read();
+// Laisser le navigateur traiter le premier affichage et les gestes sur le
+// menu avant le calcul des dates. Le lien de contact est déjà utilisable.
+const firstRead = new Promise<void>(resolve => {
+  window.setTimeout(() => resolve(read()), 0);
+});
 if ((bridge || mobility) && /^#(sessions|tarifs|programme|en-ligne|acces|questions|secteurs)$/.test(location.hash)) {
   // La hauteur change quand arrivent les polices et le planning. Aligner une
   // seule fois, sans déplacer un visiteur qui a déjà commencé à naviguer.

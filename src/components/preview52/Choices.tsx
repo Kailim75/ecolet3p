@@ -71,7 +71,7 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
       {mobility ? (
         <>
           <p>
-            Vous avez déjà la carte Taxi. Choisissez le département à ajouter · {rates.mobiliteGeographique}{" "}
+            Vous avez déjà la carte Taxi. Choisissez votre zone d’exercice · {rates.mobiliteGeographique}{" "}
             €.
           </p>
           <div className="v52-options">
@@ -81,9 +81,7 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
                 aria-pressed={current?.kind === "mobility" && sector === current.sector}
                 onClick={() => pick({ job: "taxi", kind: "mobility", sector })}
               >
-                {sector === "75"
-                  ? "Paris · 75 · " + rates.dureeMobilite75Heures + " h"
-                  : "Hauts-de-Seine · 92 · " + rates.dureeMobilite92Heures + " h"}
+                {sector === "75" ? "Paris · 75 · Taxis parisiens" : "Hauts-de-Seine · 92 · Taxis communaux"}
               </button>
             ))}
           </div>
