@@ -1,5 +1,6 @@
+import { useEffect, useRef } from "react";
 import { Play } from "lucide-react";
-import { playClassFilm } from "./playClassFilm";
+import { loadFilmPoster, playClassFilm } from "./playClassFilm";
 
 const films = {
   "cours-montrouge": {
@@ -14,10 +15,14 @@ const films = {
 
 export default function ClassFilm({ name }: { name: keyof typeof films }) {
   const { width, height, duration, label, description } = films[name];
+  const link = useRef<HTMLAnchorElement>(null);
+  useEffect(() => loadFilmPoster(link.current!), [name]);
+  const poster = `/videos/${name}.webp`;
   return <figure className="class-film">
-    <a href={`/videos/${name}.mp4`} aria-label={`${label}, ${duration} secondes sans son. ${description}`}
+    <a ref={link} data-poster={poster} style={{ aspectRatio: `${width} / ${height}` }}
+      href={`/videos/${name}.mp4`} aria-label={`${label}, ${duration} secondes sans son. ${description}`}
       onClick={event => playClassFilm(event.nativeEvent, event.currentTarget)}>
-      <img width={width} height={height} src={`/videos/${name}.webp`} loading="lazy" decoding="async" alt={description} />
+      <noscript><img width={width} height={height} src={poster} loading="lazy" alt={description} /></noscript>
       <span className="class-film-label">
         <Play size={19} fill="currentColor" aria-hidden />
         <span>{label}<small>{duration} s · Sans son</small></span>

@@ -5,7 +5,7 @@ import "./components/preview52/fonts.css";
 import "./components/formations/Renewal.css";
 import "./components/formations/InitialFormation.css";
 import "./components/school/School.css";
-import { playClassFilm } from "./components/school/playClassFilm";
+import { loadFilmPoster, playClassFilm } from "./components/school/playClassFilm";
 import { installGallery } from "./components/school/gallery";
 import { lightPage } from "./course/lightPage";
 import { syncAnalyticsConsent } from "./lib/analytics";
@@ -18,7 +18,10 @@ function start() {
   updateDock(document.querySelector<HTMLElement>("#visite [data-visit]") ?? undefined);
   installGallery();
   const film = root.querySelector<HTMLAnchorElement>(".class-film a");
-  film?.addEventListener("click", event => playClassFilm(event, film));
+  if (film) {
+    loadFilmPoster(film);
+    film.addEventListener("click", event => playClassFilm(event, film));
+  }
   let busy = false;
   root.addEventListener("click", async event => {
     const target = event.target instanceof Element && event.target.closest<HTMLElement>('[aria-haspopup="dialog"]');
