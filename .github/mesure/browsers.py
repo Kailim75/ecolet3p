@@ -24,7 +24,7 @@ def run(pw, engine, device):
         if path.is_dir(): path=path/'index.html'
         if u.hostname=='ecolet3p.fr' and req.method=='GET' and path.is_relative_to(ROOT) and path.is_file():
             return route.fulfill(path=path)
-        if u.hostname=='127.0.0.1' and u.port==41731:
+        if u.hostname=='planning.example.invalid':
             hdr={'Access-Control-Allow-Origin':HOST,'Access-Control-Allow-Methods':'GET,POST,OPTIONS',
                  'Access-Control-Allow-Headers':req.headers.get('access-control-request-headers','*')}
             if req.method=='OPTIONS':return route.fulfill(status=204,body='',headers=hdr)
@@ -56,7 +56,9 @@ def run(pw, engine, device):
         bar.wait_for()
         p.wait_for_timeout(410)
         cta=p.locator('main').get_by_text('Demander une place',exact=True).first
+        cta.scroll_into_view_if_needed()
         cta.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+        p.wait_for_timeout(250)
         assert cta.evaluate("e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}")
         bar.get_by_text('Tout refuser',exact=True).click()
         bar.wait_for(state='detached')
@@ -80,13 +82,21 @@ def run(pw, engine, device):
         visit('/formations/continue-taxi')
         d=dialog()
         assert d.locator('input:visible').count()==8
+        card_number=d.locator('[name="cardNumber"]')
+        p.wait_for_timeout(420)
+        card_number.scroll_into_view_if_needed()
+        card_number.click()
         if device:
             viewport=p.viewport_size
             p.set_viewport_size(dict(width=viewport['width'],height=420))
-        card_number=d.locator('[name="cardNumber"]')
+        p.wait_for_function("() => !window.visualViewport || Math.abs(window.visualViewport.height - innerHeight) < 3",timeout=4500)
+        p.wait_for_timeout(240)
         card_number.fill('075AB000123')
         card_number.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
-        assert card_number.evaluate("e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&e===document.activeElement}")
+        p.wait_for_timeout(320)
+        rect=card_number.evaluate("e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,innerHeight,e===document.activeElement,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e]}")
+        print('CHAMP',label,rect,flush=True)
+        assert rect[0]>=0 and rect[1]<=rect[2]+1 and rect[3] and rect[4] and card_number.input_value()=='075AB000123'
         if device:p.set_viewport_size(viewport)
         ok('huit champs et saisie sur écran réduit')
         state['rows']=[]
@@ -98,6 +108,9 @@ def run(pw, engine, device):
         assert '247,50' in d.inner_text() and d.locator('input').count()==0
         assert not posts and not errors,(posts,errors)
         ok('simulation sans saisie et sans envoi')
+    except Exception:
+        print("DIAGNOSTIC",label,p.url,len(state['reads']),errors,p.locator("main").inner_text()[:390],flush=True)
+        raise
     finally:
         ctx.close()
         browser.close()
