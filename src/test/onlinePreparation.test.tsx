@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
+import CataloguePrices from "@/components/formations/CataloguePrices";
 import Preparation from "@/pages/PreparationExamenEnLigne";
 import { activeProject } from "@/components/formations/courseLinks";
 import campus from "@/data/t3pCampus.json";
@@ -18,6 +19,13 @@ const mount = (search = "") => render(<MemoryRouter initialEntries={[onlinePath 
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", "/");
+});
+
+it("conserve uniquement la campagne depuis le catalogue de l’école", () => {
+  render(<MemoryRouter initialEntries={["/formations?email=test@example.com&utm_medium=cpc&metier=taxi"]}>
+    <CataloguePrices />
+  </MemoryRouter>);
+  expect(screen.getByRole("link", { name: "Initiale en ligne" })).toHaveAttribute("href", onlinePath + "?utm_medium=cpc");
 });
 
 it("présente les offres distinctes et les mêmes prix que le catalogue", () => {

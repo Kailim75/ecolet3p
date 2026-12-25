@@ -1,4 +1,6 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { withCampaign } from "./courseLinks";
+import { onlinePath } from "@/data/online";
 import tarifs from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 
@@ -28,7 +30,7 @@ const prices = [
     title: "Initiale en ligne",
     format: "Théorie et premier examen, pratique sur devis",
     total: campus.prixFormationEnLigne,
-    href: "/preparation-examen-en-ligne",
+    href: onlinePath,
   },
   {
     title: "Passerelle T3P",
@@ -77,6 +79,7 @@ const euros = new Intl.NumberFormat("fr-FR", {
 const monthly = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" });
 
 export default function CataloguePrices() {
+  const { search } = useLocation();
   return (
     <div className="overflow-hidden rounded-2xl border border-border">
       <table
@@ -105,7 +108,7 @@ export default function CataloguePrices() {
             <tr key={href} className={inPerson ? "bg-gold/5" : "bg-card"}>
               <th scope="row" className="px-3 py-3 md:px-4">
                 <Link
-                  to={href}
+                  to={href === onlinePath ? withCampaign(href, search) : href}
                   className="text-forest underline decoration-gold underline-offset-4 hover:decoration-forest"
                 >
                   {title}
