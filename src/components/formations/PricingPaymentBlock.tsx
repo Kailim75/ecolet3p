@@ -1,4 +1,3 @@
-import { isSitePreview } from "@/lib/sitePreview";
 import { useState } from "react";
 import { Lock, Check, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -65,7 +64,7 @@ const PricingPaymentBlock = ({
       ? `${formatPrice(price)} en une fois`
       : <>{monthlyFormatted}/mois pendant {selected} mois</>;
 
-  const ctaLine1 = selected === 1 ? registerLabel : isSitePreview() ? "Simuler un paiement" : "Payer avec Alma";
+  const ctaLine1 = selected === 1 ? registerLabel : "Simuler les échéances Alma";
   const ctaLine2 =
     selected === 1
       ? formatPrice(price)

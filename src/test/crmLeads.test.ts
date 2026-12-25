@@ -40,6 +40,16 @@ describe("mapping", () => {
     const r = buildPayload("appointments", { id: "a1", created_at: created, first_name: "Ali", last_name: "Ben", email: "a@b.fr", formation_choice: "vmdtr", appointment_date: "2026-11-20", appointment_time: "14:00:00", notes: null, status: "pending" });
     expect("payload" in r && r.payload).toMatchObject({ phone: null, formation_title: "Formation VMDTR (taxi moto)", session_requested: "Rendez-vous le 20/11/2026 à 14:00" });
   });
+  it.each([
+    ["Téléphone : 06 39 98 00 01", "0639980001"],
+    ["Téléphone : 0033 6.39.98.00.01", "+33639980001"],
+    ["Téléphone : 06 39 98 00 01\nAutre contact", null],
+    ["Autre contact au 06 39 98 00 01", null],
+    ["Téléphone : 06 39 98 00", null],
+  ] as const)("reprend uniquement le numéro du formulaire de rendez-vous — %s", (notes, phone) => {
+    const result = buildPayload("appointments", { id: "a1", created_at: created, notes });
+    expect(result).toMatchObject({ payload: { phone, message: notes } });
+  });
   it("simulation sends contact and profession only, no revenue data", () => {
     const r = buildPayload("simulations", { id: "s1", created_at: created, first_name: "Sam", email: "s@x.fr", phone: null, profession: "vtc", monthly_revenue: 5000 });
     expect("payload" in r && r.payload).toMatchObject({ formation_title: null, message: "Simulateur de revenus — profession : vtc" });
@@ -126,6 +136,37 @@ describe("pushBatch", () => {
     expect((init.headers as Record<string, string>)["x-website-token"]).toBe("tok");
     expect(Object.keys(JSON.parse(String(init.body))).sort()).toEqual(["created_at", "email", "first_name", "formation_title", "last_name", "message", "phone", "session_requested", "source_id", "source_site", "source_table"]);
     expect(complete).toHaveBeenCalledWith("o1", "lt", { outcome: "sent", crm_result: "inserted" });
+  });
+  it("garde les plages publiques et le même identifiant lors d’une reprise du planning", async () => {
+    const f = vi.fn(async () => json(200, { result: "inserted" }));
+    const { deps, complete } = makeDeps([{ ...row, source_table: "pre_registrations" }], f as never, {
+      id: row.source_id, created_at: created, session_id: "s1", formation_duration: "Demander une place",
+      first_name: "Camille", last_name: "Martin", email: "camille@example.com",
+    });
+    const hours = "9h30 – 12h30 et 13h30 – 17h30";
+    vi.mocked(deps.loadSession)
+      .mockRejectedValueOnce(new Error("lecture impossible"))
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        start_date: "2030-01-21", end_date: "2030-01-22", start_time: "09:30:00", end_time: "17:30:00",
+        web_schedule: hours, notes: "Note interne",
+      });
+    const send = () => pushBatch(deps, { endpoint: ENDPOINT, token: "tok" });
+    for (let attempt = 0; attempt < 2; attempt++) {
+      expect(await send()).toMatchObject({ retry: 1, sent: 0 });
+      expect(complete).toHaveBeenLastCalledWith("o1", "lt", expect.objectContaining({ outcome: "retry" }));
+      expect(f).not.toHaveBeenCalled();
+    }
+    expect(await send()).toMatchObject({ retry: 0, sent: 1 });
+    expect(deps.loadSession).toHaveBeenCalledWith("s1");
+    expect(f).toHaveBeenCalledTimes(1);
+    const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
+    const payload = JSON.parse(String(init.body));
+    expect(payload).toMatchObject({
+      source_id: row.source_id,
+      session_requested: "Demander une place — Session du 21/01/2030 au 22/01/2030, " + hours,
+    });
+    expect(init.body).not.toContain("Note interne");
   });
   it("schedules a retry on HTTP error, network error and timeout", async () => {
     for (const [impl, err] of [

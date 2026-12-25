@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { activeProject, withCampaign } from "@/components/formations/courseLinks";
+import { coursePageProject, withCampaign } from "@/components/formations/courseLinks";
 import CallbackLink from "./CallbackLink";
 import { contact, directLinks, firstCard, mainCta, more, renewal, siteNav } from "./siteNav";
 
@@ -85,7 +85,7 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
   const to = (path: string) =>
     pathname === "/" && path.startsWith("/#") ? { search, hash: path.slice(1) } : withCampaign(path, search);
   // Sur une fiche métier, le métier affiché reste celui du rappel.
-  const project = activeProject(pathname, /^\/formations\/(continue-)?(taxi|vtc|vmdtr)\/?$/.test(pathname) ? "" : search);
+  const project = coursePageProject(pathname, search);
   function closeMenuForCallback() {
     setIsMenuOpen(false);
     return menuButton.current;

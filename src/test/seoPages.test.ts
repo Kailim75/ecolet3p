@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
+import tarifs from "@/data/tarifs.json";
 import additional from "@/data/additionalPages.json";
 import seoPages from "@/data/seoPages.json";
 import { activeCities } from "@/data/localSeoData";
@@ -125,6 +126,21 @@ describe("source unique SEO (src/data/seoPages.json)", () => {
       }
     }
     expect(doublons).toEqual([]);
+  });
+
+  it.each(["llms.txt", "llms-full.txt"])("%s présente les bons barèmes CMA et des liens publics valides", file => {
+    const content = readFileSync("public/" + file, "utf-8");
+    for (const [label, current, next] of [
+      ["Examen complet", tarifs.fraisExamenCMA, tarifs.cma2027.examenComplet],
+      ["Passerelle", tarifs.fraisExamenPasserelle, tarifs.cma2027.passerelle],
+      ["Admission seule", tarifs.fraisAdmissionSeule, tarifs.cma2027.admissionSeule],
+    ]) expect(content).toContain("| " + label + " | " + current + " € | " + next + " € |");
+    expect(content).toContain("À compter du 1er janvier 2027");
+    expect(content).not.toMatch(/\b165 ?€|990 € tout compris|garantissent une clientèle/);
+    const paths = new Set([...routes.map(r => r.path), "/llms-full.txt", "/sitemap.xml"]);
+    for (const [, href] of content.matchAll(/\]\((https:\/\/ecolet3p\.fr\/[^)]+)\)/g)) {
+      expect(paths, href).toContain(new URL(href).pathname);
+    }
   });
 
   it("chaque URL du sitemap a exactement une date lastmod", () => {

@@ -61,8 +61,8 @@ function show(request: Inquiry, index = 0) {
   render(<InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />);
   const contact = {
     first_name: "Essai " + numbers[index],
-    last_name: request.type === "callback" ? "" : "DémoCampus",
-    email: request.type === "callback" ? "" : `t3p-v52-20261220-${String(index + 1).padStart(2, "0")}@example.com`,
+    last_name: "DémoCampus",
+    email: `t3p-v52-20261220-${String(index + 1).padStart(2, "0")}@example.com`,
     phone: "063998004" + index,
   };
   for (const [name, value] of Object.entries({
@@ -107,6 +107,14 @@ function checkRegistration(withCard: boolean) {
     expect(formation_duration).not.toContain(value);
     if (withCard || value !== cardNumber) expect(message).toContain(value);
   }
+  const dossier = [
+    "Dossier École T3P · v1",
+    "Adresse postale : 12 rue des Essais",
+    "Code postal : 01230",
+    "Ville : Ville fictive",
+    ...(withCard ? ["Numéro de carte professionnelle : 075AB000123"] : []),
+  ];
+  expect(message.split("\n").slice(-dossier.length)).toEqual(dossier);
   if (!withCard) expect(message).not.toMatch(/carte pro|075AB000123/i);
   expect(conversion).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();
@@ -385,13 +393,15 @@ it.each([
   ["vmdtr", { kind: "initial", job: "vmdtr" }, false],
   ["continue-taxi", { kind: "renew", job: "taxi" }, true],
   ["continue-vtc", { kind: "renew", job: "vtc" }, true],
+  ["continue-vmdtr", { kind: "renew", job: "vmdtr" }, true],
   ["mobilite-taxi", { kind: "mobility", job: "taxi", sector: "75" }, true],
   ["mobilite-taxi", { kind: "mobility", job: "taxi", sector: "92" }, true],
 ] as const)(
   "enregistre l’adresse et seulement la carte requise pour %s %j",
   async (category, project, card) => {
     const title = project.kind === "mobility" ? "Mobilité Taxi " + project.sector : category;
-    const row = { ...selection.row, formations: { ...selection.row.formations, title, category } };
+    const price = category === "continue-vtc" ? 170 : category.startsWith("continue-") ? 250 : category === "mobilite-taxi" ? 440 : 990;
+    const row = { ...selection.row, formations: { title, category, price } };
     vi.mocked(fetchPublicSessions).mockResolvedValueOnce([row]);
     const contact = show({ type: "place", selection: { ...selection, row, project } });
     fillRegistration(card);

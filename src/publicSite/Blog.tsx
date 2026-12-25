@@ -57,9 +57,10 @@ function Signup({ guide, index = false }: { guide?: BlogArticle; index?: boolean
   const id = guide ? "lead-email" : "newsletter-email";
   const source = guide ? "blog-lead-magnet-" + guide.slug : index ? "blog" : "blog-article";
   return <aside className="pb-signup ps-panel" aria-labelledby={id + "-title"}>
-    <h2 id={id + "-title"}>{guide ? "Les 7 étapes pour devenir chauffeur Taxi ou VTC" : "La newsletter de l’école"}</h2>
-    <p>{guide ? "Recevez le guide gratuit 2026 sur les démarches, l’examen, le financement et la création d’entreprise." :
+    <h2 id={id + "-title"}>{guide ? "Guide de la première carte Taxi, VTC ou moto-taxi" : "La newsletter de l’école"}</h2>
+    <p>{guide ? "Comparez les formules en salle et en ligne, retrouvez les matières de l’examen et préparez votre demande de carte." :
       "Recevez nos prochains articles et conseils par e-mail."}</p>
+    {guide && <a className="ps-link" href="/guide-formation">Lire le guide sans inscription</a>}
     <form method="post" data-subscription={source} aria-labelledby={id + "-title"}>
       <label htmlFor={id}>Votre adresse e-mail</label>
       <div>
@@ -67,7 +68,7 @@ function Signup({ guide, index = false }: { guide?: BlogArticle; index?: boolean
         <button className="ps-btn" type="submit" disabled>{guide ? "Recevoir le guide" : "M’inscrire"}</button>
       </div>
       <p id={id + "-info"} className="pb-legal">
-        {guide && "La demande de guide vous inscrit aussi à la newsletter. "}
+        {guide && "La demande par e-mail vous inscrit aussi à la newsletter. "}
         Désinscription possible dans chaque e-mail. <a href="/politique-de-confidentialite">Confidentialité</a>
       </p>
       <p role="status" aria-live="polite" />
@@ -124,16 +125,9 @@ function Index({ title }: { title: string }) {
 // conditions commerciales de l'école doivent correspondre aux fiches en cours.
 function currentOffers(source: string) {
   return source.trim()
-    .replace("Une formule **Premium à 1 190 euros** existe pour ceux qui veulent un accompagnement renforcé. Et les deux", "Les deux")
-    .replace("Pour une formation à 1190€, vous payez 4x 297,50€.", "Pour une formation à " + rates.initiale + " €, vous payez 4 × " + rates.almaInitiale4x + " €, sous réserve d’acceptation par Alma.")
     .replace(/990€ - 1190€|990-1 190€/g, rates.initiale + " €")
     .replace(/665-1 190€/g, rates.passerelle + " € en passerelle ou " + rates.initiale + " € en initiale")
     .replace("21 490-52 690€", "21 490-52 490€").replace("67 990-240 190€", "67 990-239 990€").replace("10 165-24 190€", "10 165-23 990€")
-    .replace("nous formons depuis plus de 10 ans", "nous formons")
-    .replace("**2 heures de conduite** sont incluses dans la formation initiale et **le véhicule vous est fourni le jour de l'examen**", "la formule en salle comprend **la conduite et le véhicule d’examen**")
-    .replace("2 heures de conduite, véhicule d'examen fourni", "conduite et véhicule d’examen inclus")
-    .replace("2 heures de préparation pratique font partie du forfait", "la conduite est incluse en salle")
-    .replace("| 2 heures de conduite |", "| Conduite en salle |")
     .replace("et une **épreuve spécifique** au métier choisi (taxi ou VTC)", "et deux **épreuves spécifiques** au métier choisi");
 }
 

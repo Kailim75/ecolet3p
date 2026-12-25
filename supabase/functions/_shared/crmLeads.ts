@@ -77,8 +77,9 @@ export function sessionLabel(session: Row | null | undefined): string | null {
   const start = fmtDate(session.start_date);
   const end = fmtDate(session.end_date);
   const period = start && end && end !== start ? `du ${start} au ${end}` : start ? `le ${start}` : null;
-  const hours = fmtTime(session.start_time) && fmtTime(session.end_time)
-    ? `${fmtTime(session.start_time)}–${fmtTime(session.end_time)}` : null;
+  // Le planning public peut préciser plusieurs plages et la pause d’une FCO.
+  const hours = str(session.web_schedule) ?? (fmtTime(session.start_time) && fmtTime(session.end_time)
+    ? `${fmtTime(session.start_time)}–${fmtTime(session.end_time)}` : null);
   return join([period ? `Session ${period}` : null, hours], ", ");
 }
 
@@ -120,8 +121,13 @@ export function buildPayload(table: SourceTable, row: Row | null, session?: Row 
     if (isCancelled(row.status)) return { skip: "cancelled" };
     if (isTestLead(row.first_name, row.last_name, row.email)) return { skip: "test" };
     const when = join([fmtDate(row.appointment_date), fmtTime(row.appointment_time)], " à ");
+    // AppointmentForm consigne un seul numéro français sous ce libellé précis.
+    // Ne jamais déduire le téléphone d’un commentaire ou d’une autre ligne.
+    const notes = str(row.notes);
+    const number = notes?.match(/^Téléphone : ([+0-9 .-]{10,32})$/)?.[1].replace(/[ .-]/g, "").replace(/^0033/, "+33");
+    const phone = number && /^(?:0|\+33)[1-9]\d{8}$/.test(number) ? number : null;
     return { payload: { ...base, first_name: str(row.first_name), last_name: str(row.last_name), email: str(row.email),
-      phone: null, formation_title: formationLabel(row.formation_choice), message: str(row.notes),
+      phone, formation_title: formationLabel(row.formation_choice), message: notes,
       session_requested: when ? `Rendez-vous le ${when}` : null } };
   }
   // simulations: contact + profession + origin only; never revenue figures
@@ -178,14 +184,17 @@ export async function pushBatch(deps: PushDeps, cfg: PushConfig): Promise<PushSu
     let o: Outcome;
     try {
       const source = await deps.loadSource(row.source_table, row.source_id);
-      const session = row.source_table === "pre_registrations" && source?.session_id
-        ? await deps.loadSession(String(source.session_id)) : null;
+      const sessionId = row.source_table === "pre_registrations" && str(source?.session_id);
+      const session = sessionId ? await deps.loadSession(sessionId) : null;
       const built = buildPayload(row.source_table, source, session);
       const tooLong = "payload" in built && (
         (built.payload.message?.length ?? 0) > CRM_LIMITS.message ||
         (built.payload.session_requested?.length ?? 0) > CRM_LIMITS.session_requested);
       if ("skip" in built) {
         o = { outcome: "ignored", crm_result: `local_${built.skip}` };
+      } else if (sessionId && !session?.start_date) {
+        // Ne pas déclarer la demande transmise sans le créneau choisi.
+        o = { outcome: "retry", error: "session_unavailable" };
       } else if (tooLong) {
         // Never truncate silently: hold for manual review instead of claiming delivery.
         o = { outcome: "needs_review", crm_result: "local_too_long", error: "field_too_long" };

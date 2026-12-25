@@ -95,14 +95,10 @@ it("un paramètre success ne permet aucune confirmation et les tarifs mobiles re
 function simulate(button: HTMLElement, title: string, price: number) {
   fireEvent.click(button);
   const dialog = within(screen.getByRole("dialog"));
-  for (const [label, value] of Object.entries({ Nom: "Essai", Prénom: "Camille", Email: "test@example.com", Téléphone: "0639980012" })) {
-    fireEvent.change(dialog.getByLabelText(new RegExp("^" + label)), { target: { value } });
-  }
-  fireEvent.click(dialog.getByRole("button", { name: /Simuler en 4/ }));
-  expect(mocks.toast).toHaveBeenLastCalledWith({
-    title: "Paiement simulé",
-    description: title + " · " + price + " € en 4 fois. Aucun envoi à Alma.",
-  });
+  expect(dialog.getByText(title)).toBeVisible();
+  expect(dialog.getByRole("status")).toHaveTextContent((price / 4).toFixed(2).replace(".", ","));
+  expect(dialog.queryByRole("textbox")).toBeNull();
+  fireEvent.click(dialog.getByRole("button", { name: "Fermer la simulation" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 }
 
@@ -119,12 +115,12 @@ it.each(formationsInitiales)("vérifie les quatre accès de $id, formule et libe
       premiumFeatures={["Coaching"]} essentielFeatures={["Révisions"]} premiumPrice={1190}
     />
   </MemoryRouter>);
-  const buttons = screen.getAllByRole("button", { name: /Simuler un paiement/ });
+  const buttons = screen.getAllByRole("button", { name: /Simuler les échéances Alma.*mois/ });
   expect(buttons).toHaveLength(2);
   simulate(buttons.find(button => button.textContent?.includes("297,50"))!, label + " Premium" + suffix, 1190);
   simulate(buttons.find(button => button.textContent?.includes("247,50"))!, label + suffix, 990);
-  simulate(screen.getByRole("button", { name: /Payer en plusieurs fois/ }), label + suffix, 990);
+  simulate(screen.getByRole("button", { name: "Simuler les échéances Alma" }), label + suffix, 990);
   unmount();
   render(<MemoryRouter><CatalogueCard formation={card} /></MemoryRouter>);
-  simulate(screen.getByRole("button", { name: /Payer en plusieurs fois/ }), label + suffix, 990);
+  simulate(screen.getByRole("button", { name: "Simuler les échéances Alma" }), label + suffix, 990);
 }, 15000);

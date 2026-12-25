@@ -20,6 +20,7 @@ export default function Guide({title, path}: {title:string; path:string}) {
       <div><h3>En salle · {rates.initiale} €</h3><p>En journée ou le soir à Montrouge. Conduite et véhicule d’examen inclus.</p>
         <h3>En ligne · {campus.prixFormationEnLigne} €</h3><p>Révisez la théorie sur T3P Campus. La conduite et le véhicule du premier passage sont sur devis.</p>
         <p>Les deux formules comprennent les frais du premier examen. L’inscription à l’école et la validation du dossier par la CMA sont deux étapes distinctes.</p>
+        <p>Pour le Taxi en ligne, la préparation porte sur le Taxi parisien. Pour le 92, vérifiez votre secteur avec l’école.</p>
         <a className="ps-link" href="/calendrier-examens">Voir les dates limites de la CMA</a>
       </div>
     </section>
@@ -39,6 +40,8 @@ export default function Guide({title, path}: {title:string; path:string}) {
     <section id="apres" className="ps-section ps-split">
       <div><p className="vr-eyebrow">La pratique</p><h2>Préparez votre conduite</h2>
         <p>Travaillez l’accueil du passager, le choix du trajet, la conduite et la fin de la course. Vérifiez le lieu et l’heure indiqués sur votre convocation.</p>
+        <h3>Après un premier échec</h3>
+        <p>En salle comme en ligne, vous pouvez reprendre les cours sans les repayer après un échec à l’écrit. Après un premier échec à la conduite, l’école fournit le véhicule du deuxième passage. Les nouveaux frais CMA restent à votre charge.</p>
         <a className="ps-link" href="/resultats">Accéder à mon espace examen</a></div>
       <div id="carte"><h2>Après la réussite</h2><p>Conservez vos résultats, rassemblez vos pièces et retrouvez les démarches de votre métier.</p>
         <a className="ps-link" href="/ma-carte-professionnelle">Préparer ma carte professionnelle</a>

@@ -109,6 +109,31 @@ it.each([true, false])("devis du premier passage avec services simulés, aperçu
   expect(screen.getByRole("heading", { name: "Parlez-nous de votre projet" })).toBeVisible();
 });
 
+it("conserve l’objet de l’aide individuelle à 290 € même après modification du message", async () => {
+  services.preview.mockReturnValue(false);
+  render(<MemoryRouter initialEntries={["/contact?projet=accompagnement-individuel&prix=1&message=ignore#formulaire"]}><Contact /></MemoryRouter>);
+  const choice = screen.getByRole("button", { name: /Accompagnement administratif individuel/ });
+  const message = screen.getByLabelText(/^Votre message/);
+  expect(choice).toHaveAttribute("aria-pressed", "true");
+  expect(message).toHaveValue("Je souhaite bénéficier de l’accompagnement administratif individuel à 290 €.");
+  fireEvent.click(choice);
+  expect(message).toHaveValue("");
+  fireEvent.click(choice);
+  for (const [label, value] of [
+    [/^Nom/, "ESSAI"], [/^Prénom/, "Camille"], [/^Téléphone/, "0639980001"],
+    [/^Adresse e-mail/, "camille@example.com"], [/^Votre message/, "Le mardi si possible."],
+  ] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByRole("button", { name: "Envoyer ma demande" }));
+  await screen.findByText("Demande envoyée avec succès");
+  const record = expect.objectContaining({
+    formation: "Accompagnement administratif individuel · 290 €",
+    message: "Le mardi si possible.",
+  });
+  expect(services.insert).toHaveBeenCalledWith(record);
+  expect(services.invoke).toHaveBeenCalledWith("notify-contact-request", { body: { record } });
+});
+
 it("valide les coordonnées et le consentement avant tout envoi", async () => {
   services.preview.mockReturnValue(false);
   render(<MemoryRouter initialEntries={["/contact"]}><Contact /></MemoryRouter>);

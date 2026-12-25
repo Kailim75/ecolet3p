@@ -42,9 +42,10 @@ export default function InitialProgram({ job }: { job: Job }) {
       <div className="vr-wrap">
         <div className="ip-columns">
           <div>
-            <p className="vr-eyebrow">{tarifs.dureeInitialeHeures} h de formation en salle</p>
+            <p className="vr-eyebrow">En salle · {tarifs.dureeInitialeHeures} h en 10 soirées</p>
             <h2 id="titre-programme">Programme de la formation</h2>
             <p>Vous préparez les épreuves écrites et la mise en situation professionnelle de l’examen {course.label}.</p>
+            {job === "vtc" && <p>En journée, vérifiez les horaires et les pauses de la session choisie. Cinq jours de 9 h 30 à 12 h 30 et de 13 h 30 à 16 h 30 représentent 30 h de cours.</p>}
             <h3>Objectifs pédagogiques</h3>
             <p>{course.objectif}</p>
             <p>Vous travaillez sur des cas pratiques et vérifiez vos acquis avec des quiz.</p>

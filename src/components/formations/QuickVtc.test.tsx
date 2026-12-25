@@ -47,22 +47,24 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-function open(quickRenewal = true, row = session) {
-  render(<StepPreRegistrationForm isOpen onClose={vi.fn()} quickRenewal={quickRenewal}
+function open(explicitOffer = true, row = session) {
+  render(<StepPreRegistrationForm isOpen onClose={vi.fn()} explicitOffer={explicitOffer}
     category={row.formations.category} initialSession={row} />);
 }
 
 function complete() {
   for (const [label, value] of Object.entries({
     Nom: "Dupont", Prénom: "Camille", "Adresse e-mail": "camille@formation.invalid", Téléphone: "01 23 45 67 89",
+    "Adresse postale": "3 rue Test", "Code postal": "01234", Ville: "Ville fictive",
+    "Numéro de carte professionnelle": "075AB000123",
   })) fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Demander une place" }));
 
-it("n’enregistre que les coordonnées et le choix VTC, avec une seule conversion après succès", async () => {
+it("enregistre le dossier et le choix VTC avec une seule conversion après succès", async () => {
   open();
-  expect(screen.getAllByRole("textbox")).toHaveLength(4);
+  expect(screen.getAllByRole("textbox")).toHaveLength(8);
   submit();
   expect(screen.getByLabelText("Nom")).toHaveFocus();
   expect(fetchPublicSessions).not.toHaveBeenCalled();
@@ -82,12 +84,14 @@ it("n’enregistre que les coordonnées et le choix VTC, avec une seule conversi
   const row = insert.mock.calls[1][0];
   expect(row.id).toBe(insert.mock.calls[0][0].id);
   expect(row.session_id).toBe(session.id);
-  expect(row.message).not.toMatch(/adresse postale|carte professionnelle/i);
+  expect(row.message).toContain("Adresse postale : 3 rue Test\nCode postal : 01234\nVille : Ville fictive");
   const crm = buildPayload("pre_registrations", { ...row, created_at: new Date().toISOString() }, session);
   expect(crm).toMatchObject({ payload: {
+    message: expect.stringMatching(/Numéro de carte professionnelle : 075AB000123$/),
     first_name: "Camille", last_name: "Dupont", phone: "0123456789", email: "camille@formation.invalid",
     formation_title: "Formation continue VTC", session_requested: expect.stringContaining("11/01/2027"),
   } });
+  expect(JSON.stringify([window.dataLayer, vi.mocked(window.gtag).mock.calls])).not.toMatch(/075AB000123|3 rue Test/);
   expect(window.gtag).toHaveBeenCalledTimes(2);
   expect(window.gtag).toHaveBeenCalledWith("event", "conversion", expect.objectContaining({ transaction_id: row.id }));
   expect(window.dataLayer.filter(({ event }) => event === "form_submit")).toEqual([
@@ -107,12 +111,12 @@ it("refuse la demande si la dernière place disparaît avant la validation", asy
 });
 
 it.each([
-  ["continue-vtc", false, 8],
-  ["continue-taxi", false, 8],
-  ["mobilite-taxi", true, 8],
-] as const)("préserve les champs du parcours %s avec le mode rapide à %s", (category, quick, count) => {
-  open(quick, { ...session, formations: { ...session.formations, category } });
-  expect(screen.getAllByRole("textbox")).toHaveLength(count);
+  ["continue-vtc", "Formation continue VTC", 170],
+  ["continue-taxi", "Formation continue Taxi", 250],
+  ["mobilite-taxi", "Mobilité Taxi 75", 440],
+] as const)("préserve les huit champs du parcours %s hors fiche", (category, title, price) => {
+  open(false, { ...session, formations: { title, price, category } });
+  expect(screen.getAllByRole("textbox")).toHaveLength(8);
   expect(screen.getByLabelText("Adresse postale")).toBeRequired();
   expect(screen.getByLabelText("Numéro de carte professionnelle")).toBeRequired();
 });

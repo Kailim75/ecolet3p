@@ -59,7 +59,7 @@ function calendar(page: HTMLElement, signal: AbortSignal) {
   refresh();
 }
 
-function payment(page: HTMLElement, query: URLSearchParams) {
+function payment(page: HTMLElement, query: URLSearchParams, signal: AbortSignal) {
   const status = query.get("payment");
   const block = page.querySelector<HTMLElement>("[data-payment-return]")!;
   const label = page.querySelector<HTMLElement>("[data-payment-label]")!;
@@ -69,6 +69,43 @@ function payment(page: HTMLElement, query: URLSearchParams) {
     status === "cancelled" ? "Paiement interrompu" : "";
   label.textContent = title;
   block.hidden = !title;
+  const button = page.querySelector<HTMLButtonElement>("[data-alma-open]");
+  const input = page.querySelector<HTMLInputElement>("[data-alma-code]");
+  const message = page.querySelector<HTMLElement>("[data-alma-status]");
+  if (input && button && message) button.addEventListener("click", async () => {
+    if (button.disabled) return;
+    if (isSitePreview()) {
+      message.textContent = "Essai privé. Aucun accès aux dossiers ni à Alma.";
+      return;
+    }
+    const code = input.value.trim().toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(code)) {
+      message.textContent = "Copiez le code complet communiqué par l’école.";
+      return;
+    }
+    input.value = "";
+    button.disabled = true;
+    message.textContent = "Vérification de votre dossier…";
+    try {
+      const [{ supabase }, { isAlmaCheckoutURL, almaOffers }] = await Promise.all([
+        import("@/integrations/supabase/client"), import("@/lib/almaValidation"),
+      ]);
+      if (signal.aborted) return;
+      const { data, error } = await supabase.functions.invoke("create-alma-payment", {
+        body: { authorization_code: code },
+      });
+      if (signal.aborted) return;
+      if (error || !isAlmaCheckoutURL(data?.payment_url) || !data?.payment_id ||
+          !almaOffers.some(o => o.id === data.offer_id && o.amountCents === data.purchase_amount) ||
+          data.installments_count !== 4 || data.processing_status !== "awaiting_authorization") {
+        throw new Error();
+      }
+      window.location.assign(data.payment_url);
+    } catch {
+      message.textContent = "Aucun règlement confirmé ici. Avant de réessayer, contactez l’école au 01 88 75 05 55.";
+      button.disabled = false;
+    }
+  }, { signal });
   page.querySelector<HTMLElement>("[data-payment-example]")!.hidden = !!title;
 }
 
@@ -164,7 +201,7 @@ export function bindTools(root: HTMLElement): () => void {
   const {signal} = controller;
   const query = new URLSearchParams(location.search);
   if (tool === "calendar") calendar(page, signal);
-  else if (tool === "payment") payment(page, query);
+  else if (tool === "payment") payment(page, query, signal);
   else if (tool === "unsubscribe") void unsubscribe(page, query, signal);
   else interactive(page, tool, signal);
   return () => controller.abort();

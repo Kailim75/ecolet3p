@@ -1121,3 +1121,18 @@
   .v6-rate > span {border: none; padding: 0}
   .v6-dates span {display: block}
 }
+
+@media (max-width:365px) and (max-height:640px) {
+  .v52-hero .v52-wrap {padding-top:10px}
+  .v52-hero .v52-eyebrow {letter-spacing:.04em;font-size:.73rem}
+  .v52-hero h1 {margin-block:5px}
+  .v52-hero .v6-intro {line-height:1.35}
+  .v52-hero .v6-rate {margin-block:8px}
+  .v52-hero .v6-campus-link {font-size:.865rem}
+  .v52-hero .v52-actions {margin-top:5px}
+}
+@media (max-width:365px) and (max-height:640px) {
+  .v52-hero .v52-eyebrow {font-size:.71rem;letter-spacing:0;gap:4px;}
+  .v52-hero .v6-campus-link {font-size:.81rem;line-height:1.25}
+  .v52-hero .v52-wrap {width:90%}
+}

@@ -12,6 +12,7 @@ interface CheckoutConfig {
   key?: string;
   mode?: string;
   send: typeof fetch;
+  claim?: (code: string) => Promise<{ amount_cents: number; order: unknown } | null>;
 }
 
 // Un mode absent ou une clé inconnue ne doivent jamais activer le paiement réel par défaut.
@@ -20,7 +21,7 @@ function environment({ key, mode }: CheckoutConfig) {
   const inferred = key.startsWith("sk_test_") ? "sandbox" : key.startsWith("sk_live_") ? "live" : null;
   if (mode && inferred && mode !== inferred) return null;
   if (mode && mode !== "live" && mode !== "sandbox") return null;
-  return mode || inferred;
+  return inferred;
 }
 
 export async function handleCheckout(req: Request, config: CheckoutConfig): Promise<Response> {
@@ -47,9 +48,22 @@ export async function handleCheckout(req: Request, config: CheckoutConfig): Prom
   }
 
   try {
-    const checked = validateAlmaRequest(await req.json().catch(() => null));
+    const input = await req.json().catch(() => null);
+    const code = input?.authorization_code;
+    const authorized = typeof code === "string" && /^[a-f0-9]{64}$/.test(code) && Object.keys(input).length === 1;
+    // Le bac à sable conserve les essais de catalogue sans accès aux vrais dossiers.
+    // En mode réel, aucune coordonnée, référence ni somme ne vient du navigateur.
+    if (mode === "live" && (!authorized || !config.claim)) return reply(403, { error: "approval_required" });
+    if (mode !== "live" && code !== undefined) return reply(403, { error: "sandbox_only" });
+    const approval = mode === "live" ? await config.claim!(code) : null;
+    if (mode === "live" && !approval) return reply(403, { error: "approval_required" });
+    const checked = validateAlmaRequest(approval ? approval.order : input);
     if (checked.ok === false) return reply(400, { error: checked.error });
     const v = checked.value;
+    if (approval && (approval.amount_cents !== v.offer.amountCents || !v.phone ||
+        Math.ceil(v.offer.amountCents / v.installments) * 10 > v.offer.amountCents * 3)) {
+      return reply(403, { error: "approval_mismatch" });
+    }
     const baseUrl = mode === "sandbox" ? "https://api.sandbox.getalma.eu" : "https://api.getalma.eu";
     // Ne jamais renvoyer un essai d’intégration sur le domaine public.
     // Les URL proviennent uniquement des listes contrôlées ci-dessus.

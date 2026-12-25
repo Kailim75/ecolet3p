@@ -153,7 +153,7 @@ it.each([
     const row = {
       ...feb,
       id: crypto.randomUUID(),
-      formations: { category, title: title + " " + district, price: category === "mobilite-taxi" ? 440 : 250 },
+      formations: { category, title: title + " " + district, price: category === "mobilite-taxi" ? 440 : category === "continue-vtc" ? 170 : 250 },
     };
     vi.mocked(fetchPublicSessions)
       .mockResolvedValueOnce([
@@ -194,7 +194,7 @@ it.each([
       formation_title: title,
       session_requested: "Demander une place — Session du 08/02/2027 au 19/02/2027, 18:00–21:30",
     });
-    expect(payload.message).toContain("Adresse postale : 3 rue Test, 01234 Ville fictive");
+    expect(payload.message).toContain("Adresse postale : 3 rue Test\nCode postal : 01234\nVille : Ville fictive");
     if (needsCard) expect(payload.message).toContain("Numéro de carte professionnelle : 075AB002");
     else expect(payload.message).not.toContain("Numéro de carte");
     if (category === "mobilite-taxi") expect(payload.message).toContain("Secteur Taxi " + district);

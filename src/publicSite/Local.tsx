@@ -82,9 +82,14 @@ function Courses({ job, code }: { job?: Metier; code?: string }) {
       <article className="ps-panel">
         <h3>En ligne · {campus.prixFormationEnLigne} €</h3>
         <p>{online}</p>
+        {(!job || job === "taxi") && <p>Pour le Taxi en ligne, la préparation porte sur le Taxi parisien. Pour le 92, vérifiez votre secteur avec l’école.</p>}
         <a className="ps-link" href={"/preparation-examen-en-ligne" + (job ? "?metier=" + job + "&objectif=premiere-carte" : "")}>Découvrir la préparation en ligne</a>
       </article>
     </div>
+    <p>{failure}</p>
+    <p>Après l’examen, deux services facultatifs sont facturés séparément.{" "}
+      <a className="ps-link" href="/aide-administrative-creation-entreprise">L’aide aux démarches de création</a> coûte {rates.accompagnementAdmin} € en groupe ou {rates.accompagnementIndividuel} € en individuel.{" "}
+      <a className="ps-link" href="/accompagnement-gestion-activite">La formation à la gestion d’activité</a> coûte {rates.gestionEntreprise} €.</p>
     <p>Vous avez déjà une carte professionnelle ? <a className="ps-link" href="/passerelle-vtc-taxi">Ajouter un métier avec une passerelle</a> ou <a className="ps-link" href="/formations#continues">renouveler ma carte</a>.</p>
   </section>;
 }
@@ -135,15 +140,8 @@ function Directory({ title, path }: Props) {
   </>;
 }
 
-// Les textes locaux historiques mélangent des informations de trajet et des
-// conditions commerciales retirées. Garder les précisions géographiques.
 function localCopy(text: string) {
-  return text.replace(/Depuis 2014, ([a-z])/g, (_, c: string) => c.toUpperCase())
-    .replace(/Depuis 2014, | depuis 2014/g, "")
-    .replace(/\+2 000 chauffeurs diplômés/g, "Plus de 2 000 personnes formées")
-    .replace(/2 heures de conduite/g, "la conduite")
-    .replace(/,? 7h vers VTC, 14h vers Taxi/g, "")
-    .replace(/Les deux sont très rentables\./g, "Le choix dépend de votre projet.")
+  return text.replace(/,? 7h vers VTC, 14h vers Taxi/g, "")
     .replace(/(\d)€/g, "$1 €");
 }
 
@@ -151,7 +149,7 @@ function City({ title, path, city }: Props & { city: CityData }) {
   const dept = getDepartementByCode(city.departmentCode);
   const witness = getTestimonialForCity(city);
   const faq = getLocalFaqs(city).map(({ question, answer }) => ({
-    question: localCopy(question), answer: /2014/.test(answer) ? approval : localCopy(answer),
+    question: localCopy(question), answer: localCopy(answer),
   }));
   const distance = (other: CityData) => Math.hypot(city.latitude - other.latitude,
     (city.longitude - other.longitude) * Math.cos(city.latitude * Math.PI / 180));
@@ -224,7 +222,7 @@ function Centre({ title, path }: Props) {
     </section>
     <Courses />
     <section className="ps-section"><h2>Financement et pratique</h2>
-      <p>Paiement possible en quatre fois sans frais avec Alma, sous réserve d’acceptation. {failure}</p>
+      <p>Consultez la <a className="ps-link" href="/paiement">simulation Alma et les conditions de règlement</a> avant de vous engager.</p>
       <a className="ps-link" href="/services/location-vehicule-examen">Candidat libre · Louer un véhicule d’examen</a>
     </section>
     <Questions faq={faq} />
@@ -287,7 +285,8 @@ function Department({ path, title, job, dept }: Props & { job: Metier; dept: Dep
           <a className="ps-link" href="/calendrier-examens">Calendrier des examens CMA</a>
         </div>
         <div><h2>Rejoindre Montrouge</h2>
-          <p>{centre}. {dept.accessibiliteDepuisMontrouge}.</p>
+          <p>{centre}. Prenez le métro 4 jusqu’à Mairie de Montrouge. Comptez environ huit minutes à pied par la rue Gabriel Péri puis la rue Corneille.</p>
+          <a className="ps-link" href="/contact#acces">Préparer mon trajet</a>
           <h3>Communes du département</h3><p>{dept.communesPrincipales.join(", ")}.</p>
           <a className="ps-link" href="/formations/montrouge">Découvrir le centre</a></div>
       </div>

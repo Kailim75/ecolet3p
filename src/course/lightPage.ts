@@ -49,8 +49,7 @@ export function lightPage(project?: Project) {
       link.classList.add("v6-contact");
       if (!call) link.href = "https://wa.me/33783787663?text=" + encodeURIComponent(message(project));
       link.addEventListener("click", () => {
-        if (call) analytics.trackPhoneClick();
-        else analytics.trackCTAClick("Ouvrir WhatsApp", "V6");
+        if (!call) analytics.trackCTAClick("Ouvrir WhatsApp", "V6");
       });
     });
     if (location.search) parent.querySelectorAll<HTMLAnchorElement>('a[href^="/"]').forEach(link => {

@@ -237,7 +237,16 @@ describe("Résultats et conduite", () => {
     expect(screen.queryByText(/Télécharger ma convocation/)).toBeNull();
     expect(invoke).toHaveBeenCalledTimes(1);
   });
-  it.each([{ outcome: null }, {}, { admitted: false }])("n'annonce aucune décision pratique si elle n'est pas connue %#", async (decision) => {
+  it("affiche aussi la réussite de l’ancien serveur et bloque le choix d’une conduite", async () => {
+    mount();
+    const practicalExam = { exam_date: "2026-12-01", admitted: true, convocationUrl: "https://test.invalid/convocation" };
+    invoke.mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam }] } });
+    await submit();
+    expect(screen.getByRole("heading", { name: "Admis à l'examen" })).toBeVisible();
+    expect(screen.queryByText(/Télécharger ma convocation/)).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+  it.each([{ outcome: null }, {}, { admitted: false }, { outcome: null, admitted: true }])("n'annonce aucune décision pratique si elle n'est pas connue %#", async (decision) => {
     mount();
     invoke
       .mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam: { exam_date: "2026-12-01", ...decision } }] } })

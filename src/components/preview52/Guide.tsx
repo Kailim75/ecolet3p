@@ -5,7 +5,7 @@ import campus from "@/data/t3pCampus.json";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import type { PublicSession } from "@/lib/publicSessions";
 import { jobs, type Inquiry, type Job, type Project } from "./types";
-import { examFor, needsExam, recommend } from "./schedule";
+import { compatible, confirmedTerms, examFor, needsExam, recommend, upcoming } from "./schedule";
 
 interface Props {
   project?: Project;
@@ -65,6 +65,7 @@ function Dates({
   if (status === "loading") return <p role="status">Recherche du meilleur créneau…</p>;
   const row = status === "ready" && recommend(rows, candidate, selectedId);
   const exam = row && examFor(row);
+  const uncertain = !row && rows.some(r => compatible(r, candidate) && upcoming(r, new Date()) && !confirmedTerms(r));
   const price = row && (row.price_override ?? row.formations.price);
   return (
     <>
@@ -111,6 +112,10 @@ function Dates({
             Être rappelé pour ce créneau
           </button>
         </>
+      ) : uncertain ? (
+        <p>Les conditions de la session restent à vérifier.{" "}
+          <a className="v52-link" href={withCampaign("/contact#joindre", window.location.search)}>Contacter l’école</a>
+        </p>
       ) : (
         <p>
           Aucune session ouverte pour ce choix. Demandez les prochaines dates

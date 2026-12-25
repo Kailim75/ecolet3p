@@ -44,7 +44,7 @@ export default function RenewalTemplates({ job, bridge = false, mobility = false
       <template id="course-registered"><div className="vr-contacts"><a href="#session-cma">Déjà inscrit à l’écrit ? Voir les dates</a>{reminder}</div></template>
     </>}
     {almaOffers.some(o => o.id === offerId && o.amountCents === amount * 100) &&
-      <template id="course-alma"><button className="vr-link" type="button">Payer en 4 fois avec Alma <ArrowRight size={16} aria-hidden /></button></template>}
+      <template id="course-alma"><button className="vr-link" type="button">Simuler les échéances Alma <ArrowRight size={16} aria-hidden /></button></template>}
     </>}
   </>;
 }

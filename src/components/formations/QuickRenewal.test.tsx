@@ -51,17 +51,19 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-function open(row: PublicSession, quickRenewal = true) {
+function open(row: PublicSession, explicitOffer = true) {
   const category = row.formations.category;
   vi.stubGlobal("location", new URL("https://ecolet3p.fr/formations/" + category + "?utm_source=demo&metier=vtc"));
   vi.mocked(fetchPublicSessions).mockResolvedValue([row]);
   render(<StepPreRegistrationForm isOpen onClose={vi.fn()} category={category}
-    initialSession={row} quickRenewal={quickRenewal} />);
+    initialSession={row} explicitOffer={explicitOffer} />);
 }
 
 function complete() {
   for (const [label, value] of Object.entries({
     Nom: "Dupont", Prénom: "Camille", "Adresse e-mail": "camille@formation.invalid", Téléphone: "01 23 45 67 89",
+    "Adresse postale": "3 rue Test", "Code postal": "01234", Ville: "Ville fictive",
+    "Numéro de carte professionnelle": "075AB000123",
   })) fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
@@ -84,9 +86,9 @@ describe.each(courses)("Renouvellement $label", (course) => {
 
   it("transmet le métier et la session au CRM, avec une seule mesure par étape malgré un double envoi", async () => {
     open(row);
-    expect(screen.getAllByRole("textbox")).toHaveLength(4);
-    expect(screen.queryByLabelText("Adresse postale")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Numéro de carte professionnelle")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("textbox")).toHaveLength(8);
+    expect(screen.getByLabelText("Adresse postale")).toBeRequired();
+    expect(screen.getByLabelText("Numéro de carte professionnelle")).toBeRequired();
     complete();
     const eventLabel = "Demander une place · Renouvellement · " + label + " - V6";
     expect(window.gtag).toHaveBeenCalledWith("event", "preregistration_start", expect.objectContaining({
@@ -104,16 +106,30 @@ describe.each(courses)("Renouvellement $label", (course) => {
     const record = insert.mock.calls[0][0];
     expect(record).toMatchObject({ session_id: id, formation_title: crmTitle });
     expect(record.message).toMatch(/Prix affiché 250\s*€/);
-    expect(record.message).not.toMatch(/adresse postale|carte professionnelle/i);
+    expect(record.message).toContain("Adresse postale : 3 rue Test\nCode postal : 01234\nVille : Ville fictive");
     const crm = buildPayload("pre_registrations", { ...record, created_at: new Date().toISOString() }, row);
     expect(crm).toMatchObject({ payload: {
+      message: expect.stringMatching(/Numéro de carte professionnelle : 075AB000123$/),
       source_id: record.id, first_name: "Camille", last_name: "Dupont", phone: "0123456789",
       formation_title: crmTitle, session_requested: expect.stringContaining(period),
     } });
     expect(sent()).toEqual([expect.objectContaining({ event_label: eventLabel })]);
     expect(ads()).toEqual([["event", "conversion", expect.objectContaining({ transaction_id: record.id })]]);
+    expect(JSON.stringify([window.dataLayer, vi.mocked(window.gtag).mock.calls])).not.toMatch(/075AB000123|3 rue Test/);
     expect(window.gtag).toHaveBeenCalledTimes(2);
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("ne transmet pas de dossier sans numéro de carte depuis la fiche", () => {
+    open(row);
+    complete();
+    const card = screen.getByLabelText("Numéro de carte professionnelle");
+    fireEvent.change(card, { target: { value: "" } });
+    submit();
+    expect(card).toHaveFocus();
+    expect(fetchPublicSessions).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+    expect(ads()).toHaveLength(0);
   });
 
   it("rejette une demande restée ouverte après la veille, à minuit à Paris", async () => {

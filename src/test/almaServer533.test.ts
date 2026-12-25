@@ -95,3 +95,36 @@ it("bloque les commandes ambiguës, les appels hors site et toute clé réelle e
   }
   expect(send).not.toHaveBeenCalled();
 });
+
+describe("Dossier autorisé en mode réel avec prestataire fictif", () => {
+  const code = "c".repeat(64);
+  const approved = { amount_cents: 99000, order: { ...order, offer_id: "initiale-vtc-soiree" } };
+  const key = "sk_live_fixture";
+  const send = vi.fn(async () => Response.json({
+    ...provider, url: "https://pay.getalma.eu/fixture", purchase_amount: 99000,
+  }));
+  it("refuse toute commande directe et toute altération du code avant l’appel réseau", async () => {
+    const claim = vi.fn();
+    for (const body of [order, { authorization_code: code, ...order }, { authorization_code: "court" }]) {
+      expect((await handleCheckout(request(body), { key, claim, send })).status).toBe(403);
+    }
+    expect(claim).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("refuse une autorisation inconnue, un montant différent ou une première échéance trop élevée", async () => {
+    for (const invalid of [null, { ...approved, amount_cents: 1 },
+      { ...approved, order: { ...approved.order, installments_count: 3 } }]) {
+      const response = await handleCheckout(request({ authorization_code: code }), { key, send, claim: async () => invalid });
+      expect(response.status).toBe(403);
+    }
+    expect(send).not.toHaveBeenCalled();
+  });
+  it("une seule demande avec l’offre et les coordonnées issues du dossier", async () => {
+    const claim = vi.fn().mockResolvedValueOnce(approved).mockResolvedValue(null);
+    const results = await Promise.all([0, 1].map(() =>
+      handleCheckout(request({ authorization_code: code }), { key, claim, send })));
+    expect(results.map(r => r.status).sort()).toEqual([200, 403]);
+    expect(send).toHaveBeenCalledOnce();
+    expect(await results[0].json()).toMatchObject({ purchase_amount: 99000, offer_id: "initiale-vtc-soiree" });
+  });
+});

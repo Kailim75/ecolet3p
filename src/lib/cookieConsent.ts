@@ -71,3 +71,10 @@ export const hasTrackingConsent = (prefs?: CookiePreferences | null): boolean =>
   const consent = prefs ?? readCookieConsent();
   return Boolean(consent?.analytics || consent?.marketing);
 };
+
+// Un bandeau inséré entre la photo et la première session doit apparaître
+// dès le premier rendu pour ne pas déplacer un bouton en cours de lecture.
+export function inlineConsent() {
+  return typeof window.matchMedia === "function" && !!document.querySelector("[data-consent-slot]") &&
+    window.matchMedia("(max-width:940px) and (max-height:820px), (min-width:941px) and (max-height:690px)").matches;
+}

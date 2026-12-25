@@ -26,16 +26,16 @@ export function commercialPage(pathname: string, search: string): { project?: Pr
   const target = params.get("metier");
   const job = target === "vtc" || target === "taxi" || target === "vmdtr" ? target : undefined;
   const course = /^\/formations\/(continue-)?(vtc|taxi|vmdtr)(?:\/(75|77|78|91|92|93|94|95))?$/.exec(path);
-  const dept = course?.[3] ?? params.get("departement");
+  const dept = course?.[3] ?? (params.getAll("departement").length === 1 ? params.get("departement") : null);
   const sector = dept === "75" || dept === "92" ? dept : undefined;
   if (course) {
     const profession = course[2] as Job;
     if (course[1]) return { project: { kind: "renew", job: profession } };
-    const rhythm = params.get("rythme");
+    const rhythm = params.getAll("rythme").length === 1 ? params.get("rythme") : null;
     return { project: {
       kind: "initial", job: profession,
       sector: profession === "taxi" ? sector : undefined,
-      format: rhythm === "soiree" || rhythm === "soir" ? "night" : rhythm === "journee" ? "day" : undefined,
+      format: rhythm === "soiree" || rhythm === "soir" ? "night" : rhythm === "journee" ? "day" : rhythm === "distance" ? "distance" : undefined,
     } };
   }
   const mobility = /^\/formations\/mobilite(?:\/(75|92))?$/.exec(path);
@@ -96,6 +96,16 @@ export function activeProject(pathname: string, search: string): Project | undef
   if (!kind || !job) return undefined;
   if (page && page.kind === kind && page.job === job) return page;
   return { kind, job };
+}
+
+// Sur une fiche métier, l’objectif affiché prime sur une ancienne campagne.
+// Le rythme et le secteur restent ceux choisis par le candidat.
+export function coursePageProject(pathname: string, search: string) {
+  if (!/^\/formations\/(continue-)?(taxi|vtc|vmdtr)\/?$/.test(pathname)) return activeProject(pathname, search);
+  const query = new URLSearchParams(search);
+  query.delete("objectif");
+  query.delete("metier");
+  return activeProject(pathname, query.toString());
 }
 
 // Lien interne qui conserve uniquement les paramètres de campagne.

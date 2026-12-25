@@ -21,7 +21,7 @@ function session(category: string, start_date: string, extras: Partial<PublicSes
     web_title: null,
     web_schedule: null,
     location: "Montrouge",
-    formations: { title: "Formation", category, price: 990 },
+    formations: { title: "Formation", category, price: category === "continue-vtc" ? 170 : category.startsWith("continue-") ? 250 : 990 },
     ...extras,
   };
 }
@@ -41,7 +41,7 @@ function show(rows: PublicSession[], status: "loading" | "ready" | "error" = "re
 
 const group = (name: string) => within(screen.getByRole("group", { name }));
 const first = session("taxi", "2027-02-08", { web_mode: "distance", price_override: 870, web_schedule: "18 h à 21 h 30" });
-const renew = session("continue-vmdtr", "2027-01-21", { price_override: 210 });
+const renew = session("continue-vmdtr", "2027-01-21", { price_override: 250 });
 const mobility = session("mobilite-taxi", "2027-01-18", { web_title: "Mobilité Taxi 92", price_override: 440 });
 
 beforeEach(() => {
@@ -65,12 +65,24 @@ it("affiche les trois familles et permet de rappeler le bon stagiaire sans privi
   expect(onSelect).not.toHaveBeenCalled();
   const fc = group("Formation continue");
   expect(fc.getByText(/Moto-taxi · 21 janvier/)).toBeVisible();
-  expect(fc.getByText("210 €")).toBeVisible();
+  expect(fc.getByText("250 €")).toBeVisible();
   expect(fc.queryByText(/Clôture/)).toBeNull();
   const stage = group("Mobilité Taxi");
   expect(stage.getByText(/Hauts-de-Seine · 92/)).toBeVisible();
   fireEvent.click(stage.getByRole("button", { name: /Demander une place/ }));
   expect(onSelect).toHaveBeenCalledWith({ kind: "mobility", job: "taxi", sector: "92" }, mobility, false);
+});
+
+it("renvoie à l’école les tarifs particuliers et les stages à distance, même en vue générale", () => {
+  show([
+    session("continue-taxi", "2027-01-18", { price_override: 215 }),
+    session("continue-vtc", "2027-01-19", { web_mode: "distance" }),
+    { ...mobility, price_override: 500 },
+  ]);
+  for (const name of ["Formation continue", "Mobilité Taxi"]) {
+    expect(group(name).getByRole("link", { name: "Contacter l’école" })).toHaveAttribute("href", "/contact#joindre");
+    expect(group(name).queryByRole("button", { name: /Demander une place|Être rappelé/ })).toBeNull();
+  }
 });
 
 it("distingue les dossiers CMA déjà validés, les sessions complètes et celles ouvertes à tous", () => {

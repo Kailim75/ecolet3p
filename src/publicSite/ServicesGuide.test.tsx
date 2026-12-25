@@ -25,6 +25,9 @@ describe("Du catalogue à la demande", () => {
   for (const offer of [formationRecupPoints, ...formationsComplementaires]) {
     it(offer.id + " conserve son prix et ouvre le bon formulaire", () => {
       const root = read(offer.link, Service);
+      if (offer.id === "formation-admin") {
+        expect(root.querySelector('a[href="/contact?projet=accompagnement-individuel#formulaire"]')).toHaveTextContent("Demande individuelle");
+      }
       expect(root.querySelector(".ps-price")?.textContent).toContain(offer.price + " €");
       expect(root.querySelector("[data-register]")?.getAttribute("data-register")).toBe(offer.id);
       const data = JSON.parse(root.querySelector("script")!.textContent!);

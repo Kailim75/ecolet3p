@@ -278,10 +278,11 @@ const BlogArticle = () => {
                       <span className="text-2xl">📘</span>
                       <div>
                         <h3 className="text-lg font-bold text-white leading-snug">
-                          Guide gratuit : Les 7 étapes pour devenir chauffeur Taxi ou VTC en 2026
+                          Guide de la première carte Taxi, VTC ou moto-taxi
                         </h3>
                         <p className="text-sm mt-1" style={{ color: "rgba(255,255,255,0.8)" }}>
-                          Téléchargez notre guide complet — démarches, examen, financement, création d'entreprise
+                          Comparez les formules et préparez l’examen et votre demande de carte.{" "}
+                          <a className="underline" href="/guide-formation">Lire le guide sans inscription</a>
                         </p>
                       </div>
                     </div>
@@ -307,13 +308,7 @@ const BlogArticle = () => {
                           const { error } = await supabase
                             .from("newsletter_subscribers")
                             .insert({ email, source });
-                          if (error) {
-                            if (error.code !== "23505") throw error;
-                            sendingGuide.current = false;
-                            toast.success("Vous êtes déjà inscrit(e) ! Vérifiez votre boîte mail.");
-                            form.reset();
-                            return;
-                          }
+                          if (error && error.code !== "23505") throw error;
                         } catch {
                           sendingGuide.current = false;
                           toast.error("Une erreur est survenue. Réessayez ou appelez-nous au 01 88 75 05 55.");
@@ -325,8 +320,8 @@ const BlogArticle = () => {
                           const { data, error } = await supabase.functions.invoke("send-lead-magnet-guide", {
                             body: { email, source },
                           });
-                          if (error || data?.success === false) throw error ?? new Error("Envoi du guide refusé");
-                          toast.success("✅ Guide envoyé ! Vérifiez votre boîte mail.");
+                          if (error || data?.success !== true || data?.sent !== true) throw error ?? new Error("Envoi du guide refusé");
+                          toast.success("Guide envoyé. Vérifiez votre boîte mail.");
                           form.reset();
                         } catch {
                           toast.error("Le guide n'a pas pu être envoyé. Appelez-nous au 01 88 75 05 55.");
@@ -355,7 +350,7 @@ const BlogArticle = () => {
                       {isSitePreview() ? "Aperçu sans envoi" : "✓ Gratuit ✓ Sans engagement ✓ Envoi immédiat"}
                     </p>
                     <p className="mt-1 text-xs" style={{ color: "rgba(255,255,255,0.6)" }}>
-                      En demandant le guide, vous êtes inscrit(e) à notre newsletter. Désinscription possible à tout moment via le lien présent dans chaque e-mail.
+                      En demandant le guide par e-mail, vous êtes inscrit(e) à notre newsletter. Désinscription possible à tout moment via le lien présent dans chaque e-mail.
                     </p>
                   </div>
                   <article

@@ -129,7 +129,7 @@ export default function ContinueFormationTemplate({ job, sector }: { job: Job; s
   const content = {
     search, schedule: interactive ? dates : undefined, callBack: interactive ? callback : undefined,
     contact: interactive ? contact : undefined,
-    payment: interactive && payment ? <button className="vr-link" onClick={() => setDialog("payment")}>Payer en 4 fois avec Alma <ArrowRight size={16} aria-hidden /></button> : undefined,
+    payment: interactive && payment ? <button className="vr-link" onClick={() => setDialog("payment")}>Simuler les échéances Alma <ArrowRight size={16} aria-hidden /></button> : undefined,
   };
   return <>
     <DynamicSEOHead pageUrl={path} defaultTitle={seo.title} defaultDescription={seo.description} canonicalUrl={schema.url}>
@@ -149,7 +149,7 @@ export default function ContinueFormationTemplate({ job, sector }: { job: Job; s
       {dialog === "payment" && payment ? <AlmaCheckout product={{ offerId, formationTitle: payment.title, price }}
         count={4} onClose={() => setDialog(null)} /> :
         <StepPreRegistrationForm isOpen onClose={() => setDialog(null)} category={category}
-          offerId={mobility?.offerId} formationTitle={mobility?.title ?? `Formation continue ${renewal.card}`} quickRenewal={!sector} initialAlert={dialog === "alert"}
+          offerId={mobility?.offerId} formationTitle={mobility?.title ?? `Formation continue ${renewal.card}`} explicitOffer initialAlert={dialog === "alert"}
           initialSession={typeof dialog === "object" ? dialog : undefined} />}
     </Suspense>}
   </>;

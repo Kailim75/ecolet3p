@@ -56,6 +56,8 @@ describe("Pages locales", () => {
 
   it.each(activeCities)("conserve le trajet et l’origine du témoignage $slug", city => {
     const root = render("/formations/" + city.slug);
+    expect(root).toHaveTextContent("190 € en groupe ou 290 € en individuel");
+    expect(root.textContent).not.toMatch(/2 000 (?:chauffeurs|personnes)|garantissent (?:un volume|une clientèle)|aucun supplément|création d'entreprise inclus/i);
     expect(root.querySelector("figcaption")!.textContent).toContain(getTestimonialForCity(city).city);
     expect(root.querySelector("#trajet")!.textContent).toContain(city.distanceFromCenter);
     expect(root.querySelectorAll("[data-city]")).toHaveLength(8);
@@ -71,6 +73,9 @@ describe("Pages locales", () => {
       expect(root.querySelector("#demarches")!.textContent).toContain(dept.prefecture.nom);
       const urls = Array.from(root.querySelectorAll("a"), a => a.getAttribute("href"));
       expect(urls).toContain(dept.medecinsAgreesUrl);
+      expect(urls).toContain("/contact#acces");
+      expect(root).toHaveTextContent("jusqu’à Mairie de Montrouge");
+      expect(root).not.toHaveTextContent(dept.accessibiliteDepuisMontrouge);
       if (job === "vmdtr") expect(urls).not.toContain(dept.prefecture.urlVtc);
     }
   });
@@ -93,6 +98,11 @@ describe("Blog", () => {
     const body = root.querySelector(".ps-paper")!;
     expect(body.querySelectorAll("h2")).toHaveLength(item.content.match(/^## /gm)?.length ?? 0);
     expect(body.querySelectorAll("a")).toHaveLength(item.content.match(/\]\(\//g)?.length ?? 0);
+    expect(body.textContent).not.toMatch(/1er versement à l.inscription|réponse sous 24 h|2 à 4 semaines après l.examen|accompagnement création d.entreprise/i);
+    if (item.slug === "prix-formation-taxi-2026") {
+      expect(body).toHaveTextContent("190 € en groupe ou 290 € en individuel");
+      expect(body).toHaveTextContent("En salle comme en ligne");
+    }
     expect(body.textContent?.match(/.{0,30}\*\*.{0,30}/g)).toBeNull();
     expect(root.querySelectorAll("form[data-subscription]")).toHaveLength(2);
   });
@@ -135,12 +145,33 @@ describe("Blog", () => {
     release();
   });
 
-  it("n'envoie aucun guide si l’adresse est déjà inscrite", async () => {
+  it("permet de lire le guide sans inscription et de le redemander après un échec", async () => {
+    services.preview.mockReturnValue(false);
+    services.insert.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: { code: "23505" } });
+    services.invoke.mockResolvedValueOnce({ data: { success: true } })
+      .mockResolvedValueOnce({ data: { success: true, sent: true } });
+    const root = render("/blog/" + blogArticles[0].slug);
+    const release = bindBlog(root);
+    expect(root.querySelector('a[href="/guide-formation"]')).toHaveTextContent("Lire le guide sans inscription");
+    const form = root.querySelector("form")!;
+    const input = form.querySelector("input")!;
+    input.value = "essai@example.com";
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    await waitFor(() => expect(form).toHaveTextContent("n’a pas pu être envoyé"));
+    expect(input).toHaveValue("essai@example.com");
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    await waitFor(() => expect(form).toHaveTextContent("Guide envoyé"));
+    expect(input).toHaveValue("");
+    expect(services.invoke).toHaveBeenCalledTimes(2);
+    release();
+  });
+
+  it("n’envoie pas de nouvelle confirmation à un abonné de la newsletter", async () => {
     services.preview.mockReturnValue(false);
     services.insert.mockResolvedValueOnce({ error: { code: "23505" } });
     const root = render("/blog/" + blogArticles[0].slug);
     const release = bindBlog(root);
-    const form = root.querySelector("form")!;
+    const form = root.querySelectorAll("form")[1];
     form.querySelector("input")!.value = "essai@example.com";
     form.dispatchEvent(new Event("submit", { cancelable: true }));
     await waitFor(() => expect(form).toHaveTextContent("déjà inscrite"));

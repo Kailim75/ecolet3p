@@ -30,8 +30,7 @@ export default function ContactLink({ channel, onPreview, project, selected, hea
       rel={call ? undefined : "noopener noreferrer"}
       onClick={() => {
         try {
-          if (call) analytics.trackPhoneClick();
-          else analytics.trackCTAClick("Ouvrir WhatsApp", "V6");
+          if (!call) analytics.trackCTAClick("Ouvrir WhatsApp", "V6");
         } catch { /* Le lien reste utilisable même sans mesure d'audience. */ }
       }}>
       {content}

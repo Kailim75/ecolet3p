@@ -1,5 +1,5 @@
 import { catalogueOffer, orderSessions } from "@/components/formations/catalogueOffer";
-import { sessionProject, upcoming } from "@/components/preview52/schedule";
+import { confirmedTerms, sessionProject, upcoming } from "@/components/preview52/schedule";
 import { spotsLeft, type PublicSession } from "@/lib/publicSessions";
 import rates from "@/data/tarifs.json";
 
@@ -22,8 +22,7 @@ export function mobilityInfo(sector: Sector) {
 export function validMobilityDate(row: PublicSession, sector: Sector, now = new Date()) {
   const project = sessionProject(row);
   return project?.kind === "mobility" && project.sector === sector &&
-    row.web_mode !== "distance" && upcoming(row, now) &&
-    (row.price_override ?? row.formations.price) === rates.mobiliteGeographique;
+    upcoming(row, now) && confirmedTerms(row);
 }
 
 export function mobilitySchedule(sector: Sector, rows: PublicSession[], status: string, now = new Date()) {

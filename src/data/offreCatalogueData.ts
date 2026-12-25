@@ -353,7 +353,7 @@ export const formationsComplementaires: FormationOffer[] = [
     id: "formation-admin",
     title: "Accompagnement Administratif",
     price: tarifs.accompagnementAdmin,
-    priceAlt: 290,
+    priceAlt: tarifs.accompagnementIndividuel,
     duration: "7 heures (1 journée)",
     durationHours: 7,
     alma4x: "à partir de 47,50€/mois",

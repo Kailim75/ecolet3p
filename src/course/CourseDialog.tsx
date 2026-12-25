@@ -32,10 +32,10 @@ export function showDialog(project: Project, request: Request, trigger: HTMLElem
   mountDialog(trigger, done, close => (
     request === "callback" ? <CallbackDialog trigger={trigger} project={project} onClose={close} /> :
       request === "payment" && offer ? <AlmaCheckout product={{ offerId, formationTitle: offer.title, price: amount }} count={4} onClose={close} /> :
-        <StepPreRegistrationForm isOpen onClose={close} category={mobility?.category ?? category} offerId={mobility?.offerId}
+        <StepPreRegistrationForm isOpen onClose={close} courseProject={project} category={mobility?.category ?? category} offerId={mobility?.offerId}
           formationTitle={mobility?.title ?? (bridge ? "Passerelle " + card : "Formation continue " + card)}
           service={request === "quote" && bridge ? { type: "quote", job, kind: "bridge" } : undefined}
-          quickRenewal={kind === "renew"} initialAlert={request === "alert"} initialSession={typeof request === "object" ? request : undefined} />
+          explicitOffer initialAlert={request === "alert"} initialSession={typeof request === "object" ? request : undefined} />
   ));
 }
 

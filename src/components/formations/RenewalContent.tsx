@@ -49,6 +49,7 @@ export default function RenewalContent({ job, schedule, callBack, contact, payme
     <div className="vtc-renew">
       <main id="contenu" tabIndex={-1}>
         <RenewalHero job={job} />
+        <div data-consent-slot="" />
         <div className="vr-wrap">
           <section aria-label={`Sessions de formation continue ${label}`} id="sessions" tabIndex={-1}>
             {schedule ?? <div className="vr-book vr-status"><div><h2>Prochaines sessions</h2>
@@ -86,6 +87,7 @@ export default function RenewalContent({ job, schedule, callBack, contact, payme
               <a href={internal("/blog/formation-continue-renouvellement-carte-professionnelle")}>Préparer son renouvellement</a>
               <a href={internal("/blog/facilites-paiement-formation-taxi-vtc")}>Comprendre le paiement en quatre fois</a>
             </section>
+            <a href="#programme">Revoir le programme</a>
             <a href="#sessions" className="vr-go">Revoir les dates</a>
           </div>
         </div>
@@ -155,7 +157,7 @@ const RenewalQuestions = memo(function RenewalQuestions({ job }: { job: Job }) {
     [`Quand renouveler ma carte ${card} ?`, <>Vous devez renouveler votre carte professionnelle tous les cinq ans. Anticipez la date d’expiration pour suivre le stage et déposer votre demande. <a href={procedure}>Consultez la démarche officielle</a>.</>],
     ["Dois-je repasser l’examen ?", <>Le stage de renouvellement donne lieu à une attestation de suivi. Vous ne repassez pas l’examen initial pendant ces deux jours. Le {quiz} sert à vérifier vos acquis. <a href={law}>Voir les articles {articles} de l’arrêté</a>.</>],
     ["Quand ma place est-elle confirmée ?", "Après votre demande, l’école vérifie les disponibilités et vous contacte pour confirmer votre inscription. Vous ne payez rien au moment de la demande."],
-    ["Quels documents dois-je préparer ?", "Pour demander une place, vos coordonnées suffisent. Gardez votre carte professionnelle et votre pièce d’identité à portée de main pour finaliser le dossier avec l’école."],
+    ["Quels documents dois-je préparer ?", "Pour demander une place, préparez vos coordonnées, votre adresse postale et votre numéro de carte professionnelle. Gardez aussi votre pièce d’identité à portée de main pour finaliser le dossier avec l’école."],
     ["Que faire après le stage ?", <>Conservez votre attestation et effectuez votre <a href={procedure}>demande de renouvellement en ligne</a>. La demande de carte est une démarche distincte{job === "vtc" && " et payante"}. L’école ne fixe pas le délai de traitement.</>],
     ["Pourquoi certains avis parlent-ils de Drop Academy ?", "Drop Academy Montrouge est l’ancien nom de l’école. Les avis concernent le même centre, au 3 rue Corneille."],
   ] as const;

@@ -2,6 +2,8 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+import { deliverGuide } from "./delivery.ts";
+
 const resend = new Resend(Deno.env.get("RESEND_API_KEY"));
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -20,7 +22,7 @@ const buildCorsHeaders = (origin: string | null) => {
   return {
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
 };
@@ -32,26 +34,45 @@ const handler = async (req: Request): Promise<Response> => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const respond = (status: number) => new Response(
+    JSON.stringify({ success: status === 200, sent: status === 200 }),
+    { status, headers: { "Content-Type": "application/json", ...corsHeaders } },
+  );
+  if (req.method !== "POST") return respond(405);
+  const origin = req.headers.get("origin");
+  if (origin && !ALLOWED_ORIGINS.includes(origin)) return respond(403);
+
   try {
     const { email, source } = await req.json();
-    if (!email) throw new Error("Email is required");
-
+    if (typeof email !== "string" || email.length > 255 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      || typeof source !== "string" || !/^blog-lead-magnet-[a-z0-9-]{1,160}$/.test(source)) return respond(400);
 
     const supabaseAdmin = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
-
-    // Get unsubscribe token
-    const { data: subscriber } = await supabaseAdmin
+    const { data: subscriber, error } = await supabaseAdmin
       .from("newsletter_subscribers")
       .select("unsubscribe_token")
       .eq("email", email)
+      .eq("status", "active")
       .maybeSingle();
+    if (error || !subscriber?.unsubscribe_token) return respond(400);
 
-    const unsubscribeToken = subscriber?.unsubscribe_token || "";
-    const unsubscribeUrl = `https://ecolet3p.fr/unsubscribe?token=${unsubscribeToken}`;
+    // Les échecs restent réessayables sans délai. Limiter les renvois rapprochés.
+    const { data: recent, error: historyError } = await supabaseAdmin
+      .from("email_logs")
+      .select("id")
+      .eq("email_type", "lead_magnet_guide")
+      .eq("recipient_email", email)
+      .eq("status", "sent")
+      .gte("created_at", new Date(Date.now() - 60_000).toISOString())
+      .limit(1);
+    if (historyError) return respond(503);
+    if (recent?.length) return respond(429);
+
+    const unsubscribeUrl = "https://ecolet3p.fr/unsubscribe?token=" + encodeURIComponent(subscriber.unsubscribe_token);
     const guideUrl = "https://ecolet3p.fr/guide-formation";
-    const emailSubject = "📘 Votre guide : Les 7 étapes pour devenir chauffeur T3P en 2026";
+    const emailSubject = "Votre guide de la première carte Taxi, VTC ou moto-taxi";
 
-    const emailResponse = await resend.emails.send({
+    const sent = await deliverGuide(() => resend.emails.send({
       from: "ECOLE T3P <montrouge@ecolet3p.fr>",
       to: [email],
       subject: emailSubject,
@@ -78,24 +99,20 @@ const handler = async (req: Request): Promise<Response> => {
                   <!-- Content -->
                   <tr>
                     <td style="padding: 40px 30px;">
-                      <h2 style="color: #1B4332; margin: 0 0 20px; font-size: 22px;">📘 Les 7 étapes pour devenir chauffeur Taxi ou VTC en 2026</h2>
+                      <h2 style="color: #1B4332; margin: 0 0 20px; font-size: 22px;">Votre première carte Taxi, VTC ou moto-taxi</h2>
                       
                       <p style="color: #4a5568; font-size: 16px; line-height: 1.6; margin: 0 0 20px;">
-                        Merci pour votre intérêt ! Voici votre guide complet pour réussir votre reconversion dans le transport de personnes.
+                        Retrouvez les étapes de la préparation à l’examen et de la demande de carte professionnelle.
                       </p>
                       
                       <p style="color: #4a5568; font-size: 16px; line-height: 1.6; margin: 0 0 10px; font-weight: bold;">
-                        Dans ce guide, vous découvrirez :
+                        Le guide vous aide à
                       </p>
                       
                       <ul style="color: #4a5568; font-size: 15px; line-height: 1.8; margin: 0 0 25px; padding-left: 20px;">
-                        <li>✅ Les prérequis et conditions d'accès à l'examen</li>
-                        <li>✅ Le programme détaillé de la formation T3P</li>
-                        <li>✅ Les solutions de financement (paiement 4× sans frais avec Alma, OPCO, France Travail…)</li>
-                        <li>✅ Les étapes de création d'entreprise</li>
-                        <li>✅ Le déroulement de l'examen CMA</li>
-                        <li>✅ Les revenus moyens d'un chauffeur (2 500 à 3 500 €/mois)</li>
-                        <li>✅ Nos conseils pour réussir du premier coup (taux de réussite : 94%)</li>
+                        <li>Comparer les formules en salle et en ligne</li>
+                        <li>Identifier les matières communes et les spécialités de votre métier</li>
+                        <li>Préparer la conduite et les démarches après la réussite</li>
                       </ul>
                       
                       <!-- CTA Button -->
@@ -103,7 +120,7 @@ const handler = async (req: Request): Promise<Response> => {
                         <tr>
                           <td style="text-align: center; padding: 10px 0 25px;">
                             <a href="${guideUrl}" style="display: inline-block; background-color: #E8793A; color: #ffffff; text-decoration: none; padding: 16px 36px; border-radius: 8px; font-weight: bold; font-size: 17px;">
-                              📖 Consulter le guide complet
+                              Lire le guide
                             </a>
                           </td>
                         </tr>
@@ -111,8 +128,8 @@ const handler = async (req: Request): Promise<Response> => {
                       
                       <div style="background-color: #f0fdf4; border-left: 4px solid #1B4332; padding: 16px 20px; border-radius: 0 8px 8px 0; margin: 0 0 20px;">
                         <p style="color: #1B4332; font-size: 15px; line-height: 1.6; margin: 0;">
-                          <strong>💡 Prochaine étape ?</strong><br>
-                          Réservez un entretien gratuit avec notre équipe pour vérifier votre éligibilité et choisir la formation adaptée à votre projet.
+                          <strong>Besoin d’aide pour choisir ?</strong><br>
+                          Précisez votre projet et vos disponibilités à l’équipe de Montrouge.
                         </p>
                       </div>
                       
@@ -120,7 +137,7 @@ const handler = async (req: Request): Promise<Response> => {
                         <tr>
                           <td style="text-align: center;">
                             <a href="https://ecolet3p.fr/contact" style="display: inline-block; background-color: #1B4332; color: #ffffff; text-decoration: none; padding: 14px 30px; border-radius: 8px; font-weight: bold; font-size: 15px;">
-                              Prendre rendez-vous →
+                              Contacter l’école
                             </a>
                           </td>
                         </tr>
@@ -138,7 +155,7 @@ const handler = async (req: Request): Promise<Response> => {
                         3 rue Corneille, 92120 Montrouge · 01 88 75 05 55
                       </p>
                       <p style="color: #a0aec0; font-size: 12px; margin: 0 0 15px;">
-                        Vous recevez cet email car vous avez téléchargé notre guide.
+                        Vous recevez ce message à la suite de votre demande de guide par e-mail. Vous pouvez vous désinscrire de la newsletter à tout moment.
                       </p>
                       <a href="${unsubscribeUrl}" style="color: #718096; font-size: 12px; text-decoration: underline;">
                         Se désinscrire
@@ -152,31 +169,20 @@ const handler = async (req: Request): Promise<Response> => {
         </body>
         </html>
       `,
+    }), async delivery => {
+      const { error: logError } = await supabaseAdmin.from("email_logs").insert({
+        email_type: "lead_magnet_guide",
+        recipient_email: email,
+        subject: emailSubject,
+        ...delivery,
+        metadata: { source },
+      });
+      if (logError) throw logError;
     });
-
-
-    // Log email
-    const resendId = emailResponse.data?.id || null;
-    await supabaseAdmin.from("email_logs").insert({
-      email_type: "lead_magnet_guide",
-      recipient_email: email,
-      subject: emailSubject,
-      status: resendId ? "sent" : "failed",
-      resend_id: resendId,
-      error_message: emailResponse.error?.message || null,
-      metadata: { source },
-    });
-
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: { "Content-Type": "application/json", ...corsHeaders },
-    });
-  } catch (error: any) {
+    return respond(sent ? 200 : 502);
+  } catch {
     console.error("send-lead-magnet-guide failed");
-    return new Response(
-      JSON.stringify({ success: false, error: error.message }),
-      { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
-    );
+    return respond(500);
   }
 };
 

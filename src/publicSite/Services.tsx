@@ -100,7 +100,7 @@ export function Service({ path, title }: { path: string; title: string }) {
           "Vous pourrez choisir une date ou demander à être prévenu des prochaines sessions."}</p>
         <div className="ps-actions">
           <button type="button" className="ps-btn" aria-haspopup="dialog" data-register={offer.id}>{action}</button>
-          {admin && <a className="ps-link" href="/contact#formulaire">Demande individuelle</a>}
+          {admin && <a className="ps-link" href="/contact?projet=accompagnement-individuel#formulaire">Demande individuelle</a>}
         </div>
         <p className="ps-note">Sans paiement. L’école confirme {admin ? "le rendez-vous" : "votre place"}.</p>
         <noscript><a href="/contact">Contacter l’école</a></noscript>
@@ -118,7 +118,7 @@ export function Service({ path, title }: { path: string; title: string }) {
         {points ? <a href="/contact#formulaire" className="ps-link">Poser une question sur le règlement</a> : <>
           <p>Avec Alma, sous réserve d’acceptation, vous pouvez régler en quatre fois sans frais.</p>
           <div className="ps-actions"><button type="button" className="ps-btn" data-pay={offer.id} aria-haspopup="dialog">
-            {admin ? "Groupe · " : ""}Payer en 4 × {(offer.price / 4).toFixed(2).replace(".", ",")} €</button>
+            {admin ? "Groupe · " : ""}Simuler 4 × {(offer.price / 4).toFixed(2).replace(".", ",")} €</button>
             <a href="/paiement" className="ps-link">Comprendre le paiement</a></div>
         </>}
       </div>

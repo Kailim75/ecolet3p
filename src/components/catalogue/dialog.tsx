@@ -19,7 +19,7 @@ export function showCatalogueDialog(action: CatalogueAction, trigger: HTMLElemen
     const project = sessionProject(row);
     const sector = project?.kind === "mobility" && project.sector;
     return mountDialog(trigger, done, close =>
-      <StepPreRegistrationForm isOpen onClose={close} explicitOffer
+      <StepPreRegistrationForm isOpen onClose={close} explicitOffer courseProject={project}
         offerId={sector ? "mobilite-" + sector : undefined}
         category={row.formations.category} formationTitle={courseLabel(publicTitle(row))}
         initialSessionId={row.id} initialSession={row} />);

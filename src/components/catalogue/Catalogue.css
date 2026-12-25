@@ -119,3 +119,7 @@ html:has(.catalogue) {scroll-behavior:auto}
   .cat-links a {font-size:.86rem}
   .cat-picker select {padding-inline:6px}
 }
+@media (max-width:440px) {
+  .catalogue .vr-hero .vr-wrap {padding-block:14px 36px}
+  .catalogue .cat-search {padding-block:11px;gap:7px}
+}

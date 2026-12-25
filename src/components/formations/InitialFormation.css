@@ -47,3 +47,12 @@
   .ic-bridge:has(:target) :is(.vr-columns,.vr-pair,.vr-end,.ip-program) {content-visibility:visible}
 }
 html:has(.ic-bridge :target) {scroll-behavior:auto}
+
+/* Réserver l'espace de la première date et des actions pendant le chargement.
+   Les autres dates peuvent ainsi se déployer sous le premier écran. */
+.ic-course #sessions > .vr-status[role="status"],
+.ic-course #sessions > .vr-status:has(> a[data-contact]) {min-height:210px}
+@media (max-width:880px) {
+  .ic-course #sessions > .vr-status[role="status"],
+  .ic-course #sessions > .vr-status:has(> a[data-contact]) {min-height:360px}
+}

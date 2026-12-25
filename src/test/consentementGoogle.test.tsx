@@ -62,6 +62,30 @@ describe("mode de consentement Google", () => {
     reinitialiser();
   });
 
+  it("compte chaque appel une fois après accord, même après plusieurs initialisations", () => {
+    initGA();
+    initGA();
+    render(<><header><a href="tel:+33188750555"><span>Appeler</span></a></header>
+      <footer><a href="tel:+33188750555">École</a></footer>
+      <nav><a data-contact="call" href="tel:+33188750555">Téléphone</a></nav></>);
+    const calls = () => window.dataLayer.filter(x => x.event === "phone_click").length;
+    const click = (name: string) => {
+      const target = screen.getByText(name);
+      target.addEventListener("click", e => e.preventDefault(), { once: true });
+      fireEvent.click(target);
+    };
+    click("Appeler");
+    expect(calls()).toBe(0);
+    choisir(true, false);
+    ["Appeler", "École", "Téléphone"].forEach((name, i) => {
+      click(name);
+      expect(calls()).toBe(i + 1);
+    });
+    choisir(false, true);
+    click("Téléphone");
+    expect(calls()).toBe(3);
+  });
+
   it("profil vierge : consentement par défaut refusé, aucune balise, rien d'envoyé", () => {
     initGA();
     expect(consentement("default")).toEqual([

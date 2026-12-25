@@ -75,7 +75,7 @@ function openForm(request: Inquiry = { type: "callback" }, technicalTest = false
   trackInquiryOpen(request);
   render(<InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />);
   for (const [name, value] of Object.entries({
-    ...(request.type === "callback" ? {} : { Nom: "Martin", "Adresse e-mail": "camille@domaine.fr" }),
+    Nom: "Martin", "Adresse e-mail": technicalTest ? "camille@example.com" : "camille@domaine.fr",
     Prénom: technicalTest ? "Essai" : "Camille",
     Téléphone: technicalTest ? "0639980001" : "0612345678",
   }))
@@ -113,7 +113,7 @@ it.each([
     expect(window.gtag).not.toHaveBeenCalled();
     expect(window.dataLayer).toEqual(analytics ? [] : [open]);
     expect(insert.mock.calls[0][0]).toMatchObject({
-      first_name: "Camille", phone: "0612345678", email: "", last_name: "", session_id: null,
+      first_name: "Camille", phone: "0612345678", email: "camille@domaine.fr", last_name: "Martin", session_id: null,
     });
     expect(insert.mock.calls[0][0].message).not.toContain("ESSAI V5.2");
     localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing, analytics }));
@@ -132,7 +132,7 @@ it.each([
   },
 );
 
-it("écarte un rappel fictif en production même en l’absence de nom et d’e-mail", async () => {
+it("écarte un rappel fictif de la mesure de conversion en production", async () => {
   localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing: true }));
   openForm({ type: "callback" }, true);
   fireEvent.click(screen.getByRole("button", { name: "Être rappelé" }));

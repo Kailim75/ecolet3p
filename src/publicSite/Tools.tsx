@@ -141,16 +141,28 @@ function Payment({title}: Pick<Props, "title">) {
           </div>)}</dl>
         </article>)}
       </div>
-      <a className="ps-btn" href="/formations#tarifs">Accéder aux formations et aux paiements</a>
+      <a className="ps-btn" href="/formations#tarifs">Consulter le catalogue</a>
     </section>
     <section className="ps-section ps-grid" id="modalites" tabIndex={-1}>
       <div><h2>Du choix de la formation à la confirmation</h2>
         <p>Le règlement seul ne confirme ni votre place en cours ni l’inscription à l’examen.</p></div>
       <ol className="pt-steps">
-        <li>Dans le catalogue, ouvrez « Choisir » puis l’option de paiement proposée pour votre formation.</li>
-        <li>Indiquez vos coordonnées. Vérifiez le total et les dates. Saisissez vos données bancaires uniquement sur la page d’Alma.</li>
-        <li>Attendez la confirmation de l’école. Pour les formations avec examen, la CMA valide votre inscription séparément.</li>
+        <li>Demandez une place dans le catalogue. Le centre vérifie votre dossier et confirme la disponibilité.</li>
+        <li>Signez votre contrat et vérifiez les dates et les montants avec le centre. La simulation ne vaut pas accord.</li>
+        <li>Une fois le règlement autorisé, utilisez le code privé remis par l’école. Saisissez vos données bancaires uniquement chez Alma. La CMA valide séparément l’inscription aux épreuves.</li>
       </ol>
+    </section>
+    <section className="ps-section ps-grid" id="dossier">
+      <h2>Votre dossier est confirmé ?</h2>
+      <details className="ps-faq">
+        <summary>J’ai un code de règlement de l’école</summary>
+        <p>Utilisez ce code personnel une seule fois. Avant de payer, vérifiez l’échéancier chez Alma.</p>
+        <label className="pt-code">Code de règlement
+          <input type="password" autoComplete="off" spellCheck={false} maxLength={70} data-alma-code="" />
+        </label>
+        <button type="button" className="ps-btn" data-alma-open="">Vérifier mon code et continuer vers Alma</button>
+        <p role="status" data-alma-status="" />
+      </details>
     </section>
     <section className="ps-section ps-grid">
       <h2>Questions sur le paiement</h2>

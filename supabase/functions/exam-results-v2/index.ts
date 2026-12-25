@@ -154,7 +154,7 @@ Deno.serve(async (req) => {
         resultDocumentUrl = signed?.signedUrl ?? null;
       }
       const practicalExam = practical
-        ? { exam_date: practical.exam_date, exam_time: practical.exam_time, department: practical.department, location: practical.location, notes: practical.notes, convocationUrl, outcome, resultDocumentUrl }
+        ? { exam_date: practical.exam_date, exam_time: practical.exam_time, department: practical.department, location: practical.location, notes: practical.notes, convocationUrl, outcome, admitted: outcome === "admis", resultDocumentUrl }
         : null;
 
       // Optionnelles : une erreur de calcul ne doit pas empêcher l'affichage du résultat

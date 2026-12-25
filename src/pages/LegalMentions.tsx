@@ -93,7 +93,7 @@ export default function LegalMentions() {
       <div>
         <h2 id="rubrique-7">5. Cookies</h2>
         <p>
-          Ce site utilise des cookies pour améliorer votre expérience de navigation. En continuant à naviguer sur ce site, vous acceptez notre utilisation des cookies. Vous pouvez à tout moment modifier vos préférences via le bandeau de cookies ou les paramètres de votre navigateur.
+          Les cookies nécessaires permettent le fonctionnement du site. Les traceurs facultatifs de mesure d’audience (Google Analytics) et de publicité (Google Ads) restent désactivés tant que vous n’avez pas accepté la catégorie correspondante. Poursuivre votre navigation ne vaut pas accord. Vous pouvez modifier vos choix à tout moment via « Gérer les cookies » en bas de page.
         </p>
       </div>
 

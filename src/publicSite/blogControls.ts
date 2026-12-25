@@ -37,20 +37,22 @@ function bindSignup(form: HTMLFormElement, signal: AbortSignal) {
       const { supabase } = await import("@/integrations/supabase/client");
       if (signal.aborted) return;
       const { error } = await supabase.from("newsletter_subscribers").insert({ email, source });
-      if (error?.code === "23505") {
+      if (error?.code === "23505" && !guide) {
         status.textContent = "Cette adresse est déjà inscrite. Vérifiez vos e-mails ou contactez l’école.";
         return;
       }
-      if (error) throw error;
+      // Un abonné peut redemander le guide. Le service vérifie que son abonnement reste actif.
+      if (error && error.code !== "23505") throw error;
       saved = true;
       const endpoint = guide ? "send-lead-magnet-guide" : "send-newsletter-confirmation";
       const result = await supabase.functions.invoke(endpoint, { body: { email, source } });
-      if (result.error || result.data?.success === false) throw new Error("Envoi refusé");
+      if (result.error || result.data?.success === false ||
+          (guide && (result.data?.success !== true || result.data?.sent !== true))) throw new Error("Envoi refusé");
       status.textContent = guide ? "Guide envoyé. Vérifiez votre boîte mail." : "Merci pour votre inscription à la newsletter.";
       form.reset();
     } catch {
       status.textContent = !saved ? "Inscription impossible. Réessayez ou appelez le 01 88 75 05 55." :
-        guide ? "Inscription enregistrée. Le guide n’a pas pu être envoyé. Appelez le 01 88 75 05 55." :
+        guide ? "Le guide n’a pas pu être envoyé. Lisez-le sans inscription ci-dessus ou réessayez dans une minute." :
         "Inscription enregistrée. L’e-mail de confirmation n’a pas pu être envoyé.";
     } finally {
       sending = false;

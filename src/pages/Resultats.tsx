@@ -40,6 +40,8 @@ interface PublicExamResult {
     convocationUrl?: string | null;
     /** Décision de l'épreuve pratique ; null ou absent : pas encore connue */
     outcome?: "admis" | "non_admis" | null;
+    /** Ancien serveur. Seulement true constitue une décision. */
+    admitted?: boolean;
     resultDocumentUrl?: string | null;
   } | null;
   /** null : groupe trop petit ; undefined : ancienne version de la fonction */
@@ -120,7 +122,9 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
   const admis = r.result === "admis";
   // null = la fonction confirme qu'aucune date n'est saisie ; undefined = ancienne fonction (information inconnue)
   const awaitingConvocation = admis && r.practicalExam === null;
-  const practicalPassed = admis && r.practicalExam?.outcome === "admis";
+  const practice = r.practicalExam;
+  const practicalPassed = admis && (practice?.outcome === "admis" ||
+    (practice?.outcome === undefined && practice?.admitted === true));
   const practicalFailed = admis && r.practicalExam?.outcome === "non_admis";
   const practicalDecided = practicalPassed || practicalFailed;
   const positive = admis && !practicalFailed;

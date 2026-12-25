@@ -12,13 +12,12 @@ export function period(row: PublicSession) {
 }
 
 export function renewalSchedule(job: Job, rows: PublicSession[], status: string) {
-  const { category, price } = renewalInfo(job);
+  const { category } = renewalInfo(job);
   const offer = catalogueOffer({ category });
   const intended = orderSessions(rows, new Date(), offer);
   const sessions = intended.filter(row => validRenewalDate(row, category));
   const next = sessions.find(row => spotsLeft(row) > 0);
-  const unavailable = status === "error" || intended.some(r =>
-    r.web_mode === "distance" || (r.price_override ?? r.formations.price) !== price);
+  const unavailable = status === "error" || intended.length !== sessions.length;
   const action = next ? "Demander une place" : unavailable ? "Vérifier les dates" : "Recevoir les prochaines dates";
   return { sessions, next, unavailable, action };
 }

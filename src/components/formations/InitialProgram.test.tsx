@@ -18,7 +18,8 @@ it.each([
   const { container } = render(<InitialProgram job={job} />);
   const program = container.querySelector("#programme")!;
   expect(program).toHaveAttribute("tabindex", "-1");
-  expect(program).toHaveTextContent(tarifs.dureeInitialeHeures + " h");
+  expect(program).toHaveTextContent(tarifs.dureeInitialeHeures + " h en 10 soirées");
+  if (job === "vtc") expect(program).toHaveTextContent("représentent 30 h de cours");
   for (const [label, count] of [[/5 modules communs/, 5], [/2 modules spécifiques/, 2]] as const) {
     const group = screen.getByRole("group", { name: label });
     expect(within(group).getAllByRole("heading", { level: 3 })).toHaveLength(count);

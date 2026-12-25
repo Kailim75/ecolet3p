@@ -95,6 +95,7 @@ export default function MobilityContent({ sector, search = "", schedule, contact
       </section>
 
       {sector && zone ? <>
+        <div data-consent-slot="" />
         <div className="vr-wrap">
           <section id="sessions" tabIndex={-1} aria-label={"Sessions de mobilité Taxi " + sector}>
             {schedule ?? <div className="vr-book vr-status">
@@ -146,6 +147,7 @@ export default function MobilityContent({ sector, search = "", schedule, contact
               <a href={otherLink}>Mobilité Taxi {sectors[other].link}</a>
               <a href={internal("/formations/taxi")}>Première carte Taxi</a>
             </section>
+            <a href="#programme">Revoir le programme</a>
             <a className="vr-go" href="#sessions">Revoir les dates</a>
           </div>
         </div>

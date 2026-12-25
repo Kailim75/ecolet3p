@@ -306,8 +306,8 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
     const openCallback = () =>
       fireEvent.click(within(screen.getByRole("contentinfo")).getByRole("button", { name: "Être rappelé" }));
     const fillCallback = () => {
-      expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
-      for (const name of ["Prénom", "Téléphone"] as const) {
+      expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
+      for (const name of ["Nom", "Prénom", "Adresse e-mail", "Téléphone"] as const) {
         const field = inDialog().getByRole("textbox", { name });
         expect(field).toHaveValue("");
         fireEvent.change(field, { target: { value: contact[name] } });
@@ -517,7 +517,7 @@ describe("Accueil V6", () => {
       await visit("/", [february]);
       const bar = within(screen.getByRole("navigation", { name: "Contact rapide" }));
       fireEvent.click(bar.getByRole("button", { name: "Être rappelé par l’école" }));
-      expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
+      expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
       expect(inDialog().getByRole("textbox", { name: "Prénom" })).toBeRequired();
       expect(inDialog().getByRole("textbox", { name: "Téléphone" })).toHaveAttribute("type", "tel");
       close();
@@ -578,7 +578,7 @@ describe("Accueil V6", () => {
     expect(document.getElementById("avis")!.compareDocumentPosition(document.getElementById("planning")!) &
       Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Être rappelé gratuitement" }));
-    expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
     expect(inDialog().queryByLabelText("Adresse postale")).toBeNull();
     close();
     expect(document.querySelector('a[href^="tel:"], a[href*="wa.me"]')).toBeNull();
@@ -596,7 +596,7 @@ describe("Accueil V6", () => {
     fireEvent.click(screen.getByRole("button", { name: /Être rappelé · 21 au 22 janvier|Être rappelé · 21 janvier/ }));
     expect(dialog()).toHaveTextContent("Renouvellement Taxi");
     expect(dialog()).toHaveTextContent("21 janvier 2027");
-    expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
     close();
     fireEvent.click(screen.getByRole("button", { name: "Être rappelé par l’école" }));
     expect(dialog()).toHaveTextContent("21 janvier 2027");
@@ -613,7 +613,7 @@ describe("Accueil V6", () => {
     await visit("/?utm_source=exemple&objectif=mobilite&metier=taxi&departement=92#rappel");
     expect(dialog()).toHaveTextContent("Mobilité Taxi");
     expect(dialog()).toHaveTextContent("Hauts-de-Seine · 92");
-    expect(inDialog().getAllByRole("textbox")).toHaveLength(2);
+    expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
   });
 
   it("préserve le prix réel du cours à distance sans le confondre avec l’abonnement Campus", async () => {

@@ -7,6 +7,7 @@ import { jobs, type Job, type OverviewFilter, type Project } from "./types";
 import {
   canRequest,
   chronological,
+  confirmedTerms,
   compatible,
   examFor,
   exams,
@@ -464,6 +465,14 @@ function MonthAlerts({ sessions, format, now, onAlert }: Pick<Props, "onAlert"> 
   );
 }
 
+function CheckWithSchool() {
+  const search = typeof window === "undefined" ? "" : window.location.search;
+  return <p className="calendar-note">
+    Certaines sessions nécessitent une vérification du tarif ou des modalités.{" "}
+    <a href={withCampaign("/contact#joindre", search)}>Contacter l’école</a>
+  </p>;
+}
+
 function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
   const { rows, filter, now, status, onRetry, onAlert } = props;
   if (status === "loading") return <p role="status">Chargement des sessions…</p>;
@@ -475,6 +484,7 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
 
   // Les dates de la CMA ne créent jamais de séance dans cette vue.
   const groups = new Map<Family, PublicSession[]>();
+  const uncertain = new Set<Family>();
   const seen = new Set<string>();
   for (const row of rows) {
     const p = sessionProject(row);
@@ -482,6 +492,7 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
     if (filter.job && filter.job !== p.job) continue;
     if (filter.kind && filter.kind !== p.kind) continue;
     if (filter.format && filter.format !== p.format) continue;
+    if (!confirmedTerms(row)) { uncertain.add(p.kind); continue; }
     seen.add(row.id);
     const sessions = groups.get(p.kind) ?? [];
     sessions.push(row);
@@ -532,7 +543,8 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
                   Taxis parisiens (75) ou taxis communaux des Hauts-de-Seine (92) · {rates.mobiliteGeographique} €
                 </p>
               )}
-              {!sessions.length && <p className="calendar-none">Aucune date publiée pour le moment.</p>}
+              {uncertain.has(kind) ? <CheckWithSchool /> :
+                !sessions.length && <p className="calendar-none">Aucune date publiée pour le moment.</p>}
               <div className="month-grid">{cards(sorted.slice(0, 2))}</div>
               {!!extra.length && (
                 <details className="calendar-more">
@@ -576,7 +588,9 @@ export default function Calendar(props: Props) {
   }, []);
 
   const today = parisTime(now).slice(0, 10);
-  const filtered = rows.filter((row) => compatible(row, project) && upcoming(row, now)).sort(chronological);
+  const matching = rows.filter((row) => compatible(row, project) && upcoming(row, now));
+  const filtered = matching.filter(confirmedTerms).sort(chronological);
+  const uncertain = filtered.length !== matching.length;
   const next = recommend(filtered, project, undefined, now);
   const months = new Set(filtered.map(group));
   if (needsExam(project)) {
@@ -684,11 +698,12 @@ export default function Calendar(props: Props) {
           </div>
         ) : (
           <>
+            {uncertain && <CheckWithSchool />}
             {!sorted.length && (
               <div className="calendar-empty calendar-wait">
                 <div>
                   <strong>{courseName(project)}</strong>
-                  <small>Aucune date publiée pour le moment.</small>
+                  <small>{uncertain ? "Les dates restent à confirmer." : "Aucune date publiée pour le moment."}</small>
                 </div>
                 <button
                   aria-label={"Recevoir les dates · " + courseName(project)}

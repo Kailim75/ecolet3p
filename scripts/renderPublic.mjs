@@ -25,14 +25,21 @@ function images() {
       const [source, query] = id.split("?");
       if (!/\.(jpg|jpeg|png|webp)$/.test(source)) return;
       const key = source.slice(resolve(".").length + 1);
-      const size = Number(new URLSearchParams(query).get("w"));
+      const options = new URLSearchParams(query);
+      const sizes = (options.get("w") || "").split(";").map(Number).filter(Boolean);
       let output = manifest[key]?.file;
-      if (size) {
+      if (sizes.length) {
         const name = basename(source, extname(source)) + "-";
         const matches = files.filter(f => f.startsWith(name) && f.endsWith(".webp") && f.length === name.length + 13);
-        const file = matches.find(f => width(f) === size);
-        if (!file) throw new Error("Variante manquante " + id);
-        output = "assets/" + file;
+        const variants = sizes.map(size => {
+          const file = matches.find(f => width(f) === size);
+          if (!file) throw new Error("Variante manquante " + id + " (" + size + ")");
+          return "assets/" + file;
+        });
+        if (options.get("as") === "srcset") {
+          return "export default " + JSON.stringify(variants.map((file, i) => "/" + file + " " + sizes[i] + "w").join(", "));
+        }
+        output = variants[0];
       }
       if (!output) throw new Error("Image absente du manifeste " + key);
       return "export default " + JSON.stringify("/" + output);

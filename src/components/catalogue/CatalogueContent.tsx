@@ -48,10 +48,11 @@ function Offer({ item, group, search }: { item: FormationOffer; group: string; s
         <button type="button" className="vr-go" aria-haspopup="dialog" data-register={item.id}>
           {item.id === "formation-admin" ? "Demander un accompagnement" : "Demander une place"}
         </button>
+        {item.id === "formation-admin" && <a href={withCampaign("/contact?projet=accompagnement-individuel#formulaire", search)}>Demande individuelle · {item.priceAlt} €</a>}
         {pay && <button type="button" className="cat-payment" aria-haspopup="dialog" data-pay={item.id}>
-          {item.priceAlt ? "Payer en groupe avec Alma" : "Payer en 4 fois avec Alma"}
+          {item.priceAlt ? "Simuler les échéances du groupe" : "Simuler les échéances Alma"}
         </button>}
-        {pay && <small>Sous réserve d’acceptation par Alma. Le paiement ne confirme pas la disponibilité d’une place.</small>}
+        {pay && <small>Simulation sans engagement. Règlement après validation du dossier et du contrat par l’école, sous réserve d’acceptation par Alma.</small>}
       </div>
     </details>
   </li>;
@@ -75,6 +76,7 @@ export default function CatalogueContent({ title = catalogueSeo.h1, search = "",
               <a href="#en-ligne">Formation en ligne <ArrowRight size={16} aria-hidden /></a>
             </div>
           </div>
+          <div data-consent-slot="" />
           <nav className="cat-guide" aria-label="Choisir par objectif">
             <p className="vr-label">En salle · Quel est votre projet ?</p>
             {groups.slice(0, 4).map(g => <a key={g.id} href={"#" + g.id}>

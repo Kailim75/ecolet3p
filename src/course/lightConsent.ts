@@ -1,5 +1,6 @@
 import {
   COOKIE_SETTINGS_OPEN_EVENT,
+  inlineConsent,
   defaultCookiePreferences,
   persistCookieConsent,
   readCookieConsent,
@@ -57,7 +58,7 @@ export function installConsent(): void {
     display(expanded);
     banner?.remove();
     banner = panel;
-    document.body.append(panel);
+    (document.querySelector("[data-consent-slot]") ?? document.body).append(panel);
   }
 
   window.addEventListener(COOKIE_SETTINGS_OPEN_EVENT, () => open(true));
@@ -66,5 +67,8 @@ export function installConsent(): void {
     if (!readCookieConsent()) open(false);
     else { banner?.remove(); banner = undefined; }
   });
-  if (!readCookieConsent()) timer = window.setTimeout(() => open(false), 1200);
+  if (!readCookieConsent()) {
+    if (inlineConsent()) open(false);
+    else timer = window.setTimeout(() => open(false), 1200);
+  }
 }

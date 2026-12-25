@@ -8,6 +8,9 @@ import type { ContactRecord, saveContact } from "./saveContact";
 import prices from "@/data/tarifs.json";
 
 const practice = "pratique-en-ligne";
+const individual = "accompagnement-individuel";
+const individualPrice = prices.accompagnementIndividuel + " €";
+const individualMessage = "Je souhaite bénéficier de l’accompagnement administratif individuel à " + individualPrice + ".";
 const choices = [
   ["taxi", "Taxi", prices.initiale + " €"],
   ["vtc", "VTC", prices.initiale + " €"],
@@ -16,6 +19,7 @@ const choices = [
   ["passerelle", "Passerelle", prices.passerelle + " €"],
   ["mobilite-taxi", "Mobilité Taxi", prices.mobiliteGeographique + " €"],
   ["recup-points", "Récupération de points", prices.recuperationPoints + " €"],
+  [individual, "Accompagnement administratif individuel", individualPrice],
   [practice, "Pratique après formation en ligne", "Sur devis"],
 ] as const;
 const fields = [
@@ -30,7 +34,7 @@ function contactDefaults(search: string) {
   const subject = choices.find(([id]) => id === params.get("projet"))?.[0] ?? "";
   const vehicle = params.get("metier");
   const job = vehicle === "taxi" ? "Taxi" : vehicle === "vtc" ? "VTC" : vehicle === "vmdtr" ? "Moto-taxi" : "";
-  const message = subject === practice && job
+  const message = subject === individual ? individualMessage : subject === practice && job
     ? "Examen " + job + " · Je souhaite un devis pour la conduite et le véhicule du premier passage." : "";
   return { subject, message };
 }
@@ -84,8 +88,11 @@ export default function ContactForm({ search = "", save, onError, prerender = fa
 
   function select(id: string) {
     if (quote || id === practice) focusHeading.current = true;
-    if (quote && message === defaults.message) setMessage("");
-    setSubject(id === subject ? "" : id);
+    const next = id === subject ? "" : id;
+    if (!message || (quote && message === defaults.message) || (subject === individual && message === individualMessage)) {
+      setMessage(next === individual ? individualMessage : "");
+    }
+    setSubject(next);
     setFailure("");
   }
 
@@ -126,7 +133,8 @@ export default function ContactForm({ search = "", save, onError, prerender = fa
     const record: ContactRecord = {
       full_name: firstName + (firstName.includes(" ") ? " · " : " ") + lastName,
       email, phone,
-      formation: quote ? "Devis de conduite et véhicule du premier passage · Formation en ligne" : subject || null,
+      formation: quote ? "Devis de conduite et véhicule du premier passage · Formation en ligne"
+        : subject === individual ? "Accompagnement administratif individuel · " + individualPrice : subject || null,
       message: text("message") || null,
       status: "new",
     };

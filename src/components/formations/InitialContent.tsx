@@ -55,14 +55,13 @@ export default function InitialContent({ job, bridge = false, schedule, callBack
     ] : []),
     ["Faut-il déjà être inscrit à l’examen ?", "Vous pouvez commencer votre demande de place avant l’inscription à l’examen. Si la clôture de la CMA est passée pour la date visée, choisissez la session uniquement si vous êtes déjà inscrit à l’écrit. Sinon, demandez les prochaines dates."],
     ["Quand ma place est-elle confirmée ?", "Votre demande est gratuite. L’école vérifie les disponibilités et vous recontacte pour confirmer la date, le rythme et les modalités de règlement."],
-    ["Que se passe-t-il si je rate l’examen ?", bridge
-      ? "En salle comme en ligne, vous pouvez reprendre les cours sans repayer la formation après un premier échec à l’écrit. Après un premier échec à la conduite, l’école fournit le véhicule pour le deuxième passage. Les nouveaux frais CMA restent à votre charge."
-      : "Avec la formation en salle, vous pouvez revenir en cours après un échec à l’écrit sans repayer les cours. En cas d’échec à la conduite, l’école fournit le véhicule pour votre deuxième passage."],
+    ["Que se passe-t-il si je rate l’examen ?", "En salle comme en ligne, vous pouvez reprendre les cours sans repayer la formation après un premier échec à l’écrit. Après un premier échec à la conduite, l’école fournit le véhicule pour le deuxième passage. Les nouveaux frais CMA restent à votre charge."],
     ["La formation donne-t-elle directement la carte ?", "Non. Vous préparez l’écrit et la conduite. Après la réussite de l’examen, vous devez encore effectuer votre demande de carte professionnelle."],
   ];
   return <div className={bridge ? "vtc-renew ic-course ic-bridge" : "vtc-renew ic-course"}>
     <main id="contenu" tabIndex={-1}>
       <Hero job={job} bridge={bridge} />
+      <div data-consent-slot="" />
       <div className="vr-wrap">
         <section id="sessions" tabIndex={-1} aria-label={`Sessions de ${bridge ? "passerelle" : "formation initiale"} ${label}`}>
           {schedule ?? <div className="vr-book vr-status"><div><h2>Prochaines sessions</h2>
@@ -97,8 +96,8 @@ export default function InitialContent({ job, bridge = false, schedule, callBack
           <div id="en-ligne" tabIndex={-1}>
             <p className="vr-eyebrow">Sur T3P Campus</p><h2>En ligne · {online} €</h2>
             <p>Préparez la théorie à votre rythme. Les cours en ligne et les frais du premier examen CMA sont compris.</p>
-            <p><strong>Conduite et véhicule d’examen sur devis{bridge && " au premier passage"}.</strong> Demandez le tarif de la pratique avant de choisir cette formule.</p>
-            {bridge && job === "taxi" && <p>La formule en ligne prépare au Taxi parisien. Pour les Hauts-de-Seine (92), vérifiez votre secteur avec l’école avant de vous inscrire.</p>}
+            <p><strong>Conduite et véhicule d’examen sur devis au premier passage.</strong> Demandez le tarif de la pratique avant de choisir cette formule.</p>
+            {job === "taxi" && <p>La formule en ligne prépare au Taxi parisien. Pour les Hauts-de-Seine (92), vérifiez votre secteur avec l’école avant de vous inscrire.</p>}
             {quote ?? <a className="vr-link" href={internal("/contact")}>Demander un devis pour la pratique</a>}
             <p><a href={campus.url}>Voir la formation sur T3P Campus <ArrowUpRight aria-hidden size={16} /></a></p>
             <p><a href={campus.urlEssai}>Essayer le quiz gratuit <ArrowUpRight aria-hidden size={16} /></a></p>
@@ -116,6 +115,7 @@ export default function InitialContent({ job, bridge = false, schedule, callBack
           <section><h2>Articles utiles</h2>
             {articles.map(([text, slug]) => <a key={slug} href={internal("/blog/" + slug)}>{text}</a>)}
           </section>
+          <a href="#programme">Revoir le programme</a>
           <a className="vr-go" href="#sessions">Revoir les dates</a>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { validRenewalDate } from "../formations/renewalDates";
+import { registrationDetails } from "@/lib/registrationDetails";
 import { siteLeadMode } from "@/lib/sitePreview";
 import {
   Bell,
@@ -29,7 +29,7 @@ import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
-import { canRequest, deadline, parisTime, sessionProject, upcoming } from "./schedule";
+import { canRequest, compatible, deadline, parisTime, sessionProject, upcoming } from "./schedule";
 import { jobs, type Inquiry, type Project, type Selection } from "./types";
 import "./InquiryForm.css";
 
@@ -146,7 +146,7 @@ function contactValid(phone: string) {
     .replace(/^\+33\(0\)/, "+33");
   return clean.startsWith("+33")
     ? /^\+33[1-9]\d{8}$/.test(clean)
-    : /^(0[1-9]\d{8}|\+[1-9]\d{6,14})$/.test(clean);
+    : /^(0[1-9]\d{8}|\+[1-9]\d{8,14})$/.test(clean);
 }
 
 const emptyRegistration = { street: "", postalCode: "", city: "", cardNumber: "" };
@@ -164,9 +164,6 @@ const defaultContact = {
 export type InquiryDraft = { key: string; contact: typeof defaultContact; started?: boolean };
 type Props = {
   request: Inquiry;
-  quickRenewal?: boolean;
-  /** Le catalogue conserve les champs du dossier complet, avec la même date limite. */
-  validateRenewal?: boolean;
   onDone: () => void;
   onChangeChoice: () => void;
   onRefresh: () => void;
@@ -192,7 +189,6 @@ const contactFields = [
   { key: "email", label: "Adresse e-mail", type: "email", example: "camille@example.com", max: 254 },
   { key: "phone", label: "Téléphone", type: "tel", example: "06 39 98 00 01", max: 30 },
 ] as const;
-const callbackFields = contactFields.filter(({ key }) => key === "firstName" || key === "phone");
 const addressFields = [
   { key: "street", label: "Adresse postale", type: "text", example: "N° et nom de rue, bâtiment…", max: 180 },
   { key: "postalCode", label: "Code postal", type: "text", example: "92120", max: 5 },
@@ -214,11 +210,7 @@ type ContactKey = (typeof professionalFields)[number]["key"];
 function registrationFields(type: Inquiry["type"], project: Project | undefined, advice: boolean) {
   if (advice || (type !== "place" && type !== "online")) return contactFields;
   if (project?.kind === "initial") return initialFields;
-  if (
-    project?.kind === "mobility" ||
-    (project?.kind === "renew" && (project.job === "taxi" || project.job === "vtc"))
-  )
-    return professionalFields;
+  if (project?.kind === "mobility" || project?.kind === "renew") return professionalFields;
   return contactFields;
 }
 
@@ -282,7 +274,9 @@ type LeadDetails = {
   details?: (string | false | undefined)[];
 };
 
-function useSaveLead(callbackOnly = false) {
+const sessionUnavailable = "La session choisie n’est plus disponible aux mêmes conditions.";
+
+function useSaveLead() {
   const attempt = useLeadAttempt();
   return async (
     values: typeof defaultContact,
@@ -294,17 +288,16 @@ function useSaveLead(callbackOnly = false) {
       .replace(/[\s.-]/g, "")
       .replace(/^00/, "+")
       .replace(/^\+33\(0\)/, "+33");
-    // Les colonnes sont NOT NULL. La synchronisation CRM convertit les champs vides en null.
-    const email = callbackOnly ? "" : values.email.trim();
+    const email = values.email.trim();
     if (test && !/^06399800\d{2}$/.test(phone)) {
       return "Utilisez un numéro fictif de 06 39 98 00 00 à 06 39 98 00 99.";
     }
-    if (test && !callbackOnly && !/^[\w.+-]+@example\.com$/i.test(email)) {
+    if (test && !/^[\w.+-]+@example\.com$/i.test(email)) {
       return "Utilisez une adresse en @example.com et un numéro fictif de 06 39 98 00 00 à 06 39 98 00 99.";
     }
     const data = {
       first_name: values.firstName.trim(),
-      last_name: callbackOnly ? "" : values.lastName.trim(),
+      last_name: values.lastName.trim(),
       phone,
       email,
       session_id: sessionId ?? null,
@@ -319,6 +312,8 @@ function useSaveLead(callbackOnly = false) {
       id = attempt.idFor(data);
       const { supabase } = await import("@/integrations/supabase/client");
       const { error } = await supabase.from("pre_registrations").insert({ id, ...data });
+      // Le planning peut changer entre la relecture et le verrou en base.
+      if (sessionId && error?.code === "23514") return sessionUnavailable;
       if (error?.code === "23505")
         return "Cette demande semble déjà enregistrée. Contactez l’école pour vérifier sa réception.";
       if (error) throw error;
@@ -347,9 +342,9 @@ function useSaveLead(callbackOnly = false) {
   };
 }
 
-function PrivacyNote({ callbackOnly = false }: { callbackOnly?: boolean }) {
+function PrivacyNote() {
   if (leadMode() === "test")
-    return <p className="v52-form-note">Exemple pour cet essai · {callbackOnly ? "Camille" : "camille@example.com"} · 06 39 98 00 01</p>;
+    return <p className="v52-form-note">Exemple pour cet essai · camille@example.com · 06 39 98 00 01</p>;
   if (leadMode() !== "live") return null;
   return (
     <p className="v52-form-note">
@@ -392,17 +387,8 @@ function useContact(
   }
   // Only serialize the registration inputs currently requested by this form.
   function registrationNotes() {
-    return [
-      fields.some((f) => f.key === "street") &&
-        "Adresse postale : " +
-          values.street.trim() +
-          ", " +
-          values.postalCode.trim() +
-          " " +
-          values.city.trim(),
-      fields.some((f) => f.key === "cardNumber") &&
-        "Numéro de carte professionnelle : " + values.cardNumber.trim(),
-    ];
+    if (!fields.some((f) => f.key === "street")) return [];
+    return registrationDetails(values, fields.some((f) => f.key === "cardNumber"));
   }
   return {
     fields,
@@ -445,7 +431,7 @@ function ContactFields({ contact, onEdit }: { contact: ReturnType<typeof useCont
             ? `${contact.fields.length} champs obligatoires`
             : "Tous les champs ci-dessous sont obligatoires"}
       </legend>
-      <div className={contact.fields === callbackFields ? "v52-contact-grid v52-callback-grid" : "v52-contact-grid"}>
+      <div className="v52-contact-grid">
         {contact.fields.map(({ key, label, type, example, max }) => {
           const id = prefix + key;
           const bad = contact.invalid === key;
@@ -680,18 +666,19 @@ function DateAlert({
                     <option value="">Sans préférence</option>
                     <option value="day">En journée</option>
                     <option value="night">Le soir</option>
+                    <option value="distance">À distance</option>
                   </select>
                 </label>
               )}
               {taxi && (
                 <label>
-                  Secteur Taxi
+                  {mobility ? "Secteur Taxi" : "Secteur Taxi à préparer"}
                   <select
                     value={sector}
                     ref={sectorInput}
                     required={mobility}
                     aria-invalid={error === "sector"}
-                    aria-describedby={error === "sector" ? id + "-sector" : undefined}
+                    aria-describedby={error === "sector" ? id + "-sector" : !mobility ? id + "-area" : undefined}
                     onChange={(event) => {
                       setSector(event.target.value as typeof sector);
                       if (error === "sector") setError(null);
@@ -701,6 +688,7 @@ function DateAlert({
                     <option value="75">Paris · 75</option>
                     <option value="92">Hauts-de-Seine · 92</option>
                   </select>
+                  {!mobility && <small id={id + "-area"}>Le secteur de l’examen peut être différent de votre domicile.</small>}
                 </label>
               )}
               <button type="button" className="v52-form-link" onClick={onChangeChoice}>
@@ -794,8 +782,6 @@ export default function InquiryForm(props: Props) {
 
 function ContactRequest({
   request,
-  quickRenewal,
-  validateRenewal,
   project,
   selection,
   onDone,
@@ -806,8 +792,7 @@ function ContactRequest({
 }: Props & { project?: Project; selection?: Selection; draftKey: string }) {
   const { type } = request;
   const [step, setStep] = useState<Step>("edit");
-  const callbackOnly = type === "callback";
-  const save = useSaveLead(callbackOnly);
+  const save = useSaveLead();
   const [eligible, setEligible] = useState("");
   const [days] = useState(nextDays);
   const [day, setDay] = useState(days[0]);
@@ -843,14 +828,9 @@ function ContactRequest({
   const advice = adviceOnly || verification || type === "advice";
   const draft = draftRef?.current?.key === draftKey ? draftRef.current : null;
   const started = useRef(draft?.started ?? false);
-  // La fiche pilote recueille les coordonnées avant la constitution du dossier.
-  // Après un changement de formation, la session réellement choisie fait foi.
-  const shortRequest = quickRenewal && !advice && type === "place" &&
-    project?.kind === "renew" &&
-    selection?.row.formations.category === "continue-" + project.job;
   const contact = useContact(
     draft?.contact ?? { ...defaultContact, sector: project?.sector || "" },
-    callbackOnly ? callbackFields : shortRequest ? contactFields : registrationFields(type, project, advice),
+    registrationFields(type, project, advice),
   );
   const { sector, examDate, examTime, centre } = contact.values;
   const visit = type === "visit";
@@ -940,7 +920,7 @@ function ContactRequest({
         if (
           !fresh ||
           !isSameOffer(row, fresh) ||
-          ((shortRequest || validateRenewal) && !validRenewalDate(fresh, row.formations.category)) ||
+          (target && !compatible(fresh, target.project)) ||
           // Les formations complémentaires n'ont pas d'examen T3P.
           // Une session T3P ne doit jamais passer par cette voie.
           (target ? !canRequest(fresh, target.registered || registered) : !!sessionProject(fresh) || !upcoming(fresh, new Date()))
@@ -985,7 +965,6 @@ function ContactRequest({
           extra?.summary,
           target && (target.registered || registered) && "Dossier CMA déclaré validé par le candidat",
           department && "Secteur Taxi " + department,
-          ...contact.registrationNotes(),
           bridgeCheck &&
             "Écrit d’un autre métier déclaré " +
               (eligible === "yes" ? "réussi" : eligible === "no" ? "non obtenu" : "à vérifier"),
@@ -993,10 +972,17 @@ function ContactRequest({
           rental && "Convocation le " + readable(examDate) + " à " + examTime + " · " + centre.trim(),
           price && "Prix affiché " + price,
           type === "quote" && !advice && "Conduite et véhicule pour le premier passage pratique",
+          ...contact.registrationNotes(),
         ],
       });
       if (!mounted.current) return;
       setPending(false);
+      if (failure === sessionUnavailable) {
+        locked.current = false;
+        setStep("unavailable");
+        onRefresh();
+        return;
+      }
       if (failure) {
         setProblem(failure);
         locked.current = false;
@@ -1080,7 +1066,7 @@ function ContactRequest({
   if (step === "unavailable")
     return (
       <div className="v52-inquiry" ref={screen} tabIndex={-1}>
-        <h3 role="alert">La session choisie n’est plus disponible aux mêmes conditions.</h3>
+        <h3 role="alert">{sessionUnavailable}</h3>
         <p>Le planning a changé. Votre choix n’a pas été remplacé.</p>
         <button type="button" className="v52-submit" onClick={change}>
           Revoir les dates
@@ -1166,12 +1152,13 @@ function ContactRequest({
           )}
           {area && (
             <label>
-              Secteur Taxi
-              <select value={sector} onChange={(event) => contact.update("sector", event.target.value)}>
+              Secteur Taxi à préparer
+              <select value={sector} aria-describedby={slotId + "-sector"} onChange={(event) => contact.update("sector", event.target.value)}>
                 <option value="">À préciser avec l’école</option>
                 <option value="75">Paris · 75</option>
                 <option value="92">Hauts-de-Seine · 92{online && " · à confirmer"}</option>
               </select>
+              <small id={slotId + "-sector"}>Vérifiez le secteur de l’examen. Il peut être différent de votre domicile.</small>
             </label>
           )}
           {rental && (
@@ -1303,10 +1290,8 @@ function ContactRequest({
             {withCall ? <PhoneCall aria-hidden size={18} /> : <ArrowRight aria-hidden size={19} />}
             {pending ? "Vérification en cours…" : action}
           </button>
-          {note && <p className="v52-form-note">{shortRequest
-            ? "Aucun paiement à cette étape. Vous compléterez votre dossier avec l’école."
-            : note}</p>}
-          <PrivacyNote callbackOnly={callbackOnly} />
+          {note && <p className="v52-form-note">{note}</p>}
+          <PrivacyNote />
           {problem && row && (
             <button type="button" onClick={change}>
               Revoir les dates

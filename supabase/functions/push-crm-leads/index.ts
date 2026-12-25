@@ -79,7 +79,9 @@ Deno.serve(async (req) => {
         return data as Record<string, unknown> | null;
       },
       loadSession: async (id) => {
-        const { data } = await admin.from("formation_sessions").select("start_date, end_date, start_time, end_time").eq("id", id).maybeSingle();
+        const { data, error } = await admin.from("formation_sessions")
+          .select("start_date, end_date, start_time, end_time, web_schedule").eq("id", id).maybeSingle();
+        if (error) throw new Error("session_failed");
         return data as Record<string, unknown> | null;
       },
       fetch,

@@ -1,3 +1,4 @@
+import rates from "@/data/tarifs.json";
 import { parisTime } from "@/lib/parisTime";
 import type { PublicSession } from "@/lib/publicSessions";
 import type { Job, Project } from "./types";
@@ -72,11 +73,23 @@ export function upcoming(row: PublicSession, now: Date) {
   if ("status" in row && row.status !== "upcoming") return false;
   if (!row.start_time) return false;
   const local = parisTime(now);
-  // Première carte, passerelle et mobilité ferment à minuit à Paris le jour du stage.
+  // Toute demande T3P ferme à minuit à Paris, avant le premier cours.
+  return sessionProject(row) ? row.start_date > local.slice(0, 10) : starts(row) > local;
+}
+
+const renewalRates = { taxi: rates.continueTaxi, vtc: rates.continueVTC, vmdtr: rates.continueVMDTR };
+
+// Les formations continues et les mobilités se font en salle, au tarif du
+// catalogue. Une offre différente doit être vérifiée par l’école, y compris
+// si elle est arrivée entre le choix de la date et l’envoi du formulaire.
+export function confirmedTerms(row: PublicSession) {
   const project = sessionProject(row);
-  return project && (needsExam(project) || project.kind === "mobility")
-    ? row.start_date > local.slice(0, 10)
-    : starts(row) > local;
+  if (!project || (project.kind !== "renew" && project.kind !== "mobility")) return true;
+  if (row.web_mode != null && row.web_mode !== "sur_place") return false;
+  const price = row.price_override ?? row.formations.price;
+  return project.kind === "renew"
+    ? price === renewalRates[project.job]
+    : !!project.sector && price === rates.mobiliteGeographique;
 }
 
 export function canRequest(row: PublicSession, registered: boolean, now = new Date()) {
@@ -84,7 +97,7 @@ export function canRequest(row: PublicSession, registered: boolean, now = new Da
   const { max_participants: capacity, current_participants: taken } = row;
   return (
     !!sessionProject(row) &&
-    upcoming(row, now) &&
+    upcoming(row, now) && confirmedTerms(row) &&
     Number.isInteger(capacity) &&
     Number.isInteger(taken) &&
     taken >= 0 &&

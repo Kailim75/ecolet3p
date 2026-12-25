@@ -133,3 +133,5 @@
   .pt-pay-grid dl div{display:flex;justify-content:space-between}
   .public-site .pt-runtime .pt-income .card-t3p {padding:14px 12px}
 }
+.pt-code {display:grid;gap:6px;margin-block:16px;max-width:100%;font-weight:700}
+.pt-code input {width:100%;min-width:0;min-height:48px;border:1px solid #678274;border-radius:8px;padding:8px;font-size:1rem}

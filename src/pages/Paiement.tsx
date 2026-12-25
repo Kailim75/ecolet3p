@@ -33,23 +33,23 @@ const steps = [
   {
     number: "1",
     icon: CreditCard,
-    title: "Choisissez votre échéancier",
+    title: "Comparez les échéances",
     description:
-      "Choisissez le paiement en 2, 3 ou 4 fois parmi les options proposées sur la fiche de votre formation. Consultez le montant de chaque échéance avant de continuer.",
+      "Simulez les montants indicatifs, puis demandez une place à l’école sans engagement.",
   },
   {
     number: "2",
     icon: Smartphone,
-    title: "Remplissez le formulaire sécurisé",
+    title: "Faites confirmer votre dossier",
     description:
-      "Indiquez votre prénom, votre nom, votre e-mail et votre téléphone. Alma examine votre demande et précise les dates avant validation.",
+      "Vérifiez votre session, votre contrat et les dates de règlement avec l’école.",
   },
   {
     number: "3",
     icon: BadgeCheck,
-    title: "Attendez la confirmation de l’école",
+    title: "Utilisez votre autorisation personnelle",
     description:
-      "L’école vérifie votre dossier et les disponibilités avant de confirmer votre place. Pour les formations avec examen, la CMA valide séparément votre inscription à l’épreuve.",
+      "Le centre communique les instructions de paiement après validation du dossier. La CMA valide séparément votre inscription à l’épreuve.",
   },
 ];
 
@@ -117,7 +117,7 @@ const faqs = [
   {
     question: "Quelles formations sont éligibles au paiement en plusieurs fois ?",
     answer:
-      "Toutes nos formations initiales (Taxi, VTC, VMDTR) en formule Journée ou Soirée sont éligibles au paiement en 2×, 3× ou 4× sans frais via Alma.",
+      "Les modalités dépendent de votre contrat, des dates de formation et de la décision d’Alma.",
   },
 ];
 

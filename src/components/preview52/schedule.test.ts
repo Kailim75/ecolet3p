@@ -22,7 +22,7 @@ function session(id: string, start: string, category = "vtc"): PublicSession {
     web_mode: null,
     web_title: null,
     web_schedule: null,
-    formations: { title: "Test", category, price: null },
+    formations: { title: "Test", category, price: category === "continue-vtc" ? 170 : category === "mobilite-taxi" ? 440 : 250 },
   };
 }
 
@@ -53,7 +53,7 @@ describe("Règles partagées du calendrier et du guide", () => {
     expect(canRequest(row, true, jour)).toBe(false);
   });
 
-  it("applique la veille en heure d’été, sans fermer les autres parcours", () => {
+  it("applique aussi la veille en heure d’été", () => {
     const row = session("été", "2027-07-12");
     const jour = new Date("2027-07-11T22:00:00Z");
     expect(deadline(row)).toBeUndefined();
@@ -64,8 +64,24 @@ describe("Règles partagées du calendrier et du guide", () => {
       expect(canRequest(session("autre", row.start_date, category), true, jour)).toBe(false);
     }
     expect(canRequest(session("mobilité", row.start_date, "mobilite-taxi"), false, jour)).toBe(false);
-    expect(canRequest(session("autre", row.start_date, "continue-taxi"), false, jour)).toBe(true);
+    expect(canRequest(session("autre", row.start_date, "continue-taxi"), false, jour)).toBe(false);
   });
+
+  it.each(["continue-vtc", "continue-taxi", "continue-vmdtr", "mobilite-taxi"])(
+    "contrôle à la fois le tarif, le format et la veille à Paris pour %s", category => {
+      for (const [start, midnight] of [
+        ["2027-01-18", "2027-01-17T23:00:00Z"],
+        ["2027-07-12", "2027-07-11T22:00:00Z"],
+      ]) {
+        const row = { ...session("stage", start, category), web_title: "Stage 92" };
+        const before = new Date(Date.parse(midnight) - 1);
+        expect(canRequest(row, false, before)).toBe(true);
+        expect(canRequest(row, true, new Date(midnight))).toBe(false);
+        expect(canRequest({ ...row, price_override: 215 }, true, before)).toBe(false);
+        expect(canRequest({ ...row, web_mode: "distance" }, true, before)).toBe(false);
+      }
+    },
+  );
 
   it("ne réserve janvier qu’aux inscrits et garde mars quand l’élève le sélectionne", () => {
     expect(canRequest(january, false, now)).toBe(false);

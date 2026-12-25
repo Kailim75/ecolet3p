@@ -174,7 +174,16 @@ export const syncAnalyticsConsent = (prefs?: CookiePreferences | null): boolean 
 };
 
 // Pose le consentement par défaut et charge les balises déjà acceptées.
+// Un seul écouteur pour le menu, les liens de contact et la barre mobile,
+// y compris après un changement de route ou un chargement différé.
+function handlePhoneClick(event: MouseEvent) {
+  if (!(event.target instanceof Element) || !event.target.closest('a[href="tel:+33188750555"], a[href="tel:+33783787663"]')) return;
+  if (/^\/(?:admin|unsubscribe|resultats|ma-carte-professionnelle)(?:\/|$)/.test(window.location.pathname)) return;
+  try { analytics.trackPhoneClick(); } catch { /* L’appel reste disponible. */ }
+}
+
 export const initGA = (): void => {
+  if (typeof document !== "undefined") document.addEventListener("click", handlePhoneClick);
   blockAutoFormSubmitTracking();
   syncAnalyticsConsent();
 };

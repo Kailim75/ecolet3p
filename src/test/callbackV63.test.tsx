@@ -39,7 +39,7 @@ it.each(["barre mobile", "fiche", "en-tête", "menu mobile"])(
     fireEvent.click(trigger);
     const dialog = await screen.findByRole("dialog", { name: "Être rappelé" });
     expect(dialog).toHaveTextContent("Renouvellement Taxi · 14 h");
-    expect(within(dialog).getAllByRole("textbox")).toHaveLength(2);
+    expect(within(dialog).getAllByRole("textbox")).toHaveLength(4);
     expect(screen.getByTestId("page")).toHaveTextContent(path);
     if (source === "menu mobile") fireEvent.keyDown(dialog, { key: "Escape" });
     else fireEvent.click(within(dialog).getByRole("button", { name: "Fermer la fenêtre" }));

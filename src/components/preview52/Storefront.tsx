@@ -21,7 +21,8 @@ import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import lesson from "@/assets/center/formation-whiteboard.jpg";
 import reception from "@/assets/center/accueil-reception.jpg";
 import room from "@/assets/center/salle-formation-equipee.jpg";
-import promotion from "@/assets/center/groupe-promotion-1.jpg";
+import promotion from "@/assets/center/groupe-promotion-1.jpg?w=800&format=webp";
+import promotionSet from "@/assets/center/groupe-promotion-1.jpg?w=400;800;1200&format=webp&as=srcset";
 import { jobs, type Project, type Job, type OverviewFilter, type Inquiry, type Selection } from "./types";
 import { overviewFromUrl, planningProject, planningSearch, previewEntry } from "./entry";
 import { canRequest, chronological, compatible, needsExam, recommend, sessionProject } from "./schedule";
@@ -30,7 +31,7 @@ import ContactLink from "./ContactLink";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePublicSchedule } from "@/hooks/usePublicSchedule";
 import { isSameOffer } from "@/lib/publicSessions";
-import { upcoming } from "./schedule";
+import { confirmedTerms, upcoming } from "./schedule";
 import { almaOffers } from "@/lib/almaValidation";
 import { Offers, Commitments, Budget } from "./Offers";
 import Campus from "./Campus";
@@ -109,7 +110,7 @@ function familyLabel(kind: Family, rows: PublicSession[], status: string) {
   if (kind === "renew") return "Taxi, VTC ou moto-taxi";
   if (status !== "ready") return status === "error" ? "Revoir le planning" : "Chargement…";
   const now = new Date();
-  const sessions = rows.filter(r => sessionProject(r)?.kind === kind && upcoming(r, now)).sort(chronological);
+  const sessions = rows.filter(r => sessionProject(r)?.kind === kind && upcoming(r, now) && confirmedTerms(r)).sort(chronological);
   const first = sessions.find(r => canRequest(r, false, now));
   if (!first) return sessions.length ? "Consulter les conditions" : "Recevoir les dates";
   const p = sessionProject(first)!;
@@ -396,6 +397,11 @@ export default function Storefront({
     else go("planning", true, p);
   }
   function select(p: Project, row: PublicSession, registered: boolean, action: "place" | "callback" = "place") {
+    if (!compatible(row, p) || !canRequest(row, registered)) {
+      data.onRetry();
+      go("planning", false, p);
+      return;
+    }
     const selection = { project: p, row, registered };
     if (registered) open({ page: "register", selection, action });
     else reserve(selection, action);
@@ -711,6 +717,9 @@ export default function Storefront({
               width={1600}
               height={1200}
               src={promotion}
+              srcSet={promotionSet}
+              sizes="(max-width: 700px) 90vw, (max-width: 1279px) 44vw, 560px"
+              decoding="async"
               alt="Élèves et formateurs réunis devant le centre de Montrouge"
               loading="lazy"
             />

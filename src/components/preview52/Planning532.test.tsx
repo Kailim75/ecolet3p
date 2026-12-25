@@ -160,6 +160,8 @@ it("évite le choix implicite de Paris pour une demande de mobilité sans dépar
 it("n'accepte que les combinaisons prévues par le planning", () => {
   const read = (search: string) => planningProject({ hash: "#planning", search });
   expect(read("?objectif=mobilite&metier=vtc")).toBeUndefined();
+  expect(read("?objectif=premiere-carte&metier=vtc&rythme=soiree")).toEqual({ job: "vtc", kind: "initial", format: "night" });
+  expect(read("?objectif=premiere-carte&metier=taxi&departement=92&departement=75")).toEqual({ job: "taxi", kind: "initial" });
   expect(read("?objectif=passerelle&metier=taxi&rythme=XX&departement=99")).toEqual({ job: "taxi", kind: "bridge" });
   expect(read("?objectif=mobilite&metier=taxi&rythme=soir&departement=75")).toEqual({ job: "taxi", kind: "mobility", sector: "75" });
   expect(planningSearch("?utm_id=A&rythme=soir&departement=75", { kind: "renew", job: "vtc" }))
@@ -298,10 +300,41 @@ describe("V6.3 · parcours et tarifs de la vitrine", () => {
     },
   );
 
-  it("affiche le prix spécifique d’un stage puis revient à la formation initiale", async () => {
+  it("ferme la FC Taxi à minuit à Paris, y compris si le formulaire de l’accueil est ouvert", async () => {
+    const path = "/?objectif=renouvellement&metier=taxi#planning";
+    const row = renewal("taxi", 250);
+    vi.setSystemTime(new Date("2027-01-20T22:59:59Z"));
+    await load(path, [row]);
+    fireEvent.click(calendar().getByRole("button", { name: /Demander une place · Stage/ }));
+    fill();
+    vi.setSystemTime(new Date("2027-01-20T23:00:00Z"));
+    click("Demander une place");
+    expect(await dialog().findByRole("alert")).toHaveTextContent("n’est plus disponible");
+    expect(insert).not.toHaveBeenCalled();
+    cleanup();
+    await load(path, [row]);
+    expect(calendar().queryByRole("button", { name: /Demander une place/ })).toBeNull();
+    expect(calendar().getByRole("button", { name: /Recevoir les dates/ })).toBeVisible();
+  });
+
+  it("rouvre le choix sans confirmer si la base refuse la session à la dernière étape", async () => {
+    await load("/?objectif=renouvellement&metier=taxi#planning", [renewal("taxi", 250)]);
+    fireEvent.click(calendar().getByRole("button", { name: /Demander une place · Stage/ }));
+    fill();
+    insert.mockResolvedValueOnce({ error: { code: "23514" } });
+    click("Demander une place");
+    expect(await dialog().findByRole("alert")).toHaveTextContent("n’est plus disponible");
+    expect(dialog().getByRole("button", { name: "Revoir les dates" })).toBeVisible();
+    expect(screen.queryByText("Demande enregistrée")).toBeNull();
+    expect(insert).toHaveBeenCalledOnce();
+  });
+
+  it("renvoie les stages au tarif spécial vers l’école puis revient à la formation initiale", async () => {
     await load("/?objectif=renouvellement&metier=taxi#planning", [{ ...renewal("taxi", 250), price_override: 215 }]);
-    expect(hero()).toHaveTextContent("215 €");
-    expect(hero()).not.toHaveTextContent("250 €");
+    expect(hero()).not.toHaveTextContent("215 €");
+    expect(hero()).toHaveTextContent("250 €");
+    expect(calendar().getByRole("link", { name: "Contacter l’école" })).toHaveAttribute("href", "/contact#joindre");
+    expect(calendar().queryByRole("button", { name: /Demander une place/ })).toBeNull();
     fireEvent.click(calendar().getByRole("button", { name: "Toutes les formations" }));
     expect(window.location.search).toBe("");
     expect(hero()).toHaveTextContent("990 € en salle");

@@ -10,7 +10,7 @@ import { examSchedule, examDate } from "@/course/examSchedule";
 import { usePublicSchedule } from "@/hooks/usePublicSchedule";
 import { publicHours, publicLocation, spotsLeft, type PublicSession } from "@/lib/publicSessions";
 import { bridgeInfo, initialInfo, initialSchema } from "@/data/initialCourses";
-import { activeProject } from "./courseLinks";
+import { coursePageProject, withCampaign } from "./courseLinks";
 import { available, offerForJob } from "./catalogueOffer";
 import InitialContent from "./InitialContent";
 import "@/components/preview52/fonts.css";
@@ -36,7 +36,14 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
   const bridge = kind === "bridge";
   const { path, title, price, seo } = bridge ? bridgeInfo(job) : initialInfo(job);
   const schema = initialSchema(job, bridge);
-  const project = activeProject(path, bridge ? search : "");
+  // Le métier de la fiche prime sur la campagne. Seuls le rythme et le
+  // département de préparation explicites complètent le choix de l’élève.
+  const project = coursePageProject(path, search);
+  const format = project?.format;
+  const rhythm = format === "night" ? "en soirée" : format === "day" ? "en journée" : format === "distance" ? "à distance" : "";
+  const alternative = format === "night" ? "journee" : "soiree";
+  const otherDates = withCampaign(path + "?rythme=" + alternative +
+    (project?.sector ? "&departement=" + project.sector : "") + "#sessions", search);
   const offer = offerForJob(kind, job);
   const category = offer.category;
   const { rows, status, onRetry } = usePublicSchedule(category);
@@ -44,7 +51,7 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
   const [active, setActive] = useState(false);
   const [inView, setInView] = useState(false);
   useEffect(() => setActive(true), []);
-  const { sessions, next, reserved } = examSchedule(kind, job, rows, status === "error");
+  const { sessions, next, reserved } = examSchedule(kind, job, rows, status === "error", format);
   const loading = status === "loading";
   const failed = status === "error";
   const open = (row: PublicSession) => {
@@ -70,7 +77,7 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
     {loading && <div role="status" className="vr-book vr-status"><p>Vérification des places disponibles…</p>{contact}</div>}
     {!loading && !sessions.length && <div className="vr-book vr-status">
       <div role="status">
-        <h2>{failed ? "Planning indisponible" : "Aucune session publiée pour le moment."}</h2>
+        <h2>{failed ? "Planning indisponible" : rhythm ? "Aucune session " + rhythm + " pour le moment." : "Aucune session publiée pour le moment."}</h2>
         <p>{failed ? "Réessayez ou appelez l’école pour vérifier les dates." : "L’école vous prévient dès qu’une nouvelle date est disponible."}</p>
         {failed && contact}
       </div>
@@ -78,7 +85,7 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
     </div>}
     {!next && sessions.length > 0 && <div className="vr-book vr-status ic-wait">
       <div>
-        <h2>{reserved ? "Pas encore inscrit à l’écrit ?" : "Toutes les sessions sont complètes"}</h2>
+        <h2>{reserved ? "Pas encore inscrit à l’écrit ?" : rhythm ? "Sessions " + rhythm + " complètes" : "Toutes les sessions sont complètes"}</h2>
         <p>Recevez les prochaines dates dès leur ouverture.</p>
         <div className="vr-contacts">
           {reserved && <a href="#session-cma">Déjà inscrit à l’écrit ? Voir les dates</a>}
@@ -111,6 +118,11 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
         </div>}
       </article>;
     })}
+    {!loading && !failed && (format === "night" || format === "day") && (
+      <div className="text-center"><a className="vr-link inline-flex min-h-11 items-center" href={otherDates}>
+        {format === "night" ? "Voir les dates en journée" : "Voir les dates en soirée"}
+      </a></div>
+    )}
     {next && <div className="vr-alternate"><button onClick={alert}>Recevoir les prochaines dates</button>{callback}</div>}
   </>;
   const close = () => setDialog(null);
@@ -122,7 +134,7 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
     <Header />
     <InitialContent job={job} bridge={bridge} search={search} schedule={active ? dates : undefined} contact={active ? contact : undefined}
       callBack={active ? callback : undefined}
-      payment={active ? <button className="vr-link" onClick={() => setDialog("payment")}>Payer en 4 fois avec Alma {arrow}</button> : undefined}
+      payment={active ? <button className="vr-link" onClick={() => setDialog("payment")}>Simuler les échéances Alma {arrow}</button> : undefined}
       quote={active ? <button className="vr-link" onClick={() => setDialog("quote")}>Demander un devis pour la pratique {arrow}</button> : undefined} />
     {active && !dialog && <nav aria-label="Actions rapides" className={inView ? "vr-dock vr-inview" : "vr-dock"}>
       <ContactLink channel="call" project={project} onPreview={preview} />
@@ -137,8 +149,8 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
       {dialog === "payment" ?
         <AlmaCheckout product={bridge
           ? { offerId: category, formationTitle: title, price }
-          : { initial: { job, tier: "essentiel" }, formationTitle: title, price }} count={4} onClose={close} /> :
-        <StepPreRegistrationForm isOpen onClose={close} category={category} formationTitle={title} initialAlert={dialog === "alert"}
+          : { initial: { job, tier: "essentiel", rhythm: format === "night" ? "soiree" : format === "day" ? "journee" : undefined }, formationTitle: title, price }} count={4} onClose={close} /> :
+        <StepPreRegistrationForm isOpen onClose={close} category={category} courseProject={project} formationTitle={title} initialAlert={dialog === "alert"}
           initialSession={typeof dialog === "object" ? dialog : undefined}
           service={dialog === "quote" ? {type: "quote", job, kind} : undefined} />}
     </Suspense>}

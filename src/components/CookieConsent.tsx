@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import { Cookie, X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   COOKIE_SETTINGS_OPEN_EVENT,
+  inlineConsent,
   defaultCookiePreferences,
   persistCookieConsent,
   readCookieConsent,
@@ -22,7 +24,8 @@ const CookieConsent = ({ template = false }: { template?: boolean }) => {
     if (consent) {
       setPreferences(consent);
     } else {
-      const timer = setTimeout(() => setIsVisible(true), 1200);
+      if (inlineConsent()) { setIsVisible(true); return; }
+      const timer = setTimeout(() => { if (!readCookieConsent()) setIsVisible(true); }, 1200);
       return () => clearTimeout(timer);
     }
   }, []);
@@ -59,16 +62,17 @@ const CookieConsent = ({ template = false }: { template?: boolean }) => {
 
   if (!isVisible) return null;
 
-  return (
+  const panel = (
     <div
       data-renew-consent={renewal ? "true" : undefined}
+      role="region" aria-label="Vos choix de cookies"
       className="fixed inset-x-0 bottom-0 z-50 p-3 md:left-auto md:right-4 md:bottom-4 md:max-w-[440px] md:p-0 animate-fade-in-up"
       style={{ animationDuration: "0.3s" }}
     >
       <div className="container-custom max-md:px-0 md:max-w-none md:px-0">
         <div className="bg-card border border-border rounded-2xl shadow-2xl p-4 md:p-5 relative overflow-x-hidden overflow-y-auto max-h-[calc(100dvh-1.5rem)]">
-          <div className="relative z-10">
-            <div className="flex items-start gap-3 mb-3">
+          <div className="consent-panel relative z-10">
+            <div className="consent-info flex items-start gap-3 mb-3">
               <div className="shrink-0 hidden md:flex w-10 h-10 rounded-xl bg-primary/8 items-center justify-center">
                 <Cookie className="w-5 h-5 text-primary" />
               </div>
@@ -77,7 +81,7 @@ const CookieConsent = ({ template = false }: { template?: boolean }) => {
                   {renewal ? "Vos choix de cookies" : "🍪 Nous respectons votre vie privée"}
                 </h3>
                 <p className="text-muted-foreground text-xs md:text-sm leading-relaxed">
-                  {renewal ? "Avec votre accord, Google Analytics mesure les visites et Google Ads mesure les demandes pour optimiser nos annonces."
+                  {renewal ? "Cookies Google pour mesurer les visites et les demandes issues des annonces."
                     : "Nous n'activons l'analytics qu'après votre accord."}{" "}
                   <Link to="/politique-de-confidentialite" className="text-primary hover:text-accent font-semibold underline">
                     En savoir plus
@@ -124,7 +128,7 @@ const CookieConsent = ({ template = false }: { template?: boolean }) => {
               </div>
             )}
 
-            <div className="flex flex-col gap-2.5">
+            <div className="consent-actions flex flex-col gap-2.5">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {showDetails ? (
                   <Button onClick={saveCustom} className="btn-secondary text-xs px-4 py-2.5 w-full min-h-[44px]">
@@ -156,6 +160,10 @@ const CookieConsent = ({ template = false }: { template?: boolean }) => {
       </div>
     </div>
   );
+  // Sur un écran court la barre reste dans le flux. Le panneau détaillé
+  // reste accessible depuis le pied de page, quelle que soit la position.
+  const slot = !template && typeof document !== "undefined" && document.querySelector("[data-consent-slot]");
+  return slot ? createPortal(panel, slot) : panel;
 };
 
 export default CookieConsent;
