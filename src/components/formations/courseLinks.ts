@@ -79,6 +79,7 @@ export function urlChoice(search: string): { kind?: Project["kind"]; job?: Job }
 // complète ou remplace celui de la page. Sans métier connu, aucun projet
 // n’est supposé : le formulaire pose la question.
 export function activeProject(pathname: string, search: string): Project | undefined {
+  if (pathname.replace(/\/+$/, "") === "/a-propos") return undefined;
   const page = commercialPage(pathname, search)?.project;
   // Le choix de la fiche prévaut sur une ancienne campagne.
   if (pathname.replace(/\/+$/, "") === "/services/location-vehicule-examen" || page?.kind === "rental") return page;

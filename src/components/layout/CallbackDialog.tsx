@@ -5,11 +5,11 @@ import InquiryForm, { inquiryTitles, leadMode, trackInquiryOpen } from "@/compon
 import type { Project } from "@/components/preview52/types";
 import "@/components/preview52/Storefront.css";
 
-type Props = { project?: Project; trigger: HTMLElement; onClose: () => void };
+type Props = { visit?: boolean; project?: Project; trigger: HTMLElement; onClose: () => void };
 
-export default function CallbackDialog({ project, trigger, onClose }: Props) {
+export default function CallbackDialog({ visit, project, trigger, onClose }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const [request] = useState(() => ({ type: "callback" as const, project }));
+  const [request] = useState(() => visit ? { type: "visit" as const } : { type: "callback" as const, project });
   const mode = leadMode();
 
   useEffect(() => { trackInquiryOpen(request); }, [request]);
@@ -31,14 +31,14 @@ export default function CallbackDialog({ project, trigger, onClose }: Props) {
         >
           <header>
             <Dialog.Description>
-              {mode === "simulate" ? "Aperçu V6 · Sans envoi"
+              {mode === "simulate" ? "Aperçu privé · Sans envoi"
                 : mode === "test" ? "Essai · Coordonnées fictives uniquement"
                 : "École T3P · Montrouge"}
             </Dialog.Description>
             <Dialog.Close aria-label="Fermer la fenêtre"><X /></Dialog.Close>
           </header>
           <div className="v52-scroll">
-            <Dialog.Title ref={heading} tabIndex={-1}>{inquiryTitles.callback}</Dialog.Title>
+            <Dialog.Title ref={heading} tabIndex={-1}>{inquiryTitles[request.type]}</Dialog.Title>
             <InquiryForm request={request} onDone={onClose} onChangeChoice={onClose} onRefresh={onClose} />
           </div>
         </Dialog.Content>

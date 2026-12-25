@@ -6,6 +6,7 @@ import type { Project } from "@/components/preview52/types";
 const CallbackDialog = lazy(() => import("./CallbackDialog"));
 
 type Props = {
+  visit?: boolean;
   project?: Project;
   className: string;
   children: ReactNode;
@@ -13,7 +14,7 @@ type Props = {
   onOpen?: () => HTMLElement | null;
 };
 
-export default function CallbackLink({ project, className, children, onOpen }: Props) {
+export default function CallbackLink({ visit, project, className, children, onOpen }: Props) {
   const { search } = useLocation();
   const [trigger, setTrigger] = useState<HTMLElement | null>(null);
 
@@ -21,7 +22,8 @@ export default function CallbackLink({ project, className, children, onOpen }: P
     <>
       <Link
         className={className}
-        to={courseHome(search, project) + "#rappel"}
+        to={courseHome(search, project) + (visit ? "#visite" : "#rappel")}
+        data-visit={visit ? "" : undefined}
         aria-haspopup="dialog"
         onClick={(event) => {
           // Un nouvel onglet conserve le lien partageable. Sur place, ne jamais
@@ -34,8 +36,8 @@ export default function CallbackLink({ project, className, children, onOpen }: P
         {children}
       </Link>
       {trigger && (
-        <Suspense fallback={<span role="status" className="sr-only">Chargement du rappel…</span>}>
-          <CallbackDialog project={project} trigger={trigger} onClose={() => setTrigger(null)} />
+        <Suspense fallback={<span role="status" className="sr-only">Chargement du formulaire…</span>}>
+          <CallbackDialog visit={visit} project={project} trigger={trigger} onClose={() => setTrigger(null)} />
         </Suspense>
       )}
     </>

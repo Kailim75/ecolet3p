@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, Check, ChevronDown } from "lucide-react";
+import { communalProof } from "@/data/renewals";
 import rates from "@/data/tarifs.json";
 import { mobilityInfo, type Sector } from "@/course/mobilitySchedule";
 import Footer from "../layout/Footer";
@@ -16,7 +17,6 @@ interface Props {
 }
 
 const price = rates.mobiliteGeographique;
-const communalProof = "https://www.hauts-de-seine.gouv.fr/sites/default/files/2026-12/Liste%20centres%20de%20formation%20agr%C3%A9%C3%A9s%20taxis%20communaux%2007%2012%202026.pdf#page=1";
 const sectors = {
   "75": {
     name: "Zone des taxis parisiens",

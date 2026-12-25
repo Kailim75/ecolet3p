@@ -1,4 +1,5 @@
 // Static SEO data for each key page — used by the SEO dashboard audit
+import pages from "./seoPages.json";
 import { blogArticles } from "./blogArticles";
 import { cities } from "./localSeoData";
 
@@ -108,11 +109,9 @@ const corePages: SEOPageInfo[] = [
   },
   {
     url: "/a-propos",
-    title: "À propos — ECOLE T3P Centre de Formation",
-    description: "Découvrez ECOLE T3P, centre de formation agréé Taxi VTC VMDTR à Montrouge, des formateurs en activité depuis 2014. Découvrez les locaux et l’équipe.",
-    h1: "À propos d'ECOLE T3P",
-    hasSchema: ["BreadcrumbList"],
-    internalLinks: ["/formations/taxi", "/formations/vtc", "/contact"],
+    ...pages["/a-propos"],
+    hasSchema: ["AboutPage", "EducationalOrganization", "BreadcrumbList"],
+    internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr", "/formations#sessions"],
   },
 ];
 

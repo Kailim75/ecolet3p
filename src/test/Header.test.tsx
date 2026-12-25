@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Header from "@/components/layout/Header";
 
@@ -8,6 +8,30 @@ const href = (name: string, scope: Pick<typeof screen, "getAllByRole"> = screen)
   scope.getAllByRole("link", { name })[0].getAttribute("href");
 
 describe("Header", () => {
+  it("laisse le sous-menu ouvert au premier clic après survol et le referme au deuxième", () => {
+    show();
+    const nav = within(screen.getByRole("navigation", { name: "Navigation principale" }));
+    const more = nav.getByRole("button", { name: "Plus" });
+    fireEvent.mouseEnter(more);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(more, { detail: 1 });
+    expect(more).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(more, { detail: 1 });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("ferme le menu mobile avec Échap depuis Plus et rétablit le focus", () => {
+    show();
+    const toggle = screen.getByRole("button", { name: "Ouvrir le menu" });
+    fireEvent.click(toggle);
+    const more = within(screen.getByRole("navigation", { name: "Menu" })).getByRole("button", { name: "Plus" });
+    fireEvent.click(more);
+    more.focus();
+    fireEvent.keyDown(more, { key: "Escape" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+  });
+
   it("renders the logo link to home", () => {
     show();
     expect(screen.getAllByRole("link").some((a) => a.getAttribute("href") === "/")).toBe(true);
