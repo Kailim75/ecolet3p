@@ -69,14 +69,14 @@ export default function CatalogueContent({ title = catalogueSeo.h1, search = "",
           <div className="vr-intro">
             <p className="vr-eyebrow">École T3P · Montrouge</p>
             <h1 id="titre-catalogue">{split <= 0 ? title : <>{title.slice(0, split)}<span>{title.slice(split)}</span></>}</h1>
-            <p className="vr-proof">Choisissez votre parcours en salle ou en ligne. Comparez les tarifs et les prochaines dates.</p>
+            <p className="vr-proof">Comparez les tarifs en salle et en ligne, puis choisissez votre session.</p>
             <div className="cat-links">
               <a href="#tarifs">Tous les tarifs <ArrowDown size={16} aria-hidden /></a>
               <a href="#en-ligne">Formation en ligne <ArrowRight size={16} aria-hidden /></a>
             </div>
           </div>
           <nav className="cat-guide" aria-label="Choisir par objectif">
-            <p className="vr-label">Votre projet en salle</p>
+            <p className="vr-label">En salle · Quel est votre projet ?</p>
             {groups.slice(0, 4).map(g => <a key={g.id} href={"#" + g.id}>
               <span>{g.goal}</span><strong>{g.id === "continues" && "dès "}{g.price} €</strong><ArrowRight size={18} aria-hidden />
             </a>)}

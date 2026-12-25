@@ -54,6 +54,8 @@ try {
       console.log('Requêtes au site avant la mesure', i, requests);
       if (i===1 && requests!==0) throw Error("Accès prématuré");
       const {lhr}=await lighthouse(site+route,{logLevel:'error',onlyCategories:['performance','accessibility','seo'],formFactor:'mobile',locale:'fr'},undefined,page);
+      // Attendre la preuve que le planning a bien répondu, après la mesure.
+      if (category==='sessions') await page.waitForSelector('[data-session]',{timeout:8000});
       const screen=await page.evaluate(()=>({
         h1:document.querySelector('h1')?.innerText.replace(/\s+/g,' '),
         goals:document.querySelectorAll('.cat-guide a').length,

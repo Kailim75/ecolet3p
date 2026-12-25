@@ -4,7 +4,7 @@ import { courseLabel } from "../formations/courseLinks";
 import { deadline } from "../preview52/schedule";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import {
-  categoryLabel, fetchPublicSessions, publicHours, publicLocation, publicPrice,
+  fetchPublicSessions, publicHours, publicLocation, publicPrice,
   publicTitle, spotsLeft, type PublicSession,
 } from "@/lib/publicSessions";
 
@@ -24,9 +24,11 @@ function dateRow(row: PublicSession, now: Date) {
   article.dataset.session = row.id;
   const summary = element("div");
   const period = formatSessionPeriod(row.start_date, row.end_date).replace(/^du /, "Du ");
-  summary.append(element("p", categoryLabel(row.formations.category)), element("h3", courseLabel(publicTitle(row))));
+  const rhythm = row.web_mode === "distance" ? "À distance" : Number.parseInt(row.start_time, 10) >= 17 ? "Soirée" : "Journée";
+  summary.append(element("p", rhythm), element("h3", courseLabel(publicTitle(row))));
   const details = element("div");
-  details.append(element("strong", period), element("p", publicHours(row)), element("p", publicLocation(row)));
+  details.append(element("strong", period), element("p", publicHours(row)));
+  if (row.web_mode !== "distance") details.append(element("p", publicLocation(row)));
   const spots = spotsLeft(row);
   const closed = requiresCma(row, now);
   const end = deadline(row);
@@ -67,6 +69,23 @@ export function bindCatalogue(search: string) {
   let busy = false;
   let previous = "";
 
+  // Une police ou le planning au-dessus de la FAQ peut déplacer la cible
+  // initiale. Ne plus corriger la position dès que le visiteur agit.
+  const hash = location.hash;
+  const target = document.getElementById(hash.slice(1));
+  let align = !!target && page.contains(target);
+  const release = () => { align = false; };
+  if (align) {
+    for (const type of ["pointerdown", "wheel", "keydown", "touchstart", "hashchange"])
+      window.addEventListener(type, release, { passive: true, signal, once: true });
+  }
+  function alignTarget() {
+    if (align) requestAnimationFrame(() => {
+      if (align && !signal.aborted && hash === location.hash) target?.scrollIntoView?.({ behavior: "instant" });
+    });
+  }
+  if (align) void Promise.resolve(document.fonts?.ready).then(alignTarget);
+
   function render() {
     const now = new Date();
     const result = catalogueDates(rows, filter.value, now);
@@ -96,6 +115,7 @@ export function bindCatalogue(search: string) {
     for (const row of dates.slice(0, expanded ? count : 6)) output.append(dateRow(row, now));
     const focused = list.contains(document.activeElement) ? document.activeElement?.closest<HTMLElement>("[data-session]")?.dataset.session : "";
     list.replaceChildren(output);
+    if (!pending && (hash === "#acces" || hash === "#questions")) alignTarget();
     more.hidden = count <= 6;
     more.textContent = expanded ? "Afficher moins de dates" : "Afficher toutes les dates (" + count + ")";
     more.setAttribute("aria-expanded", String(expanded));
@@ -155,7 +175,7 @@ export function bindCatalogue(search: string) {
     expanded = !expanded;
     render();
     if (!expanded) sessions.scrollIntoView();
-    else list.querySelectorAll("article button")[6]?.closest("article")?.querySelector("button")?.focus();
+    else list.querySelectorAll<HTMLButtonElement>("article button")[6]?.focus();
   }, { signal });
 
   async function open(action: CatalogueAction, trigger: HTMLElement) {
@@ -204,6 +224,14 @@ export function bindCatalogue(search: string) {
     }
   }, { signal });
 
+  // La barre fixe ne doit pas répéter l’action déjà visible dans le sélecteur.
+  const dock = document.querySelector<HTMLElement>(".vr-dock");
+  const button = page.querySelector<HTMLElement>(".cat-search .vr-go");
+  const dockObserver = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver(([entry]) => {
+    dock?.classList.toggle("vr-inview", entry.intersectionRatio >= 0.99);
+  }, { rootMargin: "-78px 0px -70px", threshold: [0, 0.99, 1] });
+  if (button) dockObserver?.observe(button);
+
   const observer = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver(([entry]) => {
     active = entry.isIntersecting;
     if (active) resume();
@@ -216,8 +244,12 @@ export function bindCatalogue(search: string) {
     }
   };
   arrival();
-  window.addEventListener("hashchange", arrival, { signal });
-  window.addEventListener("online", read, { signal });
+  window.addEventListener("hashchange", () => {
+    // Un lien d’ancre natif crée une nouvelle entrée, initialement sans état.
+    if (history.state?.catalogueFilter === undefined) remember();
+    arrival();
+  }, { signal });
+  window.addEventListener("online", () => { if (active) void read(); }, { signal });
   window.addEventListener("focus", resume, { signal });
   window.addEventListener("pageshow", resume, { signal });
   document.addEventListener("visibilitychange", resume, { signal });
@@ -226,5 +258,5 @@ export function bindCatalogue(search: string) {
     if (Date.now() - lastRead >= 120_000) void read();
     else if (state === "ready") render();
   }, 15_000);
-  return () => { abort.abort(); observer?.disconnect(); clearInterval(timer); };
+  return () => { abort.abort(); observer?.disconnect(); dockObserver?.disconnect(); clearInterval(timer); };
 }
