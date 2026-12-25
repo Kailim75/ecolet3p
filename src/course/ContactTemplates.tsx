@@ -18,7 +18,7 @@ export default function ContactTemplates({ project, dockLabel, rental, target = 
           <span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span>
         </a>
         {rental ? <button className="vr-go" type="button" aria-haspopup="dialog" data-rental={rental}>Vérifier ma date</button>
-          : <a href={target} className="vr-go">{dockLabel}</a>}
+          : <a href={target} rel={target.startsWith("https://") ? "noreferrer" : undefined} className="vr-go">{dockLabel}</a>}
       </nav>
     </template>
     <template id="course-reminder">{reminder}</template>
