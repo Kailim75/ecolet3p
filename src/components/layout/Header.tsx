@@ -143,7 +143,7 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
                         const firstClick = event.detail > 0 && hovered.current === item.name;
                         hovered.current = null;
                         setOpenSubmenu(firstClick || openSubmenu !== item.name ? item.name : null);
-                      }
+                      }}
                       className={desktopItem}>
                       {item.name}
                       <ChevronDownIcon className={`w-4 h-4 transition-transform ${openSubmenu === item.name ? "rotate-180" : ""}`} />
