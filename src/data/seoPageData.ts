@@ -101,11 +101,9 @@ const corePages: SEOPageInfo[] = [
   },
   {
     url: "/contact",
-    title: "Contact ECOLE T3P Montrouge - 01 88 75 05 55 | WhatsApp",
-    description: "Contactez ECOLE T3P pour votre formation Taxi, VTC ou VMDTR à Montrouge (92). Téléphone 01 88 75 05 55, WhatsApp 07 83 78 76 63, RDV en ligne. Réponse sous 24h.",
-    h1: "Contactez-nous",
-    hasSchema: ["BreadcrumbList"],
-    internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr"],
+    ...pages["/contact"],
+    hasSchema: ["ContactPage", "EducationalOrganization", "BreadcrumbList"],
+    internalLinks: ["/a-propos", "/formations#sessions", "/politique-de-confidentialite"],
   },
   {
     url: "/a-propos",

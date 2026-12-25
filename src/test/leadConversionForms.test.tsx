@@ -44,7 +44,9 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 vi.mock("@/components/layout/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock("@/components/seo/DynamicSEOHead", () => ({ default: () => null }));
+vi.mock("@/components/seo/DynamicSEOHead", () => ({
+  default: () => null, useDynamicH1: (_path: string, title: string) => title,
+}));
 vi.mock("@/components/seo/SeoH1Text", () => ({ default: () => null }));
 vi.mock("@/components/home/TrustBar", () => ({ default: () => null }));
 vi.mock("@/components/newsletter/NewsletterForm", () => ({ default: () => null }));

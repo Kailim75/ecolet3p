@@ -12,7 +12,7 @@ import {
 
 const CookieConsent = ({ template = false }: { template?: boolean }) => {
   const { pathname } = useLocation();
-  const renewal = template || /^\/(?:(?:formations\/(?:continue-)?|passerelles\/)(?:vtc|taxi|vmdtr)|a-propos|passerelle-vtc-taxi|services\/location-vehicule-examen(?:\/(?:vtc|taxi|vmdtr))?|formations\/mobilite(?:\/(?:75|92))?)\/?$/.test(pathname);
+  const renewal = template || /^\/(?:(?:formations\/(?:continue-)?|passerelles\/)(?:vtc|taxi|vmdtr)|contact|a-propos|passerelle-vtc-taxi|services\/location-vehicule-examen(?:\/(?:vtc|taxi|vmdtr))?|formations\/mobilite(?:\/(?:75|92))?)\/?$/.test(pathname);
   const [isVisible, setIsVisible] = useState(template);
   const [showDetails, setShowDetails] = useState(template);
   const [preferences, setPreferences] = useState<CookiePreferences>(defaultCookiePreferences);
