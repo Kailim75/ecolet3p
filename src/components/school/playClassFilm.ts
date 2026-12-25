@@ -31,7 +31,8 @@ export function playClassFilm(event: MouseEvent, link: HTMLAnchorElement) {
   video.playsInline = true;
   video.muted = true;
   video.tabIndex = 0;
-  video.setAttribute("aria-label", link.getAttribute("aria-label")!);
+  video.setAttribute("aria-label", link.querySelector(".class-film-label")!.textContent!);
+  video.setAttribute("aria-describedby", link.getAttribute("aria-describedby")!);
   video.poster = link.dataset.poster!;
   video.style.aspectRatio = link.style.aspectRatio;
   status.textContent = "";

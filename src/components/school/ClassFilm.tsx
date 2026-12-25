@@ -20,14 +20,17 @@ export default function ClassFilm({ name }: { name: keyof typeof films }) {
   const poster = `/videos/${name}.webp`;
   return <figure className="class-film">
     <a ref={link} data-poster={poster} style={{ aspectRatio: `${width} / ${height}` }}
-      href={`/videos/${name}.mp4`} aria-label={`${label}, ${duration} secondes sans son. ${description}`}
+      href={`/videos/${name}.mp4`} aria-describedby={`description-${name}`}
       onClick={event => playClassFilm(event.nativeEvent, event.currentTarget)}>
-      <noscript><img width={width} height={height} src={poster} loading="lazy" alt={description} /></noscript>
+      <noscript><img width={width} height={height} src={poster} loading="lazy" alt="" /></noscript>
       <span className="class-film-label">
         <Play size={19} fill="currentColor" aria-hidden />
-        <span>{label}<small>{duration} s · Sans son</small></span>
+        <span>{label} <small>{duration} s · Sans son</small></span>
       </span>
     </a>
-    <figcaption><span role="status" /></figcaption>
+    <figcaption>
+      <span hidden id={`description-${name}`}>{description}</span>
+      <span role="status" />
+    </figcaption>
   </figure>;
 }
