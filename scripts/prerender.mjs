@@ -95,8 +95,9 @@ async function transformHtml(template, route, ogImageUrl) {
     return html.replace(h1Re, (_, open, close) => `${open}${escapeHtml(route.h1)}${close}`);
   }
 
-  if (/^\/(?:(?:formations\/(?:continue-)?|passerelles\/)(?:vtc|taxi|vmdtr)|passerelle-vtc-taxi)$/.test(route.path)) {
-    const initial = !route.path.includes('/continue-');
+  const mobility = /^\/formations\/mobilite(?:\/(75|92))?$/.test(route.path);
+  if (mobility || /^\/(?:(?:formations\/(?:continue-)?|passerelles\/)(?:vtc|taxi|vmdtr)|passerelle-vtc-taxi)$/.test(route.path)) {
+    const initial = !mobility && !route.path.includes('/continue-');
     const { markup, schema } = await renderCourse(route.path, initial);
     // Les polices du titre et du texte peuvent se charger en parallèle du CSS.
     html = html.replace(/<link rel="preload" href="\/fonts\/(?:plus-jakarta-sans-800|inter-400)\.woff2"[^>]*>/g, '');

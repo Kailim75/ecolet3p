@@ -1,9 +1,12 @@
-import { memo, lazy, Suspense, useEffect, useState } from "react";
+import { memo, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ArrowRight, Clock3, MapPin, PhoneCall } from "lucide-react";
 import SiteHeader from "@/components/layout/Header";
 import CallbackLink from "@/components/layout/CallbackLink";
 import RenewalContent, { courseSchema } from "@/components/formations/RenewalContent";
+import MobilityContent from "./MobilityContent";
+import { mobilityInfo, mobilitySchedule, validMobilityDate, type Sector } from "@/course/mobilitySchedule";
+import { mobilitySchema } from "@/data/mobility";
 import { validRenewalDate } from "@/components/formations/renewalDates";
 import { renewalSchedule, period } from "@/course/renewalSchedule";
 import { activeProject } from "@/components/formations/courseLinks";
@@ -27,18 +30,45 @@ const preview = () => {
 };
 
 // Navigation interne dans l’application et aperçu de l’éditeur.
-export default function ContinueFormationTemplate({ job }: { job: Job }) {
-  const { path, category, price, card } = renewalInfo(job);
+export default function ContinueFormationTemplate({ job, sector }: { job: Job; sector?: never } | { job: "taxi"; sector: Sector }) {
+  const renewal = renewalInfo(job);
+  const mobility = sector && mobilityInfo(sector);
+  const { path, category, price } = mobility || renewal;
+  const offerId = mobility ? mobility.offerId : category;
   const seo = pages[path];
-  const schema = courseSchema(job);
-  const payment = almaOffers.find(o => o.id === category && o.amountCents === price * 100);
-  const { search } = useLocation();
+  const schema = sector ? mobilitySchema(sector) : courseSchema(job);
+  const payment = almaOffers.find(o => o.id === offerId && o.amountCents === price * 100);
+  const { search, hash } = useLocation();
   const project = activeProject(path, "");
   const { status, rows, onRetry } = usePublicSchedule(category);
   const [interactive, setInteractive] = useState(false);
   useEffect(() => setInteractive(true), []);
+  // En navigation React, le planning et les polices peuvent arriver après
+  // ScrollToHash. Respecter tout geste de l’élève pendant ce premier chargement.
+  const aligned = useRef(false);
+  useEffect(() => {
+    if (!sector || !/^#(sessions|tarifs|programme|acces|questions)$/.test(hash)) return;
+    aligned.current = false;
+    const controller = new AbortController();
+    const cancel = () => { aligned.current = true; };
+    for (const type of ["pointerdown", "wheel", "keydown", "touchstart"])
+      window.addEventListener(type, cancel, { signal: controller.signal, passive: true });
+    return () => controller.abort();
+  }, [sector, hash]);
+  useEffect(() => {
+    if (!sector || !interactive || status === "loading" || aligned.current ||
+        !/^#(sessions|tarifs|programme|acces|questions)$/.test(hash)) return;
+    let active = true;
+    void Promise.resolve(document.fonts?.ready).then(() => requestAnimationFrame(() => {
+      if (!active || aligned.current) return;
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+      aligned.current = true;
+    }));
+    return () => { active = false; };
+  }, [hash, interactive, sector, status]);
   const [dialog, setDialog] = useState<PublicSession | "alert" | "payment" | null>(null);
-  const { sessions, next, unavailable, action } = renewalSchedule(job, rows, status);
+  const { sessions, next, unavailable, action } = sector
+    ? mobilitySchedule(sector, rows, status) : renewalSchedule(job, rows, status);
   // Un seul bouton de demande visible quand la session est déjà à portée de pouce.
   const [inView, setInView] = useState(false);
   useEffect(() => {
@@ -56,7 +86,7 @@ export default function ContinueFormationTemplate({ job }: { job: Job }) {
     return () => observer.disconnect();
   }, [interactive, status, next?.id, sessions.length, unavailable]);
   const request = (row?: PublicSession) => {
-    if (row && validRenewalDate(row, category) && spotsLeft(row)) setDialog(row);
+    if (row && spotsLeft(row) && (sector ? validMobilityDate(row, sector) : validRenewalDate(row, category))) setDialog(row);
     else if (row || unavailable) onRetry();
     else setDialog("alert");
   };
@@ -96,15 +126,18 @@ export default function ContinueFormationTemplate({ job }: { job: Job }) {
     {next && unavailable && <p>Pour les autres dates, vérifiez les conditions auprès de l’école. {callback}</p>}
     {next && !unavailable && <div className="vr-alternate"><button onClick={() => setDialog("alert")}>Recevoir les prochaines dates</button>{callback}</div>}
   </>;
+  const content = {
+    search, schedule: interactive ? dates : undefined, callBack: interactive ? callback : undefined,
+    contact: interactive ? contact : undefined,
+    payment: interactive && payment ? <button className="vr-link" onClick={() => setDialog("payment")}>Payer en 4 fois avec Alma <ArrowRight size={16} aria-hidden /></button> : undefined,
+  };
   return <>
     <DynamicSEOHead pageUrl={path} defaultTitle={seo.title} defaultDescription={seo.description} canonicalUrl={schema.url}>
       <script type="application/ld+json">{JSON.stringify(schema)}</script>
     </DynamicSEOHead>
     <a className="vr-skip" href="#contenu">Aller au contenu</a>
     <Header />
-    <RenewalContent job={job} search={search} schedule={interactive ? dates : undefined} callBack={interactive ? callback : undefined}
-      contact={interactive ? contact : undefined}
-      payment={interactive && payment ? <button className="vr-link" onClick={() => setDialog("payment")}>Payer en 4 fois avec Alma <ArrowRight size={16} aria-hidden /></button> : undefined} />
+    {sector ? <MobilityContent sector={sector} {...content} /> : <RenewalContent job={job} {...content} />}
     {interactive && !dialog && <nav aria-label="Actions rapides" className={inView ? "vr-dock vr-inview" : "vr-dock"}>
       <ContactLink channel="call" project={project} onPreview={preview} />
       <ContactLink channel="whatsapp" project={project} onPreview={preview} />
@@ -113,10 +146,10 @@ export default function ContinueFormationTemplate({ job }: { job: Job }) {
         <a href="#sessions" className="vr-go">Choisir une date</a> : button(next)}
     </nav>}
     {dialog && <Suspense fallback={<p role="status" className="vr-loading">Ouverture du formulaire…</p>}>
-      {dialog === "payment" && payment ? <AlmaCheckout product={{ offerId: category, formationTitle: payment.title, price }}
+      {dialog === "payment" && payment ? <AlmaCheckout product={{ offerId, formationTitle: payment.title, price }}
         count={4} onClose={() => setDialog(null)} /> :
         <StepPreRegistrationForm isOpen onClose={() => setDialog(null)} category={category}
-          formationTitle={`Formation continue ${card}`} quickRenewal initialAlert={dialog === "alert"}
+          offerId={mobility?.offerId} formationTitle={mobility?.title ?? `Formation continue ${renewal.card}`} quickRenewal={!sector} initialAlert={dialog === "alert"}
           initialSession={typeof dialog === "object" ? dialog : undefined} />}
     </Suspense>}
   </>;

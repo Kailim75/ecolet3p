@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { withCampaign } from "../formations/courseLinks";
 import { ArrowRight, Bell, ChevronDown } from "lucide-react";
 import { publicHours, publicLocation, publicPrice, type PublicSession } from "@/lib/publicSessions";
 import rates from "@/data/tarifs.json";
@@ -528,7 +529,7 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
               <p className="calendar-family-title">{families[kind]}</p>
               {kind === "mobility" && !sessions.length && (
                 <p className="calendar-none">
-                  Paris · {rates.dureeMobilite75Heures} h ou Hauts-de-Seine · {rates.dureeMobilite92Heures} h · {rates.mobiliteGeographique} €
+                  Taxis parisiens (75) ou taxis communaux des Hauts-de-Seine (92) · {rates.mobiliteGeographique} €
                 </p>
               )}
               {!sessions.length && <p className="calendar-none">Aucune date publiée pour le moment.</p>}
@@ -643,12 +644,12 @@ export default function Calendar(props: Props) {
           <p className="calendar-project" aria-live="polite">
             <strong>{courseName(project)}</strong>
             <span>
-              {project.kind === "renew"
-                ? price + " · " + rates.dureeContinueHeures + " h"
-                : price +
-                  (project.sector === "75" ? " · " + rates.dureeMobilite75Heures + " h"
-                    : project.sector === "92" ? " · " + rates.dureeMobilite92Heures + " h"
-                      : " · Paris " + rates.dureeMobilite75Heures + " h · Hauts-de-Seine " + rates.dureeMobilite92Heures + " h")}
+              {project.kind === "renew" ? price + " · " + rates.dureeContinueHeures + " h" : <>
+                {price} · <a className="underline underline-offset-4" href={withCampaign(
+                  project.sector ? "/formations/mobilite/" + project.sector + "#programme" : "/formations/mobilite",
+                  typeof window === "undefined" ? "" : window.location.search,
+                )}>{project.sector ? "Voir le programme" : "Comparer les zones"}</a>
+              </>}
             </span>
           </p>
         )}

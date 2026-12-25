@@ -1,3 +1,4 @@
+import { parisTime } from "./parisTime";
 import type { Database } from "@/integrations/supabase/types";
 
 type Session = Database["public"]["Tables"]["formation_sessions"]["Row"];
@@ -57,7 +58,6 @@ export function isSameOffer(previous: PublicSession, current: PublicSession | un
     && publicLocation(current) === publicLocation(previous);
 }
 
-const parisDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" });
 const bridges = ["passerelle-taxi", "passerelle-vtc", "passerelle-vmdtr"];
 
 // Les premières FCO manuelles ont leurs horaires de pause dans « notes ».
@@ -82,7 +82,7 @@ async function readCourseDates(url: string, key: string, category: string): Prom
     status: "eq.upcoming",
     "formations.is_active": "eq.true",
     "formations.category": "eq." + category,
-    start_date: "gte." + parisDate.format(new Date()),
+    start_date: "gte." + parisTime(new Date()).slice(0, 10),
     order: "start_date.asc,start_time.asc,id.asc",
   }).toString();
   const controller = new AbortController();
@@ -107,7 +107,7 @@ type Filter = { category?: string; id?: string; limit?: number };
 export async function fetchPublicSessions({ category, id, limit }: Filter = {}): Promise<PublicSession[]> {
   const url = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  if (url && key && !id && !limit && category && /^(continue-|passerelle-)?(taxi|vtc|vmdtr)$/.test(category)) {
+  if (url && key && !id && !limit && category && (category === "mobilite-taxi" || /^(continue-|passerelle-)?(taxi|vtc|vmdtr)$/.test(category))) {
     return readCourseDates(url, key, category);
   }
   // Si les variables publiques sont absentes, conserver les valeurs de repli
@@ -117,7 +117,7 @@ export async function fetchPublicSessions({ category, id, limit }: Filter = {}):
     .select(publicFields)
     .eq("status", "upcoming")
     .eq("formations.is_active", true)
-    .gte("start_date", parisDate.format(new Date()));
+    .gte("start_date", parisTime(new Date()).slice(0, 10));
   if (category === "passerelle") query = query.in("formations.category", bridges);
   else if (category) query = query.eq("formations.category", category);
   if (id) query = query.eq("id", id);

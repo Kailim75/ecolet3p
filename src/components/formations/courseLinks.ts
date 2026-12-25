@@ -38,7 +38,11 @@ export function commercialPage(pathname: string, search: string): { project?: Pr
       format: rhythm === "soiree" || rhythm === "soir" ? "night" : rhythm === "journee" ? "day" : undefined,
     } };
   }
-  if (path === "/formations/mobilite") return { project: { kind: "mobility", job: "taxi", sector } };
+  const mobility = /^\/formations\/mobilite(?:\/(75|92))?$/.exec(path);
+  if (mobility) {
+    const zone = mobility[1];
+    return { project: { kind: "mobility", job: "taxi", sector: zone === "75" || zone === "92" ? zone : sector } };
+  }
   const bridge = /^\/passerelles\/(vtc|taxi|vmdtr)$/.exec(path);
   if (bridge || path === "/passerelle-vtc-taxi") {
     const destination = bridge ? bridge[1] as Job : job;
@@ -72,8 +76,8 @@ export function urlChoice(search: string): { kind?: Project["kind"]; job?: Job }
 // n’est supposé : le formulaire pose la question.
 export function activeProject(pathname: string, search: string): Project | undefined {
   const page = commercialPage(pathname, search)?.project;
-  // Une passerelle est toujours celle de la fiche consultée, même avec une ancienne campagne.
-  if (page?.kind === "bridge" || pathname.replace(/\/+$/, "") === "/passerelle-vtc-taxi") return page;
+  // Le choix de la fiche prévaut sur une ancienne campagne.
+  if (page?.kind === "mobility" || page?.kind === "bridge" || pathname.replace(/\/+$/, "") === "/passerelle-vtc-taxi") return page;
   const choice = urlChoice(search);
   const known = choice.job ?? page?.job;
   // La mobilité n’existe que pour le Taxi : elle ne change jamais le métier d’une autre page.
@@ -95,4 +99,13 @@ export function withCampaign(path: string, search: string) {
 // Les références internes et les intitulés validés par Alma restent inchangés.
 export function courseLabel(title: string) {
   return title.replace(/\bVMDTR\b/g, "Moto-taxi");
+}
+
+// Anciens liens du catalogue avec département explicite. Aucun secteur par défaut.
+export function legacyMobilityLink(pathname: string, search: string, hash: string) {
+  if (pathname.replace(/\/+$/, "") !== "/formations/mobilite") return;
+  const sector = commercialPage(pathname, search)?.project?.sector;
+  if (!sector) return;
+  const anchor = /^#(sessions|tarifs|programme|acces|questions)$/.test(hash) ? hash : "#sessions";
+  return withCampaign("/formations/mobilite/" + sector + anchor, search);
 }

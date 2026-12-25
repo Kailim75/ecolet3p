@@ -9,6 +9,21 @@
     "description": "Formations Taxi, VTC et VMDTR : initiale 990 € en salle à Montrouge ou 596 € en ligne, passerelle 665 € en salle ou 396 € en ligne, continue dès 170 €.",
     "h1": "Nos formations Taxi, VTC et moto-taxi à Montrouge"
   },
+  "/formations/mobilite": {
+    "title": "Mobilité Taxi 75 ou 92 à Montrouge | École T3P",
+    "description": "Vous avez déjà une carte Taxi ? Choisissez la zone des taxis parisiens ou les taxis communaux des Hauts-de-Seine et consultez les dates à Montrouge.",
+    "h1": "Mobilité Taxi à Montrouge"
+  },
+  "/formations/mobilite/75": {
+    "title": "Mobilité Taxi 75 à Montrouge · Taxis parisiens | École T3P",
+    "description": "Pour exercer dans la zone des taxis parisiens, découvrez le stage de mobilité Taxi 75 à Montrouge. Programme, dates et places en salle à 440 €.",
+    "h1": "Mobilité Taxi 75 à Montrouge"
+  },
+  "/formations/mobilite/92": {
+    "title": "Mobilité Taxi 92 à Montrouge · Hauts-de-Seine | École T3P",
+    "description": "Préparez la mobilité Taxi 92 pour les taxis communaux des Hauts-de-Seine à Montrouge. Consultez le programme, les dates et les places à 440 €.",
+    "h1": "Mobilité Taxi 92 à Montrouge"
+  },
   "/formations/taxi": {
     "title": "Formation Taxi à Montrouge 990 € ou en ligne 596 €",
     "description": "Formation Taxi en journée ou en soirée à Montrouge pour 990 €. En ligne, 596 € avec le premier examen inclus, conduite et véhicule sur devis.",

@@ -153,7 +153,7 @@ it.each([
     const row = {
       ...feb,
       id: crypto.randomUUID(),
-      formations: { category, title: title + " " + district, price: 250 },
+      formations: { category, title: title + " " + district, price: category === "mobilite-taxi" ? 440 : 250 },
     };
     vi.mocked(fetchPublicSessions)
       .mockResolvedValueOnce([

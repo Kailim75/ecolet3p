@@ -1,3 +1,4 @@
+import { parisTime } from "@/lib/parisTime";
 import type { PublicSession } from "@/lib/publicSessions";
 import type { Job, Project } from "./types";
 
@@ -17,17 +18,7 @@ export const exams = [
   { written: "2027-11-16", cutoff: "2027-10-15" },
 ];
 
-const createClock = () => new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Europe/Paris",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-let clock: Intl.DateTimeFormat;
-export const parisTime = (date: Date) => (clock ??= createClock()).format(date);
+export { parisTime };
 
 export const needsExam = (project: Project) => project.kind === "initial" || project.kind === "bridge";
 
@@ -81,10 +72,9 @@ export function upcoming(row: PublicSession, now: Date) {
   if ("status" in row && row.status !== "upcoming") return false;
   if (!row.start_time) return false;
   const local = parisTime(now);
-  // Pour une première carte ou une passerelle, les demandes ferment à minuit à Paris, même
-  // pour un candidat déjà inscrit à l’écrit et un cours du soir.
+  // Première carte, passerelle et mobilité ferment à minuit à Paris le jour du stage.
   const project = sessionProject(row);
-  return project && needsExam(project)
+  return project && (needsExam(project) || project.kind === "mobility")
     ? row.start_date > local.slice(0, 10)
     : starts(row) > local;
 }

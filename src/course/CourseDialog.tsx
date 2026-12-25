@@ -9,6 +9,7 @@ import type { Project } from "@/components/preview52/types";
 import type { PublicSession } from "@/lib/publicSessions";
 import rates from "@/data/tarifs.json";
 import { renewalInfo } from "@/data/renewals";
+import { mobilityInfo } from "./mobilitySchedule";
 import { almaOffers } from "@/lib/almaValidation";
 
 export type Request = "callback" | "alert" | "quote" | "payment" | PublicSession;
@@ -18,10 +19,14 @@ let messages: ReturnType<typeof createRoot> | undefined;
 export function showDialog(project: Project, request: Request, trigger: HTMLElement, done: () => void) {
   const { job, kind } = project;
   const bridge = kind === "bridge";
+  const mobility = kind === "mobility" && project.sector ? mobilityInfo(project.sector) : undefined;
   const { category, price, card } = bridge
     ? { category: "passerelle-" + job, price: rates.passerelle, card: job === "taxi" ? "Taxi" : job.toUpperCase() }
     : renewalInfo(job);
-  const offer = almaOffers.find(o => o.id === category && o.amountCents === price * 100);
+  if (kind === "mobility" && !mobility && request !== "callback") throw new Error("Choisissez la zone de mobilité");
+  const offerId = mobility?.offerId ?? category;
+  const amount = mobility?.price ?? price;
+  const offer = almaOffers.find(o => o.id === offerId && o.amountCents === amount * 100);
   if (!offer && request === "payment") throw new Error("Tarif à confirmer");
   if (!messages) {
     messages = createRoot(document.body.appendChild(document.createElement("div")));
@@ -39,9 +44,10 @@ export function showDialog(project: Project, request: Request, trigger: HTMLElem
   };
   root.render(<BrowserRouter>
     {request === "callback" ? <CallbackDialog trigger={trigger} project={project} onClose={close} /> :
-      request === "payment" && offer ? <AlmaCheckout product={{ offerId: category, formationTitle: offer.title, price }} count={4} onClose={close} /> :
-        <StepPreRegistrationForm isOpen onClose={close} category={category} formationTitle={bridge ? "Passerelle " + card : "Formation continue " + card}
+      request === "payment" && offer ? <AlmaCheckout product={{ offerId, formationTitle: offer.title, price: amount }} count={4} onClose={close} /> :
+        <StepPreRegistrationForm isOpen onClose={close} category={mobility?.category ?? category} offerId={mobility?.offerId}
+          formationTitle={mobility?.title ?? (bridge ? "Passerelle " + card : "Formation continue " + card)}
           service={request === "quote" && bridge ? { type: "quote", job, kind: "bridge" } : undefined}
-          quickRenewal={!bridge} initialAlert={request === "alert"} initialSession={typeof request === "object" ? request : undefined} />}
+          quickRenewal={kind === "renew"} initialAlert={request === "alert"} initialSession={typeof request === "object" ? request : undefined} />}
   </BrowserRouter>);
 }
