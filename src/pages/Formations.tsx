@@ -1,404 +1,59 @@
-import { GoogleReviews, ExamSupport } from "@/components/formations/SchoolCommitments";
-import { useState, useRef, useEffect } from "react";
-import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
-import SeoH1Text from "@/components/seo/SeoH1Text";
-import Layout from "@/components/layout/Layout";
-import tarifs from "@/data/tarifs.json";
-import t3pCampus from "@/data/t3pCampus.json";
-import { nbAvisGoogle, noteGoogle } from "@/lib/avis";
-import { 
-  ArrowRight, Phone, Star, Shield, CreditCard, Award,
-  Moon, Calendar
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Link, useLocation } from "react-router-dom";
-import { withCampaign } from "@/components/formations/courseLinks";
-import { motion, useScroll, useTransform } from "framer-motion";
-import PreRegistrationForm from "@/components/formations/PreRegistrationForm";
-import { onlinePath } from "@/data/online";
-import CataloguePrices from "@/components/formations/CataloguePrices";
-import CatalogueCard from "@/components/formations/CatalogueCard";
-import PackCard from "@/components/formations/PackCard";
-import FormationsSessionsSection from "@/components/formations/FormationsSessionsSection";
+import { useEffect, useLayoutEffect } from "react";
+import { useLocation, useNavigationType } from "react-router-dom";
+import { PhoneCall } from "lucide-react";
+import Header from "@/components/layout/Header";
+import CallbackLink from "@/components/layout/CallbackLink";
+import ContactLink from "@/components/preview52/ContactLink";
+import CatalogueContent from "@/components/catalogue/CatalogueContent";
+import { bindCatalogue } from "@/components/catalogue/controls";
+import { activeProject } from "@/components/formations/courseLinks";
+import { catalogueSchema, catalogueSeo } from "@/data/catalogue";
+import DynamicSEOHead, { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
+import "@/components/preview52/fonts.css";
+import "@/components/formations/Renewal.css";
+import "@/components/catalogue/Catalogue.css";
 
-import AlmaLogo from "@/components/logo/AlmaLogo";
-import salleFormation from "@/assets/center/salle-formation-equipee.jpg";
-import {
-  formationsInitiales,
-  formationsContinues,
-  formationsPasserelles,
-  formationsMobilite,
-  formationRecupPoints,
-  formationsComplementaires,
-  packs,
-  type FormationOffer,
-} from "@/data/offreCatalogueData";
+const preview = () => void import("sonner").then(({ toast }) => toast.info("Essai privé. Aucun appel ni message envoyé."));
 
-const sections = [
-  { id: "tarifs", label: "Tarifs" },
-  { id: "sessions", label: "Sessions" },
-  { id: "initiales", label: "Formations Initiales" },
-  { id: "continues", label: "Continues" },
-  { id: "passerelles", label: "Passerelles" },
-  { id: "mobilite", label: "Mobilité" },
-  { id: "recup-points", label: "Récup. Points" },
-  { id: "complementaires", label: "Complémentaires" },
-  { id: "packs", label: "Nos Packs" },
-];
+export default function Formations() {
+  const { search, hash } = useLocation();
+  const navigation = useNavigationType();
+  const title = useDynamicH1("/formations", catalogueSeo.h1);
+  const project = activeProject("/formations", search);
+  useEffect(() => bindCatalogue(search), [search]);
+  useLayoutEffect(() => {
+    if (!hash && navigation === "PUSH") window.scrollTo({ top: 0, behavior: "instant" });
+    if (!hash) return;
+    const target = document.getElementById(hash.slice(1));
+    if (!target?.closest(".catalogue main")) return;
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    for (const type of ["pointerdown", "wheel", "keydown", "touchstart", "hashchange"])
+      window.addEventListener(type, cancel, { signal: controller.signal, passive: true });
+    void Promise.resolve(document.fonts?.ready).then(() => requestAnimationFrame(() => {
+      if (!controller.signal.aborted) target.scrollIntoView?.({ behavior: "instant" });
+      cancel();
+    }));
+    return cancel;
+  }, [navigation, hash, search]);
 
-const staggerContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.1 } }
-};
-
-const Formations = () => {
-  const { search } = useLocation();
-  const [preRegOpen, setPreRegOpen] = useState(false);
-  const [offerId, setOfferId] = useState<string>();
-  const [preRegTitle, setPreRegTitle] = useState("");
-  const [preRegDuration, setPreRegDuration] = useState("");
-  const [activeAnchor, setActiveAnchor] = useState("initiales");
-  const heroRef = useRef<HTMLElement>(null);
-
-  const { scrollYProgress: heroScrollProgress } = useScroll({
-    target: heroRef,
-    offset: ["start start", "end start"]
-  });
-  const heroImageY = useTransform(heroScrollProgress, [0, 1], ["0%", "25%"]);
-  const heroImageScale = useTransform(heroScrollProgress, [0, 1], [1, 1.1]);
-  const heroContentY = useTransform(heroScrollProgress, [0, 1], [0, 60]);
-  const heroOpacity = useTransform(heroScrollProgress, [0, 0.7], [1, 0.3]);
-
-  const openPreReg = (formation: FormationOffer) => {
-    setPreRegTitle(formation.title + (formation.subtitle ? ` — ${formation.subtitle}` : ""));
-    setPreRegDuration(formation.duration);
-    setOfferId(formation.id);
-    setPreRegOpen(true);
-  };
-
-  const openPreRegPack = (packTitle: string, format: string) => {
-    setPreRegTitle(`${packTitle} — ${format}`);
-    setPreRegDuration(format);
-    setOfferId(undefined);
-    setPreRegOpen(true);
-  };
-
-  // Active anchor observer
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) setActiveAnchor(entry.target.id);
-        });
-      },
-      { rootMargin: "-100px 0px -60% 0px", threshold: 0 }
-    );
-    sections.forEach(s => {
-      const el = document.getElementById(s.id);
-      if (el) observer.observe(el);
-    });
-    return () => observer.disconnect();
-  }, []);
-
-  // Group initiales
-  const initialesSoiree = formationsInitiales.filter(f => f.format === "soiree");
-  const initialesJournee = formationsInitiales.filter(f => f.format === "journee");
-
-  // SEO
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Accueil", item: "https://ecolet3p.fr/" },
-      { "@type": "ListItem", position: 2, name: "Formations", item: "https://ecolet3p.fr/formations" }
-    ]
-  };
-
-  return (
-    <Layout>
-      <DynamicSEOHead
-        pageUrl="/formations"
-        defaultTitle="Formations Taxi VTC VMDTR | ECOLE T3P"
-        defaultDescription="Catalogue complet : formations initiales Taxi VTC VMDTR dès 596€ en ligne ou 990€ en salle, continues, passerelles, packs économiques et programme parrainage. Paiement 4× sans frais."
-        canonicalUrl="https://ecolet3p.fr/formations"
-      >
-        <script type="application/ld+json">{JSON.stringify(breadcrumbSchema)}</script>
-      </DynamicSEOHead>
-
-      {/* ============ HERO ============ */}
-      <section ref={heroRef} className="relative min-h-[420px] md:min-h-[560px] flex items-center overflow-hidden">
-        <motion.div className="absolute inset-0" style={{ y: heroImageY, scale: heroImageScale }}>
-          <img src={salleFormation} alt="Centre de formation ECOLE T3P" width={1200} height={560} className="w-full h-full object-cover" loading="eager" />
-        </motion.div>
-        <div className="absolute inset-0" style={{ background: 'linear-gradient(135deg, rgba(16,54,40,0.92) 0%, rgba(24,73,53,0.85) 100%)' }} />
-        <div className="absolute inset-0 opacity-[0.04]" style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, white 1px, transparent 0)', backgroundSize: '40px 40px' }} />
-
-        <motion.div className="container-custom relative z-10 pt-24 pb-16 md:py-20" style={{ y: heroContentY, opacity: heroOpacity }}>
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-10 items-center">
-            <div className="lg:col-span-3">
-              <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-sm font-semibold text-white/70 mb-3 tracking-wide uppercase">
-                Centre de formation agréé Préfecture • Montrouge (92)
-              </motion.p>
-              <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="text-2xl md:text-4xl lg:text-5xl font-black text-white tracking-tight mb-4" style={{ lineHeight: 1.1 }}>
-                <SeoH1Text path="/formations" accentClassName="text-gold" />
-              </motion.h1>
-              <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="text-base md:text-lg text-white/80 mb-8 max-w-xl">
-                Comparez les tarifs, les horaires et les prestations avant de choisir votre session.
-              </motion.p>
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="flex flex-col sm:flex-row gap-3">
-                <Button asChild size="lg" className="font-bold text-base btn-cta-orange">
-                  <Link to="/contact">Demander un devis gratuit <ArrowRight className="w-4 h-4 ml-2" /></Link>
-                </Button>
-                <Button asChild size="lg" variant="outline" className="font-bold text-base bg-transparent border-white/30 text-white hover:bg-white/10">
-                  <a href="tel:+33188750555"><Phone className="w-4 h-4 mr-2" /> 01 88 75 05 55</a>
-                </Button>
-              </motion.div>
-            </div>
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.3 }} className="lg:col-span-2 grid grid-cols-2 gap-3">
-              {[
-                { icon: <Award className="w-5 h-5 text-gold" />, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
-                { icon: <Star className="w-5 h-5 text-gold fill-gold" />, value: `${noteGoogle}/5`, label: `${nbAvisGoogle} avis Google` },
-                { icon: <Shield className="w-5 h-5 text-gold" />, value: "Agréé", label: "Préfecture 92" },
-                { icon: <CreditCard className="w-5 h-5 text-gold" />, value: "4×", label: "Sans frais Alma" },
-              ].map((badge, i) => (
-                <div key={i} className="bg-white/10 backdrop-blur-sm rounded-xl p-4 text-center border border-white/10">
-                  <div className="flex justify-center mb-2">{badge.icon}</div>
-                  <p className="text-xl font-black text-white">{badge.value}</p>
-                  <p className="text-xs text-white/60">{badge.label}</p>
-                </div>
-              ))}
-            </motion.div>
-          </div>
-        </motion.div>
-      </section>
-
-      {/* ============ STICKY NAV ============ */}
-      <nav className="sticky top-[72px] lg:top-20 z-40 bg-white border-b border-border shadow-sm">
-        <div className="container-custom">
-          <div className="flex gap-0.5 md:gap-1 overflow-x-auto scrollbar-hide py-0 -mx-2 px-2">
-            {sections.map(s => (
-              <Link
-                key={s.id}
-                to={`#${s.id}`}
-                onClick={(event) => {
-                  if (!event.metaKey && !event.ctrlKey && !event.shiftKey && window.location.hash === `#${s.id}`) {
-                    document.getElementById(s.id)?.scrollIntoView({ block: "start" });
-                  }
-                }}
-                className={`whitespace-nowrap px-2.5 md:px-4 py-3 text-[11px] md:text-sm font-semibold border-b-2 transition-colors min-h-[44px] flex items-center ${
-                  activeAnchor === s.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-primary hover:border-primary/40'
-                }`}
-              >
-                {s.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </nav>
-
-      {/* ============ TARIFS EN UN COUP D'ŒIL ============ */}
-      <section id="tarifs" className="py-10 md:py-16 bg-white scroll-mt-14">
-        <div className="container-custom">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-8 text-center">
-            <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Tarifs en un coup d'œil</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">Première carte en salle, premier examen compris. Conduite et véhicule d’examen inclus. Les passerelles en salle comprennent le premier examen, 2 h de conduite et le véhicule d’examen.</p>
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="max-w-3xl mx-auto"
-          >
-            <CataloguePrices />
-            <div className="mx-auto mt-5 max-w-4xl space-y-2 text-sm leading-relaxed text-foreground">
-              <p>
-                En ligne, les {t3pCampus.prixFormationEnLigne} € comprennent la théorie et les frais du premier examen.
-                La conduite et le véhicule pour le premier passage sont en supplément, sur devis.{" "}
-                <Link to={withCampaign("/contact?projet=pratique-en-ligne#formulaire", search)} className="font-semibold text-forest underline">Demander le devis pratique</Link>
-              </p>
-              <p>
-                Si votre devis pour la conduite et le véhicule dépasse {tarifs.initiale - t3pCampus.prixFormationEnLigne} €,
-                la formation en salle à {tarifs.initiale} € revient moins cher.{" "}
-                <Link to={withCampaign(onlinePath + "#tarifs", search)} className="font-semibold text-forest underline">Comparer les formules</Link>
-              </p>
-              <p>
-                Les frais du premier examen CMA sont inclus dans les formations initiales et les passerelles.
-                Financement personnel, hors CPF.{" "}
-                <Link to="/calendrier-examens#frais-cma" className="font-semibold text-forest underline">Consulter le barème CMA</Link>
-              </p>
-            </div>
-            <ExamSupport />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============ PROCHAINES SESSIONS ============ */}
-      <FormationsSessionsSection />
-
-      {/* ============ 1. FORMATIONS INITIALES ============ */}
-      <section id="initiales" className="py-10 md:py-20 bg-muted/30 scroll-mt-14">
-        <div className="container-custom">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-10">
-            <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Formations initiales</h2>
-            <p className="text-muted-foreground max-w-2xl">Obtenez votre carte professionnelle Taxi, VTC ou Moto-taxi. En salle à Montrouge, en journée ou en soirée.</p>
-          </motion.div>
-
-          {/* Soirée */}
-          <div className="flex items-center gap-2 mb-4">
-            <Moon className="w-5 h-5 text-forest" />
-            <h3 className="text-lg font-bold text-foreground">Soirée · {tarifs.initiale} €</h3>
-            <span className="text-xs text-muted-foreground">Compatible avec votre activité</span>
-          </div>
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
-            {initialesSoiree.map(f => <CatalogueCard key={f.id} formation={f} onRegister={openPreReg} />)}
-          </motion.div>
-
-          {/* Journée */}
-          <div className="flex items-center gap-2 mb-4">
-            <Calendar className="w-5 h-5 text-accent" />
-            <h3 className="text-lg font-bold text-foreground">Journée · {tarifs.initiale} €</h3>
-            <span className="text-xs text-muted-foreground">Formation intensive</span>
-          </div>
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {initialesJournee.map(f => <CatalogueCard key={f.id} formation={f} onRegister={openPreReg} />)}
-          </motion.div>
-        </div>
-      </section>
-
-      <GoogleReviews />
-
-      {/* ============ 2. FORMATIONS CONTINUES ============ */}
-      <section id="continues" className="py-10 md:py-20 bg-white scroll-mt-14">
-        <div className="container-custom">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-3">
-            <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Formations Continues</h2>
-            <p className="text-muted-foreground max-w-2xl">Renouvelez votre carte professionnelle — 14h obligatoires tous les 5 ans.</p>
-          </motion.div>
-          <p className="mb-6 text-sm text-forest">
-            Prévoyez votre numéro de carte professionnelle pour la préinscription.
-          </p>
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl">
-            {formationsContinues.map(f => <CatalogueCard key={f.id} formation={f} onRegister={openPreReg} compact />)}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============ 3. PASSERELLES ============ */}
-      <section id="passerelles" className="py-10 md:py-20 bg-muted/30 scroll-mt-14">
-        <div className="container-custom">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-6">
-            <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Passerelles</h2>
-            <p className="text-muted-foreground max-w-2xl">Vous êtes déjà chauffeur ? Ajoutez une activité à votre carte professionnelle.</p>
-          </motion.div>
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl">
-            {formationsPasserelles.map(f => <CatalogueCard key={f.id} formation={f} onRegister={openPreReg} compact />)}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============ 4. RENOUVELLEMENT & MOBILITÉ ============ */}
-      <section id="mobilite" className="py-10 md:py-20 bg-white scroll-mt-14">
-        <div className="container-custom">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-3">
-            <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Renouvellement & Mobilité géographique</h2>
-            <p className="text-muted-foreground max-w-2xl">Pour étendre votre zone d’activité Taxi, choisissez le département où vous souhaitez exercer.</p>
-          </motion.div>
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-3 gap-5 max-w-4xl">
-            {formationsMobilite.map(f => <CatalogueCard key={f.id} formation={f} onRegister={openPreReg} compact />)}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============ 5. RÉCUPÉRATION DE POINTS ============ */}
-      <section id="recup-points" className="py-10 md:py-20 bg-muted/30 scroll-mt-14">
-        <div className="container-custom">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-6">
-            <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Stage de récupération de points</h2>
-          </motion.div>
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-            className="bg-card border border-border/50 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 max-w-4xl"
-          >
-            <div className="shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
-              <Shield className="w-7 h-7 md:w-8 md:h-8 text-primary" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="text-base md:text-lg font-bold text-foreground mb-1">{formationRecupPoints.accroche}</h3>
-              <p className="text-xs md:text-sm text-muted-foreground mb-2">{formationRecupPoints.duration} — Attestation immédiate</p>
-              <div className="flex items-baseline gap-3">
-                <span className="text-xl md:text-2xl font-black text-primary">{formationRecupPoints.price}€</span>
-                <span className="text-sm font-semibold text-forest">ou 4× {formationRecupPoints.alma4x} <AlmaLogo className="h-3 inline ml-1" /></span>
-              </div>
-            </div>
-            <Button size="lg" className="font-bold shrink-0 btn-cta-orange w-full md:w-auto" onClick={() => openPreReg(formationRecupPoints)}>
-              Réserver mon stage <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============ 6. FORMATIONS COMPLÉMENTAIRES ============ */}
-      <section id="complementaires" className="py-10 md:py-20 bg-white scroll-mt-14">
-        <div className="container-custom">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-6">
-            <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Développez votre activité</h2>
-            <p className="text-muted-foreground max-w-2xl">Formations complémentaires pour vous démarquer et développer votre activité.</p>
-          </motion.div>
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-4xl">
-            {formationsComplementaires.map(f => <CatalogueCard key={f.id} formation={f} onRegister={openPreReg} />)}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============ 7. PACKS ============ */}
-      <section id="packs" className="py-10 md:py-20 bg-muted/30 scroll-mt-14">
-        <div className="container-custom">
-          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="mb-3 text-center">
-            <span className="inline-flex items-center gap-2 bg-gold/20 text-forest px-4 py-1.5 rounded-full text-sm font-bold mb-4">
-              Économisez jusqu’à {Math.max(...packs.flatMap(pack => [pack.journee.economie, pack.soiree.economie]))} €
-            </span>
-            <h2 className="text-2xl md:text-3xl font-black text-foreground mb-2">Nos Packs — Plus vous combinez, plus vous économisez</h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">Combinez formation initiale + spécialisation et bénéficiez de tarifs préférentiels.</p>
-          </motion.div>
-          <motion.div variants={staggerContainer} initial="hidden" whileInView="visible" viewport={{ once: true }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8">
-            {packs.map(p => <PackCard key={p.id} pack={p} onRegister={openPreRegPack} />)}
-          </motion.div>
-        </div>
-      </section>
-
-
-      {/* ============ CTA FINAL ============ */}
-      <section className="py-10 md:py-20 relative overflow-hidden" style={{ background: 'linear-gradient(135deg, rgba(16,54,40,0.95), rgba(24,73,53,0.9))' }}>
-        <div className="container-custom relative z-10">
-          <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center max-w-2xl mx-auto">
-            <h2 className="text-2xl md:text-3xl font-black text-white mb-3">Pas sûr de quelle formation choisir ?</h2>
-            <p className="text-white/70 mb-3">Parlez de votre projet avec un conseiller de l’école.</p>
-            <div className="flex flex-wrap justify-center gap-2 mb-6">
-              {["Sans engagement", "Conseil personnalisé", "Paiement en 4 fois sous conditions"].map(tag => (
-                <span key={tag} className="text-xs font-medium text-white/70 bg-white/10 px-3 py-1.5 rounded-full">{tag}</span>
-              ))}
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button asChild size="lg" className="font-bold btn-cta-orange">
-                <Link to="/contact">Demander un devis gratuit <ArrowRight className="w-4 h-4 ml-2" /></Link>
-              </Button>
-              <Button asChild size="lg" variant="outline" className="font-bold bg-transparent border-white/30 text-white hover:bg-white/10">
-                <a href="tel:+33188750555"><Phone className="w-4 h-4 mr-2" /> 01 88 75 05 55</a>
-              </Button>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* ============ PRE-REGISTRATION MODAL ============ */}
-      <PreRegistrationForm
-        isOpen={preRegOpen}
-        onClose={() => setPreRegOpen(false)}
-        formationTitle={preRegTitle}
-        formationDuration={preRegDuration}
-        offerId={offerId}
-      />
-    </Layout>
-  );
-};
-
-export default Formations;
+  return <>
+    <DynamicSEOHead pageUrl="/formations" defaultTitle={catalogueSeo.title}
+      defaultDescription={catalogueSeo.description} canonicalUrl="https://ecolet3p.fr/formations">
+      <script type="application/ld+json">{JSON.stringify(catalogueSchema())}</script>
+    </DynamicSEOHead>
+    <a className="vr-skip" href="#contenu">Aller au contenu</a>
+    <Header />
+    <CatalogueContent title={title} search={search}
+      contact={<ContactLink channel="call" header project={project} onPreview={preview} />}
+      callback={<CallbackLink project={project} className="vr-link">Être rappelé</CallbackLink>} />
+    <nav className="vr-dock" aria-label="Actions rapides">
+      <ContactLink channel="call" project={project} onPreview={preview} />
+      <ContactLink channel="whatsapp" project={project} onPreview={preview} />
+      <CallbackLink project={project} className="vr-cb"><PhoneCall size={19} aria-hidden />
+        <span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span>
+      </CallbackLink>
+      <a className="vr-go" href="#sessions">Les dates</a>
+    </nav>
+  </>;
+}

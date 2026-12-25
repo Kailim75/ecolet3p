@@ -163,28 +163,6 @@ const FormationsOverviewSection = () => {
           })}
         </motion.div>
 
-        {/* Packs teaser */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          className="mt-10 text-center"
-        >
-          <div className="inline-flex flex-col sm:flex-row items-center gap-3 bg-primary/5 border border-primary/15 rounded-2xl px-6 py-4">
-            <span className="text-2xl">📦</span>
-            <div className="text-left">
-              <p className="font-bold text-foreground text-sm">6 Packs Combinés — Économisez jusqu'à 190€</p>
-              <p className="text-xs text-muted-foreground">Formation initiale + spécialisation à tarif préférentiel</p>
-            </div>
-            <PrefetchLink
-              to="/formations#packs"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline whitespace-nowrap"
-            >
-              Voir les packs <ArrowRight className="w-4 h-4" />
-            </PrefetchLink>
-          </div>
-        </motion.div>
       </div>
     </section>
   );

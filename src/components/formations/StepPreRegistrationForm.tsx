@@ -40,7 +40,7 @@ const mobilityOffer: CatalogueOffer = { category: "mobilite-taxi", project: { ki
 // Une session déjà choisie ou une prestation seule garde son propre contexte.
 function initialOffer(props: Props): { offer: CatalogueOffer; changed: boolean } {
   const offer = catalogueOffer(props);
-  if (props.quickRenewal || (offer.project?.kind === "mobility" && offer.project.sector) || (props.initialAlert && props.category && /^(passerelle-)?(vtc|taxi|vmdtr)$/.test(props.category)) || props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
+  if (props.explicitOffer || props.quickRenewal || (offer.project?.kind === "mobility" && offer.project.sector) || (props.initialAlert && props.category && /^(passerelle-)?(vtc|taxi|vmdtr)$/.test(props.category)) || props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
     return { offer, changed: false };
   const { kind, job } = urlChoice(window.location.search);
   if (offer.choose && job) return { offer: offerForJob(offer.choose, job), changed: false };
@@ -63,6 +63,8 @@ interface Props {
   initialAlert?: boolean;
   initialSession?: PublicSession;
   formationSummary?: string;
+  /** Un choix fait dans le catalogue prime sur l’ancienne campagne de l’URL. */
+  explicitOffer?: boolean;
   quickRenewal?: boolean;
   offerId?: string;
   premium?: boolean;
@@ -159,7 +161,11 @@ function Registration(props: Props) {
         if (!active) return;
         const matching = orderSessions(rows, new Date(), offer).filter(row => {
           if (project?.kind === "mobility" && project.sector) return validMobilityDate(row, project.sector);
-          return !props.quickRenewal || project?.kind !== "renew" || validRenewalDate(row, category);
+          if (props.explicitOffer && project?.kind === "mobility") {
+            const sector = sessionProject(row)?.sector;
+            return !!sector && validMobilityDate(row, sector);
+          }
+          return !(props.quickRenewal || props.explicitOffer) || project?.kind !== "renew" || validRenewalDate(row, category);
         });
         setSessions(matching);
         setStatus("ready");
@@ -175,7 +181,7 @@ function Registration(props: Props) {
     return () => {
       active = false;
     };
-  }, [onDates, category, revision, offer, focusId, premium, props.quickRenewal, project?.kind, project?.sector]);
+  }, [onDates, category, revision, offer, focusId, premium, props.explicitOffer, props.quickRenewal, project?.kind, project?.sector]);
 
   function dates() {
     setStatus("loading");
@@ -255,6 +261,7 @@ function Registration(props: Props) {
             {request ? (
               <InquiryForm
                 request={request}
+                validateRenewal={props.explicitOffer && project?.kind === "renew"}
                 quickRenewal={props.quickRenewal && project?.kind === "renew"}
                 onDone={onClose}
                 onChangeChoice={request.type === "alert" && canChange ? changeCourse : dates}

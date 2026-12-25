@@ -51,7 +51,7 @@ export function showRentalDialog(project: Project | undefined, callback: boolean
   } else throw new Error("Choisissez le véhicule");
 }
 
-function mountDialog(trigger: HTMLElement, done: () => void, content: (close: () => void) => ReactNode) {
+export function mountDialog(trigger: HTMLElement, done: () => void, content: (close: () => void) => ReactNode) {
   if (!messages) {
     messages = createRoot(document.body.appendChild(document.createElement("div")));
     messages.render(<RenewalMessages />);

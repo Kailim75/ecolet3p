@@ -24,6 +24,12 @@ const corePages: SEOPageInfo[] = [
     internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr", "/contact"],
   },
   {
+    url: "/formations",
+    ...pages["/formations"],
+    hasSchema: ["CollectionPage", "ItemList", "BreadcrumbList"],
+    internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr", "/preparation-examen-en-ligne", "/contact"],
+  },
+  {
     url: "/formations/taxi",
     title: "Formation Taxi Paris 92 - Carte pro Taxi | dès 596€",
     description: "Formation Taxi agréée Préfecture à Montrouge (92), accessible Paris sud, Hauts-de-Seine et Val-de-Marne. Journée ou soirée, 990€ en 4x sans frais.",
