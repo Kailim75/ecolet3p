@@ -60,14 +60,14 @@ export default function InitialContent({ job, bridge = false, schedule, callBack
       : "Avec la formation en salle, vous pouvez revenir en cours après un échec à l’écrit sans repayer les cours. En cas d’échec à la conduite, l’école fournit le véhicule pour votre deuxième passage."],
     ["La formation donne-t-elle directement la carte ?", "Non. Vous préparez l’écrit et la conduite. Après la réussite de l’examen, vous devez encore effectuer votre demande de carte professionnelle."],
   ];
-  return <div className="vtc-renew ic-course">
+  return <div className={bridge ? "vtc-renew ic-course ic-bridge" : "vtc-renew ic-course"}>
     <main id="contenu" tabIndex={-1}>
       <Hero job={job} bridge={bridge} />
       <div className="vr-wrap">
         <section id="sessions" tabIndex={-1} aria-label={`Sessions de ${bridge ? "passerelle" : "formation initiale"} ${label}`}>
           {schedule ?? <div className="vr-book vr-status"><div><h2>Prochaines sessions</h2>
             <p>Demandez une place jusqu’à la veille de la formation, selon les disponibilités.</p></div>
-            <a className="vr-go" href="tel:+33188750555">Appeler pour les dates</a></div>}
+            <a className="vr-go" href="tel:+33188750555" data-contact="call" aria-label="Appeler pour les dates">Appeler pour les dates</a></div>}
         </section>
         <CourseTrust job={job} />
         {bridge ? <>

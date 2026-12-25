@@ -75,12 +75,13 @@ function contacts(parent: HTMLElement) {
       const button = document.createElement("button");
       button.type = "button";
       button.setAttribute("aria-label", link.getAttribute("aria-label")!);
+      button.className = link.className;
       button.append(...link.childNodes);
       button.onclick = () => notice("Essai privé. Aucun appel ni message envoyé.");
       link.replaceWith(button);
       return;
     }
-    link.className = "v6-contact";
+    link.classList.add("v6-contact");
     if (!call) link.href = "https://wa.me/33783787663?text=" + encodeURIComponent(message(project));
     link.addEventListener("click", () => {
       if (call) analytics.trackPhoneClick();
@@ -108,7 +109,7 @@ if (bridge) {
   document.querySelector('#en-ligne a[href="/contact"]')?.replaceWith(quote);
   const wide = matchMedia("(min-width: 768px)");
   const displayProgram = () => document.querySelectorAll<HTMLDetailsElement>("#programme details.ip-item")
-    .forEach(item => { item.open = wide.matches; });
+    .forEach(item => { if (item.open !== wide.matches) item.open = wide.matches; });
   displayProgram();
   wide.addEventListener("change", displayProgram);
 }
@@ -225,19 +226,30 @@ let lastRead = 0;
 async function read(background = false) {
   if (pending) return;
   pending = true;
-  if (!background) {
+  const request = fetchPublicSessions({ category });
+  const showLoading = () => {
     const loading = fragment("loading");
     contacts(loading);
     sessions.replaceChildren(loading);
-    updateDock();
-    fallback.textContent = "Les dates";
-    dock.querySelector(".vr-go")!.replaceWith(fallback);
+    if (lastRead) {
+      updateDock();
+      fallback.textContent = "Les dates";
+      dock.querySelector(".vr-go")!.replaceWith(fallback);
+    }
+  };
+  // La première carte HTML propose déjà le contact. Éviter de la remplacer
+  // deux fois en cas de réponse rapide. Une relance invalide les anciens choix.
+  let timer: number | undefined;
+  if (!background) {
+    if (bridge && !lastRead) timer = window.setTimeout(showLoading, 180);
+    else showLoading();
   }
   try {
-    showDates(await fetchPublicSessions({ category }));
+    showDates(await request);
   } catch {
     showDates([], true);
   } finally {
+    window.clearTimeout(timer);
     lastRead = Date.now();
     pending = false;
   }
