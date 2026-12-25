@@ -3,23 +3,19 @@ import "./course/renewalStart.css";
 import "./components/layout/HomeFooter.css";
 import "./components/preview52/fonts.css";
 import "./components/formations/Renewal.css";
-import { installMenu } from "./course/lightMenu";
-import { installConsent } from "./course/lightConsent";
+import { fragment, lightPage } from "./course/lightPage";
 import type { Request } from "./course/CourseDialog";
 import { period, renewalSchedule } from "./course/renewalSchedule";
 import { validRenewalDate } from "./components/formations/renewalDates";
 import { mobilitySchedule, validMobilityDate, mobilityCategory } from "./course/mobilitySchedule";
-import { activeProject, legacyMobilityLink, withCampaign } from "./components/formations/courseLinks";
-import { message } from "./components/preview52/contactMessage";
+import { activeProject, legacyMobilityLink } from "./components/formations/courseLinks";
 import { examDate, examSchedule } from "./course/examSchedule";
 import { available } from "./components/formations/catalogueOffer";
 import rates from "./data/tarifs.json";
 import "./components/formations/InitialFormation.css";
 import "./components/formations/InitialProgram.css";
 import { fetchPublicSessions, publicLocation, publicHours, spotsLeft } from "./lib/publicSessions";
-import { analytics, initGA, publicPagePath, syncAnalyticsConsent, trackPageView } from "./lib/analytics";
-import { COOKIE_CONSENT_EVENT } from "./lib/cookieConsent";
-import { isSitePreview, siteLeadMode } from "./lib/sitePreview";
+import { syncAnalyticsConsent } from "./lib/analytics";
 
 // En accès direct, le HTML est déjà complet. Brancher uniquement les commandes
 // et la liste vivante. Les formulaires React sont chargés à la demande.
@@ -38,21 +34,7 @@ const sector = mobility ? project.sector : undefined;
 const chooser = mobility && !sector;
 const category = mobility ? mobilityCategory : (bridge ? "passerelle-" : "continue-") + job;
 const sessions = document.getElementById("sessions")!;
-const root = document.getElementById("root")!;
-function fragment(name: string) {
-  const template = document.getElementById("course-" + name) as HTMLTemplateElement;
-  return document.importNode(template.content.firstElementChild!, true) as HTMLElement;
-}
-
-function notice(text: string, persistent = false) {
-  const hint = document.createElement("p");
-  hint.className = persistent ? "vr-network" : "vr-loading";
-  hint.role = "status";
-  hint.textContent = text;
-  root.append(hint);
-  if (!persistent) setTimeout(() => hint.remove(), 4000);
-  return hint;
-}
+const { root, dock, updateDock, notice, contacts } = lightPage(project);
 
 let busy = false;
 async function openForm(request: Request, trigger: HTMLElement) {
@@ -75,72 +57,28 @@ async function openForm(request: Request, trigger: HTMLElement) {
   }
 }
 
-function contacts(parent: HTMLElement) {
-  parent.querySelectorAll<HTMLAnchorElement>("[data-contact]").forEach(link => {
-    const call = link.dataset.contact === "call";
-    if (siteLeadMode() !== "live") {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.setAttribute("aria-label", link.getAttribute("aria-label")!);
-      button.className = link.className;
-      button.append(...link.childNodes);
-      button.onclick = () => notice("Essai privé. Aucun appel ni message envoyé.");
-      link.replaceWith(button);
-      return;
-    }
-    link.classList.add("v6-contact");
-    if (!call) link.href = "https://wa.me/33783787663?text=" + encodeURIComponent(message(project));
-    link.addEventListener("click", () => {
-      if (call) analytics.trackPhoneClick();
-      else analytics.trackCTAClick("Ouvrir WhatsApp", "V6");
-    });
-  });
-  if (location.search) parent.querySelectorAll<HTMLAnchorElement>('a[href^="/"]').forEach(link => {
-    const url = link.getAttribute("href")!;
-    if (!url.startsWith("//")) link.setAttribute("href", withCampaign(url, location.search));
-  });
-}
-
-const dock = fragment("dock");
 const fallback = dock.querySelector<HTMLAnchorElement>(".vr-go")!;
-const reminder = fragment("reminder");
-document.querySelector(".vr-contacts")!.append(reminder);
 if (document.getElementById("course-alma")) {
   const alma = fragment("alma");
   alma.onclick = () => void openForm("payment", alma);
-  document.querySelector('#tarifs a[href="/paiement"]')?.replaceWith(alma);
+  document.querySelector('#tarifs a[href^="/paiement"]')?.replaceWith(alma);
 }
 if (bridge) {
   const quote = fragment("quote");
   quote.onclick = () => void openForm("quote", quote);
-  document.querySelector('#en-ligne a[href="/contact"]')?.replaceWith(quote);
+  document.querySelector('#en-ligne a[href^="/contact"]')?.replaceWith(quote);
   const wide = matchMedia("(min-width: 768px)");
   const displayProgram = () => document.querySelectorAll<HTMLDetailsElement>("#programme details.ip-item")
     .forEach(item => { if (item.open !== wide.matches) item.open = wide.matches; });
   displayProgram();
   wide.addEventListener("change", displayProgram);
 }
-root.append(dock);
-contacts(root);
-installMenu();
-installConsent();
 root.addEventListener("click", event => {
   const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[aria-haspopup="dialog"]');
   if (!link || event.button || event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
   event.preventDefault();
   void openForm("callback", link.closest("#menu-mobile") ? document.querySelector<HTMLElement>('[aria-controls="menu-mobile"]')! : link);
 });
-
-let observer: IntersectionObserver | undefined;
-function updateDock(button?: HTMLElement) {
-  observer?.disconnect();
-  dock.classList.remove("vr-inview");
-  if (!button || !("IntersectionObserver" in window)) return;
-  observer = new IntersectionObserver(([entry]) => {
-    dock.classList.toggle("vr-inview", entry.intersectionRatio >= 0.99);
-  }, { rootMargin: "-78px 0px -70px", threshold: [0, 0.99, 1] });
-  observer.observe(button);
-}
 
 function showDates(rows: Awaited<ReturnType<typeof fetchPublicSessions>>, error = false) {
   const status = error ? "error" : "ready";
@@ -305,15 +243,3 @@ function network() {
 window.addEventListener("online", network);
 window.addEventListener("offline", network);
 if (!navigator.onLine) network();
-
-const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]') ?? document.createElement("meta");
-robots.name = "robots";
-robots.content = isSitePreview() ? "noindex,nofollow" : "index, follow";
-if (!robots.isConnected) document.head.append(robots);
-initGA();
-window.addEventListener(COOKIE_CONSENT_EVENT, () => {
-  if (syncAnalyticsConsent()) window.location.reload();
-});
-const viewPage = () => trackPageView(publicPagePath(location.pathname, location.search, location.hash), document.title);
-requestAnimationFrame(viewPage);
-window.addEventListener("hashchange", viewPage);

@@ -90,9 +90,24 @@
     "h1": "Renouveler sa carte professionnelle Taxi, VTC ou VMDTR : les démarches"
   },
   "/services/location-vehicule-examen": {
-    "title": "Location Véhicule Examen Taxi VTC | ECOLE T3P",
-    "description": "Location de véhicule d'examen Taxi ou VTC à Montrouge, réservée aux candidats libres : le véhicule est déjà inclus dans nos formations à 990 €.",
-    "h1": "Véhicule double commande pour l'examen Taxi ou VTC : candidats libres"
+    "title": "Location pour l’examen VTC, Taxi ou moto-taxi | École T3P",
+    "description": "Candidat libre en Île-de-France ? Choisissez votre véhicule pour l’examen VTC, Taxi ou moto-taxi avec 2 h de conduite et accompagnement sur place.",
+    "h1": "Un véhicule pour votre examen"
+  },
+  "/services/location-vehicule-examen/vtc": {
+    "title": "Location véhicule examen VTC à 189 € | École T3P",
+    "description": "Vous passez l’examen VTC en candidat libre ? Pour 189 €, profitez de 2 h de conduite et d’un véhicule le jour de l’épreuve. Indiquez votre date.",
+    "h1": "Louer une voiture pour l’examen VTC"
+  },
+  "/services/location-vehicule-examen/taxi": {
+    "title": "Location taxi pour l’examen à 249 € | École T3P",
+    "description": "À Paris et en banlieue, louez un taxi équipé pour 249 € avec 2 h de conduite et accompagnement à l’examen. Demandez la disponibilité pour votre date.",
+    "h1": "Louer un taxi équipé pour votre examen"
+  },
+  "/services/location-vehicule-examen/vmdtr": {
+    "title": "Location moto pour l’examen VMDTR à 299 € | École T3P",
+    "description": "Candidat libre à l’examen moto-taxi (VMDTR) en Île-de-France ? Pour 299 €, préparez-vous 2 h sur la moto et utilisez-la le jour de votre épreuve.",
+    "h1": "Louer une moto pour l’examen VMDTR"
   },
   "/formation-accessibilite-pmr": {
     "title": "Formation PMR 14h Montrouge (92) — 290€ | ECOLE T3P",

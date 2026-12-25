@@ -113,7 +113,7 @@ for (const test of [false, true]) {
   it.each(professions)("conserve le bon véhicule %s, le coût et la convocation en " + mode, async (job, label, price) => {
     if (test) vi.stubEnv("VITE_CRM_LEADS_MODE", "test");
     render(<MemoryRouter><LocationVehiculeExamen /></MemoryRouter>);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp("réservation.*" + job, "i") }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp("réservation.*" + job + ".*" + price + " €", "i") }));
     const dialog = within(screen.getByRole("dialog"));
     expect(screen.getByRole("dialog")).toHaveTextContent("Location candidat libre " + label + " · " + price + " €");
     change(/Date de l.examen/, "2026-12-21");

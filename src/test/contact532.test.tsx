@@ -23,7 +23,7 @@ vi.mock("@/components/ui/accordion", () => ({
   AccordionTrigger: () => null,
   AccordionContent: () => null,
 }));
-vi.mock("@/lib/sitePreview", () => ({ isSitePreview: services.preview }));
+vi.mock("@/lib/sitePreview", () => ({ isSitePreview: services.preview, siteLeadMode: () => services.preview() ? "simulate" : "live" }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { from: () => ({ insert: services.insert }), functions: { invoke: services.invoke } },
 }));
@@ -51,9 +51,19 @@ afterEach(() => {
 const quote = "/contact?projet=pratique-en-ligne#formulaire";
 
 it("conserve l’objet du devis depuis les pages en ligne et location", () => {
-  render(<MemoryRouter><PreparationExamenEnLigne /><LocationVehiculeExamen /></MemoryRouter>);
-  expect(screen.getByRole("link", { name: /Demander un devis pour la pratique/ })).toHaveAttribute("href", quote);
-  expect(screen.getByRole("link", { name: /demandez un devis à l’école/ })).toHaveAttribute("href", quote);
+  for (const page of [<PreparationExamenEnLigne key="en-ligne" />, <LocationVehiculeExamen key="location" />]) {
+    const { unmount } = render(<MemoryRouter>{page}</MemoryRouter>);
+    expect(screen.getByRole("link", { name: /Demander un devis pour la pratique/ })).toHaveAttribute("href", quote);
+    unmount();
+  }
+});
+
+it.each([["taxi", "Taxi"], ["vtc", "VTC"], ["vmdtr", "Moto-taxi"]])("reprend le métier %s dans le devis modifiable", (job, label) => {
+  render(<MemoryRouter initialEntries={["/contact?projet=pratique-en-ligne&metier=" + job + "&message=ignore"]}><Contact /></MemoryRouter>);
+  const message = screen.getByLabelText(/^Votre message/);
+  expect(message).toHaveValue("Examen " + label + " · Je souhaite un devis pour la conduite et le véhicule du premier passage.");
+  fireEvent.click(screen.getByRole("button", { name: "Changer de demande" }));
+  expect(message).toHaveValue("");
 });
 
 it("ignore les paramètres non prévus et autorise une correction sans perdre le nom", () => {

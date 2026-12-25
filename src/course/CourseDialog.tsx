@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import "@/index.css";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -28,6 +29,25 @@ export function showDialog(project: Project, request: Request, trigger: HTMLElem
   const amount = mobility?.price ?? price;
   const offer = almaOffers.find(o => o.id === offerId && o.amountCents === amount * 100);
   if (!offer && request === "payment") throw new Error("Tarif à confirmer");
+  mountDialog(trigger, done, close => (
+    request === "callback" ? <CallbackDialog trigger={trigger} project={project} onClose={close} /> :
+      request === "payment" && offer ? <AlmaCheckout product={{ offerId, formationTitle: offer.title, price: amount }} count={4} onClose={close} /> :
+        <StepPreRegistrationForm isOpen onClose={close} category={mobility?.category ?? category} offerId={mobility?.offerId}
+          formationTitle={mobility?.title ?? (bridge ? "Passerelle " + card : "Formation continue " + card)}
+          service={request === "quote" && bridge ? { type: "quote", job, kind: "bridge" } : undefined}
+          quickRenewal={kind === "renew"} initialAlert={request === "alert"} initialSession={typeof request === "object" ? request : undefined} />
+  ));
+}
+
+export function showRentalDialog(project: Project | undefined, callback: boolean, trigger: HTMLElement, done: () => void) {
+  if (callback) {
+    mountDialog(trigger, done, close => <CallbackDialog trigger={trigger} project={project} onClose={close} />);
+  } else if (project?.kind === "rental") {
+    mountDialog(trigger, done, close => <StepPreRegistrationForm isOpen onClose={close} service={{ type: "rental", job: project.job }} />);
+  } else throw new Error("Choisissez le véhicule");
+}
+
+function mountDialog(trigger: HTMLElement, done: () => void, content: (close: () => void) => ReactNode) {
   if (!messages) {
     messages = createRoot(document.body.appendChild(document.createElement("div")));
     messages.render(<RenewalMessages />);
@@ -42,12 +62,5 @@ export function showDialog(project: Project, request: Request, trigger: HTMLElem
     if (trigger.isConnected) trigger.focus({ preventScroll: true });
     else document.getElementById("sessions")?.focus({ preventScroll: true });
   };
-  root.render(<BrowserRouter>
-    {request === "callback" ? <CallbackDialog trigger={trigger} project={project} onClose={close} /> :
-      request === "payment" && offer ? <AlmaCheckout product={{ offerId, formationTitle: offer.title, price: amount }} count={4} onClose={close} /> :
-        <StepPreRegistrationForm isOpen onClose={close} category={mobility?.category ?? category} offerId={mobility?.offerId}
-          formationTitle={mobility?.title ?? (bridge ? "Passerelle " + card : "Formation continue " + card)}
-          service={request === "quote" && bridge ? { type: "quote", job, kind: "bridge" } : undefined}
-          quickRenewal={kind === "renew"} initialAlert={request === "alert"} initialSession={typeof request === "object" ? request : undefined} />}
-  </BrowserRouter>);
+  root.render(<BrowserRouter>{content(close)}</BrowserRouter>);
 }
