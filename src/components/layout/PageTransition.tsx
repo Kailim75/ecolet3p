@@ -21,7 +21,7 @@ const PageTransition = ({ children }: PageTransitionProps) => {
   const { pathname } = useLocation();
   const prefersReduced = useReducedMotion();
 
-  if (prefersReduced || renewalJob(pathname) || pathname.startsWith("/services/location-vehicule-examen")) return <>{children}</>;
+  if (prefersReduced || pathname === "/a-propos" || renewalJob(pathname) || pathname.startsWith("/services/location-vehicule-examen")) return <>{children}</>;
 
   return (
     <motion.div

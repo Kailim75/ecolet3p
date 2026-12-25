@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => ({
     sourcemap: false,
     manifest: true,
     rollupOptions: {
-      input: { index: path.resolve(__dirname, "index.html"), rental: path.resolve(__dirname, "src/rentalEntry.tsx"), renewal: path.resolve(__dirname, "src/renewalEntry.tsx"), initial: path.resolve(__dirname, "src/initialEntry.tsx") },
+      input: { index: path.resolve(__dirname, "index.html"), school: path.resolve(__dirname, "src/schoolEntry.tsx"), rental: path.resolve(__dirname, "src/rentalEntry.tsx"), renewal: path.resolve(__dirname, "src/renewalEntry.tsx"), initial: path.resolve(__dirname, "src/initialEntry.tsx") },
       output: {
         manualChunks(id) {
           // Ne pas entraîner Framer Motion dans chaque écran qui utilise JSX.

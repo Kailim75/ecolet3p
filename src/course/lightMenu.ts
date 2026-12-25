@@ -14,6 +14,7 @@ export function installMenu(): void {
   };
 
   let current: HTMLButtonElement | null = null;
+  let hovered: HTMLButtonElement | null = null;
   function showSubmenu(next: HTMLButtonElement | null) {
     if (next === current) return;
     for (const item of [current, next]) {
@@ -28,12 +29,16 @@ export function installMenu(): void {
   }
   for (const item of document.querySelectorAll<HTMLButtonElement>("header nav button[aria-expanded]")) {
     const group = item.parentElement!;
-    group.addEventListener("mouseenter", () => showSubmenu(item));
-    group.addEventListener("mouseleave", () => showSubmenu(null));
+    group.addEventListener("mouseenter", () => { hovered = item; showSubmenu(item); });
+    group.addEventListener("mouseleave", () => { hovered = null; showSubmenu(null); });
     group.addEventListener("focusout", event => {
       if (current === item && !(event.relatedTarget instanceof Node && group.contains(event.relatedTarget))) showSubmenu(null);
     });
-    item.addEventListener("click", () => showSubmenu(current === item ? null : item));
+    item.addEventListener("click", event => {
+      const firstClick = event.detail > 0 && hovered === item;
+      hovered = null;
+      showSubmenu(firstClick || current !== item ? item : null);
+    });
   }
 
   let previousOverflow = "";
