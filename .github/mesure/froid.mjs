@@ -7,7 +7,7 @@ import lighthouse from 'lighthouse';
 
 const root=path.resolve('dist');
 const category=process.argv[2];
-const routes=[["/","/formations/continue-vtc","/services/location-vehicule-examen/taxi"],["/contact","/formations/vmdtr","/passerelles/vtc"],["/formations","/formations/taxi","/passerelles/vmdtr"],["/a-propos","/formations/mobilite","/passerelles/taxi"],["/preparation-examen-en-ligne","/formations/mobilite/92"],["/passerelle-vtc-taxi","/formations/mobilite/75"],["/formations/vtc","/services/location-vehicule-examen"],["/formations/continue-taxi","/services/location-vehicule-examen/vtc"],["/formations/continue-vmdtr","/services/location-vehicule-examen/vmdtr"]][Number(category)];
+const routes=[["/","/blog/comment-devenir-chauffeur-taxi-2026"],["/politique-de-confidentialite","/formations/vtc/91"],["/formations/vitry-sur-seine","/formations/vmdtr/93"]][Number(category)];
 // Même lecture REST que la page, servie localement avec six dates de test.
 // Le planning de production ne reçoit aucune requête.
 const rows=['taxi','vtc','continue-vtc','passerelle-vmdtr','mobilite-taxi','continue-taxi'].map((type, i)=>{

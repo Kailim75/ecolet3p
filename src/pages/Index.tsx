@@ -32,7 +32,7 @@ export default function Index() {
         )}
       />
       <div className="v52-official-footer">
-        <Footer home />
+        <Footer home pilot />
       </div>
     </>
   );

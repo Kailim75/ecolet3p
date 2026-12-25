@@ -324,6 +324,7 @@ describe("V6.3 · parcours et tarifs de la vitrine", () => {
     vi.mocked(fetchPublicSessions).mockResolvedValue([renewal("taxi", 250)]);
     await act(async () => { render(<BrowserRouter><HelmetProvider><Index /></HelmetProvider></BrowserRouter>); });
     expect(screen.queryByRole("navigation", { name: "Accès rapides" })).toBeNull();
+    expect(document.body).not.toHaveTextContent(/2014|Qualiopi|1\s?190\s?€/i);
     expect(screen.getByRole("button", { name: "Trouver ma formation" })).toBeVisible();
     click("Voir les sessions");
     fireEvent.click(calendar().getByRole("button", { name: "Taxi" }));

@@ -1,4 +1,4 @@
-name: Accueil et 21 fiches · vérifier la racine du serveur local et les pages précédentes
+name: Accueil final · vérifier les six adresses du lot de la racine
 on:
   push:
     branches: [codex/controle-parcours-publics-20261225]
@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parcours: [0,1,2,3,4,5,6,7,8]
+        parcours: [0,1,2]
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
