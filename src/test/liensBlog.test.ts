@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, extname } from "node:path";
+import { bridgeInfo, initialInfo } from "@/data/initialCourses";
 import { blogArticlesMeta } from "@/data/blogArticlesMeta";
 
 /**
@@ -46,6 +47,16 @@ describe("liens internes vers le blog", () => {
             if (!slugs.has(slug)) fautes.push(`${fichier}:${i + 1} → /blog/${slug}`);
           }
         });
+    }
+    // Les fiches construisent leurs liens depuis le catalogue de chaque métier.
+    // Les contrôler aussi, même si le chemin complet n’est plus écrit en JSX.
+    for (const job of ["taxi", "vtc", "vmdtr"] as const) {
+      for (const fiche of [initialInfo(job), bridgeInfo(job)]) {
+        for (const [, slug] of fiche.articles) {
+          liens++;
+          if (!slugs.has(slug)) fautes.push(`${fiche.path} → /blog/${slug}`);
+        }
+      }
     }
     expect(liens).toBeGreaterThan(20);
     expect(fautes, `Liens vers des articles inexistants :\n${fautes.join("\n")}`).toEqual([]);

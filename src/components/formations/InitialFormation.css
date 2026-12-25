@@ -40,9 +40,10 @@
   .br-index .br-links a {justify-content:space-between;padding-inline:18px}
   .br-index .br-links a svg {display:block}
 }
-/* Sur petit écran, la hauteur du texte de la passerelle dépend du métier.
-   Calculer les blocs avant le défilement pour aligner les liens directs. */
+/* Garder le texte dans la page, mais différer la mise en page hors écran.
+   Une destination explicite exige les hauteurs réelles avant le défilement. */
 @media screen and (max-width:880px) {
-  .ic-course:has(#metiers) :is(.vr-columns,.vr-pair,.vr-end) {content-visibility:visible}
+  .ic-bridge .ip-program {content-visibility:auto;contain-intrinsic-block-size:auto 1550px}
+  .ic-bridge:has(:target) :is(.vr-columns,.vr-pair,.vr-end,.ip-program) {content-visibility:visible}
 }
-html:has(.ic-course #metiers):has(.ic-course :target) {scroll-behavior:auto}
+html:has(.ic-bridge :target) {scroll-behavior:auto}
