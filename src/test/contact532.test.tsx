@@ -8,7 +8,7 @@ import LocationVehiculeExamen from "@/pages/LocationVehiculeExamen";
 
 const services = vi.hoisted(() => ({
   preview: vi.fn(() => true),
-  insert: vi.fn(async () => ({ error: null })),
+  insert: vi.fn(async (): Promise<{ error: { code: string } | null }> => ({ error: null })),
   invoke: vi.fn(),
   tracking: vi.fn(),
 }));
@@ -31,7 +31,9 @@ vi.mock("@/lib/trackConversion", () => ({ trackLeadConversion: services.tracking
 vi.mock("@/lib/analytics", () => ({ analytics: { trackFormSubmission: vi.fn() } }));
 vi.mock("@/components/home/TrustBar", () => ({ default: () => null }));
 vi.mock("@/components/layout/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => children }));
-vi.mock("@/components/seo/DynamicSEOHead", () => ({ default: () => null }));
+vi.mock("@/components/seo/DynamicSEOHead", () => ({
+  default: () => null, useDynamicH1: (_path: string, title: string) => title,
+}));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 beforeEach(() => {
@@ -105,6 +107,55 @@ it.each([true, false])("devis du premier passage avec services simulés, aperçu
   fireEvent.click(screen.getByRole("button", { name: "Envoyer une autre demande" }));
   expect(screen.getByLabelText(/^Nom/)).toHaveValue("");
   expect(screen.getByRole("heading", { name: "Parlez-nous de votre projet" })).toBeVisible();
+});
+
+it("valide les coordonnées et le consentement avant tout envoi", async () => {
+  services.preview.mockReturnValue(false);
+  render(<MemoryRouter initialEntries={["/contact"]}><Contact /></MemoryRouter>);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Contacter l’École T3P");
+  const button = screen.getByRole("button", { name: "Envoyer ma demande" });
+  fireEvent.click(button);
+  expect(screen.getByLabelText(/^Nom/)).toHaveFocus();
+  expect(screen.getAllByRole("alert")).toHaveLength(5);
+  for (const [label, value] of [
+    [/^Nom/, "ESSAI"], [/^Prénom/, "Jean Pierre"], [/^Téléphone/, "012"], [/^Adresse e-mail/, "sans-arobase"],
+  ] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.click(button);
+  expect(screen.getByLabelText(/^Téléphone/)).toHaveFocus();
+  expect(screen.getAllByRole("alert")).toHaveLength(3);
+  fireEvent.change(screen.getByLabelText(/^Téléphone/), { target: { value: "0639980001" } });
+  fireEvent.change(screen.getByLabelText(/^Adresse e-mail/), { target: { value: "test@example.com" } });
+  fireEvent.click(button);
+  expect(screen.getByRole("checkbox")).toHaveFocus();
+  expect(services.insert).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(button);
+  expect(await screen.findByText("Demande envoyée avec succès")).toBeVisible();
+  expect(services.insert).toHaveBeenCalledWith(expect.objectContaining({ full_name: "Jean Pierre · ESSAI" }));
+  expect(services.tracking).toHaveBeenCalledOnce();
+});
+
+it("conserve le texte modifié et le même identifiant lors d’une reprise, sans convertir un doublon", async () => {
+  services.preview.mockReturnValue(false);
+  services.insert.mockRejectedValueOnce(new Error("Hors ligne")).mockResolvedValueOnce({ error: { code: "23505" } });
+  render(<MemoryRouter initialEntries={["/contact?projet=pratique-en-ligne&metier=vtc"]}><Contact /></MemoryRouter>);
+  for (const [label, value] of [
+    [/^Nom/, "ESSAI"], [/^Prénom/, "Camille"], [/^Téléphone/, "0639980001"],
+    [/^Adresse e-mail/, "camille@example.com"], [/^Votre message/, "Ma question"],
+  ] as const) fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  fireEvent.click(screen.getByRole("button", { name: "Changer de demande" }));
+  fireEvent.click(screen.getByRole("checkbox"));
+  const button = screen.getByRole("button", { name: "Envoyer ma demande" });
+  fireEvent.click(button);
+  expect(await screen.findByText(/Envoi impossible/)).toHaveFocus();
+  expect(screen.getByLabelText(/^Votre message/)).toHaveValue("Ma question");
+  expect(screen.getByLabelText(/^Téléphone/)).toHaveValue("0639980001");
+  fireEvent.click(button);
+  expect(await screen.findByText(/semble déjà enregistrée/)).toHaveFocus();
+  expect(services.insert).toHaveBeenCalledTimes(2);
+  expect(services.insert.mock.calls[0]).toEqual(services.insert.mock.calls[1]);
+  expect(services.invoke).not.toHaveBeenCalled();
+  expect(services.tracking).not.toHaveBeenCalled();
 });
 
 it("sépare les chiffres de l’école de l’espace examen individuel", () => {

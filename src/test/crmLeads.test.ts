@@ -22,6 +22,14 @@ describe("mapping", () => {
       formation_title: "Taxi", session_requested: "Être rappelé",
     } });
   });
+  it.each([["passerelle", "Passerelle"], ["mobilite-taxi", "Mobilité Taxi"]])(
+    "conserve les prénoms composés et le libellé de %s", (formation, title) => {
+      const row = { id: "c4", created_at: created, full_name: "Jean Pierre · de La Tour", formation };
+      expect(buildPayload("contact_requests", row)).toMatchObject({
+        payload: { first_name: "Jean Pierre", last_name: "de La Tour", formation_title: title },
+      });
+    },
+  );
   it("contact request splits name and leaves missing formation null", () => {
     const r = buildPayload("contact_requests", { id: "c1", created_at: created, full_name: "Jean De La Tour", email: "j@x.fr", phone: "07", formation: null, message: "Infos", status: "new" });
     expect("payload" in r && r.payload).toMatchObject({ first_name: "Jean", last_name: "De La Tour", formation_title: null, message: "Infos" });

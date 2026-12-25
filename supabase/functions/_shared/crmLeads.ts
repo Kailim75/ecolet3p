@@ -55,6 +55,8 @@ const FORMATION_LABELS: Record<string, string> = {
   "continue-vtc": "Formation continue VTC",
   "continue-taxi": "Formation continue Taxi",
   "continue-vmdtr": "Formation continue VMDTR",
+  passerelle: "Passerelle",
+  "mobilite-taxi": "Mobilité Taxi",
   "recup-points": "Récupération de points",
 };
 export const formationLabel = (v: unknown) => {
@@ -83,6 +85,9 @@ export function sessionLabel(session: Row | null | undefined): string | null {
 function splitName(full: unknown): [string | null, string | null] {
   const s = str(full);
   if (!s) return [null, null];
+  // Le contact conserve le prénom composé dans la colonne historique full_name.
+  const separator = s.indexOf(" · ");
+  if (separator > 0) return [s.slice(0, separator), s.slice(separator + 3)];
   const [first, ...rest] = s.split(/\s+/);
   return [first, rest.length ? rest.join(" ") : null];
 }
