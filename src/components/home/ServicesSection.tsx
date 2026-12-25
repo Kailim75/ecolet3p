@@ -3,6 +3,8 @@ import { motion, type Easing } from "framer-motion";
 import { ArrowRight, Car, Bike, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PrefetchLink from "@/components/ui/PrefetchLink";
+import { useLocation } from "react-router-dom";
+import { withCampaign } from "@/components/formations/courseLinks";
 import tarifs from "@/data/tarifs.json";
 
 const smoothEase: Easing = [0.22, 1, 0.36, 1];
@@ -11,7 +13,7 @@ const vehicleServices = [
   {
     id: "vtc",
     title: "Examen VTC",
-    price: "189",
+    price: tarifs.locationExamen.vtc,
     icon: Car,
     features: ["2h de conduite", "Véhicule conforme", "Mise à disposition jour J"],
   },
@@ -19,14 +21,14 @@ const vehicleServices = [
     id: "taxi",
     title: "Examen TAXI",
     subtitle: "75 & banlieue",
-    price: "249",
+    price: tarifs.locationExamen.taxi,
     icon: Car,
     features: ["2h de conduite", "Véhicule conforme", "Mise à disposition jour J"],
   },
   {
     id: "vmdtr",
     title: "Examen VMDTR",
-    price: "299",
+    price: tarifs.locationExamen.vmdtr,
     icon: Bike,
     features: ["2h de conduite", "Moto conforme", "Mise à disposition jour J"],
   },
@@ -43,6 +45,7 @@ const staggerItemVariants = {
 };
 
 const ServicesSection = () => {
+  const { search } = useLocation();
   return (
     <section className="section-padding bg-forest/5">
       <div className="container-custom">
@@ -108,8 +111,8 @@ const ServicesSection = () => {
 
                 {/* CTA */}
                 <Button asChild variant="outline" className="w-full">
-                  <PrefetchLink to="/services/location-vehicule-examen">
-                    Réserver
+                  <PrefetchLink to={withCampaign("/services/location-vehicule-examen/" + service.id, search)}>
+                    Voir la location
                   </PrefetchLink>
                 </Button>
               </motion.div>
@@ -140,7 +143,7 @@ const ServicesSection = () => {
           className="text-center mt-8"
         >
           <PrefetchLink 
-            to="/services/location-vehicule-examen" 
+            to={withCampaign("/services/location-vehicule-examen", search)}
             className="inline-flex items-center gap-2 text-forest font-semibold hover:text-gold text-sm uppercase link-underline"
           >
             En savoir plus sur la location <ArrowRight className="w-4 h-4" />

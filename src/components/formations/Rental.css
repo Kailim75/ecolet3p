@@ -1,0 +1,56 @@
+.rental .vr-hero .vr-intro {padding-bottom:99px}
+/* Le décalage de 72 px du bandeau est déjà défini sur html. */
+html:has(.rental) {scroll-behavior:auto}
+.rental.ic-course main [id],.rental.ic-course #tarifs {scroll-margin-top:22px}
+.rental:has(:target) :is(.vr-columns,.vr-pair,.vr-end) {content-visibility:visible}
+.rental .vr-hero figcaption {background:#08271de0;font-size:.78rem}
+.rental .vr-action .vr-go {padding-inline:12px;gap:7px}
+.rental .vr-action p {line-height:1.35}
+.rental .vr-time p {font-variant-numeric:normal}
+.rental .vr-hero .vr-proof + .vr-proof {margin-top:5px}
+.rental .vr-pair + #acces {border-top:1px solid var(--line)}
+.rental .rental-quick {display:flex;flex-wrap:wrap;gap:6px 20px}
+.rental-quick .vr-link {margin-top:4px;text-decoration:underline;text-underline-offset:4px}
+.rental .rental-steps {margin:0;list-style:none;padding:0;counter-reset:step}
+.rental-steps li {counter-increment:step;position:relative;padding-left:52px}
+.rental-steps li+li {margin-top:24px;padding-top:24px;border-top:1px solid #c8d6ca}
+.rental-steps li::before {content:counter(step,decimal-leading-zero);position:absolute;left:0;color:#44624e;font:700 1rem/1.35 Manrope,sans-serif}
+.rental main .rental-steps h3 {margin-top:0}
+.rental main .rental-steps p {margin-top:7px}
+.rental .br-links a {padding-inline:16px;gap:10px}
+.rental .br-links a svg {flex:none}
+.rental .vr-time,.rental .vr-action {min-width:0}
+@media(min-width:881px) and (max-width:1160px) {
+  .rental .br-links {display:grid;grid-template-columns:1fr}
+  .rental .br-links a {flex:1}
+  .rental .vr-book {grid-template-columns:1fr 1.15fr 1.2fr;gap:16px;padding:22px}
+  .rental .vr-action .vr-go {font-size:.94rem}
+}
+@media(max-width:880px) {
+  .rental .vr-hero .vr-intro {padding-bottom:6px}
+  .rental .vr-hero figcaption {display:block;bottom:30px;left:auto;right:5%;font-size:.7rem;padding:3px 7px}
+  .rental .vr-hero figure {height:clamp(128px,38vw,215px)}
+  .rental .vr-hero img {object-position:50% 37%}
+  .rental [data-vehicle="vtc"] img {object-position:50% 2%}
+  .rental [data-vehicle="vmdtr"] img {object-position:50% 12%}
+  .rental [data-vehicle="taxi"] img {object-position:50% 24%}
+  .rental .vr-book {min-height:0;gap:10px}
+  .rental .vr-date {display:block}
+  .rental .vr-date h2 {margin-bottom:0}
+  .rental .vr-time p {font-size:.93rem}
+  .rental .vr-time p+p {margin-top:3px!important}
+  .rental .vr-action p {text-wrap:balance}
+  .rental .vr-fee span {font-size:.96rem}
+  .rental .rental-steps li {padding-left:34px}
+  .rental .vr-nav {gap:0 12px}
+  .rental .vr-hero .vr-proof {margin-top:10px}
+}
+@media(max-width:370px),(max-width:880px) and (max-height:700px) {
+  .rental .vr-hero figure {height:clamp(104px,27vw,215px)}
+  .rental .vr-hero .vr-intro {padding-block:12px 0}
+  .rental .vr-action .vr-go {font-size:.93rem}
+  .rental .vr-time p {font-size:.86rem}
+  .rental .vr-fee {gap:10px}
+  .rental .vr-fee span {font-size:.87rem;padding-left:10px}
+  .rental .vr-book {gap:7px;padding:13px 15px}
+}

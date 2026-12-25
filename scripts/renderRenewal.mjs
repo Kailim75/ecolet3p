@@ -18,6 +18,22 @@ export async function renderCourse(path, initial) {
     esbuild: { jsx: 'automatic' },
   });
   try {
+    if (path.startsWith('/services/location-vehicule-examen')) {
+      const [{ default: Header }, { default: Content }, { rentalSchema }, { default: Contacts }] = await Promise.all([
+        vite.ssrLoadModule('/src/components/layout/Header.tsx'),
+        vite.ssrLoadModule('/src/components/formations/RentalContent.tsx'),
+        vite.ssrLoadModule('/src/data/rentals.ts'),
+        vite.ssrLoadModule('/src/course/ContactTemplates.tsx'),
+      ]);
+      const job = path.split('/')[3];
+      const project = job ? { job, kind: 'rental' } : undefined;
+      const markup = renderToString(h(StaticRouter, { location: path },
+        h("a", { className: "vr-skip", href: "#contenu" }, "Aller au contenu"),
+        h(Header), h(Content, { job }), h(Contacts, { project, rental: job, dockLabel: 'Choisir', target: '#vehicules' })));
+      if (markup.match(/<h1\b/g)?.length !== 1 || !markup.includes(job ? 'id="programme"' : 'id="vehicules"'))
+        throw new Error('Fiche location incomplète pour ' + path);
+      return { markup, schema: JSON.stringify(rentalSchema(job)).replace(/</g, '\\u003c') };
+    }
     const mobility = path.startsWith('/formations/mobilite');
     const sector = mobility ? path.split('/')[3] : undefined;
     const index = path === '/passerelle-vtc-taxi';

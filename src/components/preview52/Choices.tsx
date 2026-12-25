@@ -1,3 +1,4 @@
+import { withCampaign } from "@/components/formations/courseLinks";
 import { useState } from "react";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
@@ -143,7 +144,10 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
           {topic === "rental" && (
             <p>
               La location seule est réservée au candidat libre. Élève en formation avec examen ? Vérifiez
-              votre prise en charge avec l’école.
+              votre prise en charge avec l’école.{" "}
+              {job && <a className="v52-link" href={withCampaign("/services/location-vehicule-examen/" + job, window.location.search)}>
+                Voir la location {jobs[job]} · {rates.locationExamen[job]} €
+              </a>}
             </p>
           )}
           {(topic === "quote" || topic === "comparison") && (

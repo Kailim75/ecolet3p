@@ -62,7 +62,7 @@ const kindNames = {
 const formatNames = { day: "En journée", night: "Le soir", distance: "À distance", online: "En ligne" };
 const prices = {
   renew: { vtc: rates.continueVTC, taxi: rates.continueTaxi, vmdtr: rates.continueVMDTR },
-  rental: { vtc: 189, taxi: 249, vmdtr: 299 },
+  rental: rates.locationExamen,
 };
 
 function amount(p: Project) {
@@ -93,6 +93,19 @@ function labelFor(p: Project) {
 }
 
 const parisNow = () => parisTime(new Date()).replace(" ", "T");
+
+type RentalError = { field: "examDate" | "examTime" | "centre"; message: string };
+
+function rentalError(date: string, time: string, centre: string): RentalError | undefined {
+  // Relire l'heure à l'envoi, même si le formulaire est resté ouvert depuis la veille.
+  const now = parisNow();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < now.slice(0, 10))
+    return { field: "examDate", message: "Indiquez une date d’examen à venir." };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || date + "T" + time <= now)
+    return { field: "examTime", message: "Indiquez une heure de convocation à venir (heure de Paris)." };
+  if (!centre.trim())
+    return { field: "centre", message: "Indiquez le centre d’examen inscrit sur votre convocation." };
+}
 
 function readable(date: string, monthOnly = false) {
   return new Date(date + (monthOnly ? "-01" : "") + "T12:00Z").toLocaleDateString("fr-FR", {
@@ -839,6 +852,12 @@ function ContactRequest({
   const { sector, examDate, examTime, centre } = contact.values;
   const visit = type === "visit";
   const rental = type === "rental";
+  const [examError, setExamError] = useState<RentalError>();
+  const examErrorId = useId();
+  function examField(field: RentalError["field"]) {
+    const invalid = examError?.field === field;
+    return { name: field, "aria-invalid": invalid, "aria-describedby": invalid ? examErrorId : undefined };
+  }
   const withCall = offersCall.has(type) || advice;
   const slot = hasSlot && (withCall || visit) ? day + "T" + hour : "";
   const target = advice ? undefined : selection;
@@ -885,15 +904,21 @@ function ContactRequest({
       return "La formation aura déjà commencé. Changez de créneau ou demandez un conseil.";
     if (limit === "closed" && !registered)
       return "Confirmez votre dossier ou choisissez un conseil sans réservation.";
-    if (rental && (!centre.trim() || !examDate || !examTime || examDate + "T" + examTime <= now)) {
-      return "Précisez le centre, la date et l’heure à venir de votre examen.";
-    }
     return "";
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (locked.current || step !== "edit") return;
+    if (rental) {
+      const issue = rentalError(examDate, examTime, centre);
+      setExamError(issue);
+      if (issue) {
+        setProblem("");
+        screen.current?.querySelector<HTMLInputElement>(`input[name="${issue.field}"]`)?.focus();
+        return;
+      }
+    }
     const error = validation();
     setProblem(error);
     if (error || !contact.validate()) return;
@@ -1085,11 +1110,19 @@ function ContactRequest({
         noValidate
         onSubmit={submit}
         autoComplete="off"
-        onChange={() => setProblem("")}
+        onChange={() => {
+          setProblem("");
+          if (examError) setExamError(undefined);
+        }}
         aria-busy={pending}
       >
         <fieldset className="v52-flow" disabled={pending}>
-          <Nature booking={!advice && (type === "place" || type === "online" || rental || !!extra?.row)} />
+          {rental ? (
+            <p className="v52-nature" data-booking>
+              <strong>Demande de disponibilité</strong>
+              <span>Sans paiement ni réservation immédiate</span>
+            </p>
+          ) : <Nature booking={!advice && (type === "place" || type === "online" || !!extra?.row)} />}
           {summary}
           {cutoff && !reason && (
             <p className="v52-deadline">
@@ -1140,10 +1173,12 @@ function ContactRequest({
           )}
           {rental && (
             <>
+              <p className="v52-info">Recopiez les informations de votre convocation, à l’heure de Paris.</p>
               <div className="v52-inquiry-slots">
                 <label>
                   Date de l’examen
                   <input
+                    {...examField("examDate")}
                     type="date"
                     min={parisNow().slice(0, 10)}
                     value={examDate}
@@ -1154,6 +1189,7 @@ function ContactRequest({
                 <label>
                   Heure de convocation
                   <input
+                    {...examField("examTime")}
                     type="time"
                     value={examTime}
                     required
@@ -1164,6 +1200,7 @@ function ContactRequest({
               <label>
                 Centre d’examen
                 <input
+                  {...examField("centre")}
                   type="text"
                   maxLength={72}
                   value={centre}
@@ -1171,6 +1208,7 @@ function ContactRequest({
                   onChange={(e) => contact.update("centre", e.target.value)}
                 />
               </label>
+              {examError && <p id={examErrorId} role="alert">{examError.message}</p>}
             </>
           )}
           {withCall && (

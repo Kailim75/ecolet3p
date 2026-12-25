@@ -13,7 +13,6 @@ function routes() {
       project: { job: "vtc", kind: "initial", format: "online" },
       target: "campus",
     },
-    "/services/location-vehicule-examen": { project: { job: "vtc", kind: "rental" }, target: "services" },
     "/formations/formule-soiree": {
       project: { job: "vtc", kind: "initial", format: "night" },
       target: "planning",

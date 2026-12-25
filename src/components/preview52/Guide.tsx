@@ -1,3 +1,4 @@
+import { withCampaign } from "@/components/formations/courseLinks";
 import { useEffect, useRef, useState } from "react";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
@@ -171,8 +172,10 @@ function Result({ goal, who, choice, ...props }: Props & { goal: Goal; who: stri
       return (
         <>
           <p>
-            Préparez la date, l’heure et le centre indiqués sur votre convocation pour la location {jobs[job]}
-            .
+            Préparez la date, l’heure et le centre indiqués sur votre convocation pour la location {jobs[job]}.{" "}
+            <a className="v52-link" href={withCampaign("/services/location-vehicule-examen/" + job, window.location.search)}>
+              Voir les prestations · {rates.locationExamen[job]} €
+            </a>
           </p>
           <button type="button" className="v52-primary" onClick={() => onPick({ kind: "rental", job })}>
             Louer un véhicule
