@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { useLocation, useNavigationType } from "react-router-dom";
 import { PhoneCall } from "lucide-react";
 import Header from "@/components/layout/Header";
 import CallbackLink from "@/components/layout/CallbackLink";
@@ -19,6 +19,12 @@ const preview = () => void import("sonner").then(({ toast }) => toast.info("Essa
 
 export default function PreparationExamenEnLigne() {
   const { search, hash } = useLocation();
+  const navigation = useNavigationType();
+  // En venant du catalogue, ne pas conserver le défilement du tableau.
+  // Laisser le navigateur gérer le bouton Retour et les liens vers une section.
+  useLayoutEffect(() => {
+    if (navigation === "PUSH" && !hash) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [navigation, hash, search]);
   const title = useDynamicH1("/preparation-examen-en-ligne", onlineSeo.h1);
   const project = activeProject(onlinePath, search);
   const [inView, setInView] = useState(false);

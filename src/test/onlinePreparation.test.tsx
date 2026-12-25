@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import CataloguePrices from "@/components/formations/CataloguePrices";
 import Preparation from "@/pages/PreparationExamenEnLigne";
 import { activeProject } from "@/components/formations/courseLinks";
@@ -18,7 +18,24 @@ vi.mock("@/components/seo/DynamicSEOHead", () => ({
 const mount = (search = "") => render(<MemoryRouter initialEntries={[onlinePath + search]}><Preparation /></MemoryRouter>);
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   window.history.replaceState(null, "", "/");
+});
+
+it("revient en haut depuis le catalogue sans écraser les arrivées sur une section", () => {
+  const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
+  for (const hash of ["", "#tarifs"]) {
+    const view = render(<MemoryRouter initialEntries={["/formations"]}><Routes>
+      <Route path="/formations" element={<Link to={onlinePath + hash}>Initiale en ligne</Link>} />
+      <Route path={onlinePath} element={<Preparation />} />
+    </Routes></MemoryRouter>);
+    fireEvent.click(screen.getByText("Initiale en ligne"));
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(onlineSeo.h1);
+    if (!hash) expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+    else expect(scroll).not.toHaveBeenCalled();
+    view.unmount();
+    scroll.mockClear();
+  }
 });
 
 it("conserve uniquement la campagne depuis le catalogue de l’école", () => {
