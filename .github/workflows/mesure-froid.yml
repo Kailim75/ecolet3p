@@ -1,0 +1,36 @@
+name: Cinq premiers chargements mobiles par fiche Taxi, moto-taxi ou mobilité
+on:
+  push:
+    branches: [codex/controle-mobilite-taxi-20261225]
+permissions:
+  contents: read
+jobs:
+  controle:
+    strategy:
+      fail-fast: false
+      matrix:
+        metier: [taxi, vmdtr, '75', '92']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compiler la branche avec un planning fictif
+        env:
+          VITE_SUPABASE_URL: https://planning.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_planification_fictive
+        run: |
+          npm ci --no-fund --no-audit --legacy-peer-deps
+          npm run build
+      - name: Tester sur le serveur local, sans déployer
+        run: |
+          npm install --prefix .github/mesure --no-fund --no-audit --ignore-scripts lighthouse@13 puppeteer-core@24
+          google-chrome --version
+          export CHROME_PATH="$(command -v google-chrome)"
+          # Laisser se terminer les travaux de compilation et d’installation, sans ouvrir de navigateur.
+          sleep 20
+          node .github/mesure/froid.mjs "${{ matrix.metier }}"

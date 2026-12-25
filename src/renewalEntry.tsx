@@ -8,7 +8,8 @@ import { installConsent } from "./course/lightConsent";
 import type { Request } from "./course/CourseDialog";
 import { period, renewalSchedule } from "./course/renewalSchedule";
 import { validRenewalDate } from "./components/formations/renewalDates";
-import { activeProject, withCampaign } from "./components/formations/courseLinks";
+import { mobilitySchedule, validMobilityDate, mobilityCategory } from "./course/mobilitySchedule";
+import { activeProject, legacyMobilityLink, withCampaign } from "./components/formations/courseLinks";
 import { message } from "./components/preview52/contactMessage";
 import { examDate, examSchedule } from "./course/examSchedule";
 import { available } from "./components/formations/catalogueOffer";
@@ -23,14 +24,19 @@ import { isSitePreview, siteLeadMode } from "./lib/sitePreview";
 // En accès direct, le HTML est déjà complet. Brancher uniquement les commandes
 // et la liste vivante. Les formulaires React sont chargés à la demande.
 function currentCourse() {
+  const legacy = legacyMobilityLink(location.pathname, location.search, location.hash);
+  if (legacy) location.replace(legacy);
   const project = activeProject(location.pathname, location.pathname.startsWith("/passerelles/") ? location.search : "");
-  if (!project || (project.kind !== "renew" && project.kind !== "bridge")) throw new Error("Fiche sans métier");
+  if (!project || (project.kind !== "renew" && project.kind !== "bridge" && project.kind !== "mobility")) throw new Error("Fiche sans métier");
   return project;
 }
 const project = currentCourse();
 const { job } = project;
 const bridge = project.kind === "bridge";
-const category = (bridge ? "passerelle-" : "continue-") + job;
+const mobility = project.kind === "mobility";
+const sector = mobility ? project.sector : undefined;
+const chooser = mobility && !sector;
+const category = mobility ? mobilityCategory : (bridge ? "passerelle-" : "continue-") + job;
 const sessions = document.getElementById("sessions")!;
 const root = document.getElementById("root")!;
 function fragment(name: string) {
@@ -51,7 +57,8 @@ function notice(text: string, persistent = false) {
 let busy = false;
 async function openForm(request: Request, trigger: HTMLElement) {
   if (busy) return;
-  if (typeof request === "object" && (bridge ? !available(request) : !validRenewalDate(request, category) || !spotsLeft(request))) {
+  if (typeof request === "object" && (bridge ? !available(request)
+    : !spotsLeft(request) || !(sector ? validMobilityDate(request, sector) : validRenewalDate(request, category)))) {
     void read();
     return;
   }
@@ -136,8 +143,9 @@ function updateDock(button?: HTMLElement) {
 }
 
 function showDates(rows: Awaited<ReturnType<typeof fetchPublicSessions>>, error = false) {
+  const status = error ? "error" : "ready";
   const schedule = bridge ? examSchedule("bridge", job, rows, error)
-    : renewalSchedule(job, rows, error ? "error" : "ready");
+    : sector ? mobilitySchedule(sector, rows, status) : renewalSchedule(job, rows, status);
   const { sessions: dates, next, unavailable, action } = schedule;
   const reserved = "reserved" in schedule && schedule.reserved;
   const area = document.createElement("div");
@@ -224,7 +232,7 @@ function showDates(rows: Awaited<ReturnType<typeof fetchPublicSessions>>, error 
 let pending = false;
 let lastRead = 0;
 async function read(background = false) {
-  if (pending) return;
+  if (chooser || pending) return;
   pending = true;
   const request = fetchPublicSessions({ category });
   const showLoading = () => {
@@ -241,7 +249,7 @@ async function read(background = false) {
   // deux fois en cas de réponse rapide. Une relance invalide les anciens choix.
   let timer: number | undefined;
   if (!background) {
-    if (bridge && !lastRead) timer = window.setTimeout(showLoading, 180);
+    if ((bridge || mobility) && !lastRead) timer = window.setTimeout(showLoading, 180);
     else showLoading();
   }
   try {
@@ -255,7 +263,7 @@ async function read(background = false) {
   }
 }
 const firstRead = read();
-if (bridge && /^#(sessions|tarifs|programme|en-ligne|acces|questions)$/.test(location.hash)) {
+if ((bridge || mobility) && /^#(sessions|tarifs|programme|en-ligne|acces|questions|secteurs)$/.test(location.hash)) {
   // La hauteur change quand arrivent les polices et le planning. Aligner une
   // seule fois, sans déplacer un visiteur qui a déjà commencé à naviguer.
   const hash = location.hash;

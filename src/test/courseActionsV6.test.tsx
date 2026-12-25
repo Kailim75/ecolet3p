@@ -7,7 +7,7 @@ import FormationContinueVMDTR from "@/pages/FormationContinueVMDTR";
 import FormationContinueTaxi from "@/pages/FormationContinueTaxi";
 import { courseAvailability, type CourseAvailability } from "@/components/formations/catalogueOffer";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
-import MobilityRedirect from "@/components/formations/MobilityRedirect";
+import MobilityFormation from "@/components/formations/MobilityFormation";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import CourseActions from "@/components/formations/CourseActions";
@@ -46,22 +46,31 @@ const open: PublicSession = {
 const closed = { ...open, id: "janvier", start_date: "2027-01-11", end_date: "2027-01-22" };
 const full = { ...open, id: "complet", start_date: "2027-02-01", current_participants: 12 };
 
-it.each(["75", "92", ""])("ouvre le planning de mobilité Taxi pour le secteur %s et non la passerelle", (sector) => {
+it.each(["75", "92"])("ouvre la fiche mobilité Taxi %s avec la campagne de l’ancien lien", sector => {
   function Destination() {
-    const { search, hash } = useLocation();
-    return <output>{search + hash}</output>;
+    const { pathname, search, hash } = useLocation();
+    return <output>{pathname + search + hash}</output>;
   }
   render(
     <MemoryRouter initialEntries={["/formations/mobilite?utm_source=google&departement=" + sector + "&nom=test"]}>
       <Routes>
-        <Route path="/formations/mobilite" element={<MobilityRedirect />} />
-        <Route path="/" element={<Destination />} />
+        <Route path="/formations/mobilite" element={<MobilityFormation />} />
+        <Route path="/formations/mobilite/:zone" element={<Destination />} />
       </Routes>
     </MemoryRouter>,
   );
-  expect(screen.getByRole("status").textContent).toBe(
-    "?utm_source=google&objectif=mobilite&metier=taxi" + (sector ? "&departement=" + sector : "") + "#planning",
-  );
+  expect(screen.getByRole("status").textContent).toBe("/formations/mobilite/" + sector + "?utm_source=google#sessions");
+});
+
+it.each(["", "93"])("laisse le choix de zone pour un département absent ou non desservi (%s)", zone => {
+  render(<MemoryRouter initialEntries={["/formations/mobilite?nom=test&departement=" + zone + "&gclid=essai"]}>
+    <MobilityFormation />
+  </MemoryRouter>);
+  expect(document.querySelectorAll("#secteurs a")).toHaveLength(2);
+  for (const sector of ["75", "92"]) {
+    expect(document.querySelector(`#secteurs a[href="/formations/mobilite/${sector}?gclid=essai"]`)).toBeTruthy();
+  }
+  expect(document.querySelector("#sessions button")).toBeNull();
 });
 
 beforeEach(() => {

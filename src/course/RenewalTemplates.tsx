@@ -4,13 +4,16 @@ import { courseHome } from "@/components/formations/courseLinks";
 import type { Job } from "@/components/preview52/types";
 import rates from "@/data/tarifs.json";
 import { renewalInfo } from "@/data/renewals";
+import { mobilityInfo, type Sector } from "./mobilitySchedule";
 import { almaOffers } from "@/lib/almaValidation";
 
 // Ces fragments restent inertes jusqu'à leur utilisation. Les données du
 // planning ne sont jamais intégrées à la compilation de la page.
-export default function RenewalTemplates({ job, bridge = false }: { job: Job; bridge?: boolean }) {
+export default function RenewalTemplates({ job, bridge = false, mobility = false, sector }: { job: Job; bridge?: boolean; mobility?: boolean; sector?: Sector }) {
   const { category, price } = bridge ? { category: "passerelle-" + job, price: rates.passerelle } : renewalInfo(job);
-  const callback = courseHome("", { kind: bridge ? "bridge" : "renew", job }) + "#rappel";
+  const offerId = sector ? mobilityInfo(sector).offerId : category;
+  const amount = sector ? mobilityInfo(sector).price : price;
+  const callback = courseHome("", { kind: mobility ? "mobility" : bridge ? "bridge" : "renew", job, sector }) + "#rappel";
   const request = <button type="button" className="vr-go" aria-haspopup="dialog"><span>Demander une place</span><ArrowRight size={19} aria-hidden /></button>;
   const call = <a href="tel:+33188750555" aria-label="Appeler l’école au 01 88 75 05 55" data-contact="call"><Phone size={20} aria-hidden />01 88 75 05 55</a>;
   const reminder = <a className="vr-link" href={callback} aria-haspopup="dialog">Être rappelé</a>;
@@ -23,9 +26,11 @@ export default function RenewalTemplates({ job, bridge = false }: { job: Job; br
         <a className="vr-cb" href={callback} aria-haspopup="dialog"><PhoneCall size={19} aria-hidden />
           <span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span>
         </a>
-        <a href="#sessions" className="vr-go">Les dates</a>
+        <a href="#sessions" className="vr-go">{mobility && !sector ? "Choisir la zone" : "Les dates"}</a>
       </nav>
     </template>
+    <template id="course-reminder">{reminder}</template>
+    {(!mobility || sector) && <>
     <template id="course-date">
       <article className="vr-book">
         <div className="vr-date"><span className="vr-label">Session</span><h2 /><span className="vr-available" /></div>
@@ -48,8 +53,8 @@ export default function RenewalTemplates({ job, bridge = false }: { job: Job; br
       <template id="course-quote"><button className="vr-link" type="button">Demander un devis pour la pratique <ArrowRight size={16} aria-hidden /></button></template>
       <template id="course-registered"><div className="vr-contacts"><a href="#session-cma">Déjà inscrit à l’écrit ? Voir les dates</a>{reminder}</div></template>
     </>}
-    <template id="course-reminder">{reminder}</template>
-    {almaOffers.some(o => o.id === category && o.amountCents === price * 100) &&
+    {almaOffers.some(o => o.id === offerId && o.amountCents === amount * 100) &&
       <template id="course-alma"><button className="vr-link" type="button">Payer en 4 fois avec Alma <ArrowRight size={16} aria-hidden /></button></template>}
+    </>}
   </>;
 }

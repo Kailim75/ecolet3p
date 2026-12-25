@@ -528,7 +528,7 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
               <p className="calendar-family-title">{families[kind]}</p>
               {kind === "mobility" && !sessions.length && (
                 <p className="calendar-none">
-                  Paris · {rates.dureeMobilite75Heures} h ou Hauts-de-Seine · {rates.dureeMobilite92Heures} h · {rates.mobiliteGeographique} €
+                  Taxis parisiens (75) ou taxis communaux des Hauts-de-Seine (92) · {rates.mobiliteGeographique} €
                 </p>
               )}
               {!sessions.length && <p className="calendar-none">Aucune date publiée pour le moment.</p>}

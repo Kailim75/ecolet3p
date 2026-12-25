@@ -513,8 +513,7 @@ export default function Storefront({
             ) : landing?.kind === "mobility" ? (
               <div className="v6-rate">
                 <strong>{next ? publicPrice(next) : prices.mobiliteGeographique + " €"}</strong>
-                <span>{landing.sector ? (landing.sector === "75" ? prices.dureeMobilite75Heures : prices.dureeMobilite92Heures) + " h à Montrouge"
-                  : "Durée selon le département"}</span>
+                <span>En salle à Montrouge</span>
               </div>
             ) : landing?.kind === "rental" ? (
               <p>Véhicule pour candidat libre sur présentation de votre convocation.</p>

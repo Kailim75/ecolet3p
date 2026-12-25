@@ -987,7 +987,7 @@ function ContactRequest({
       : type === "revision"
         ? "Révisions sur T3P Campus"
         : project
-          ? labelFor(project)
+          ? project.kind === "mobility" ? "Mobilité Taxi" : labelFor(project)
           : extra?.title ?? "Parlons de votre projet";
   const SummaryIcon = visit
     ? MapPin
@@ -1025,7 +1025,7 @@ function ContactRequest({
           </span>
         )}
         {visit && <span>3 rue Corneille, 92120 Montrouge</span>}
-        {visit && project && <span>{labelFor(project)}</span>}
+        {visit && project && <span>{project.kind === "mobility" ? "Mobilité Taxi" : labelFor(project)}</span>}
         {type === "revision" && <span>{campus.prixAcces} € pour {campus.dureeAccesMois} mois, sans inscription à l’examen.</span>}
         {type === "quote" && !advice && <span>Conduite et véhicule pour le premier passage pratique</span>}
         {request.type === "retry" && (
