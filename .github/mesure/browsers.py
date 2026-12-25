@@ -92,7 +92,7 @@ def run(pw, engine, device):
         p.wait_for_function("() => !window.visualViewport || Math.abs(window.visualViewport.height - innerHeight) < 3",timeout=4500)
         p.wait_for_timeout(240)
         card_number.fill('075AB000123')
-        card_number.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+        # Le formulaire doit garder la carte visible sans recentrage par le test.
         p.wait_for_timeout(320)
         rect=card_number.evaluate("e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom,innerHeight,e===document.activeElement,document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e]}")
         print('CHAMP',label,rect,flush=True)

@@ -36,7 +36,7 @@ jobs:
           python -m playwright install --with-deps "${engines[${{ matrix.parcours }}]}"
           python .github/mesure/browsers.py "${{ matrix.parcours }}"
       - name: Vérifier le certificat public de Supabase sans envoyer de requête HTTP
-        if: matrix.parcours == 0
+        if: always() && matrix.parcours == 0
         run: |
           node <<'JS'
           const tls = require('node:tls')
