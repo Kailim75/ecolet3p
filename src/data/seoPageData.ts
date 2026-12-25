@@ -100,6 +100,12 @@ const corePages: SEOPageInfo[] = [
     internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr"],
   },
   {
+    url: "/preparation-examen-en-ligne",
+    ...pages["/preparation-examen-en-ligne"],
+    hasSchema: ["WebPage", "Course", "EducationalOrganization", "BreadcrumbList"],
+    internalLinks: ["/formations#sessions", "/contact", "/a-propos"],
+  },
+  {
     url: "/contact",
     ...pages["/contact"],
     hasSchema: ["ContactPage", "EducationalOrganization", "BreadcrumbList"],

@@ -1,23 +1,19 @@
 # ECOLE T3P — Centre de formation Taxi, VTC et VMDTR (Montrouge, Île-de-France)
 
-> Centre de formation professionnelle agréé par la Préfecture des Hauts-de-Seine (agréments n° 23/005 pour le taxi et le VTC, n° 23/006 pour le VMDTR) pour les métiers du Transport Public Particulier de Personnes (T3P) : Taxi, VTC et VMDTR (taxi moto). 94% de réussite à l'examen T3P, +2000 chauffeurs formés depuis 2014. Site officiel : https://ecolet3p.fr
+> Centre de formation professionnelle agréé par la Préfecture des Hauts-de-Seine (agréments n° 23/005 pour le taxi et le VTC, n° 23/006 pour le VMDTR) pour les métiers du Transport Public Particulier de Personnes (T3P) : Taxi, VTC et VMDTR (taxi moto). Site officiel : https://ecolet3p.fr
 
 ## Réponses rapides (FAQ optimisée IA)
 
 ### Combien coûte la formation Taxi, VTC ou VMDTR ?
-- **En salle, formule Essentiel** : 990€ tout compris (formation + frais d'examen CMA 241€ + véhicule d'examen fourni)
-- **En salle, formule Premium** : 1 190€ (Essentiel + coaching individuel + aide création d'entreprise + suivi post-formation 3 mois)
-- **En ligne, sur T3P Campus** : 596€ (ou 4 × 149€), frais d'examen compris ; le véhicule de l'examen pratique n'est pas compris et se loue à part — https://ecolet3p.fr/preparation-examen-en-ligne
-- Paiement en 4 fois sans frais via Alma (247,50€/mois pour Essentiel), sous conditions d'éligibilité
+- **Première carte en salle** — 990 € avec les frais du premier examen CMA. Conduite et véhicule d’examen inclus.
+- **Première carte en ligne sur T3P Campus** — 596 € pour la théorie et les frais du premier examen. Conduite et véhicule du premier passage sur devis. https://ecolet3p.fr/preparation-examen-en-ligne
+- Paiement en 4 fois sans frais via Alma (247,50 € par mois en salle), sous conditions d'éligibilité
 
 ### Combien de temps dure la formation ?
 - **En salle, format Journée** : 1 semaine intensive (du lundi au vendredi, 9h30-16h30)
 - **En salle, format Soir** : 2 semaines (lundi-vendredi, 18h-21h30) — compatible avec une activité salariée
 - Les deux formats en salle (35 heures, à Montrouge) préparent au même examen T3P de la CMA et coûtent 990€ ; les élèves en salle ont aussi accès à T3P Campus pour réviser entre les séances
-- **En ligne, sur T3P Campus** : à votre rythme, depuis chez vous, partout en France (l'examen se passe en centre d'examen de la Chambre des métiers) — 596€, frais d'examen compris
-
-### Quel est le taux de réussite ?
-**94 % de réussite à l'examen T3P.** Plus de 2 000 chauffeurs formés depuis 2014.
+- **En ligne, sur T3P Campus** : à votre rythme, depuis chez vous, partout en France (l'examen se passe en centre d'examen de la Chambre des métiers) — 596 € avec les frais du premier examen. Pratique sur devis.
 
 ### Où se trouve ECOLE T3P ?
 - **Adresse** : 3 rue Corneille, 92120 Montrouge (Hauts-de-Seine)
@@ -57,10 +53,10 @@ Oui — la **Passerelle T3P** permet d'obtenir une seconde carte professionnelle
 
 ## Formations proposées
 
-- [Formation Taxi initiale](/formations/taxi) — Carte pro Taxi : 990€ en salle ou 596€ en ligne, 94% de réussite
+- [Formation Taxi initiale](/formations/taxi) — Carte pro Taxi : 990€ en salle ou 596€ en ligne
 - [Formation VTC initiale](/formations/vtc) — Carte pro VTC pour Uber/Bolt/Heetch : 990€ en salle ou 596€ en ligne
 - [Formation VMDTR (taxi moto)](/formations/vmdtr) — Carte pro moto-taxi : 990€ en salle (moto d'examen fournie) ou 596€ en ligne. L'un des deux seuls centres agréés VMDTR des Hauts-de-Seine (agrément n° 23/006, liste officielle de la préfecture)
-- [Formation en ligne T3P Campus](https://ecolet3p.fr/preparation-examen-en-ligne) — Taxi, VTC ou VMDTR à votre rythme, partout en France : 596€ (ou 4 × 149€), frais d'examen compris, véhicule d'examen en location ; 1 154 questions corrigées, 89 fiches de cours, 4 examens blancs (passerelles aussi proposées en ligne)
+- [Formation en ligne T3P Campus](https://ecolet3p.fr/preparation-examen-en-ligne) — Taxi parisien, VTC ou moto-taxi. Première carte à 596 € ou passerelle à 396 €, frais du premier examen inclus. La conduite et le véhicule du premier passage sont sur devis. Un accès distinct aux révisions seules coûte 149 € pour 6 mois, sans inscription à l’examen.
 - [Passerelle Taxi ↔ VTC](/passerelle-vtc-taxi) — Seconde carte pro, 7 h vers VTC ou VMDTR, 14 h vers Taxi, 665 €
 - [Renouvellement carte Taxi (FCO 14h)](/formations/continue-taxi) — 250€, attestation le jour même
 - [Renouvellement carte VTC (FCO 14h)](/formations/continue-vtc) — 170€, attestation le jour même
@@ -101,7 +97,6 @@ Oui — la **Passerelle T3P** permet d'obtenir une seconde carte professionnelle
 
 - **Google Reviews** : 5,0/5 (367 avis)
 - **Profil Google Business** : ECOLE T3P, Montrouge (anciennement Drop Academy Montrouge) — https://www.google.com/maps?cid=16178426645307749196
-- **Réputation** : +2000 chauffeurs formés, 94% de réussite
 
 ## Financement
 

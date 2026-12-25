@@ -18,6 +18,21 @@ export async function renderCourse(path, initial) {
     esbuild: { jsx: 'automatic' },
   });
   try {
+    if (path === '/preparation-examen-en-ligne') {
+      const [{ default: Header }, { default: Content }, { onlineSchema }, { default: campus }, { default: Contacts }] = await Promise.all([
+        vite.ssrLoadModule('/src/components/layout/Header.tsx'),
+        vite.ssrLoadModule('/src/components/online/OnlineContent.tsx'),
+        vite.ssrLoadModule('/src/data/online.ts'),
+        vite.ssrLoadModule('/src/data/t3pCampus.json'),
+        vite.ssrLoadModule('/src/course/ContactTemplates.tsx'),
+      ]);
+      const markup = renderToString(h(StaticRouter, { location: path },
+        h("a", { className: "vr-skip", href: "#contenu" }, "Aller au contenu"),
+        h(Header), h(Content), h(Contacts, { dockLabel: 'Essai gratuit', target: campus.urlEssai })));
+      if (markup.match(/<h1\b/g)?.length !== 1 || !markup.includes(campus.urlEssai) || !markup.includes('data-quote') || !markup.includes('id="tarifs"'))
+        throw new Error('Préparation en ligne incomplète');
+      return { markup, schema: JSON.stringify(onlineSchema()).replace(/</g, '\\u003c') };
+    }
     if (path === '/contact') {
       const [{ default: Header }, { default: Content }, { contactSchema }, { default: Contacts }] = await Promise.all([
         vite.ssrLoadModule('/src/components/layout/Header.tsx'),

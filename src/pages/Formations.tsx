@@ -15,6 +15,7 @@ import { Link, useLocation } from "react-router-dom";
 import { withCampaign } from "@/components/formations/courseLinks";
 import { motion, useScroll, useTransform } from "framer-motion";
 import PreRegistrationForm from "@/components/formations/PreRegistrationForm";
+import { onlinePath } from "@/data/online";
 import CataloguePrices from "@/components/formations/CataloguePrices";
 import CatalogueCard from "@/components/formations/CatalogueCard";
 import PackCard from "@/components/formations/PackCard";
@@ -218,7 +219,7 @@ const Formations = () => {
               <p>
                 Si votre devis pour la conduite et le véhicule dépasse {tarifs.initiale - t3pCampus.prixFormationEnLigne} €,
                 la formation en salle à {tarifs.initiale} € revient moins cher.{" "}
-                <Link to="/preparation-examen-en-ligne" className="font-semibold text-forest underline">Comparer les formules</Link>
+                <Link to={withCampaign(onlinePath + "#tarifs", search)} className="font-semibold text-forest underline">Comparer les formules</Link>
               </p>
               <p>
                 Les frais du premier examen CMA sont inclus dans les formations initiales et les passerelles.

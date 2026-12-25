@@ -23,12 +23,10 @@
 
 ## À propos d'ECOLE T3P {#à-propos}
 
-**ECOLE T3P** est un centre de formation professionnelle **agréé par la Préfecture des Hauts-de-Seine** pour les métiers du Transport Public Particulier de Personnes. Fondé en 2014, nous avons formé des milliers de chauffeurs professionnels avec un **taux de réussite de 94%**.
+**ECOLE T3P** est un centre de formation professionnelle **agréé par la Préfecture des Hauts-de-Seine** pour les métiers du Transport Public Particulier de Personnes.
 
 ### Nos chiffres clés
-- **94%** de taux de réussite aux examens
 - **367** avis Google avec une note de **5,0/5**
-- **+10 ans** d'expérience dans la formation T3P
 - **70+** communes desservies en Île-de-France
 
 ### Notre engagement
@@ -48,7 +46,7 @@ ECOLE T3P propose une gamme complète de formations pour tous les métiers du tr
 | Taxi Initiale (en salle) | Journée ou soir, à Montrouge (35 h) | à partir de 990€ tout compris | Carte professionnelle Taxi |
 | VTC Initiale (en salle) | Journée ou soir, à Montrouge (35 h) | à partir de 990€ tout compris | Carte professionnelle VTC |
 | VMDTR (en salle) | Journée ou soir, à Montrouge (35 h) | à partir de 990€ tout compris | Carte professionnelle moto-taxi |
-| Taxi, VTC ou VMDTR ([en ligne, T3P Campus](https://ecolet3p.fr/preparation-examen-en-ligne)) | À votre rythme, depuis chez vous | 596€ (ou 4 × 149€), frais d'examen compris, véhicule d'examen en location | Carte professionnelle Taxi, VTC ou moto-taxi |
+| Taxi, VTC ou VMDTR ([en ligne, T3P Campus](https://ecolet3p.fr/preparation-examen-en-ligne)) | À votre rythme, depuis chez vous | 596 € avec les frais du premier examen, conduite et véhicule du premier passage sur devis | Carte professionnelle Taxi, VTC ou moto-taxi |
 | Mobilité (Passerelle) | 7 h (vers VTC/VMDTR) ou 14 h (vers Taxi) | 665€ tout compris | Passerelle Taxi ↔ VTC |
 | Renouvellement Taxi/VMDTR | 14h | 250€ | Maintien carte pro |
 | Continue VTC | 14h | 170€ | Renouvellement obligatoire |
@@ -71,8 +69,8 @@ La formation Taxi vous prépare à l'examen de la carte professionnelle de condu
 - **Connaissance du territoire** : géographie locale, itinéraires
 
 ### Tarif
-- **En salle : à partir de 990€** — Essentiel (990€) ou Premium (1 190€), frais d'examen CMA de 241€ inclus, véhicule d'examen fourni
-- **En ligne, sur T3P Campus : 596€** (ou 4 × 149€), frais d'examen compris ; véhicule de l'examen pratique en location
+- **En salle** — 990 € avec les frais du premier examen CMA. Conduite et véhicule d’examen inclus.
+- **En ligne sur T3P Campus** — 596 € ou 4 × 149 € sous réserve d’acceptation par Alma. Frais du premier examen inclus. Conduite et véhicule du premier passage sur devis.
 
 ### Formats disponibles
 - **En salle, format journée** : 1 semaine intensive (9h30-16h30)
@@ -107,8 +105,8 @@ La formation VTC (Voiture de Transport avec Chauffeur) vous prépare à devenir 
 - **Connaissance du territoire** : Paris et Île-de-France
 
 ### Tarif
-- **En salle : à partir de 990€** — Essentiel (990€) ou Premium (1 190€), frais d'examen CMA de 241€ inclus, véhicule d'examen fourni
-- **En ligne, sur T3P Campus : 596€** (ou 4 × 149€), frais d'examen compris ; véhicule de l'examen pratique en location
+- **En salle** — 990 € avec les frais du premier examen CMA. Conduite et véhicule d’examen inclus.
+- **En ligne sur T3P Campus** — 596 € ou 4 × 149 € sous réserve d’acceptation par Alma. Frais du premier examen inclus. Conduite et véhicule du premier passage sur devis.
 
 ### Formats disponibles
 - **En salle, format journée** : 1 semaine intensive
@@ -140,8 +138,8 @@ La formation VMDTR (Véhicule Motorisé à Deux ou Trois Roues) vous permet de d
 - **Gestion d'activité** : tarification, planning
 
 ### Tarif
-- **En salle : à partir de 990€** — Essentiel (990€) ou Premium (1 190€), frais d'examen CMA de 241€ inclus, moto d'examen fournie
-- **En ligne, sur T3P Campus : 596€** (ou 4 × 149€), frais d'examen compris ; moto de l'examen pratique en location
+- **En salle** — 990 € avec les frais du premier examen CMA. Conduite et véhicule d’examen inclus.
+- **En ligne sur T3P Campus** — 596 € ou 4 × 149 € sous réserve d’acceptation par Alma. Frais du premier examen inclus. Conduite et véhicule du premier passage sur devis.
 
 ### Formats disponibles
 - **En salle, format journée** : 1 semaine intensive
@@ -224,7 +222,6 @@ Stage de sensibilisation à la sécurité routière pour récupérer jusqu'à **
 ## Pourquoi choisir ECOLE T3P {#pourquoi-nous-choisir}
 
 ### 1. Excellence pédagogique
-- **94% de taux de réussite** aux examens officiels
 - Formateurs professionnels expérimentés
 - Méthodes pédagogiques éprouvées
 
@@ -260,7 +257,7 @@ La carte professionnelle T3P (Transport Public Particulier de Personnes) est un 
 Pour les formations initiales Taxi, VTC et VMDTR :
 - **En salle, journée** : 1 semaine intensive (35 h, 990€ tout compris)
 - **En salle, soir** : 2 semaines (35 h, 990€ tout compris)
-- **En ligne, sur T3P Campus** : à votre rythme (596€, frais d'examen compris, véhicule d'examen en location)
+- **En ligne, sur T3P Campus** : à votre rythme (596 €, frais du premier examen compris, conduite et véhicule du premier passage sur devis)
 - Passerelle : 7 h vers VTC ou VMDTR, 14 h vers Taxi
 
 ### Quelles sont les options de financement ?
@@ -268,9 +265,6 @@ Nous proposons :
 - Paiement en 4 fois sans frais avec Alma, sous conditions d'éligibilité
 - Échelonnement personnalisé selon votre situation
 - Pas de CPF ni d'aides publiques : tarifs accessibles et transparents
-
-### Quel est le taux de réussite ?
-Notre taux de réussite est de **94%** aux examens officiels, grâce à notre méthodologie pédagogique et notre accompagnement personnalisé.
 
 ### Comment se déroule l'inscription ?
 L'inscription se fait en 3 étapes :
