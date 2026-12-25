@@ -37,6 +37,8 @@ jobs:
         run: |
           google-chrome --version
           export CHROME_PATH="$(command -v google-chrome)"
+          # Comme pour la recette globale, préparer uniquement Chrome, sans ouvrir de page.
+          cat /opt/google/chrome/{chrome,icudtl.dat,resources.pak} >/dev/null
           if [ "$(nproc)" -ge 4 ]; then
             printf '%s\n' '#!/bin/sh' 'exec taskset -c "1-$(( $(getconf _NPROCESSORS_ONLN) - 1 ))" /usr/bin/google-chrome "$@"' > "$RUNNER_TEMP/chrome-isole"
             chmod +x "$RUNNER_TEMP/chrome-isole"

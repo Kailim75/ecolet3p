@@ -1,20 +1,39 @@
+// Le chargement natif différé peut anticiper plusieurs écrans sur mobile.
+// Réserver le cadre puis afficher la miniature juste avant son entrée à l’écran.
+export function loadFilmPoster(link: HTMLAnchorElement) {
+  function load() {
+    if (link.querySelector("img")) return;
+    const image = new Image();
+    image.alt = "";
+    image.decoding = "async";
+    image.src = link.dataset.poster!;
+    link.prepend(image);
+  }
+  if (typeof IntersectionObserver === "undefined") return load();
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    load();
+  }, { rootMargin: "320px 0px" });
+  observer.observe(link);
+  return () => observer.disconnect();
+}
+
 // Même lecteur pour la page statique et la navigation React. Le lien MP4
 // fonctionne sans JavaScript et le navigateur ne reçoit aucune source avant le clic.
 export function playClassFilm(event: MouseEvent, link: HTMLAnchorElement) {
   if (event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
   if (link.hidden) return;
-  const poster = link.querySelector("img")!;
   const status = link.parentElement!.querySelector<HTMLElement>('[role="status"]')!;
   const video = document.createElement("video");
   video.controls = true;
   video.playsInline = true;
   video.muted = true;
   video.tabIndex = 0;
-  video.setAttribute("aria-label", link.getAttribute("aria-label") ?? poster.alt);
-  video.poster = poster.src;
-  video.width = Number(poster.getAttribute("width"));
-  video.height = Number(poster.getAttribute("height"));
+  video.setAttribute("aria-label", link.getAttribute("aria-label")!);
+  video.poster = link.dataset.poster!;
+  video.style.aspectRatio = link.style.aspectRatio;
   status.textContent = "";
   link.hidden = true;
   link.after(video);

@@ -145,6 +145,7 @@ if(!opts.includes('--serve')){
         Object.assign(row,{score:Math.round(100*score),fcpMs:Math.round(val('first-contentful-paint')),lcpMs:Math.round(val('largest-contentful-paint')),
           tbtMs:Math.round(val('total-blocking-time')),cls:+val('cumulative-layout-shift')?.toFixed(4),bytes:totalBytes,
           media:requests.filter(u=>/\.(?:mp4|webm)$/i.test(u.pathname)).length});
+        row.posters=requests.filter(u=>u.pathname.startsWith('/videos/')&&u.pathname.endsWith('.webp')).length;
         if(row.media!==0)errors.push('media');
         if(errors.length)row.errors=errors;
         if(lhr.runWarnings.length)row.warnings=lhr.runWarnings;
