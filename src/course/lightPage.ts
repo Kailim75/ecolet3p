@@ -54,6 +54,7 @@ export function lightPage(project?: Project) {
       });
     });
     if (location.search) parent.querySelectorAll<HTMLAnchorElement>('a[href^="/"]').forEach(link => {
+      if (link.closest(".contact-page #formulaire")) return; // Géré par le formulaire React.
       const url = link.getAttribute("href")!;
       if (!url.startsWith("//")) link.setAttribute("href", withCampaign(url, location.search));
     });

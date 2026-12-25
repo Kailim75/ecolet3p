@@ -39,8 +39,8 @@ export function showDialog(project: Project, request: Request, trigger: HTMLElem
   ));
 }
 
-export function showSchoolDialog(visit: boolean, trigger: HTMLElement, done: () => void) {
-  mountDialog(trigger, done, close => <CallbackDialog trigger={trigger} visit={visit} onClose={close} />);
+export function showSchoolDialog(visit: boolean, trigger: HTMLElement, done: () => void, project?: Project) {
+  mountDialog(trigger, done, close => <CallbackDialog trigger={trigger} project={visit ? undefined : project} visit={visit} onClose={close} />);
 }
 
 export function showRentalDialog(project: Project | undefined, callback: boolean, trigger: HTMLElement, done: () => void) {

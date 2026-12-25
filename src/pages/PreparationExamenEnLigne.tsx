@@ -2,7 +2,8 @@ import { ExamSupport } from "@/components/formations/SchoolCommitments";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
 import SeoH1Text from "@/components/seo/SeoH1Text";
 import Layout from "@/components/layout/Layout";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { withCampaign } from "@/components/formations/courseLinks";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { ArrowRight, BookOpen, Building2, CheckCircle2, ListChecks, MonitorSmartphone, Timer } from "lucide-react";
 import tarifs from "@/data/tarifs.json";
@@ -20,6 +21,7 @@ const fmt = (n: number) => n.toLocaleString("fr-FR");
  * du présentiel de src/data/tarifs.json : rien n'est écrit en dur.
  */
 const PreparationExamenEnLigne = () => {
+  const { search } = useLocation();
   const contenus = [
     { icon: ListChecks, titre: `${fmt(t3pCampus.questions)} questions corrigées`, texte: "Des QCM au format de l'examen, annales comprises. Chaque réponse est corrigée avec sa fiche de cours." },
     { icon: BookOpen, titre: `${t3pCampus.fiches} fiches de cours`, texte: "L'essentiel à retenir, des cas pratiques, les pièges de l'examen, épreuve par épreuve." },
@@ -161,7 +163,7 @@ const PreparationExamenEnLigne = () => {
                 Le tarif de location réservé aux candidats libres ne s’applique pas.
               </p>
               <div className="flex flex-col items-start gap-4">
-                <Link to="/contact?projet=pratique-en-ligne#formulaire" className="inline-flex min-h-11 items-center rounded-xl bg-forest px-4 py-2 font-semibold text-white hover:underline">
+                <Link to={withCampaign("/contact?projet=pratique-en-ligne#formulaire", search)} className="inline-flex min-h-11 items-center rounded-xl bg-forest px-4 py-2 font-semibold text-white hover:underline">
                   Demander un devis pour la pratique
                 </Link>
                 <a href={t3pCampus.url} className="inline-flex items-center gap-2 font-semibold text-primary hover:underline">

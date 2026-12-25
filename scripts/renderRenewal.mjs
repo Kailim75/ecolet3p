@@ -18,6 +18,20 @@ export async function renderCourse(path, initial) {
     esbuild: { jsx: 'automatic' },
   });
   try {
+    if (path === '/contact') {
+      const [{ default: Header }, { default: Content }, { contactSchema }, { default: Contacts }] = await Promise.all([
+        vite.ssrLoadModule('/src/components/layout/Header.tsx'),
+        vite.ssrLoadModule('/src/components/contact/ContactContent.tsx'),
+        vite.ssrLoadModule('/src/data/contact.ts'),
+        vite.ssrLoadModule('/src/course/ContactTemplates.tsx'),
+      ]);
+      const markup = renderToString(h(StaticRouter, { location: path },
+        h("a", { className: "vr-skip", href: "#contenu" }, "Aller au contenu"),
+        h(Header), h(Content), h(Contacts, { dockLabel: 'Écrire', target: '#formulaire' })));
+      if (markup.match(/<h1\b/g)?.length !== 1 || !markup.includes('id="formulaire"') || !markup.includes('id="consent"'))
+        throw new Error('Page de contact incomplète');
+      return { markup, schema: JSON.stringify(contactSchema()).replace(/</g, '\\u003c') };
+    }
     if (path === '/a-propos') {
       const [{ default: Header }, { default: Content }, { schoolSchema }, { default: Contacts }] = await Promise.all([
         vite.ssrLoadModule('/src/components/layout/Header.tsx'),

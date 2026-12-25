@@ -11,7 +11,8 @@ import {
   Moon, Calendar
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { withCampaign } from "@/components/formations/courseLinks";
 import { motion, useScroll, useTransform } from "framer-motion";
 import PreRegistrationForm from "@/components/formations/PreRegistrationForm";
 import CataloguePrices from "@/components/formations/CataloguePrices";
@@ -50,6 +51,7 @@ const staggerContainer = {
 };
 
 const Formations = () => {
+  const { search } = useLocation();
   const [preRegOpen, setPreRegOpen] = useState(false);
   const [offerId, setOfferId] = useState<string>();
   const [preRegTitle, setPreRegTitle] = useState("");
@@ -211,7 +213,7 @@ const Formations = () => {
               <p>
                 En ligne, les {t3pCampus.prixFormationEnLigne} € comprennent la théorie et les frais du premier examen.
                 La conduite et le véhicule pour le premier passage sont en supplément, sur devis.{" "}
-                <Link to="/contact?projet=pratique-en-ligne#formulaire" className="font-semibold text-forest underline">Demander le devis pratique</Link>
+                <Link to={withCampaign("/contact?projet=pratique-en-ligne#formulaire", search)} className="font-semibold text-forest underline">Demander le devis pratique</Link>
               </p>
               <p>
                 Si votre devis pour la conduite et le véhicule dépasse {tarifs.initiale - t3pCampus.prixFormationEnLigne} €,

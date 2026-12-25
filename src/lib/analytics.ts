@@ -185,6 +185,18 @@ const PRIVATE_PARAMS = ["token", "code", "access_token", "refresh_token"];
 export const publicPagePath = (pathname: string, search = "", hash = ""): string => {
   const params = new URLSearchParams(search);
   PRIVATE_PARAMS.forEach((name) => params.delete(name));
+  if (/^\/contact\/?$/.test(pathname)) {
+    // Une ancienne URL de contact peut contenir des champs libres. Seuls
+    // les paramètres de campagne et les choix du catalogue sont utiles.
+    for (const [name, value] of Array.from(params.entries())) {
+      const campaign = /^(utm_(source|medium|campaign|id|content|term)|gclid)$/.test(name) && /^[a-zA-Z0-9._~ -]{1,180}$/.test(value);
+      const project = name === "projet" && /^(taxi|vtc|vmdtr|continue|passerelle|mobilite-taxi|recup-points|pratique-en-ligne)$/.test(value);
+      const job = name === "metier" && /^(taxi|vtc|vmdtr)$/.test(value);
+      const goal = name === "objectif" && /^(premiere-carte|renouvellement|passerelle|mobilite|location)$/.test(value);
+      if (!campaign && !project && !job && !goal) params.delete(name);
+    }
+    if (!/^#(formulaire|acces|joindre|contenu)$/.test(hash)) hash = "";
+  }
   const query = params.toString();
   const fragment = /[=&]/.test(hash) ? "" : hash;
   return `${pathname}${query ? `?${query}` : ""}${fragment}`;
