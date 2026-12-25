@@ -44,7 +44,7 @@ jobs:
             printf '%s\n' '#!/bin/sh' 'exec taskset -c "1-$(( $(getconf _NPROCESSORS_ONLN) - 1 ))" /usr/bin/google-chrome "$@"' > "$RUNNER_TEMP/chrome-isole"
             chmod +x "$RUNNER_TEMP/chrome-isole"
             export CHROME_PATH="$RUNNER_TEMP/chrome-isole"
-            taskset -pc 0 $
+            taskset -pc 0 "$BASHPID"
           fi
           # Laisser se terminer les travaux de compilation et d’installation, sans ouvrir de navigateur.
           sleep 20
