@@ -50,15 +50,16 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
   // Le premier clic après survol confirme l’ouverture au lieu de la refermer.
   const hovered = useRef<string | null>(null);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
-  const location = useLocation();
-  const { pathname, search } = location;
+  const { pathname, search, hash, key } = useLocation();
 
+  // Les fiches initiales peuvent recréer l’objet location au premier clic
+  // sans changer de page. Garder le menu ouvert tant que l’URL reste la même.
   useEffect(() => {
     setIsMenuOpen(false);
     setMoreOpen(false);
     setOpenSubmenu(null);
     hovered.current = null;
-  }, [location]);
+  }, [pathname, search, hash, key]);
 
   useEffect(() => {
     if (!isMenuOpen) return;
