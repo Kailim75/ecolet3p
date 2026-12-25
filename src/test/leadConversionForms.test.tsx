@@ -501,7 +501,7 @@ describe("successful saved requests only", () => {
         fireEvent.click(send);
         fireEvent.submit(send.closest("form")!);
       }
-      expect(mocks.insert).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       expect(mocks.track).not.toHaveBeenCalled();
       resolveInsert({ error: null });
       if (failure === "notification") {

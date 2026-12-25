@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { COOKIE_CONSENT_KEY } from "@/lib/cookieConsent";
 import InquiryForm, { leadMode, trackInquiryOpen } from "./InquiryForm";
@@ -109,7 +109,7 @@ it.each([
     const open = { event: "cta_click", event_category: "CTA", event_label: label };
     const saved = { event: "form_submit", event_category: "Forms", event_label: label };
     fireEvent.click(screen.getByRole("button", { name: "Être rappelé" }));
-    expect(insert).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(insert).toHaveBeenCalledTimes(1));
     expect(window.gtag).not.toHaveBeenCalled();
     expect(window.dataLayer).toEqual(analytics ? [] : [open]);
     expect(insert.mock.calls[0][0]).toMatchObject({

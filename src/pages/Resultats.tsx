@@ -1,7 +1,6 @@
 import { isSitePreview } from "@/lib/sitePreview";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
 import {
   CheckCircle2, XCircle, Download, Loader2, Search, ShieldCheck, ArrowRight, CalendarDays, Phone, AlertTriangle, FileText,
   MapPin, Clock, IdCard, Mail,
@@ -204,9 +203,9 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
                 </Button>
               )}
               <Button asChild size="lg" variant="outline">
-                <Link to="/contact">
+                <a href="/contact">
                   Être rappelé pour me réinscrire <ArrowRight className="w-4 h-4 ml-2" />
-                </Link>
+                </a>
               </Button>
             </div>
           </div>
@@ -288,14 +287,14 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
         ) : (
           <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
             <Button asChild size="lg">
-              <Link to="/calendrier-examens">
+              <a href="/calendrier-examens">
                 <CalendarDays className="w-4 h-4 mr-2" /> Voir la prochaine session
-              </Link>
+              </a>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link to="/contact">
+              <a href="/contact">
                 Être rappelé pour me réinscrire <ArrowRight className="w-4 h-4 ml-2" />
-              </Link>
+              </a>
             </Button>
             {r.attestationUrl && (
               <Button asChild size="lg" variant="ghost">
@@ -398,7 +397,7 @@ const revoke = async (sessionToken: string) => {
   }
 };
 
-const Resultats = () => {
+export function ResultsPanel() {
   const [demo] = useState(() => isSitePreview() ? createDemo() : null);
   const [dossier, setDossier] = useState("");
   const [birth, setBirth] = useState("");
@@ -543,23 +542,7 @@ const Resultats = () => {
   const message = messages[state.status];
 
   return (
-    <Layout>
-      <Helmet>
-        <title>Mes résultats d'examen | ECOLE T3P</title>
-        <meta name="description" content="Consultez votre résultat d'admissibilité à l'examen taxi, VTC ou VMDTR et téléchargez votre attestation." />
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
-
-      <section
-        className="pt-[120px] pb-16 md:pt-[136px] lg:pt-[144px] min-h-[70vh]"
-        style={{ background: "linear-gradient(135deg, #FBF8EE 0%, #EEF5F0 100%)" }}
-      >
-        <div className="container mx-auto px-4 max-w-3xl">
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground text-center">Mes résultats d'examen</h1>
-          <p className="text-center text-muted-foreground mt-3">
-            Épreuves d'admissibilité taxi, VTC et VMDTR passées avec l'ECOLE T3P.
-          </p>
-
+    <div className="pt-results">
           {demo && (
             <section aria-label="Simulation de résultats" className="mt-5 rounded-2xl bg-[#123a2c] px-5 py-4 text-white">
               <h2 className="font-bold text-[#f4d28a]">Aperçu · Dossier fictif</h2>
@@ -677,6 +660,30 @@ const Resultats = () => {
               <Phone className="w-4 h-4" aria-hidden /> 01 88 75 05 55
             </a>
           </p>
+    </div>
+  );
+}
+
+const Resultats = () => {
+  return (
+    <Layout>
+      <Helmet>
+        <title>Mes résultats d'examen | ECOLE T3P</title>
+        <meta name="description" content="Consultez votre résultat d'admissibilité à l'examen taxi, VTC ou VMDTR et téléchargez votre attestation." />
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
+
+      <section
+        className="pt-[120px] pb-16 md:pt-[136px] lg:pt-[144px] min-h-[70vh]"
+        style={{ background: "linear-gradient(135deg, #FBF8EE 0%, #EEF5F0 100%)" }}
+      >
+        <div className="container mx-auto px-4 max-w-3xl">
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground text-center">Mes résultats d'examen</h1>
+          <p className="text-center text-muted-foreground mt-3">
+            Épreuves d'admissibilité taxi, VTC et VMDTR passées avec l'ECOLE T3P.
+          </p>
+
+          <ResultsPanel />
         </div>
       </section>
     </Layout>

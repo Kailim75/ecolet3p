@@ -467,10 +467,10 @@ it("relie le métier comparé au calendrier et ne propose aucune date VTC à un 
 
 it("montre le cours, les avis datés et les résultats avant la démonstration Campus", async () => {
   await visit();
-  expect(screen.getByAltText(/Cours de préparation/)).toHaveAttribute(
-    "src",
-    "/images/hero-formation-session.jpg",
-  );
+  const photo = screen.getByAltText(/Cours de préparation/);
+  expect(photo).toHaveAttribute("src", "/images/hero-formation-session-1200.webp");
+  expect(photo).toHaveAttribute("srcset", "/images/hero-formation-session-768.webp 768w, /images/hero-formation-session-1200.webp 1200w");
+  expect(photo).toHaveAttribute("sizes", "(max-width: 880px) 100vw, 46vw");
   fireEvent.click(screen.getByRole("button", { name: "Photo suivante" }));
   expect(screen.getByAltText(/Un formateur explique/)).toBeVisible();
   expect(document.getElementById("avis")).toHaveTextContent(/Note relevée en/);

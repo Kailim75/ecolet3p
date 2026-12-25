@@ -73,13 +73,14 @@ export function lightPage(project?: Project) {
 
   const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]') ?? document.createElement("meta");
   robots.name = "robots";
-  robots.content = isSitePreview() ? "noindex,nofollow" : "index, follow";
+  robots.content = isSitePreview() || root.hasAttribute("data-noindex") ? "noindex,nofollow" : "index, follow";
   if (!robots.isConnected) document.head.append(robots);
-  initGA();
+  const sensitive = /^\/(?:unsubscribe|resultats|ma-carte-professionnelle)\/?$/.test(location.pathname);
+  if (!sensitive) initGA();
   window.addEventListener(COOKIE_CONSENT_EVENT, () => {
-    if (syncAnalyticsConsent()) window.location.reload();
+    if (!sensitive && syncAnalyticsConsent()) window.location.reload();
   });
-  const viewPage = () => trackPageView(publicPagePath(location.pathname, location.search, location.hash), document.title);
+  const viewPage = () => !sensitive && trackPageView(publicPagePath(location.pathname, location.search, location.hash), document.title);
   requestAnimationFrame(viewPage);
   window.addEventListener("hashchange", viewPage);
 

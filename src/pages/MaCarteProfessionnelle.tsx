@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link, useSearchParams } from "react-router-dom";
+import { campaign, withCampaign } from "@/components/formations/courseLinks";
+import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowDown, Camera, Car, Check, CheckCircle2, Clock, ExternalLink, FileText, HeartPulse, Home, IdCard,
@@ -84,7 +85,7 @@ const Segmented = <T extends string,>({ label, value, options, onChange, dark = 
   </div>
 );
 
-const MaCarteProfessionnelle = () => {
+export function CardChecklist({ embedded = false }: { embedded?: boolean }) {
   const [params, setParams] = useSearchParams();
   const metier: Metier = params.get("metier") === "taxi" ? "taxi" : "vtc";
   const [saved, setSaved] = useState<Saved>(load);
@@ -111,18 +112,13 @@ const MaCarteProfessionnelle = () => {
   });
 
   return (
-    <Layout>
-      <Helmet>
-        <title>Ma carte professionnelle, étape par étape | ECOLE T3P</title>
-        <meta name="description" content="Examen réussi : les documents à préparer et la démarche en ligne pour demander votre carte professionnelle VTC ou taxi." />
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
-
-      <section className="bg-[#123a2c] pb-24 pt-[120px] text-white md:pt-[144px]">
+    <>
+      <section className={embedded ? "bg-[#123a2c] px-1 pb-20 pt-7 text-white" : "bg-[#123a2c] pb-24 pt-[120px] text-white md:pt-[144px]"}>
         <div className="container mx-auto grid max-w-5xl gap-10 px-4 md:grid-cols-[1fr_320px] md:items-end">
           <div>
             <p className="flex items-center gap-2 font-semibold text-[#f4d28a]"><PartyPopper className="h-5 w-5" aria-hidden /> Examen réussi, bravo !</p>
-            <h1 className="mt-3 text-4xl font-bold leading-tight text-white md:text-5xl">Demandez votre carte professionnelle</h1>
+            {embedded ? <h2 className="mt-2 text-2xl font-bold text-white">Préparer ma demande</h2> :
+              <h1 className="mt-3 text-4xl font-bold leading-tight text-white md:text-5xl">Demandez votre carte professionnelle</h1>}
             <p className="mt-4 max-w-xl text-lg text-white/85">Trois étapes, à faire sur votre téléphone ou votre ordinateur. Suivez-les dans l'ordre.</p>
           </div>
           <div>
@@ -132,7 +128,11 @@ const MaCarteProfessionnelle = () => {
               label="Votre examen"
               value={metier}
               options={[{ value: "vtc", label: "VTC" }, { value: "taxi", label: "Taxi" }]}
-              onChange={(value) => setParams({ metier: value }, { replace: true })}
+              onChange={(value) => {
+                const next = new URLSearchParams(campaign(params.toString()));
+                next.set("metier", value);
+                setParams(next, { replace: true });
+              }}
             />
           </div>
         </div>
@@ -200,7 +200,7 @@ const MaCarteProfessionnelle = () => {
                         </span>
                       </button>
                       {piece.link && (
-                        <Link to={piece.link.to} className="mx-4 mb-3 inline-flex min-h-11 items-center font-semibold text-[#123a2c] underline underline-offset-4">{piece.link.label}</Link>
+                        <a href={withCampaign(piece.link.to, params.toString())} className="mx-4 mb-3 inline-flex min-h-11 items-center font-semibold text-[#123a2c] underline underline-offset-4">{piece.link.label}</a>
                       )}
                     </motion.li>
                   );
@@ -294,6 +294,20 @@ const MaCarteProfessionnelle = () => {
           </section>
         </div>
       </div>
+    </>
+  );
+}
+
+const MaCarteProfessionnelle = () => {
+  return (
+    <Layout>
+      <Helmet>
+        <title>Ma carte professionnelle, étape par étape | ECOLE T3P</title>
+        <meta name="description" content="Examen réussi : les documents à préparer et la démarche en ligne pour demander votre carte professionnelle VTC ou taxi." />
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
+
+     <CardChecklist />
     </Layout>
   );
 };

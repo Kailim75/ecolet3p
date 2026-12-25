@@ -53,7 +53,7 @@ it("annonce les dix soirées et garde le métier dans chaque lien du soir", () =
   expect(screen.getByText(/Après les cours, les épreuves sur convocation/)).toBeVisible();
   expect(screen.queryByText(/Semaine 2 — Préparation & Examen/)).toBeNull();
   for (const [label, job] of [["VTC", "vtc"], ["Taxi", "taxi"], ["Moto-taxi", "vmdtr"]]) {
-    const link = screen.getByRole("link", { name: label }) as HTMLAnchorElement;
+    const link = screen.getByRole("link", { name: `${label} 990 €` }) as HTMLAnchorElement;
     expect(planningProject(new URL(link.href))).toEqual({ job, format: "night", kind: "initial" });
   }
 });
