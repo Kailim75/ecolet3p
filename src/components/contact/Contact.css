@@ -10,6 +10,9 @@ html:has(.contact-page) {scroll-behavior:auto}
 .contact-page #joindre .vr-time svg {margin-top:0}
 .contact-page .vr-end {border-top:none}
 .contact-page #formulaire {padding-block:clamp(44px,5vw,76px)}
+.contact-page #formulaire:focus-visible:has(.ct-intent) {outline:none}
+.contact-page #formulaire:focus-visible .ct-intent {position:relative}
+.contact-page #formulaire:focus-visible .ct-intent::before {content:"";position:absolute;inset:0 auto 0 -12px;width:3px;background:#946617;border-radius:4px}
 .contact-page fieldset {min-inline-size:0;margin:0;padding:0;border:0}
 .ct-columns {display:grid;grid-template-columns:37% 1fr;gap:7%;align-items:start}
 .contact-page .ct-intent h2 {margin-top:16px;text-wrap:balance;max-width:18ch}

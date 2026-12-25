@@ -5,6 +5,7 @@ import Header from "@/components/layout/Header";
 import CallbackLink from "@/components/layout/CallbackLink";
 import ContactLink from "@/components/preview52/ContactLink";
 import ContactContent from "@/components/contact/ContactContent";
+import { bindContactPage } from "@/components/contact/contactPage";
 import ContactForm from "@/components/contact/ContactForm";
 import { saveContact } from "@/components/contact/saveContact";
 import { activeProject } from "@/components/formations/courseLinks";
@@ -27,14 +28,7 @@ export default function Contact() {
   const title = useDynamicH1("/contact", seo.h1);
   const project = activeProject(path, search);
   const [writing, setWriting] = useState(false);
-  useEffect(() => {
-    const target = document.querySelector("#formulaire");
-    if (!target || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setWriting(entry.isIntersecting),
-      { rootMargin: "-100px 0px -160px" });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, []);
+  useEffect(() => bindContactPage(setWriting), []);
   useEffect(() => {
     if (!/^#(formulaire|acces|joindre|contenu)$/.test(hash)) return;
     const controller = new AbortController();

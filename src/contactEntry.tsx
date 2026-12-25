@@ -6,6 +6,7 @@ import "./components/formations/Renewal.css";
 import "./components/formations/InitialFormation.css";
 import "./components/contact/Contact.css";
 import { hydrateRoot } from "react-dom/client";
+import { bindContactPage } from "./components/contact/contactPage";
 import ContactForm from "./components/contact/ContactForm";
 import { activeProject, courseHome } from "./components/formations/courseLinks";
 import { lightPage } from "./course/lightPage";
@@ -28,11 +29,7 @@ function start() {
     const { saveContact } = await import("./components/contact/saveContact");
     return saveContact(...args);
   }} />);
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(([entry]) => dock.classList.toggle("vr-inview", entry.isIntersecting),
-      { rootMargin: "-100px 0px -160px" });
-    observer.observe(region);
-  }
+  bindContactPage(visible => dock.classList.toggle("vr-inview", visible));
   let busy = false;
   root.addEventListener("click", async event => {
     const target = event.target instanceof Element && event.target.closest<HTMLElement>('[aria-haspopup="dialog"]');

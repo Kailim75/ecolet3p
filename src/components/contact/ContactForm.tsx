@@ -192,7 +192,7 @@ export default function ContactForm({ search = "", save, onError, prerender = fa
           </fieldset>}
         </div>
         <div className="ct-fields">
-          <p className="ct-intro">{preview ? "Essai sans envoi. Utilisez des données fictives. * Obligatoire." : "Les champs marqués d’un * sont obligatoires."}</p>
+          <p className="ct-intro">{preview ? "Essai sans envoi. Coordonnées fictives uniquement." : "Les champs marqués d’un * sont obligatoires."}</p>
           {fields.map(([name, label, completion, type, placeholder, max]) => <div key={name}>
             <label htmlFor={name}>{label} *</label>
             <input id={name} type={type} name={name} maxLength={max} autoComplete={preview || !ready ? "off" : completion}
@@ -214,7 +214,7 @@ export default function ContactForm({ search = "", save, onError, prerender = fa
             <div className="ct-consent">
               <input id="consent" name="consent" type="checkbox" required onChange={() => clear("consent")}
                 aria-invalid={Boolean(errors.consent)} aria-describedby={errors.consent ? "consent-error" : undefined} />
-              <label htmlFor="consent">J’accepte que l’École T3P utilise mes coordonnées pour traiter ma demande et me recontacter. *</label>
+              <label htmlFor="consent">J’accepte que l’École T3P utilise mes coordonnées pour traiter ma demande et me recontacter.&nbsp;*</label>
             </div>
             {errors.consent && <p id="consent-error" role="alert">{errors.consent}</p>}
           </div>
