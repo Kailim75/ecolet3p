@@ -47,3 +47,18 @@ La vérification porte sur des appareils simulés et des données de démonstrat
 - Planning complet, vide ou indisponible, nouvelle tentative, clôture CMA, disparition de la dernière place, refus des cookies, échec d’enregistrement puis reprise et double clic. Les réponses aux demandes sont simulées en mémoire. Aucun contact extérieur, aucun paiement, aucune inscription réelle.
 - Sans JavaScript, la fiche dédiée affiche le métier, les prix, le programme, l’examen et le téléphone. Les dates, les formulaires et les places nécessitent JavaScript. Les dimensions 320, 360, 390, 412, 768 et 1 440 pixels sont couvertes par le contrôle des liens vers le programme.
 - Avant une mise en ligne future, vérifier que l’hébergeur sert bien le HTML propre à chaque adresse, que la configuration du planning public est présente et que les liens utilisent les adresses dédiées. Aucune mise en ligne ne fait partie de ce lot.
+
+## Premier chargement mobile du 25 décembre 2026
+
+Sur la base de #47, les fiches reportent la mise en page des sections hors écran en conservant la position des ancres. Les formats de dates et de prix sont créés à la demande. Quand le planning répond vite, il remplace la carte de contact en une seule fois. Une actualisation invalide tout ancien choix avant de proposer une nouvelle date.
+
+| Passerelle | Premier essai #47 | Cinq essais consécutifs, dans l’ordre | Blocage au premier essai | Affichage principal maximal |
+|---|---:|---|---:|---:|
+| Taxi | 83 | 99 · 100 · 100 · 100 · 100 | 99 ms | 1,51 s |
+| Moto-taxi | 87 | 100 · 100 · 100 · 100 · 100 | 9 ms | 1,43 s |
+
+[Journal des dix mesures](https://github.com/Kailim75/ecolet3p/actions/runs/51793866551). Lighthouse 13.9.1 mobile, sur fichiers compilés servis localement avec compression gzip. Un ordinateur virtuel par fiche. Chaque essai ouvre un nouveau Chrome, profil et cache vierges. La première navigation est comptée, sans visite préalable. Le contrôle automatique exige la photo, le titre, le planning de démonstration avec huit places et le bouton de demande. Accessibilité Lighthouse 100/100 sur les dix ouvertures. Les conditions réseau du site public et du planning réel ne sont pas mesurées.
+
+108 contrôles Chromium sur les liens directs, la navigation, le formulaire, le focus et l’historique à 320, 390 et 1 440 pixels. Contrôle du planning lent, vide, complet et de la reprise après erreur. L’audit des liens vérifie désormais les articles issus des catalogues des formations initiales et passerelles, en plus des liens écrits dans les composants.
+
+Brouillon uniquement. Aucune fusion ni publication.

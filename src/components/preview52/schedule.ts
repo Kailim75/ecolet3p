@@ -17,7 +17,7 @@ export const exams = [
   { written: "2027-11-16", cutoff: "2027-10-15" },
 ];
 
-const clock = new Intl.DateTimeFormat("sv-SE", {
+const createClock = () => new Intl.DateTimeFormat("sv-SE", {
   timeZone: "Europe/Paris",
   year: "numeric",
   month: "2-digit",
@@ -26,7 +26,8 @@ const clock = new Intl.DateTimeFormat("sv-SE", {
   minute: "2-digit",
   hourCycle: "h23",
 });
-export const parisTime = (date: Date) => clock.format(date);
+let clock: Intl.DateTimeFormat;
+export const parisTime = (date: Date) => (clock ??= createClock()).format(date);
 
 export const needsExam = (project: Project) => project.kind === "initial" || project.kind === "bridge";
 

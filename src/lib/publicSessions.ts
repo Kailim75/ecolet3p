@@ -37,10 +37,12 @@ export const spotsLeft = (session: PublicSession) => {
   const { max_participants: capacity, current_participants: taken } = session;
   return Number.isInteger(capacity) && Number.isInteger(taken) && taken >= 0 ? Math.max(0, capacity - taken) : 0;
 };
-const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
+let euros: Intl.NumberFormat;
 export function publicPrice(session: PublicSession): string {
   const price = session.price_override ?? session.formations.price;
-  return price != null && Number.isFinite(price) && price >= 0 ? euros.format(price) : "Tarif sur demande";
+  if (price == null || !Number.isFinite(price) || price < 0) return "Tarif sur demande";
+  euros ??= new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: 0 });
+  return euros.format(price);
 }
 
 // Le CRM peut modifier les conditions pendant la saisie des coordonnées.
