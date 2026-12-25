@@ -7,7 +7,7 @@ import lighthouse from 'lighthouse';
 
 const root=path.resolve('dist');
 const category=process.argv[2];
-const routes=[["/","/politique-de-confidentialite","/formations/vitry-sur-seine","/blog/comment-devenir-chauffeur-taxi-2026","/formations/vtc/91","/formations/vmdtr/93"],["/formations/renouvellement","/formations/bagneux","/formations/le-kremlin-bicetre","/blog/formation-vmdtr-2026-devenir-conducteur-moto-taxi","/formations/vtc/92","/formations/vmdtr/94"],["/stage-recuperation-points","/formations/malakoff","/formations/arcueil","/blog/qu-est-ce-que-le-t3p","/formations/vtc/93","/formations/vmdtr/95"],["/renouvellement-carte-professionnelle","/formations/vanves","/formations/cachan","/blog/prix-formation-taxi-2026","/formations/vtc/94","/cgv"],["/formation-accessibilite-pmr","/formations/chatillon","/formations/fontenay-aux-roses","/blog/quel-statut-juridique-chauffeur-vtc-taxi-2026","/formations/vtc/95","/reglement-interieur"],["/accompagnement-gestion-activite","/formations/issy-les-moulineaux","/formations/meudon","/blog/maitrise-numerique-ia-chauffeur-vtc-taxi","/formations/taxi/75","/nos-chiffres"],["/aide-administrative-creation-entreprise","/formations/clamart","/formations/paris-13","/blog/anglais-chauffeur-vtc-taxi-clientele-internationale","/formations/taxi/77","/guide-formation/pdf"],["/formations/anglais-professionnel","/formations/antony","/formations/paris-15","/blog/renouvellement-carte-professionnelle-vtc-taxi-2026","/formations/taxi/78","/resultats"],["/formations/formule-soiree","/formations/boulogne-billancourt","/formations/bourg-la-reine","/blog/formation-continue-renouvellement-carte-professionnelle","/formations/taxi/91","/ma-carte-professionnelle"],["/paiement","/formations/paris-14","/formations/le-plessis-robinson","/blog/etapes-obtenir-carte-professionnelle-vtc","/formations/taxi/92","/unsubscribe"],["/calendrier-examens","/formations/longjumeau","/formations/nanterre","/blog/facilites-paiement-formation-taxi-vtc","/formations/taxi/93","/404"],["/audit-rentabilite","/formations/la-courneuve","/formations/colombes","/blog/formation-vmdtr-moto-taxi-scooter","/formations/taxi/94"],["/audit-rentabilite-chauffeur","/formations/conflans-sainte-honorine","/formations/vincennes","/blog/vtc-ou-taxi-quelle-formation-choisir","/formations/taxi/95"],["/guide-formation","/formations/sceaux","/formations/l-hay-les-roses","/blog/formation-taxi-carte-professionnelle-t3p","/formations/vmdtr/75"],["/formations/montrouge","/formations/creteil","/formations/chevilly-larue","/blog/devenir-chauffeur-vtc-guide-complet-2025","/formations/vmdtr/77"],["/formations/villes","/formations/villejuif","/formations/massy","/formations/vtc/75","/formations/vmdtr/78"],["/blog","/formations/gentilly","/blog/vtc-taxi-vmdtr-2026-quel-metier-choisir","/formations/vtc/77","/formations/vmdtr/91"],["/mentions-legales","/formations/ivry-sur-seine","/blog/comment-devenir-chauffeur-vtc-2026","/formations/vtc/78","/formations/vmdtr/92"]][Number(category)];
+const routes=[["/","/formations/continue-vtc","/services/location-vehicule-examen/taxi"],["/contact","/formations/vmdtr","/passerelles/vtc"],["/formations","/formations/taxi","/passerelles/vmdtr"],["/a-propos","/formations/mobilite","/passerelles/taxi"],["/preparation-examen-en-ligne","/formations/mobilite/92"],["/passerelle-vtc-taxi","/formations/mobilite/75"],["/formations/vtc","/services/location-vehicule-examen"],["/formations/continue-taxi","/services/location-vehicule-examen/vtc"],["/formations/continue-vmdtr","/services/location-vehicule-examen/vmdtr"]][Number(category)];
 // Même lecture REST que la page, servie localement avec six dates de test.
 // Le planning de production ne reçoit aucune requête.
 const rows=['taxi','vtc','continue-vtc','passerelle-vmdtr','mobilite-taxi','continue-taxi'].map((type, i)=>{
@@ -28,7 +28,7 @@ const server=http.createServer((req,res)=>{
     return setTimeout(()=>res.writeHead(200,{'Content-Type':'application/json','Content-Length':buf.length,'Cache-Control':'no-store'}).end(buf),150);
   }
   let file=path.resolve(root,'.'+new URL(req.url,'http://127.0.0.1').pathname);
-  if (!file.startsWith(root+'/')||!fs.existsSync(file)) return res.writeHead(404).end();
+  if ((file!==root && !file.startsWith(root+'/'))||!fs.existsSync(file)) return res.writeHead(404).end();
   if (fs.statSync(file).isDirectory()) file=path.join(file,'index.html');
   if (!fs.existsSync(file)) return res.writeHead(404).end();
   const ext=path.extname(file).slice(1);
@@ -60,14 +60,14 @@ try {
         content:document.querySelector('main')?.innerText.length,
         header:!!document.querySelector('header button[aria-controls="menu-mobile"]'),
         footer:!!document.querySelector('footer'),
-        path:document.querySelector('.public-site')?.dataset.page??(document.querySelector('.school-home')?'/':null),
+        path:document.querySelector('.public-site')?.dataset.page??(document.querySelector('.school-home')?'/':document.querySelector('link[rel="canonical"]')?.href?.slice("https://ecolet3p.fr".length)),
         responsive:document.documentElement.scrollWidth<=window.innerWidth+1,
       }));
       const perf=lhr.categories.performance.score;
       const score=perf===null?null:Math.round(perf*100);
       const metric=name=>lhr.audits[name].numericValue;
       const valid=Boolean(score!==null && !lhr.runtimeError && !errors.length && screen.h1 && screen.path===route && screen.header && screen.footer && screen.unique && screen.content>150 && screen.responsive);
-      if (score<90 || !valid) console.log('DIAGNOSTIC',JSON.stringify({route,i,longTasks:lhr.audits['long-tasks']?.details?.items?.slice(0,4),shifts:lhr.audits['layout-shifts']?.details?.items?.slice(0,3)}));
+      if (score<90 || !valid) console.log('DIAGNOSTIC',JSON.stringify({route,i,runtime:lhr.runtimeError,longTasks:lhr.audits['long-tasks']?.details?.items?.slice(0,4),shifts:lhr.audits['layout-shifts']?.details?.items?.slice(0,3)}));
       console.log('MESURE',JSON.stringify({category,route,i,score,valid,accessibility:lhr.categories.accessibility.score,seo:lhr.categories.seo.score,lcp:metric('largest-contentful-paint'),tbt:metric('total-blocking-time'),cls:metric('cumulative-layout-shift'),bytes:metric('total-byte-weight'),lh:lhr.lighthouseVersion,bench:lhr.environment.benchmarkIndex,screen,errors,warnings:lhr.runWarnings}));
       scores.push(valid?score:null);
     } finally { await browser.close(); }

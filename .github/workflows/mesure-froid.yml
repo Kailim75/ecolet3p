@@ -1,4 +1,4 @@
-name: Pages publiques · cinq premiers chargements par adresse
+name: Accueil et 21 fiches · vérifier la racine du serveur local et les pages précédentes
 on:
   push:
     branches: [codex/controle-parcours-publics-20261225]
@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parcours: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17]
+        parcours: [0,1,2,3,4,5,6,7,8]
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     steps:
