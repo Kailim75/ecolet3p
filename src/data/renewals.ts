@@ -2,6 +2,8 @@ import type { Job } from "../components/preview52/types";
 import rates from "./tarifs.json";
 import agreements from "./agrements.json";
 
+export const communalProof = "https://www.hauts-de-seine.gouv.fr/sites/default/files/2026-12/Liste%20centres%20de%20formation%20agr%C3%A9%C3%A9s%20taxis%20communaux%2007%2012%202026.pdf#page=1";
+
 const taxiVtc = {
   law: "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000035484647/2026-07-13",
   decree: "11 août 2017", articles: "1 et 3", approval: agreements.taxiVtc,
