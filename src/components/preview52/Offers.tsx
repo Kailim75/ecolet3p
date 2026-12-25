@@ -145,8 +145,8 @@ function OfferCard({
         ) : online ? <strong>{onlinePractice(job)}{kind === "bridge" && " pour le premier passage"}</strong> : "Modalités de paiement à vérifier avec l’école"}
       </p>
       <details className="v52-offer-details">
-        <summary aria-label={`${theory} · Détail des prestations et conditions · ${label} · ${title}`}>
-          <span>{theory}</span>
+        <summary aria-label={`${theory} Détail des prestations et conditions · ${label} · ${title}`}>
+          <span>{theory}</span>{" "}
           <strong>Détail <ChevronDown size={16} aria-hidden="true" /></strong>
         </summary>
         <ul>

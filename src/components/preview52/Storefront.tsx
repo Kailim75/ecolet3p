@@ -207,20 +207,24 @@ function SessionChoices({
 }
 
 export default function Storefront({
+  navigationKey,
   onSection,
   header,
 }: {
+  /** Inclut les liens internes du menu, même sans événement hashchange. */
+  navigationKey?: string;
   onSection?: (id: string, search: string, replace: boolean) => void;
   /** Menu commun du site. Le rappel s’ouvre avec le projet en cours. */
   header?: (actions: { callback: () => void }) => ReactNode;
 } = {}) {
   const ContactBlock = onSection ? "section" : "footer";
   const demo = leadMode() !== "live";
-  const entry = previewEntry(window.location) ?? {};
+  const address = typeof window === "undefined" ? { search: "", pathname: "/", hash: "" } : window.location;
+  const entry = previewEntry(address) ?? {};
   const data = usePublicSchedule();
   const mobile = useIsMobile();
-  const [overview, setOverview] = useState<OverviewFilter>(() => overviewFromUrl(window.location));
-  const initialProject = planningProject(window.location) ?? entry.project;
+  const [overview, setOverview] = useState<OverviewFilter>(() => overviewFromUrl(address));
+  const initialProject = planningProject(address) ?? entry.project;
   const [project, setProject] = useState<Project | undefined>(initialProject);
   // Métier et objectif filtrés dans la vue d’ensemble du planning.
   const hint: Project | undefined = overview.kind && overview.job
@@ -237,13 +241,13 @@ export default function Storefront({
   const draft = useRef<InquiryDraft | null>(null);
   const returnTo = useRef<HTMLElement | null>(null);
   const dialogTitle = useRef<HTMLHeadingElement>(null);
-  const activeSearch = useRef(window.location.search);
+  const activeSearch = useRef(address.search);
   const calendarProject = project ?? view;
   const job = calendarProject.job;
   // Une seule offre pilote le titre, le prix, les prestations et la prochaine date.
   const landing = project ?? hint;
   const isRenew = (landing?.kind ?? overview.kind) === "renew";
-  const initialContact = useRef(false);
+  const initialContact = useRef<false | "visite" | "rappel">(false);
   const next = landing && data.status === "ready" && landing.format !== "online"
     ? recommend(data.rows, landing, selected?.row.id) : undefined;
   const roomPrice = landing?.kind === "bridge" ? prices.passerelle : prices.initiale;
@@ -257,18 +261,27 @@ export default function Storefront({
   });
 
   useEffect(() => {
-    const target = window.location.hash.slice(1) || entry.target;
-    if (target === "visite" || target === "rappel") {
-      if (initialContact.current) return;
-      initialContact.current = true;
+    const followContact = () => {
+      const target = window.location.hash.slice(1) || entry.target;
+      if (target !== "visite" && target !== "rappel") {
+        initialContact.current = false;
+        return;
+      }
+      if (initialContact.current === target) return;
+      initialContact.current = target;
       const request: Inquiry = {
         type: target === "visite" ? "visit" : "callback",
         project: planningProject(window.location) ?? previewEntry(window.location)?.project,
       };
       trackInquiryOpen(request);
       setPanel({ page: "request", request });
-    } else if (target) document.getElementById(target)?.scrollIntoView?.({ behavior: "instant" });
-  }, [entry.target]);
+    };
+    followContact();
+    const anchor = window.location.hash.slice(1) || entry.target;
+    if (anchor && !initialContact.current) document.getElementById(anchor)?.scrollIntoView?.({ behavior: "instant" });
+    window.addEventListener("hashchange", followContact);
+    return () => window.removeEventListener("hashchange", followContact);
+  }, [entry.target, navigationKey]);
   useEffect(() => {
     if (panel) dialogTitle.current?.focus();
   }, [panel]);
@@ -294,10 +307,16 @@ export default function Storefront({
   }, []);
 
   function open(p: Panel) {
-    if (!panel && document.activeElement instanceof HTMLElement) returnTo.current = document.activeElement;
+    if (!panel && document.activeElement instanceof HTMLElement) {
+      // Le lien de rappel dans le menu mobile est masqué dès l’ouverture du dialogue.
+      returnTo.current = document.activeElement.closest("#menu-mobile")
+        ? document.querySelector<HTMLButtonElement>('header button[aria-controls="menu-mobile"]')
+        : document.activeElement;
+    }
     setPanel(p);
   }
   function close() {
+    initialContact.current = false;
     draft.current = null;
     setPanel(null);
   }
@@ -440,10 +459,10 @@ export default function Storefront({
   return (
     <>
     {header?.({ callback })}
-    <div className="v52-site" id="accueil">
-      {demo && (
+    <div className={header ? "v52-site school-home" : "v52-site"} id="accueil">
+      {demo && !header && (
         <Helmet>
-          <title>École T3P · Aperçu V6 · Montrouge</title>
+          <title>École T3P · Aperçu · Montrouge</title>
           <meta name="robots" content="noindex,nofollow" />
         </Helmet>
       )}
@@ -456,9 +475,11 @@ export default function Storefront({
             <img
               key={slide}
               className={slide === 0 ? "v52-photo v63-lesson" : "v52-photo"}
-              src={slides[slide].url}
+              src={slide ? slides[slide].url : "/images/hero-formation-session-1200.webp"}
+              srcSet={slide ? undefined : "/images/hero-formation-session-768.webp 768w, /images/hero-formation-session-1200.webp 1200w"}
+              sizes="(max-width: 880px) 100vw, 46vw"
               alt={slides[slide].alt}
-              fetchPriority={slide === 0 ? "high" : "auto"}
+              {...{ fetchpriority: slide === 0 ? "high" : "auto" }}
               width="1600"
               height="1200"
             />
@@ -507,7 +528,7 @@ export default function Storefront({
                 <p className="v6-intro">Formation continue à Montrouge sur deux jours en salle.</p>
                 <div className="v6-rate">
                   <strong>{next ? publicPrice(next) : landing ? jobRates[landing.job] + " €" : "Tarif selon votre carte"}</strong>
-                  <span>{prices.dureeContinueHeures} h · Attestation en fin de stage</span>
+                  <span>{!header && prices.dureeContinueHeures + " h · "}Attestation en fin de stage</span>
                 </div>
               </>
             ) : landing?.kind === "mobility" ? (
@@ -587,8 +608,8 @@ export default function Storefront({
           <div className="v6-dates">
             {families.map(([kind, name]) => (
               <button key={kind} onClick={() => kind === "renew" ? choose("renew") : showAll(kind)}
-                aria-haspopup={kind === "renew" ? "dialog" : undefined} aria-label={"Voir les dates · " + name}>
-                <span><strong>{name}</strong><small>{familyLabel(kind, data.rows, data.status)}</small></span>
+                aria-haspopup={kind === "renew" ? "dialog" : undefined} aria-label={header ? "Voir les dates · " + name + " " + familyLabel(kind, data.rows, data.status) : "Voir les dates · " + name}>
+                <span><strong>{name}</strong>{" "}<small>{familyLabel(kind, data.rows, data.status)}</small></span>
                 <ChevronRight size={18} aria-hidden />
               </button>
             ))}
@@ -598,7 +619,12 @@ export default function Storefront({
           )}
         </section>
         {/* En production, les services sont déjà dans le menu commun de l’école. */}
-        {header ? <div id="services" /> : <nav id="services" aria-label="Accès rapides" className={mobile ? "v52-wrap v6-services" : "v52-wrap v52-quick"}>
+        {header ? <nav id="services" aria-label="Explorer les formations" className="v52-wrap home-links">
+            <a href="/formations#tarifs">Comparer les tarifs</a>
+            <a href="/formations/formule-soiree">Cours du soir</a>
+            <a href="/preparation-examen-en-ligne">Formation en ligne</a>
+            <a href="/calendrier-examens">Calendrier des examens</a>
+          </nav> : <nav id="services" aria-label="Accès rapides" className={mobile ? "v52-wrap v6-services" : "v52-wrap v52-quick"}>
           {mobile ? (
             <details open={(window.location.hash.slice(1) || entry.target) === "services"}>
               <summary>Formations et services <ChevronDown size={20} aria-hidden /></summary>

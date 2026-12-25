@@ -192,12 +192,12 @@ describe("revenir sur son choix", () => {
         <Footer />
       </MemoryRouter>,
     );
-    expect(screen.queryByText(/Nous respectons votre vie privée/)).toBeNull();
+    expect(screen.queryByText(/Vos choix de cookies/)).toBeNull();
 
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "Gérer les cookies" }));
     });
-    expect(screen.getByText(/Nous respectons votre vie privée/)).toBeInTheDocument();
+    expect(screen.getByText(/Vos choix de cookies/)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Cookies analytiques" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Cookies marketing" })).not.toBeChecked();
 

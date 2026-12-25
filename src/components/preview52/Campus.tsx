@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 import { Check } from "lucide-react";
 import catalog from "@/data/t3pCampus.json";
 import type { Job } from "./types";
@@ -340,7 +342,7 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
     };
   }, [deadline, finished]);
 
-  useLayoutEffect(() => {
+  useBrowserLayoutEffect(() => {
     if (!moveFocus.current) return;
     moveFocus.current = false;
     const target = panel.current?.querySelector<HTMLElement>("[data-focus]");

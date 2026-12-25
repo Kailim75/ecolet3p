@@ -1,5 +1,5 @@
 import { isSitePreview } from "@/lib/sitePreview";
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useId } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FileSearch, Users, Calculator, TrendingUp, Euro, Clock,
@@ -417,15 +417,16 @@ function SliderInput({ label, value, min, max, step, unit, icon, onChange }: {
   label: string; value: number; min: number; max: number; step: number;
   unit: string; icon: React.ReactNode; onChange: (v: number) => void;
 }) {
+  const labelId = useId();
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <label className="text-sm font-medium text-foreground flex items-center gap-2">
+        <span id={labelId} className="text-sm font-medium text-foreground flex items-center gap-2">
           {icon} {label}
-        </label>
+        </span>
         <span className="text-lg font-bold text-primary">{value}{unit}</span>
       </div>
-      <Slider value={[value]} min={min} max={max} step={step} onValueChange={(v) => onChange(v[0])} className="w-full" />
+      <Slider aria-labelledby={labelId} value={[value]} min={min} max={max} step={step} onValueChange={(v) => onChange(v[0])} className="w-full" />
       <div className="flex justify-between text-xs text-muted-foreground mt-1">
         <span>{min}{unit}</span>
         <span>{max}{unit}</span>

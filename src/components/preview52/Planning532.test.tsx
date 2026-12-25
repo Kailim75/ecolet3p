@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
 import Index from "@/pages/Index";
 import { HelmetProvider } from "react-helmet-async";
@@ -167,6 +167,20 @@ it("n'accepte que les combinaisons prévues par le planning", () => {
 });
 
 
+it("rend le focus au bouton visible quand le rappel vient du menu mobile", async () => {
+  vi.mocked(fetchPublicSessions).mockResolvedValue([]);
+  await act(async () => { render(<BrowserRouter><HelmetProvider><Index /></HelmetProvider></BrowserRouter>); });
+  const button = screen.getByRole("button", { name: "Ouvrir le menu" });
+  fireEvent.click(button);
+  const cta = within(document.getElementById("menu-mobile")!).getByRole("button", { name: "Être rappelé" });
+  cta.focus();
+  fireEvent.click(cta);
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(dialog().getByRole("button", { name: "Fermer la fenêtre" }));
+  await waitFor(() => expect(button).toHaveFocus());
+  expect(insert).not.toHaveBeenCalled();
+});
+
 it("synchronise le lien et le choix d’horaire avec la navigation réelle de l’accueil", async () => {
   window.history.replaceState(null, "", "/?utm_source=exemple");
   vi.mocked(fetchPublicSessions).mockResolvedValue([morning, evening]);
@@ -324,6 +338,7 @@ describe("V6.3 · parcours et tarifs de la vitrine", () => {
     vi.mocked(fetchPublicSessions).mockResolvedValue([renewal("taxi", 250)]);
     await act(async () => { render(<BrowserRouter><HelmetProvider><Index /></HelmetProvider></BrowserRouter>); });
     expect(screen.queryByRole("navigation", { name: "Accès rapides" })).toBeNull();
+    expect(document.body).not.toHaveTextContent(/2014|Qualiopi|1\s?190\s?€/i);
     expect(screen.getByRole("button", { name: "Trouver ma formation" })).toBeVisible();
     click("Voir les sessions");
     fireEvent.click(calendar().getByRole("button", { name: "Taxi" }));

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
+import additional from "@/data/additionalPages.json";
 import seoPages from "@/data/seoPages.json";
 import { activeCities } from "@/data/localSeoData";
 import { blogArticlesMeta } from "@/data/blogArticlesMeta";
@@ -101,7 +102,10 @@ describe("source unique SEO (src/data/seoPages.json)", () => {
       ...[...sources.matchAll(/useDynamicH1\("([^"]+)"/g)].map((m) => m[1]),
     ];
     expect(chemins.length).toBeGreaterThan(20);
-    expect(chemins.filter((p) => !pages[p])).toEqual([]);
+    // Les documents et outils hors sitemap ont leurs propres métadonnées.
+    expect(Object.keys(additional).filter(path => pages[path])).toEqual([]);
+    const all: typeof pages = { ...pages, ...additional };
+    expect(chemins.filter(p => !all[p]?.h1?.trim())).toEqual([]);
   });
 
   it("aucun chemin SEO n'est déclaré par deux pages", () => {

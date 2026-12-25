@@ -22,7 +22,6 @@ import {
   type FormEvent,
   type MutableRefObject,
 } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { analytics, trackEvent } from "@/lib/analytics";
 import { trackLeadConversion } from "@/lib/trackConversion";
 import { useLeadAttempt } from "@/hooks/useLeadAttempt";
@@ -318,6 +317,7 @@ function useSaveLead(callbackOnly = false) {
     let id: string;
     try {
       id = attempt.idFor(data);
+      const { supabase } = await import("@/integrations/supabase/client");
       const { error } = await supabase.from("pre_registrations").insert({ id, ...data });
       if (error?.code === "23505")
         return "Cette demande semble déjà enregistrée. Contactez l’école pour vérifier sa réception.";
