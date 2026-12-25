@@ -85,6 +85,10 @@ export function activeProject(pathname: string, search: string): Project | undef
   if (pathname.replace(/\/+$/, "") === "/services/location-vehicule-examen" || page?.kind === "rental") return page;
   if (page?.kind === "mobility" || page?.kind === "bridge" || pathname.replace(/\/+$/, "") === "/passerelle-vtc-taxi") return page;
   const choice = urlChoice(search);
+  if (pathname.replace(/\/+$/, "") === "/preparation-examen-en-ligne") {
+    if (!choice.job || (choice.kind !== "initial" && choice.kind !== "bridge")) return undefined;
+    return { kind: choice.kind, job: choice.job, format: "online" };
+  }
   const known = choice.job ?? page?.job;
   // La mobilité n’existe que pour le Taxi : elle ne change jamais le métier d’une autre page.
   const kind = choice.kind === "mobility" && known && known !== "taxi" ? page?.kind : choice.kind ?? page?.kind;

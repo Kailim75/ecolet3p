@@ -95,24 +95,25 @@ async function transformHtml(template, route, ogImageUrl) {
     return html.replace(h1Re, (_, open, close) => `${open}${escapeHtml(route.h1)}${close}`);
   }
 
+  const online = route.path === '/preparation-examen-en-ligne';
   const contact = route.path === '/contact';
   const school = route.path === '/a-propos';
   const mobility = /^\/formations\/mobilite(?:\/(75|92))?$/.test(route.path);
   const rental = /^\/services\/location-vehicule-examen(?:\/(vtc|taxi|vmdtr))?$/.test(route.path);
-  if (contact || school || rental || mobility || /^\/(?:(?:formations\/(?:continue-)?|passerelles\/)(?:vtc|taxi|vmdtr)|passerelle-vtc-taxi)$/.test(route.path)) {
-    const initial = !contact && !school && !rental && !mobility && !route.path.includes('/continue-');
+  if (online || contact || school || rental || mobility || /^\/(?:(?:formations\/(?:continue-)?|passerelles\/)(?:vtc|taxi|vmdtr)|passerelle-vtc-taxi)$/.test(route.path)) {
+    const initial = !online && !contact && !school && !rental && !mobility && !route.path.includes('/continue-');
     const { markup, schema } = await renderCourse(route.path, initial);
     // Les polices du titre et du texte peuvent se charger en parallèle du CSS.
     html = html.replace(/<link rel="preload" href="\/fonts\/(?:plus-jakarta-sans-800|inter-400)\.woff2"[^>]*>/g, '');
     const hero = contact ? "ecole-accueil-reception" : school ? "ecole-formation-whiteboard" : rental ? "location-" + (route.path.split("/")[3] ?? "examen") : "hero-formation-session";
     html = html.replace(/<link rel="preload" as="image" [^>]+hero-formation-session\.jpg[^>]+>/,
-      `<link rel="preload" as="image" media="(max-width: 880px)" href="/images/${hero}-${contact || school || rental ? 640 : 768}.webp" fetchpriority="high">
+      online ? '' : `<link rel="preload" as="image" media="(max-width: 880px)" href="/images/${hero}-${contact || school || rental ? 640 : 768}.webp" fetchpriority="high">
        <link rel="preload" as="image" media="(min-width: 881px)" href="/images/${hero}-${contact || school || rental ? 1024 : 1200}.webp" fetchpriority="high">`);
     // Entrée Vite indépendante : la page publique ne charge ni l’accueil,
     // ni les effets des autres formations, ni l’espace d’administration.
     const manifest = JSON.parse(readFileSync(join(DIST, '.vite/manifest.json'), 'utf8'));
     const light = !initial || route.path.startsWith('/passerelles/');
-    const direct = manifest[contact ? 'src/contactEntry.tsx' : school ? 'src/schoolEntry.tsx' : rental ? 'src/rentalEntry.tsx' : !light ? 'src/initialEntry.tsx' : 'src/renewalEntry.tsx'];
+    const direct = manifest[online ? 'src/onlineEntry.ts' : contact ? 'src/contactEntry.tsx' : school ? 'src/schoolEntry.tsx' : rental ? 'src/rentalEntry.tsx' : !light ? 'src/initialEntry.tsx' : 'src/renewalEntry.tsx'];
     const css = new Set(), modules = new Set();
     function include(chunk) {
       if (modules.has(chunk.file)) return;
@@ -140,7 +141,7 @@ async function transformHtml(template, route, ogImageUrl) {
       `<script type="application/ld+json" data-rh="true">${schema}</script>`, 'catalogue JSON-LD');
     return html.replace('</head>', () => `${styles}
     <noscript><style>
-      .contact-page #formulaire, .contact-page [data-visit], .contact-page [href="#formulaire"], .school .vr-action [data-visit], .school .vr-action p, .rental [data-rental], .rental .vr-action, #root > header button, #root > header [aria-haspopup="dialog"],
+      .online-page :is(.ol-options, #correction, .ol-select), .contact-page #formulaire, .contact-page [data-visit], .contact-page [href="#formulaire"], .school .vr-action [data-visit], .school .vr-action p, .rental [data-rental], .rental .vr-action, #root > header button, #root > header [aria-haspopup="dialog"],
       .home-footer-group h2 button, .home-footer-legal button { display: none !important; }
       .home-footer-group h2 span, .home-footer-group[data-open="false"] ul { display: block !important; }
     </style></noscript>
