@@ -186,7 +186,8 @@ export const publicPagePath = (pathname: string, search = "", hash = ""): string
   const params = new URLSearchParams(search);
   PRIVATE_PARAMS.forEach((name) => params.delete(name));
   const preparation = /^\/preparation-examen-en-ligne\/?$/.test(pathname);
-  if (preparation || /^\/contact\/?$/.test(pathname)) {
+  const catalogue = /^\/formations\/?$/.test(pathname);
+  if (catalogue || preparation || /^\/contact\/?$/.test(pathname)) {
     // Une ancienne URL peut contenir des champs libres. Seuls
     // les paramètres de campagne et les choix du catalogue sont utiles.
     for (const [name, value] of Array.from(params.entries())) {
@@ -194,9 +195,12 @@ export const publicPagePath = (pathname: string, search = "", hash = ""): string
       const project = name === "projet" && /^(taxi|vtc|vmdtr|continue|passerelle|mobilite-taxi|recup-points|pratique-en-ligne)$/.test(value);
       const job = name === "metier" && /^(taxi|vtc|vmdtr)$/.test(value);
       const goal = name === "objectif" && /^(premiere-carte|renouvellement|passerelle|mobilite|location)$/.test(value);
-      if (!campaign && !project && !job && !goal) params.delete(name);
+      const choice = catalogue && ((name === "departement" && /^(75|92)$/.test(value)) ||
+        (name === "rythme" && /^(journee|soiree|soir|distance|en-ligne)$/.test(value)));
+      if (!campaign && !project && !job && !goal && !choice) params.delete(name);
     }
-    const sections = preparation ? /^#(contenu|essai|exemple|tarifs|devis|programme|revisions|inscription|questions|acces)$/ : /^#(formulaire|acces|joindre|contenu)$/;
+    const sections = catalogue ? /^#(contenu|tarifs|sessions|initiales|continues|passerelles|mobilite|recup-points|complementaires|en-ligne|questions|acces)$/ :
+      preparation ? /^#(contenu|essai|exemple|tarifs|devis|programme|revisions|inscription|questions|acces)$/ : /^#(formulaire|acces|joindre|contenu)$/;
     if (!sections.test(hash)) hash = "";
   }
   const query = params.toString();

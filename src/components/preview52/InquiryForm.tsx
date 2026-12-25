@@ -166,6 +166,8 @@ export type InquiryDraft = { key: string; contact: typeof defaultContact; starte
 type Props = {
   request: Inquiry;
   quickRenewal?: boolean;
+  /** Le catalogue conserve les champs du dossier complet, avec la même date limite. */
+  validateRenewal?: boolean;
   onDone: () => void;
   onChangeChoice: () => void;
   onRefresh: () => void;
@@ -793,6 +795,7 @@ export default function InquiryForm(props: Props) {
 function ContactRequest({
   request,
   quickRenewal,
+  validateRenewal,
   project,
   selection,
   onDone,
@@ -937,7 +940,7 @@ function ContactRequest({
         if (
           !fresh ||
           !isSameOffer(row, fresh) ||
-          (shortRequest && !validRenewalDate(fresh, row.formations.category)) ||
+          ((shortRequest || validateRenewal) && !validRenewalDate(fresh, row.formations.category)) ||
           // Les formations complémentaires n'ont pas d'examen T3P.
           // Une session T3P ne doit jamais passer par cette voie.
           (target ? !canRequest(fresh, target.registered || registered) : !!sessionProject(fresh) || !upcoming(fresh, new Date()))

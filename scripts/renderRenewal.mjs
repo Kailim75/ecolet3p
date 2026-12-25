@@ -18,6 +18,20 @@ export async function renderCourse(path, initial) {
     esbuild: { jsx: 'automatic' },
   });
   try {
+    if (path === '/formations') {
+      const [{ default: Header }, { default: Content }, { catalogueSchema, catalogueOffers }, { default: Contacts }] = await Promise.all([
+        vite.ssrLoadModule('/src/components/layout/Header.tsx'),
+        vite.ssrLoadModule('/src/components/catalogue/CatalogueContent.tsx'),
+        vite.ssrLoadModule('/src/data/catalogue.ts'),
+        vite.ssrLoadModule('/src/course/ContactTemplates.tsx'),
+      ]);
+      const markup = renderToString(h(StaticRouter, { location: path },
+        h("a", { className: "vr-skip", href: "#contenu" }, "Aller au contenu"),
+        h(Header), h(Content), h(Contacts, { dockLabel: 'Les dates' })));
+      if (markup.match(/<h1\b/g)?.length !== 1 || markup.match(/data-offer=/g)?.length !== catalogueOffers.length ||
+          !markup.includes('id="tarifs"') || !markup.includes('id="sessions"')) throw new Error('Catalogue incomplet');
+      return { markup, schema: JSON.stringify(catalogueSchema()).replace(/</g, '\\u003c') };
+    }
     if (path === '/preparation-examen-en-ligne') {
       const [{ default: Header }, { default: Content }, { onlineSchema }, { default: campus }, { default: Contacts }] = await Promise.all([
         vite.ssrLoadModule('/src/components/layout/Header.tsx'),

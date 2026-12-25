@@ -75,13 +75,13 @@ const publicFields = "id, start_date, end_date, start_time, end_time, max_partic
 // Lecture anonyme de la seule liste publique. Aucun chargement de la session
 // d’authentification, des services de stockage ou du client temps réel.
 // Un contrôle individuel avant envoi passe toujours par le client habituel.
-async function readCourseDates(url: string, key: string, category: string): Promise<PublicSession[]> {
+async function readCourseDates(url: string, key: string, category?: string): Promise<PublicSession[]> {
   const endpoint = new URL(url.replace(/\/+$/, "") + "/rest/v1/formation_sessions");
   endpoint.search = new URLSearchParams({
     select: publicFields.replace(/ /g, ""),
     status: "eq.upcoming",
     "formations.is_active": "eq.true",
-    "formations.category": "eq." + category,
+    ...(category && { "formations.category": "eq." + category }),
     start_date: "gte." + parisTime(new Date()).slice(0, 10),
     order: "start_date.asc,start_time.asc,id.asc",
   }).toString();
@@ -94,7 +94,7 @@ async function readCourseDates(url: string, key: string, category: string): Prom
     });
     if (!response.ok) throw new Error("Planning indisponible");
     const rows: PublicSession[] = await response.json();
-    if (!Array.isArray(rows) || rows.some(row => row?.formations?.category !== category ||
+    if (!Array.isArray(rows) || rows.some(row => !row?.formations?.category || (category && row.formations.category !== category) ||
         typeof row.start_date !== "string" || typeof row.start_time !== "string" ||
         typeof row.end_time !== "string" || !row.id)) throw new Error("Planning incohérent");
     return rows;
@@ -103,10 +103,11 @@ async function readCourseDates(url: string, key: string, category: string): Prom
   }
 }
 
-type Filter = { category?: string; id?: string; limit?: number };
-export async function fetchPublicSessions({ category, id, limit }: Filter = {}): Promise<PublicSession[]> {
+type Filter = { category?: string; id?: string; limit?: number; catalogue?: boolean };
+export async function fetchPublicSessions({ category, id, limit, catalogue }: Filter = {}): Promise<PublicSession[]> {
   const url = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  if (url && key && catalogue && !category && !id && !limit) return readCourseDates(url, key);
   if (url && key && !id && !limit && category && (category === "mobilite-taxi" || /^(continue-|passerelle-)?(taxi|vtc|vmdtr)$/.test(category))) {
     return readCourseDates(url, key, category);
   }
