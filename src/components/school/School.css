@@ -1,3 +1,5 @@
+@import "./ClassFilm.css";
+
 html:has(.school) {scroll-behavior:auto}
 .school.ic-course main [id] {scroll-margin-top:22px}
 .school.ic-course :is(.vr-columns,.vr-end) {content-visibility:visible;contain-intrinsic-block-size:none}
@@ -13,6 +15,9 @@ html:has(.school) {scroll-behavior:auto}
 .school .school-gallery {padding-block:clamp(34px,4vw,64px)}
 .school-gallery h2 {margin-top:14px}
 .school-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
+.school-media {display:grid;grid-template-columns:3fr 5fr;gap:16px;margin-top:24px}
+.school-media .school-grid {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr;margin:0}
+.school-media .school-grid img {position:absolute;inset:0;height:100%}
 .school-grid a {display:block;position:relative;border-radius:12px;background:var(--ink)}
 .school-grid img {width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:inherit}
 .school-grid a svg {position:absolute;bottom:12px;right:12px;color:white;background:#08271dda;border-radius:50%;box-sizing:content-box;padding:9px}
@@ -41,8 +46,7 @@ html:has(.school-gallery dialog[open]) {overflow:hidden}
   .school .vr-nav {justify-content:space-evenly;column-gap:10px}
   .school #equipe dl {margin-top:16px}
   .school-grid {grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-  .school-grid a:first-child:nth-last-child(3) {grid-column:span 2}
-  .school-grid a:first-child:nth-last-child(3) img {aspect-ratio:3/2}
+  .school-media {gap:10px;margin-top:18px}
   .school-grid a svg {bottom:8px;right:8px;padding:7px}
   .school-gallery dialog figcaption {font-size:.91rem;padding:12px 60px}
   .school-gallery dialog button {right:9px}
@@ -51,4 +55,10 @@ html:has(.school-gallery dialog[open]) {overflow:hidden}
 }
 @media (max-width:880px) and (max-height:700px) {
   .school.ic-course .vr-hero figure {height:116px}
+}
+
+@media (max-width:720px) {
+  .school-media {grid-template-columns:1fr}
+  .school-media .class-film {width:min(100%,400px);margin-inline:auto}
+  .school-media .school-grid img {position:static;height:auto}
 }
