@@ -72,10 +72,9 @@ export function upcoming(row: PublicSession, now: Date) {
   if ("status" in row && row.status !== "upcoming") return false;
   if (!row.start_time) return false;
   const local = parisTime(now);
-  // Pour une première carte ou une passerelle, les demandes ferment à minuit à Paris, même
-  // pour un candidat déjà inscrit à l’écrit et un cours du soir.
+  // Première carte, passerelle et mobilité ferment à minuit à Paris le jour du stage.
   const project = sessionProject(row);
-  return project && needsExam(project)
+  return project && (needsExam(project) || project.kind === "mobility")
     ? row.start_date > local.slice(0, 10)
     : starts(row) > local;
 }

@@ -60,6 +60,8 @@ function MobilityProgram({ sector }: { sector: Sector }) {
             <li>Distinguez une course sur réservation d’une prise en charge en station.</li>
           </ul>
         </details>
+        <h3>Comment êtes-vous évalué ?</h3>
+        <p>Des quiz pendant le stage permettent de vérifier vos acquis sur le territoire et les règles locales.</p>
         <h3>Un exemple en cours</h3>
         <p>{example}</p>
       </div>
@@ -96,7 +98,7 @@ export default function MobilityContent({ sector, search = "", schedule, contact
         <div className="vr-wrap">
           <section id="sessions" tabIndex={-1} aria-label={"Sessions de mobilité Taxi " + sector}>
             {schedule ?? <div className="vr-book vr-status">
-              <div><h2>Prochaines sessions</h2><p>Contactez l’école pour vérifier les dates et les places disponibles.</p></div>
+              <div><h2>Prochaines sessions</h2><p>Demandez une place jusqu’à la veille du stage, selon les disponibilités.</p></div>
               <a className="vr-go" href="tel:+33188750555" data-contact="call" aria-label="Appeler pour les dates">Appeler pour les dates</a>
             </div>}
           </section>
@@ -106,6 +108,8 @@ export default function MobilityContent({ sector, search = "", schedule, contact
               <h2>Ce stage est-il pour vous ?</h2>
               <p>Vous êtes déjà chauffeur de taxi et vous souhaitez exercer {zone.goal}. Votre carte professionnelle Taxi doit être en cours de validité.</p>
               <p>Les deux stages ont lieu à Montrouge. Choisissez celui qui correspond au secteur dans lequel vous comptez prendre en charge vos clients.</p>
+              <h3>Quand demander une place ?</h3>
+              <p>Vous pouvez faire votre demande jusqu’à la veille du premier cours, selon les places disponibles. L’école vous recontacte pour confirmer votre inscription.</p>
               <p>Vous souhaitez seulement renouveler votre carte ? <a href={internal("/formations/continue-taxi")}>Voir la formation continue Taxi</a>.</p>
             </div>
             <div id="tarifs" tabIndex={-1}>

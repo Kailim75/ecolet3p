@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { canRequest } from "@/components/preview52/schedule";
 import { activeProject, legacyMobilityLink } from "@/components/formations/courseLinks";
 import { isSameOffer, type PublicSession } from "@/lib/publicSessions";
 import { mobilitySchema } from "@/data/mobility";
@@ -38,5 +39,18 @@ it("distingue une liste vide, un stage complet et une indisponibilité du planni
   expect(mobilitySchedule("92", [], "error", now)).toMatchObject({ unavailable: true });
   for (const bad of [{ ...session, price_override: 250 }, { ...session, web_mode: "distance" }]) {
     expect(mobilitySchedule("92", [bad], "ready", now)).toMatchObject({ unavailable: true, sessions: [] });
+  }
+});
+
+it.each(["75", "92"])("ferme la mobilité %s à minuit à Paris, même dans un formulaire déjà ouvert", id => {
+  for (const [day, midnight] of [["2027-01-18", "2027-01-17T23:00:00Z"], ["2027-07-12", "2027-07-11T22:00:00Z"]]) {
+    const session = { ...row(id), start_date: day, end_date: null };
+    const before = new Date(Date.parse(midnight) - 1);
+    const after = new Date(midnight);
+    expect(mobilitySchedule(id, [session], "ready", before).next).toBe(session);
+    expect(canRequest(session, false, before)).toBe(true);
+    expect(mobilitySchedule(id, [session], "ready", after).sessions).toEqual([]);
+    expect(canRequest(session, false, after)).toBe(false);
+    expect(canRequest(session, true, after)).toBe(false);
   }
 });

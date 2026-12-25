@@ -63,9 +63,8 @@ describe("Règles partagées du calendrier et du guide", () => {
     for (const category of ["passerelle-vtc", "passerelle-taxi", "passerelle-vmdtr"]) {
       expect(canRequest(session("autre", row.start_date, category), true, jour)).toBe(false);
     }
-    for (const category of ["continue-taxi", "mobilite-taxi"]) {
-      expect(canRequest(session("autre", row.start_date, category), false, jour)).toBe(true);
-    }
+    expect(canRequest(session("mobilité", row.start_date, "mobilite-taxi"), false, jour)).toBe(false);
+    expect(canRequest(session("autre", row.start_date, "continue-taxi"), false, jour)).toBe(true);
   });
 
   it("ne réserve janvier qu’aux inscrits et garde mars quand l’élève le sélectionne", () => {

@@ -61,6 +61,8 @@ try {
       if (i===1 && requests!==0) throw Error("Accès prématuré");
       const {lhr}=await lighthouse(site+route,{logLevel:'error',onlyCategories:['performance','accessibility','seo'],formFactor:'mobile',locale:'fr'},undefined,page);
       const screen=await page.evaluate(()=>({
+        quiz:document.querySelector('#programme')?.textContent.includes('quiz'),
+        cutoff:document.querySelector('main')?.textContent.includes('jusqu’à la veille'),
         count:document.querySelectorAll('#sessions .vr-available').length,
         h1:document.querySelector('h1')?.innerText.replace(/\s+/g,' '),
         date:document.querySelector('#sessions h2')?.innerText,
@@ -71,7 +73,7 @@ try {
       const perf=lhr.categories.performance.score;
       const score=perf===null?null:Math.round(perf*100);
       const metric=name=>lhr.audits[name].numericValue;
-      const valid=score!==null && !lhr.runtimeError && !errors.length && reads>0 && screen.h1?.includes(title) && screen.available?.includes('8 places') && screen.cta?.includes('Demander une place') && screen.date && screen.count===1 && screen.image;
+      const valid=score!==null && !lhr.runtimeError && !errors.length && reads>0 && screen.h1?.includes(title) && screen.available?.includes('8 places') && screen.cta?.includes('Demander une place') && screen.date && screen.count===1 && screen.image && (!zone || (screen.quiz && screen.cutoff));
       console.log('DIAGNOSTIC',JSON.stringify({i,cpu:process.cpuUsage(),longTasks:lhr.audits['long-tasks']?.details?.items?.slice(0,5),main:lhr.audits['mainthread-work-breakdown']?.details?.items?.slice(0,5)}));
       console.log('MESURE',JSON.stringify({category,route,i,score,valid,accessibility:lhr.categories.accessibility.score,seo:lhr.categories.seo.score,lcp:metric('largest-contentful-paint'),tbt:metric('total-blocking-time'),cls:metric('cumulative-layout-shift'),bytes:metric('total-byte-weight'),lh:lhr.lighthouseVersion,bench:lhr.environment.benchmarkIndex,screen,errors,warnings:lhr.runWarnings}));
       scores.push(valid?score:null);
