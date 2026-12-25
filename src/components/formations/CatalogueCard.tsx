@@ -64,7 +64,7 @@ const CatalogueCard = ({ formation, onRegister, compact = false }: CatalogueCard
         </div>
 
         {/* Duration */}
-        {!bridge && (
+        {!bridge && !mobility && (
           <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-3">
             <Clock className="w-3.5 h-3.5" />
             <span>{formation.duration}</span>

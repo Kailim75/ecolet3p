@@ -13,7 +13,7 @@ import { AuthProvider } from "./hooks/useAuth";
 import { QuoteModalProvider } from "./components/quote/QuoteModalContext";
 import DeferredRender from "./components/performance/DeferredRender";
 import PageTransition from "./components/layout/PageTransition";
-import MobilityRedirect from "./components/formations/MobilityRedirect";
+const MobilityFormation = lazy(() => import("./components/formations/MobilityFormation"));
 
 
 // Lazy load non-critical global components
@@ -113,7 +113,9 @@ const App = () => {
                       <Route path="/formations/vtc/:dept" element={<FormationDepartement metier="vtc" />} />
                       <Route path="/formations/taxi/:dept" element={<FormationDepartement metier="taxi" />} />
                       <Route path="/formations/vmdtr/:dept" element={<FormationDepartement metier="vmdtr" />} />
-                      <Route path="/formations/mobilite" element={<MobilityRedirect />} />
+                      <Route path="/formations/mobilite" element={<MobilityFormation />} />
+                      <Route path="/formations/mobilite/75" element={<MobilityFormation />} />
+                      <Route path="/formations/mobilite/92" element={<MobilityFormation />} />
                       <Route path="/formations/continue-taxi" element={<FormationContinueTaxi />} />
                       <Route path="/formations/continue-vtc" element={<FormationContinueVTC />} />
                       <Route path="/formations/continue-vmdtr" element={<FormationContinueVMDTR />} />

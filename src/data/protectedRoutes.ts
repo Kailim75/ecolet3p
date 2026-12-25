@@ -9,6 +9,8 @@ export const PROTECTED_ROUTES = new Set([
   "/formations/vtc",
   "/formations/vmdtr",
   "/formations/mobilite",
+  "/formations/mobilite/75",
+  "/formations/mobilite/92",
   "/formations/continue-taxi",
   "/formations/continue-vtc",
   "/formations/continue-vmdtr",

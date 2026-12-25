@@ -124,6 +124,8 @@ it("affiche le prix de renouvellement, le métier et la durée même sans sessio
 
 it.each(["75", "92"])("conserve le département %s dans la demande de dates de mobilité", async (sector) => {
   await load("/?objectif=mobilite&metier=taxi&departement=" + sector + "#planning", []);
+  expect(within(screen.getByRole("region", { name: "Prochaines sessions" })).getByRole("link", { name: "Voir le programme" })).toHaveAttribute("href", "/formations/mobilite/" + sector + "#programme");
+  expect(document.querySelector("#planning .calendar-project")).not.toHaveTextContent(/(35|14) h/);
   click(/Recevoir les dates · Mobilité Taxi/);
   fill();
   click("Recevoir les dates");

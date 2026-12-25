@@ -56,9 +56,9 @@ const prices = [
   },
   {
     title: "Mobilité Taxi",
-    format: `Paris · ${tarifs.dureeMobilite75Heures} h ou Hauts-de-Seine · ${tarifs.dureeMobilite92Heures} h`,
+    format: "Taxis parisiens (75) ou taxis communaux (92)",
     total: tarifs.mobiliteGeographique,
-    href: "#mobilite",
+    href: "/formations/mobilite",
   },
   {
     title: "Récupération de points",

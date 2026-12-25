@@ -1,3 +1,4 @@
+import { validMobilityDate } from "@/course/mobilitySchedule";
 import { validRenewalDate } from "./renewalDates";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useRef, useState } from "react";
@@ -39,7 +40,7 @@ const mobilityOffer: CatalogueOffer = { category: "mobilite-taxi", project: { ki
 // Une session déjà choisie ou une prestation seule garde son propre contexte.
 function initialOffer(props: Props): { offer: CatalogueOffer; changed: boolean } {
   const offer = catalogueOffer(props);
-  if (props.quickRenewal || (props.initialAlert && props.category && /^(passerelle-)?(vtc|taxi|vmdtr)$/.test(props.category)) || props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
+  if (props.quickRenewal || (offer.project?.kind === "mobility" && offer.project.sector) || (props.initialAlert && props.category && /^(passerelle-)?(vtc|taxi|vmdtr)$/.test(props.category)) || props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
     return { offer, changed: false };
   const { kind, job } = urlChoice(window.location.search);
   if (offer.choose && job) return { offer: offerForJob(offer.choose, job), changed: false };
@@ -156,8 +157,10 @@ function Registration(props: Props) {
     fetchPublicSessions({ category })
       .then((rows) => {
         if (!active) return;
-        const matching = orderSessions(rows, new Date(), offer).filter(row =>
-          !props.quickRenewal || project?.kind !== "renew" || validRenewalDate(row, category));
+        const matching = orderSessions(rows, new Date(), offer).filter(row => {
+          if (project?.kind === "mobility" && project.sector) return validMobilityDate(row, project.sector);
+          return !props.quickRenewal || project?.kind !== "renew" || validRenewalDate(row, category);
+        });
         setSessions(matching);
         setStatus("ready");
         const row = focusId && matching.find((item) => item.id === focusId);
@@ -172,7 +175,7 @@ function Registration(props: Props) {
     return () => {
       active = false;
     };
-  }, [onDates, category, revision, offer, focusId, premium, props.quickRenewal, project?.kind]);
+  }, [onDates, category, revision, offer, focusId, premium, props.quickRenewal, project?.kind, project?.sector]);
 
   function dates() {
     setStatus("loading");
