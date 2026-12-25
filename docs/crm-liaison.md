@@ -8,9 +8,9 @@ Les déclencheurs après insertion dans `pre_registrations`, `contact_requests`,
 
 La fonction serveur `push-crm-leads` réserve un lot avec `crm_claim_leads`, relit chaque demande et vérifie les exclusions. Elle transmet les onze champs du contrat à `receive-website-lead` avec l’en-tête `x-website-token`. Elle finalise la ligne avec `crm_complete_lead` après contrôle du jeton de réservation.
 
-- Quand une session est associée à la demande, le serveur reprend ses dates et les horaires publics, y compris les plages séparées. En cas d’échec de lecture, la demande reste à réessayer.
+- Lors de l’inscription, la base copie les dates et horaires publics de la session dans `crm_session_snapshot`. Les valeurs proposées par le navigateur sont ignorées. La file conserve le créneau demandé même si le planning évolue. Un changement d’identifiant demande une vérification. Pour les anciennes demandes sans copie, la fonction relit le planning. Une session modifiée depuis la demande exige une vérification. Un échec de lecture déclenche une nouvelle tentative. Installer la migration du créneau avant la nouvelle version de la fonction.
 - Pour un rendez-vous, le serveur reprend le numéro français dans le champ téléphone si la note respecte exactement le format du formulaire.
-- Le [dossier v1](integration-crm/README.md) décrit le classement de l’adresse et du numéro de carte dans Campus et ses tests locaux. Ce classement demande un changement distinct dans le CRM.
+- La [procédure de recette CRM](integration-crm/README.md) décrit le classement de l’adresse et du numéro de carte dans Campus et ses tests locaux. Ce classement demande un changement distinct dans le CRM.
 
 Les réponses HTTP en erreur et les réponses inconnues déclenchent une nouvelle tentative. Le mécanisme prévu espace les tentatives de 1 minute à 6 heures, avec un maximum de 8 avant échec. La file reprend les réservations expirées. L’administration permet de consulter les demandes et de relancer celles en échec.
 
