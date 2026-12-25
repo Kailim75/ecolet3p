@@ -307,7 +307,12 @@ export default function Storefront({
   }, []);
 
   function open(p: Panel) {
-    if (!panel && document.activeElement instanceof HTMLElement) returnTo.current = document.activeElement;
+    if (!panel && document.activeElement instanceof HTMLElement) {
+      // Le lien de rappel dans le menu mobile est masqué dès l’ouverture du dialogue.
+      returnTo.current = document.activeElement.closest("#menu-mobile")
+        ? document.querySelector<HTMLButtonElement>('header button[aria-controls="menu-mobile"]')
+        : document.activeElement;
+    }
     setPanel(p);
   }
   function close() {
