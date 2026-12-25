@@ -107,7 +107,7 @@ type Filter = { category?: string; id?: string; limit?: number; catalogue?: bool
 export async function fetchPublicSessions({ category, id, limit, catalogue }: Filter = {}): Promise<PublicSession[]> {
   const url = import.meta.env.VITE_SUPABASE_URL;
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  if (url && key && catalogue && !category && !id && !limit) return readCourseDates(url, key);
+  if (url && key && (catalogue || (typeof location !== "undefined" && location.pathname === "/")) && !category && !id && !limit) return readCourseDates(url, key);
   if (url && key && !id && !limit && category && (category === "mobilite-taxi" || /^(continue-|passerelle-)?(taxi|vtc|vmdtr)$/.test(category))) {
     return readCourseDates(url, key, category);
   }

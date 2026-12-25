@@ -5,8 +5,8 @@ import SeoH1Text from "@/components/seo/SeoH1Text";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
-  Home, ChevronRight, TrendingUp, Star, Users,
-  Phone, ArrowRight, Shield, Award, Clock, FileSearch, Briefcase
+  Home, ChevronRight, Star, Users,
+  Phone, ArrowRight, Shield, Clock, FileSearch, Briefcase
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import { noteGoogle, libelleAvisGoogle } from "@/lib/avis";
@@ -17,7 +17,7 @@ import StatutJuridiqueGuide from "@/components/simulator/StatutJuridiqueGuide";
 import type { SimulationInputs, SimulationResult } from "@/components/simulator/SimulatorLevel1";
 import { supabase } from "@/integrations/supabase/client";
 
-const AuditRentabilite = () => {
+export function IncomeSimulator() {
   const [step, setStep] = useState<"level1" | "capture" | "level2">("level1");
   const [inputs, setInputs] = useState<SimulationInputs | null>(null);
   const [results, setResults] = useState<SimulationResult | null>(null);
@@ -67,6 +67,95 @@ const AuditRentabilite = () => {
     setTimeout(() => level2Ref.current?.scrollIntoView({ behavior: "smooth" }), 200);
   };
 
+  return (
+    <div className="pt-income">
+      {isSitePreview() && <p className="mt-2 text-sm text-foreground">Aperçu sans envoi. Vos calculs restent sur cet écran.</p>}
+      {simCount !== null && simCount > 0 && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.4 }}
+          className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-full bg-secondary border text-foreground text-sm"
+        >
+          <Users className="w-4 h-4" />
+          <span className="font-bold text-foreground">{simCount.toLocaleString("fr-FR")}</span> {simCount === 1 ? "simulation réalisée" : "simulations réalisées"}
+        </motion.div>
+      )}
+      {/* Audit */}
+      <section className="section-padding bg-background">
+        <div className="container-custom">
+          <div className="max-w-xl mx-auto">
+            {/* Level 1 */}
+            <div className="card-t3p">
+              <div className="flex items-center gap-2 mb-6">
+                <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">1</div>
+                <h2 className="text-lg font-bold text-foreground">Pré-audit express</h2>
+                <span className="text-xs bg-secondary text-primary px-2 py-0.5 rounded-full font-semibold ml-auto">Gratuit</span>
+              </div>
+              <SimulatorLevel1
+                onUnlockLevel2={handleUnlockLevel2}
+                onResultsReady={handleResultsReady}
+              />
+            </div>
+
+            {/* Statut juridique guide - shown after L1 results */}
+            {inputs && results && (
+              <div className="card-t3p mt-8 border-2 border-primary/10">
+                <div className="flex items-center gap-2 mb-6">
+                  <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
+                    <Briefcase className="w-4 h-4" />
+                  </div>
+                  <h2 className="text-lg font-bold text-foreground">Guide statut juridique</h2>
+                  <span className="text-xs bg-secondary text-primary px-2 py-0.5 rounded-full font-semibold ml-auto">Inclus</span>
+                </div>
+                <StatutJuridiqueGuide inputs={inputs} results={results} />
+              </div>
+            )}
+
+            {/* Level 2 gate / form */}
+            <div ref={level2Ref} className="mt-8">
+              {step === "capture" && inputs && results && (
+                <div className="card-t3p border-2 border-primary/20">
+                  <div className="flex items-center gap-2 mb-6">
+                    <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</div>
+                    <h2 className="text-lg font-bold text-foreground">Audit stratégique complet</h2>
+                    <span className="text-xs bg-accent/20 text-accent px-2 py-0.5 rounded-full font-semibold ml-auto">12 mois</span>
+                  </div>
+                  <LeadCaptureForm
+                    inputs={inputs}
+                    results={results}
+                    onSuccess={handleLeadSuccess}
+                  />
+                </div>
+              )}
+
+              {step === "level2" && inputs && results && (
+                <div className="card-t3p border-2 border-primary/20">
+                  <div className="flex items-center gap-2 mb-6">
+                    <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</div>
+                    <h2 className="text-lg font-bold text-foreground">Rapport stratégique</h2>
+                    <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold ml-auto flex items-center gap-1">
+                      <Shield className="w-3 h-3" /> Débloqué
+                    </span>
+                  </div>
+                  <p className="mb-5 text-sm text-foreground">
+                    <strong>Hypothèses de la projection.</strong> Le scénario « Avec ECOLE T3P » suppose un démarrage plus rapide,
+                    un prix moyen supérieur de 15 % et jusqu’à 20 % de courses en plus par heure, dans la limite de quatre.
+                    Ces hypothèses ne mesurent aucun gain observé ou garanti par la formation.
+                  </p>
+                  <SimulatorLevel2 inputs={inputs} basicResults={results} />
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  );
+}
+
+const AuditRentabilite = () => {
   const auditSchema = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
@@ -115,18 +204,6 @@ const AuditRentabilite = () => {
             <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="text-white/80 text-base md:text-lg max-w-2xl mx-auto">
               Évaluez votre potentiel de revenus en 30 secondes. Pré-audit instantané — puis débloquez votre <strong className="text-white">rapport stratégique 12 mois</strong> personnalisé.
             </motion.p>
-            {isSitePreview() && <p className="mt-2 text-sm text-white">Aperçu sans envoi. Vos calculs restent sur cet écran.</p>}
-            {simCount !== null && simCount > 0 && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.4 }}
-                className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white/90 text-sm"
-              >
-                <Users className="w-4 h-4" />
-                <span className="font-bold text-gold">{simCount.toLocaleString("fr-FR")}</span> {simCount === 1 ? "simulation réalisée" : "simulations réalisées"}
-              </motion.div>
-            )}
           </div>
         </div>
       </section>
@@ -134,11 +211,10 @@ const AuditRentabilite = () => {
       {/* Reassurance */}
       <section className="bg-muted py-4 border-b border-border">
         <div className="container-custom">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
               { icon: Users, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
               { icon: Star, value: `${noteGoogle}/5`, label: libelleAvisGoogle },
-              { icon: Award, value: "2014", label: "création du centre" },
               { icon: Clock, value: "30 sec", label: "pré-audit gratuit" },
             ].map((s) => (
               <div key={s.label} className="flex items-center gap-3">
@@ -155,70 +231,7 @@ const AuditRentabilite = () => {
         </div>
       </section>
 
-      {/* Audit */}
-      <section className="section-padding bg-background">
-        <div className="container-custom">
-          <div className="max-w-xl mx-auto">
-            {/* Level 1 */}
-            <div className="card-t3p">
-              <div className="flex items-center gap-2 mb-6">
-                <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">1</div>
-                <h2 className="text-lg font-bold text-foreground">Pré-audit express</h2>
-                <span className="text-xs bg-secondary text-primary px-2 py-0.5 rounded-full font-semibold ml-auto">Gratuit</span>
-              </div>
-              <SimulatorLevel1
-                onUnlockLevel2={handleUnlockLevel2}
-                onResultsReady={handleResultsReady}
-              />
-            </div>
-
-            {/* Statut juridique guide - shown after L1 results */}
-            {inputs && results && (
-              <div className="card-t3p mt-8 border-2 border-primary/10">
-                <div className="flex items-center gap-2 mb-6">
-                  <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center">
-                    <Briefcase className="w-4 h-4" />
-                  </div>
-                  <h2 className="text-lg font-bold text-foreground">Guide statut juridique</h2>
-                  <span className="text-xs bg-secondary text-primary px-2 py-0.5 rounded-full font-semibold ml-auto">Inclus</span>
-                </div>
-                <StatutJuridiqueGuide inputs={inputs} results={results} />
-              </div>
-            )}
-
-            {/* Level 2 gate / form */}
-            <div ref={level2Ref} className="mt-8">
-              {step === "capture" && inputs && results && (
-                <div className="card-t3p border-2 border-primary/20">
-                  <div className="flex items-center gap-2 mb-6">
-                    <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</div>
-                    <h2 className="text-lg font-bold text-foreground">Audit stratégique complet</h2>
-                    <span className="text-xs bg-accent/20 text-accent px-2 py-0.5 rounded-full font-semibold ml-auto">Premium</span>
-                  </div>
-                  <LeadCaptureForm
-                    inputs={inputs}
-                    results={results}
-                    onSuccess={handleLeadSuccess}
-                  />
-                </div>
-              )}
-
-              {step === "level2" && inputs && results && (
-                <div className="card-t3p border-2 border-primary/20">
-                  <div className="flex items-center gap-2 mb-6">
-                    <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">2</div>
-                    <h2 className="text-lg font-bold text-foreground">Rapport stratégique</h2>
-                    <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold ml-auto flex items-center gap-1">
-                      <Shield className="w-3 h-3" /> Débloqué
-                    </span>
-                  </div>
-                  <SimulatorLevel2 inputs={inputs} basicResults={results} />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
+      <IncomeSimulator />
 
       {/* CTA Final */}
       <section className="py-16 bg-primary">

@@ -1,4 +1,3 @@
-import { renewalJob } from "@/data/renewals";
 import { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { motion, useReducedMotion, type Easing } from "framer-motion";
@@ -21,7 +20,7 @@ const PageTransition = ({ children }: PageTransitionProps) => {
   const { pathname } = useLocation();
   const prefersReduced = useReducedMotion();
 
-  if (prefersReduced || /^\/(?:formations|preparation-examen-en-ligne|contact|a-propos)\/?$/.test(pathname) || renewalJob(pathname) || pathname.startsWith("/services/location-vehicule-examen")) return <>{children}</>;
+  if (prefersReduced || !/^\/(?:admin|logo-|charte-graphique)/.test(pathname)) return <>{children}</>;
 
   return (
     <motion.div

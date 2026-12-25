@@ -35,7 +35,6 @@ const LocationVehiculeExamen = lazy(() => import("./pages/LocationVehiculeExamen
 const About = lazy(() => import("./pages/About"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Blog = lazy(() => import("./pages/Blog"));
-const BlogArticle = lazy(() => import("./pages/BlogArticle"));
 const LegalMentions = lazy(() => import("./pages/LegalMentions"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const CGV = lazy(() => import("./pages/CGV"));
@@ -46,7 +45,9 @@ const Admin = lazy(() => import("./pages/Admin"));
 const AdminLogin = lazy(() => import("./pages/AdminLogin"));
 const AdminSignup = lazy(() => import("./pages/AdminSignup"));
 const CharteGraphique = lazy(() => import("./pages/CharteGraphique"));
-const NotFound = lazy(() => import("./pages/NotFound"));
+const Page = lazy(() => import("./publicSite/Page"));
+const PublicTools = lazy(() => import("./publicSite/ToolPage"));
+const Article = lazy(() => import("./publicSite/ArticlePage"));
 const LogoPreview = lazy(() => import("./pages/LogoPreview"));
 const LogoExport = lazy(() => import("./pages/LogoExport"));
 const LogoInstitutional = lazy(() => import("./pages/LogoInstitutional"));
@@ -58,8 +59,6 @@ const FormationVille = lazy(() => import("./pages/FormationVille"));
 const FormationsVilles = lazy(() => import("./pages/FormationsVilles"));
 const GuideFormation = lazy(() => import("./pages/GuideFormation"));
 const GuideFormationPDF = lazy(() => import("./pages/GuideFormationPDF"));
-const Paiement = lazy(() => import("./pages/Paiement"));
-const CalendrierExamens = lazy(() => import("./pages/CalendrierExamens"));
 const PasserelleVtcTaxi = lazy(() => import("./pages/PasserelleVtcTaxi"));
 const FormationAccessibilitePMR = lazy(() => import("./pages/FormationAccessibilitePMR"));
 const AccompagnementGestionActivite = lazy(() => import("./pages/AccompagnementGestionActivite"));
@@ -70,11 +69,7 @@ const FormationMontrouge = lazy(() => import("./pages/FormationMontrouge"));
 const FormuleSoiree = lazy(() => import("./pages/FormuleSoiree"));
 const PreparationExamenEnLigne = lazy(() => import("./pages/PreparationExamenEnLigne"));
 const FormationRenouvellement = lazy(() => import("./pages/FormationRenouvellement"));
-const AuditRentabilite = lazy(() => import("./pages/SimulateurRevenus"));
-const AuditRentabiliteChauffeur = lazy(() => import("./pages/AuditRentabiliteChauffeur"));
 const FormationDepartement = lazy(() => import("./pages/FormationDepartement"));
-const Resultats = lazy(() => import("./pages/Resultats"));
-const MaCarteProfessionnelle = lazy(() => import("./pages/MaCarteProfessionnelle"));
 
 const queryClient = new QueryClient();
 
@@ -110,27 +105,27 @@ const App = () => {
                       <Route path="/formations/vtc" element={<FormationVTC />} />
                       <Route path="/formations/vmdtr" element={<FormationVMDTR />} />
                       {/* Pages géolocalisées par département IDF — SEO local */}
-                      <Route path="/formations/vtc/:dept" element={<FormationDepartement metier="vtc" />} />
-                      <Route path="/formations/taxi/:dept" element={<FormationDepartement metier="taxi" />} />
-                      <Route path="/formations/vmdtr/:dept" element={<FormationDepartement metier="vmdtr" />} />
+                      <Route path="/formations/vtc/:dept" element={<Page><FormationDepartement /></Page>} />
+                      <Route path="/formations/taxi/:dept" element={<Page><FormationDepartement /></Page>} />
+                      <Route path="/formations/vmdtr/:dept" element={<Page><FormationDepartement /></Page>} />
                       <Route path="/formations/mobilite" element={<MobilityFormation />} />
                       <Route path="/formations/mobilite/75" element={<MobilityFormation />} />
                       <Route path="/formations/mobilite/92" element={<MobilityFormation />} />
                       <Route path="/formations/continue-taxi" element={<FormationContinueTaxi />} />
                       <Route path="/formations/continue-vtc" element={<FormationContinueVTC />} />
                       <Route path="/formations/continue-vmdtr" element={<FormationContinueVMDTR />} />
-                      <Route path="/formations/renouvellement" element={<FormationRenouvellement />} />
-                      <Route path="/stage-recuperation-points" element={<RecuperationPoints />} />
-                      <Route path="/renouvellement-carte-professionnelle" element={<RenouvellementCarteProfessionnelle />} />
-                      <Route path="/formations/villes" element={<FormationsVilles />} />
-                      <Route path="/formations/montrouge" element={<FormationMontrouge />} />
-                      <Route path="/formations/:ville" element={<FormationVille />} />
-                      <Route path="/guide-formation" element={<GuideFormation />} />
-                      <Route path="/guide-formation/pdf" element={<GuideFormationPDF />} />
-                      <Route path="/paiement" element={<Paiement />} />
-                      <Route path="/calendrier-examens" element={<CalendrierExamens />} />
-                      <Route path="/resultats" element={<Resultats />} />
-                      <Route path="/ma-carte-professionnelle" element={<MaCarteProfessionnelle />} />
+                      <Route path="/formations/renouvellement" element={<Page><FormationRenouvellement /></Page>} />
+                      <Route path="/stage-recuperation-points" element={<Page><RecuperationPoints /></Page>} />
+                      <Route path="/renouvellement-carte-professionnelle" element={<Page><RenouvellementCarteProfessionnelle /></Page>} />
+                      <Route path="/formations/villes" element={<Page><FormationsVilles /></Page>} />
+                      <Route path="/formations/montrouge" element={<Page><FormationMontrouge /></Page>} />
+                      <Route path="/formations/:ville" element={<Page><FormationVille /></Page>} />
+                      <Route path="/guide-formation" element={<Page><GuideFormation /></Page>} />
+                      <Route path="/guide-formation/pdf" element={<Page><GuideFormationPDF /></Page>} />
+                      <Route path="/paiement" element={<Page><PublicTools /></Page>} />
+                      <Route path="/calendrier-examens" element={<Page><PublicTools /></Page>} />
+                      <Route path="/resultats" element={<Page><PublicTools /></Page>} />
+                      <Route path="/ma-carte-professionnelle" element={<Page><PublicTools /></Page>} />
                       <Route path="/services/location-vehicule-examen" element={<LocationVehiculeExamen />} />
                       <Route path="/services/location-vehicule-examen/vtc" element={<LocationVehiculeExamen />} />
                       <Route path="/services/location-vehicule-examen/taxi" element={<LocationVehiculeExamen />} />
@@ -139,28 +134,28 @@ const App = () => {
                       <Route path="/passerelles/vtc" element={<PasserelleVtcTaxi />} />
                       <Route path="/passerelles/taxi" element={<PasserelleVtcTaxi />} />
                       <Route path="/passerelles/vmdtr" element={<PasserelleVtcTaxi />} />
-                      <Route path="/formation-accessibilite-pmr" element={<FormationAccessibilitePMR />} />
-                      <Route path="/accompagnement-gestion-activite" element={<AccompagnementGestionActivite />} />
-                      <Route path="/aide-administrative-creation-entreprise" element={<AideAdministrativeCreationEntreprise />} />
-                      <Route path="/formations/anglais-professionnel" element={<FormationAnglais />} />
-                      <Route path="/formations/formule-soiree" element={<FormuleSoiree />} />
+                      <Route path="/formation-accessibilite-pmr" element={<Page><FormationAccessibilitePMR /></Page>} />
+                      <Route path="/accompagnement-gestion-activite" element={<Page><AccompagnementGestionActivite /></Page>} />
+                      <Route path="/aide-administrative-creation-entreprise" element={<Page><AideAdministrativeCreationEntreprise /></Page>} />
+                      <Route path="/formations/anglais-professionnel" element={<Page><FormationAnglais /></Page>} />
+                      <Route path="/formations/formule-soiree" element={<Page><FormuleSoiree /></Page>} />
                       <Route path="/preparation-examen-en-ligne" element={<PreparationExamenEnLigne />} />
-                      <Route path="/audit-rentabilite" element={<AuditRentabilite />} />
-                      <Route path="/audit-rentabilite-chauffeur" element={<AuditRentabiliteChauffeur />} />
+                      <Route path="/audit-rentabilite" element={<Page><PublicTools /></Page>} />
+                      <Route path="/audit-rentabilite-chauffeur" element={<Page><PublicTools /></Page>} />
                       <Route path="/simulateur-revenus" element={<Navigate to="/audit-rentabilite" replace />} />
                       <Route path="/formation-vtc" element={<Navigate to="/formations/vtc" replace />} />
                       <Route path="/formation-taxi" element={<Navigate to="/formations/taxi" replace />} />
                       <Route path="/formation-vmdtr" element={<Navigate to="/formations/vmdtr" replace />} />
                       <Route path="/a-propos" element={<About />} />
                       <Route path="/contact" element={<Contact />} />
-                      <Route path="/blog" element={<Blog />} />
-                      <Route path="/blog/:slug" element={<BlogArticle />} />
-                      <Route path="/mentions-legales" element={<LegalMentions />} />
-                      <Route path="/politique-de-confidentialite" element={<PrivacyPolicy />} />
-                      <Route path="/cgv" element={<CGV />} />
-                      <Route path="/reglement-interieur" element={<ReglementInterieur />} />
-                      <Route path="/nos-chiffres" element={<NosChiffres />} />
-                      <Route path="/unsubscribe" element={<Unsubscribe />} />
+                      <Route path="/blog" element={<Page><Blog /></Page>} />
+                      <Route path="/blog/:slug" element={<Page><Article /></Page>} />
+                      <Route path="/mentions-legales" element={<Page><LegalMentions /></Page>} />
+                      <Route path="/politique-de-confidentialite" element={<Page><PrivacyPolicy /></Page>} />
+                      <Route path="/cgv" element={<Page><CGV /></Page>} />
+                      <Route path="/reglement-interieur" element={<Page><ReglementInterieur /></Page>} />
+                      <Route path="/nos-chiffres" element={<Page><NosChiffres /></Page>} />
+                      <Route path="/unsubscribe" element={<Page><Unsubscribe /></Page>} />
                       <Route path="/admin" element={isSitePreview() ? <Navigate to="/" replace /> : <Admin />} />
                       <Route path="/admin-login" element={isSitePreview() ? <Navigate to="/" replace /> : <AdminLogin />} />
                       <Route path="/admin-signup" element={isSitePreview() ? <Navigate to="/" replace /> : <AdminSignup />} />
@@ -174,7 +169,7 @@ const App = () => {
                       <Route path="/formations/accessibilite-pmr" element={<Navigate to="/formation-accessibilite-pmr" replace />} />
                       <Route path="/formations/gestion-entreprise" element={<Navigate to="/accompagnement-gestion-activite" replace />} />
                       <Route path="/formations/accompagnement-administratif" element={<Navigate to="/aide-administrative-creation-entreprise" replace />} />
-                      <Route path="*" element={<NotFound />} />
+                      <Route path="*" element={<Page />} />
                       </Routes>
                     </PageTransition>
                   </Suspense>
