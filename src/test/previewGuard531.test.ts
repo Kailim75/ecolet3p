@@ -50,6 +50,14 @@ it.each([
   expect(isSitePreview()).toBe(true);
 });
 
+it("ne préconnecte pas les aperçus à un projet Supabase fixé dans le HTML", () => {
+  const html = new DOMParser().parseFromString(readFileSync("index.html", "utf8"), "text/html");
+  const hints = html.querySelectorAll<HTMLLinkElement>('link[rel~="preconnect"], link[rel~="dns-prefetch"]');
+  for (const link of hints) {
+    expect(new URL(link.href, "https://preview.example").hostname).not.toMatch(/\.supabase\.co$/i);
+  }
+});
+
 it("conserve l’accès au planning public et aux ressources de la vitrine", async () => {
   preview();
   const send = vi.fn().mockResolvedValue(new Response("[]"));
