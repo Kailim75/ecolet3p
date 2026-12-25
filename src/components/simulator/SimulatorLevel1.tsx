@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { TrendingUp, Euro, Clock, Car, CarTaxiFront, Bike, ArrowRight, Calculator } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
@@ -187,17 +187,19 @@ function SliderInput({ label, value, min, max, step, unit, icon, onChange }: {
   label: string; value: number; min: number; max: number; step: number;
   unit: string; icon: React.ReactNode; onChange: (v: number) => void;
 }) {
+  const labelId = useId();
   return (
     <div>
       <div className="flex items-center justify-between mb-2">
-        <label className="text-sm font-medium text-foreground flex items-center gap-2">
+        <span id={labelId} className="text-sm font-medium text-foreground flex items-center gap-2">
           {icon} {label}
-        </label>
+        </span>
         <span className="text-lg font-bold text-primary">
           {value}{unit}
         </span>
       </div>
       <Slider
+        aria-labelledby={labelId}
         value={[value]}
         min={min}
         max={max}

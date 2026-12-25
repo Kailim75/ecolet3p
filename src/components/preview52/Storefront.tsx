@@ -207,9 +207,12 @@ function SessionChoices({
 }
 
 export default function Storefront({
+  navigationKey,
   onSection,
   header,
 }: {
+  /** Inclut les liens internes du menu, même sans événement hashchange. */
+  navigationKey?: string;
   onSection?: (id: string, search: string, replace: boolean) => void;
   /** Menu commun du site. Le rappel s’ouvre avec le projet en cours. */
   header?: (actions: { callback: () => void }) => ReactNode;
@@ -278,7 +281,7 @@ export default function Storefront({
     if (anchor && !initialContact.current) document.getElementById(anchor)?.scrollIntoView?.({ behavior: "instant" });
     window.addEventListener("hashchange", followContact);
     return () => window.removeEventListener("hashchange", followContact);
-  }, [entry.target]);
+  }, [entry.target, navigationKey]);
   useEffect(() => {
     if (panel) dialogTitle.current?.focus();
   }, [panel]);
@@ -308,6 +311,7 @@ export default function Storefront({
     setPanel(p);
   }
   function close() {
+    initialContact.current = false;
     draft.current = null;
     setPanel(null);
   }
@@ -600,7 +604,7 @@ export default function Storefront({
             {families.map(([kind, name]) => (
               <button key={kind} onClick={() => kind === "renew" ? choose("renew") : showAll(kind)}
                 aria-haspopup={kind === "renew" ? "dialog" : undefined} aria-label={header ? "Voir les dates · " + name + " " + familyLabel(kind, data.rows, data.status) : "Voir les dates · " + name}>
-                <span><strong>{name}</strong><small>{familyLabel(kind, data.rows, data.status)}</small></span>
+                <span><strong>{name}</strong>{" "}<small>{familyLabel(kind, data.rows, data.status)}</small></span>
                 <ChevronRight size={18} aria-hidden />
               </button>
             ))}

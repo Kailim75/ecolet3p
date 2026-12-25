@@ -146,7 +146,7 @@ function OfferCard({
       </p>
       <details className="v52-offer-details">
         <summary aria-label={`${theory} Détail des prestations et conditions · ${label} · ${title}`}>
-          <span>{theory}</span>
+          <span>{theory}</span>{" "}
           <strong>Détail <ChevronDown size={16} aria-hidden="true" /></strong>
         </summary>
         <ul>

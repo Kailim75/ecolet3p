@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
 import DynamicSEOHead from "@/components/seo/DynamicSEOHead";
@@ -8,6 +8,7 @@ import { educationalOrganizationSchema, coursesItemListSchema } from "@/data/hom
 
 export default function Index() {
   const navigate = useNavigate();
+  const { key } = useLocation();
 
   return (
     <>
@@ -21,6 +22,7 @@ export default function Index() {
           <script type="application/ld+json">{JSON.stringify(coursesItemListSchema)}</script>
       </DynamicSEOHead>
       <Storefront
+        navigationKey={key}
         onSection={(id, search, replace) => navigate({ search, hash: "#" + id }, { replace })}
         header={({ callback }) => (
           <>

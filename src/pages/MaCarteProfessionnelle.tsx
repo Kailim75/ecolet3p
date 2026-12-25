@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { campaign, withCampaign } from "@/components/formations/courseLinks";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -127,7 +128,11 @@ export function CardChecklist({ embedded = false }: { embedded?: boolean }) {
               label="Votre examen"
               value={metier}
               options={[{ value: "vtc", label: "VTC" }, { value: "taxi", label: "Taxi" }]}
-              onChange={(value) => setParams({ metier: value }, { replace: true })}
+              onChange={(value) => {
+                const next = new URLSearchParams(campaign(params.toString()));
+                next.set("metier", value);
+                setParams(next, { replace: true });
+              }}
             />
           </div>
         </div>
@@ -195,7 +200,7 @@ export function CardChecklist({ embedded = false }: { embedded?: boolean }) {
                         </span>
                       </button>
                       {piece.link && (
-                        <a href={piece.link.to} className="mx-4 mb-3 inline-flex min-h-11 items-center font-semibold text-[#123a2c] underline underline-offset-4">{piece.link.label}</a>
+                        <a href={withCampaign(piece.link.to, params.toString())} className="mx-4 mb-3 inline-flex min-h-11 items-center font-semibold text-[#123a2c] underline underline-offset-4">{piece.link.label}</a>
                       )}
                     </motion.li>
                   );
