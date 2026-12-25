@@ -1,0 +1,47 @@
+name: Recette après audit · 122 adresses et 610 ouvertures mobiles à froid
+on:
+  push:
+    branches: [codex/controle-recette-20261225]
+permissions:
+  contents: read
+jobs:
+  controle:
+    strategy:
+      fail-fast: false
+      matrix:
+        parcours: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compiler le site sans accès à la base réelle
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:41731
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_planification_fictive
+        run: |
+          npm ci --no-fund --no-audit --legacy-peer-deps
+          npm run build
+      - name: Tester sur le serveur local, sans déployer
+        run: |
+          npm install --prefix .github/mesure --no-fund --no-audit --ignore-scripts lighthouse@13.9.1 puppeteer-core@24
+          google-chrome --version
+          export CHROME_PATH="$(command -v google-chrome)"
+          # Sur une VM neuve, rendre les seuls binaires du navigateur disponibles
+          # au système. Aucun accès au site, aucun profil ni chargement de page.
+          cat /opt/google/chrome/{chrome,icudtl.dat,resources.pak} >/dev/null
+          nproc
+          if [ "$(nproc)" -ge 4 ]; then
+            # Réserver un cœur au serveur et au pilote, les autres à Chrome.
+            printf '%s\n' '#!/bin/sh' 'exec taskset -c "1-$(( $(getconf _NPROCESSORS_ONLN) - 1 ))" /usr/bin/google-chrome "$@"' > "$RUNNER_TEMP/chrome-isole"
+            chmod +x "$RUNNER_TEMP/chrome-isole"
+            export CHROME_PATH="$RUNNER_TEMP/chrome-isole"
+            taskset -pc 0 "$BASHPID"
+          fi
+          # Laisser se terminer les travaux de compilation et d’installation, sans ouvrir de navigateur.
+          sleep 10
+          node .github/mesure/froid.mjs "${{ matrix.parcours }}"
