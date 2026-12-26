@@ -28,6 +28,7 @@ import { overviewFromUrl, planningProject, planningSearch, previewEntry } from "
 import { canRequest, chronological, compatible, needsExam, recommend, sessionProject } from "./schedule";
 import Calendar from "./Calendar";
 import ContactLink from "./ContactLink";
+import { useContactDisplay } from "./useContactDisplay";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { usePublicSchedule } from "@/hooks/usePublicSchedule";
 import { isSameOffer } from "@/lib/publicSessions";
@@ -219,6 +220,18 @@ function SessionChoices({
         {panel.editing ? "Quitter la demande et revoir le planning" : "Voir le planning"}
       </button>
     </div>
+  );
+}
+
+function PreviewNotice() {
+  const mode = useContactDisplay();
+  if (mode === "live") return null;
+  return (
+    <p className="v53-preview">
+      {mode === "simulate"
+        ? "Aperçu V6 · Les demandes sont simulées, sans envoi."
+        : "Aperçu V6 · Enregistrement de demandes fictives uniquement."}
+    </p>
   );
 }
 
@@ -893,13 +906,7 @@ export default function Storefront({
           ) : (
             <a href={withCampaign("/formations#tarifs", address.search)}>Tous les tarifs</a>
           )}
-          {demo && (
-            <p className="v53-preview">
-              {leadMode() === "simulate"
-                ? "Aperçu V6 · Les demandes sont simulées, sans envoi."
-                : "Aperçu V6 · Enregistrement de demandes fictives uniquement."}
-            </p>
-          )}
+          <PreviewNotice />
         </div>
       </ContactBlock>
       {!panel && (

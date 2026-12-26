@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
@@ -32,7 +33,9 @@ export default function Index() {
         )}
       />
       <div className="v52-official-footer">
-        <Footer home pilot />
+        {/* Les liens sont déjà présents en HTML. React peut relier les menus
+            du pied de page indépendamment des contrôles du premier écran. */}
+        <Suspense fallback={null}><Footer home pilot /></Suspense>
       </div>
     </>
   );

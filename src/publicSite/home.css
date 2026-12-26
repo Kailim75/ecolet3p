@@ -102,3 +102,22 @@ html:has(.school-home) { scroll-behavior: auto }
   /* Le rappel reste accessible dans la barre fixe. */
   .school-home .v52-footer button.v52-primary { display: none }
 }
+
+/* Les formules sont proches de l'écran avant l'arrivée des dates. Seuls
+   les blocs suivants peuvent être dessinés plus tard, sans double mise en
+   page à l'ouverture. Garder le flux complet pour les ancres et l'impression. */
+@media screen and (max-width: 700px) {
+  html:not(:has(:target)) :is(.school-home #engagements,
+    .school-home #avis, .school-home #faq, .v52-official-footer .home-footer) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--home-reserve);
+  }
+  .school-home #engagements { --home-reserve: 280px }
+  .school-home #avis { --home-reserve: 454px }
+  .school-home #faq { --home-reserve: 338px }
+  .v52-official-footer .home-footer { --home-reserve: 696px }
+}
+@media screen and (max-width: 370px) {
+  .school-home #engagements { --home-reserve: 315px }
+  .school-home #faq { --home-reserve: 370px }
+}

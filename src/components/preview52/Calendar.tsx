@@ -286,16 +286,22 @@ function MonthCard({
   const course = courseName(project);
   const exam = examIn(month, project, rows);
   const closed = exam && parisTime(now) >= exam.cutoff + " 12:00";
-  const places = rows.filter((row) => canRequest(row, true, now));
-  const open = places.some((row) => canRequest(row, false, now));
+  const places = new Set<PublicSession>();
+  const openRows = new Set<PublicSession>();
+  for (const row of rows) {
+    if (!canRequest(row, true, now)) continue;
+    places.add(row);
+    if (canRequest(row, false, now)) openRows.add(row);
+  }
+  const open = openRows.size > 0;
   const hasUnknown = rows.some(unknown);
   const alertName = ["Recevoir les dates", title, course, project.format && formats[project.format]]
     .filter(Boolean)
     .join(" · ");
   const lesson = (row: PublicSession) => {
     const p = overview ? sessionProject(row)! : selection(row, project);
-    const available = canRequest(row, true, now);
-    const registered = available && !canRequest(row, false, now);
+    const available = places.has(row);
+    const registered = available && !openRows.has(row);
     const rhythm = p.format ? formats[p.format] : p.sector ? "Mobilité " + p.sector : "Stage";
     const dates = period(row);
     const price = publicPrice(row);
@@ -361,11 +367,11 @@ function MonthCard({
       <details className="calendar-closed">
         <summary>
           <strong>{title}</strong>
-          <span>{places.length ? "Déjà inscrit à l’écrit" : "Dossiers clos"}</span>
+          <span>{places.size ? "Déjà inscrit à l’écrit" : "Dossiers clos"}</span>
           <ChevronDown size={17} aria-hidden />
         </summary>
         <p>
-          {places.length
+          {places.size
             ? "Seuls les candidats dont le dossier et le paiement sont déjà validés par la CMA peuvent choisir un cours."
             : "Les inscriptions à l’écrit sont closes et aucun créneau n’est disponible."}
         </p>
@@ -412,7 +418,7 @@ function MonthCard({
       )}
       <div className="calendar-slots">
         {rows.map(lesson)}
-        {!overview && !places.length && !hasUnknown && (
+        {!overview && !places.size && !hasUnknown && (
           <button aria-label={alertName} onClick={() => onAlert(project, month)}>
             <Bell size={16} aria-hidden /> Recevoir les dates
           </button>
@@ -598,7 +604,7 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
 }
 
 export default function Calendar(props: Props) {
-  const { project, selectedId, rows, status, onFilter, onAlert, onRetry } = props;
+  const { project, onFilter } = props;
   const [now, setNow] = useState(() => new Date());
   const [expanded, setExpanded] = useState(false);
   const filter = props.overviewFilter;
@@ -615,6 +621,39 @@ export default function Calendar(props: Props) {
     };
   }, []);
 
+  return (
+    <section id="planning" className="v52-calendar" aria-labelledby="calendar-title">
+      <div className="calendar-wrap">
+        <div className="calendar-heading">
+          <h2 id="calendar-title">
+            Prochaines <span>sessions</span>
+          </h2>
+          <p>L’école confirme votre place après vérification.</p>
+        </div>
+        <Filters
+          project={project}
+          overview={props.overview}
+          filter={filter}
+          setFilter={props.onOverviewFilter}
+          onOverview={props.onOverview}
+          onFilter={(p) => {
+            setExpanded(false);
+            onFilter(p);
+          }}
+        />
+        {props.overview ? (
+          <Overview {...props} filter={filter} now={now} />
+        ) : (
+          <ProjectDates {...props} now={now} expanded={expanded} setExpanded={setExpanded} />
+        )}
+      </div>
+    </section>
+  );
+}
+
+// Les calculs par mois ne concernent que le planning d'un projet sélectionné.
+function ProjectDates(props: Props & { now: Date; expanded: boolean; setExpanded: (open: boolean) => void }) {
+  const { project, selectedId, rows, status, onFilter, onAlert, onRetry, now, expanded, setExpanded } = props;
   const today = parisTime(now).slice(0, 10);
   const matching = rows.filter((row) => compatible(row, project) && upcoming(row, now));
   const filtered = matching.filter(confirmedTerms).sort(chronological);
@@ -663,103 +702,82 @@ export default function Calendar(props: Props) {
   );
 
   return (
-    <section id="planning" className="v52-calendar" aria-labelledby="calendar-title">
-      <div className="calendar-wrap">
-        <div className="calendar-heading">
-          <h2 id="calendar-title">
-            Prochaines <span>sessions</span>
-          </h2>
-          <p>L’école confirme votre place après vérification.</p>
+    <>
+      {(project.kind === "renew" || project.kind === "mobility") && (
+        <p className="calendar-project" aria-live="polite">
+          <strong>{courseName(project)}</strong>
+          <span>
+            {project.kind === "renew" ? price + " · " + rates.dureeContinueHeures + " h" : <>
+              {price} · <a className="underline underline-offset-4" href={withCampaign(
+                project.sector ? "/formations/mobilite/" + project.sector + "#programme" : "/formations/mobilite",
+                typeof window === "undefined" ? "" : window.location.search,
+              )}>{project.sector ? "Voir le programme" : "Comparer les zones"}</a>
+            </>}
+          </span>
+        </p>
+      )}
+      {project.kind === "rental" || project.format === "online" ? (
+        <p>
+          {project.kind === "rental"
+            ? "La location dépend de votre convocation."
+            : "En ligne, vous révisez à votre rythme."}{" "}
+          <button
+            className="reset"
+            onClick={() =>
+              onFilter({
+                job: project.job,
+                kind: project.kind === "bridge" ? "bridge" : "initial",
+              })
+            }
+          >
+            Voir les cours en salle
+          </button>
+        </p>
+      ) : status === "loading" ? (
+        <p role="status">Chargement des sessions…</p>
+      ) : status === "error" ? (
+        <div role="alert">
+          Le calendrier est indisponible. <button onClick={onRetry}>Réessayer</button>{" "}
+          <button onClick={() => onAlert(project, alertMonth)}>
+            Recevoir les dates · {jobs[project.job]}
+            {alertMonth && " · " + monthName(alertMonth)}
+          </button>
         </div>
-        <Filters
-          project={project}
-          overview={props.overview}
-          filter={filter}
-          setFilter={props.onOverviewFilter}
-          onOverview={props.onOverview}
-          onFilter={(p) => {
-            setExpanded(false);
-            onFilter(p);
-          }}
-        />
-        {!props.overview && (project.kind === "renew" || project.kind === "mobility") && (
-          <p className="calendar-project" aria-live="polite">
-            <strong>{courseName(project)}</strong>
-            <span>
-              {project.kind === "renew" ? price + " · " + rates.dureeContinueHeures + " h" : <>
-                {price} · <a className="underline underline-offset-4" href={withCampaign(
-                  project.sector ? "/formations/mobilite/" + project.sector + "#programme" : "/formations/mobilite",
-                  typeof window === "undefined" ? "" : window.location.search,
-                )}>{project.sector ? "Voir le programme" : "Comparer les zones"}</a>
-              </>}
-            </span>
-          </p>
-        )}
-        {props.overview ? (
-          <Overview {...props} filter={filter} now={now} />
-        ) : project.kind === "rental" || project.format === "online" ? (
-          <p>
-            {project.kind === "rental"
-              ? "La location dépend de votre convocation."
-              : "En ligne, vous révisez à votre rythme."}{" "}
-            <button
-              className="reset"
-              onClick={() =>
-                onFilter({
-                  job: project.job,
-                  kind: project.kind === "bridge" ? "bridge" : "initial",
-                })
-              }
-            >
-              Voir les cours en salle
-            </button>
-          </p>
-        ) : status === "loading" ? (
-          <p role="status">Chargement des sessions…</p>
-        ) : status === "error" ? (
-          <div role="alert">
-            Le calendrier est indisponible. <button onClick={onRetry}>Réessayer</button>{" "}
-            <button onClick={() => onAlert(project, alertMonth)}>
-              Recevoir les dates · {jobs[project.job]}
-              {alertMonth && " · " + monthName(alertMonth)}
-            </button>
-          </div>
-        ) : (
-          <>
-            {uncertain && <CheckWithSchool />}
-            {!sorted.length && (
-              <div className="calendar-empty calendar-wait">
-                <div>
-                  <strong>{courseName(project)}</strong>
-                  <small>{uncertain ? "Les dates restent à confirmer." : "Aucune date publiée pour le moment."}</small>
-                </div>
-                <button
-                  aria-label={"Recevoir les dates · " + courseName(project)}
-                  onClick={() => onAlert(project, "")}
-                >
-                  <Bell size={16} aria-hidden /> Recevoir les dates
-                </button>
+      ) : (
+        <>
+          {uncertain && <CheckWithSchool />}
+          {!sorted.length && (
+            <div className="calendar-empty calendar-wait">
+              <div>
+                <strong>{courseName(project)}</strong>
+                <small>{uncertain ? "Les dates restent à confirmer." : "Aucune date publiée pour le moment."}</small>
+              </div>
+              <button
+                aria-label={"Recevoir les dates · " + courseName(project)}
+                onClick={() => onAlert(project, "")}
+              >
+                <Bell size={16} aria-hidden /> Recevoir les dates
+              </button>
+            </div>
+          )}
+          <div className={shown.length === 1 && extras.length ? "calendar-pair" : undefined}>
+            {shown.length > 0 && <div className="month-grid">{shown.map(card)}</div>}
+            {extras.length > 0 && (
+              <div className="calendar-extras">
+                <p>{shown.length ? "Autres dates" : "Aucun nouveau cours publié pour ces critères."}</p>
+                {extras.map(card)}
               </div>
             )}
-            <div className={shown.length === 1 && extras.length ? "calendar-pair" : undefined}>
-              {shown.length > 0 && <div className="month-grid">{shown.map(card)}</div>}
-              {extras.length > 0 && (
-                <div className="calendar-extras">
-                  <p>{shown.length ? "Autres dates" : "Aucun nouveau cours publié pour ces critères."}</p>
-                  {extras.map(card)}
-                </div>
-              )}
-            </div>
-            {(ordered.length > 3 || later.length > 1) && (
-              <button className="reset" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-                {expanded ? "Réduire le calendrier" : "Voir tous les mois"}
-              </button>
-            )}
-            <AllDates {...props} now={now} />
-            {needsExam(project) && <ExamNote />}
-          </>
-        )}
-      </div>
-    </section>
+          </div>
+          {(ordered.length > 3 || later.length > 1) && (
+            <button className="reset" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+              {expanded ? "Réduire le calendrier" : "Voir tous les mois"}
+            </button>
+          )}
+          <AllDates {...props} now={now} />
+          {needsExam(project) && <ExamNote />}
+        </>
+      )}
+    </>
   );
 }
