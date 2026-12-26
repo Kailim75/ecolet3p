@@ -50,7 +50,7 @@ export function installConsent(): void {
       persistCookieConsent(value);
       hide();
     }
-    toggle.onclick = () => display(details.hidden);
+    toggle.onclick = () => display(details.hidden === true);
     choice.onclick = () => save(details.hidden ? defaultCookiePreferences :
       { essential: true, analytics: analytics.checked, marketing: marketing.checked });
     accept.onclick = () => save({ essential: true, analytics: true, marketing: true });

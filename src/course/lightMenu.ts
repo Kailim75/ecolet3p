@@ -57,7 +57,7 @@ export function installMenu(): void {
       line.setAttribute("y2", open ? (i === 1 ? "18" : "6") : line.getAttribute("y1")!);
     });
   };
-  button.addEventListener("click", () => mobile(menu.hidden));
+  button.addEventListener("click", () => mobile(menu.hidden === true));
   const more = menu.querySelector<HTMLButtonElement>("button[aria-expanded]");
   more?.addEventListener("click", () => {
     const open = !expanded(more);
