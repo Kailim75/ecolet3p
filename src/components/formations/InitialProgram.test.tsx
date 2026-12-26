@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
-import tarifs from "@/data/tarifs.json";
 import InitialProgram from "./InitialProgram";
 
 afterEach(() => {
@@ -18,7 +17,9 @@ it.each([
   const { container } = render(<InitialProgram job={job} />);
   const program = container.querySelector("#programme")!;
   expect(program).toHaveAttribute("tabindex", "-1");
-  expect(program).toHaveTextContent(tarifs.dureeInitialeHeures + " h en 10 soirées");
+  expect(program).toHaveTextContent("41 h au total");
+  expect(program).toHaveTextContent("35 h de cours, 2 h de conduite et 4 h d’examen blanc");
+  expect(program).toHaveTextContent("10 soirées de 18 h à 21 h 30");
   if (job === "vtc") expect(program).toHaveTextContent("représentent 30 h de cours");
   for (const [label, count] of [[/5 modules communs/, 5], [/2 modules spécifiques/, 2]] as const) {
     const group = screen.getByRole("group", { name: label });

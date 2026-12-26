@@ -120,6 +120,7 @@ const fcoSession = {
 };
 const taxiSession = {
   ...fcoSession, id: "taxi-journee", start_date: "2027-02-15", end_date: "2027-02-19",
+  source_id: "campus-taxi-journee", web_duration_hours: 35,
   notes: null, formations: { title: "Formation Taxi", category: "taxi", price: 990 },
 };
 

@@ -333,6 +333,40 @@ it("bloque une demande invalide avant l’envoi", () => {
   expect(conversion).not.toHaveBeenCalled();
 });
 
+it("transmet le total du soir et la déclaration CMA attendue pour janvier", async () => {
+  const row = { ...selection.row, source_id: null, start_date: "2027-01-11", end_date: "2027-01-22",
+    start_time: "18:00:00", end_time: "21:30:00", location: "3 rue Corneille, 92120 Montrouge" };
+  vi.mocked(fetchPublicSessions).mockResolvedValue([row]);
+  show({ type: "place", selection: { ...selection, registered: true, row } });
+  fillRegistration();
+  click("Demander une place");
+  expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+  const sent = insert.mock.calls[0][0];
+  expect(sent.session_id).toBe(row.id);
+  expect(sent.message?.split("\n")).toEqual(expect.arrayContaining([
+    "Durée de formation 41 h au total", "Dossier CMA déclaré validé par le candidat", expect.stringMatching(/^Prix affiché 990\s€$/),
+  ]));
+});
+
+it("distingue le rappel PMR d’une demande de place à 290 € pour 14 h", async () => {
+  const title = "Formation Accessibilité PMR";
+  show({ type: "catalogue", title });
+  expect(screen.getByText("Une demande de rappel ne réserve pas de place.")).toBeVisible();
+  expect(screen.queryByText("L’école confirme votre place après vérification.")).toBeNull();
+  cleanup();
+  const row = { ...selection.row, start_date: "2027-02-15", end_date: "2027-02-16",
+    start_time: "09:30:00", end_time: "17:30:00", web_duration_hours: 14,
+    formations: { title, category: "tpmr", price: 290 } };
+  vi.mocked(fetchPublicSessions).mockResolvedValue([row]);
+  show({ type: "catalogue", title, row });
+  click("Envoyer ma demande");
+  expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+  const sent = insert.mock.calls[0][0];
+  expect(sent.session_id).toBe(row.id);
+  expect(sent.message).toMatch(/Prix affiché 290\s€/);
+  expect(sent.message).toContain("Durée de formation 14 h");
+});
+
 it("ne transmet aucune demande de place pour une session devenue complète", async () => {
   vi.mocked(fetchPublicSessions).mockResolvedValueOnce([{ ...selection.row, current_participants: 12 }]);
   show({ type: "place", selection });

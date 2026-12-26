@@ -1,4 +1,4 @@
-# École T3P · Recette du 25 décembre 2026
+# École T3P · Recette du 26 décembre 2026
 
 **Brouillon de travail. Aucune publication, migration distante ou activation de paiement.** La branche réunit la refonte du brouillon nº 55 et les changements de la branche principale jusqu’à 425d3a1. Conserver les protections d’aperçu.
 
@@ -15,6 +15,27 @@
 | Première visite | Vérifier les boutons sans toucher au bandeau, puis le refus, l’acceptation et les préférences en pied de page. Contrôler aussi le clavier ouvert sur iPhone et Android. |
 
 Compiler avec un planning de test et sans secrets du centre. Relancer Vitest, TypeScript, ESLint et le rendu des 122 pages. Les mesures Lighthouse à froid utilisent un serveur local avec compression et des dates simulées. L’aperçu désactive volontairement l’indexation. Ne pas comparer son score SEO avec celui du site public.
+
+## Planning et catalogue de janvier et février 2027
+
+Sur la copie du planning du 26 décembre, vérifier les huit sessions suivantes depuis l’accueil, le catalogue et les fiches. Les places restent à confirmer au moment de la demande.
+
+| Formation | Dates incluses | Prix | Durée |
+| --- | --- | --- | --- |
+| Formation continue VTC | 11 et 12 janvier | 170 € | 14 h |
+| Initiales Taxi, VTC et moto-taxi en soirée | 11 au 22 janvier | 990 € chacune | 41 h |
+| Mobilité Taxi 75 | 18 au 22 janvier | 440 € | 35 h |
+| Formation continue Taxi | 21 et 22 janvier | 250 € | 14 h |
+| Initiale VTC en soirée | 8 au 19 février | 990 € | 41 h |
+| Initiale VTC en journée | 15 au 19 février | 990 € | 30 h de cours |
+
+Les trois soirées de janvier sont les seules initiales manuelles admises. Le candidat doit déclarer être déjà inscrit à l’écrit. Le centre doit vérifier cette déclaration. Conserver les dossiers des trois journées de janvier hors du planning proposé. Si une soirée est ensuite sélectionnée dans Campus, contrôler le rapprochement de la date manuelle avant de valider la synchronisation.
+
+Le programme du soir à 990 € comprend 35 h de cours, 2 h de conduite et 4 h d’examen blanc. Les passerelles en salle coûtent 665 € pour 14 h vers Taxi, 7 h vers VTC ou moto-taxi. La formation PMR coûte 290 € pour 14 h. Les offres à distance sont indépendantes.
+
+1. Sur une copie isolée de Campus, exécuter [le contrôle du catalogue](integration-crm/controle-catalogue.sql) puis [le contrôle des quatre sessions du soir](integration-crm/controle-soirees.sql). Le premier simule la correction de six fiches sur sept et liste les écarts des sessions rattachées. Le second simule le passage de 40 à 41 h des quatre soirées proposées en salle. Chacun annule sa transaction. Vérifier séparément les sessions sans référence, les tarifs particuliers et le rattachement de la journée VTC de janvier. Aucune réécriture des conventions existantes.
+2. Sur une copie du site, appliquer la migration `20261226100000_crm_session_terms.sql` après celles du 25 décembre. Rejouer un instantané complet pour remplir les durées. Comparer les contrôles de `guard_public_registration` avec `src/data/tarifs.json`. Exécuter également `supabase/tests/crm_sessions.sql`.
+3. Vérifier le refus d'une demande si la durée, la date, le prix ou le lien Campus change en cours de saisie. Contrôler aussi les doublons, le dernier soir avant la formation et la fermeture à minuit à Paris.
 
 ## Recette des services sur des copies isolées
 

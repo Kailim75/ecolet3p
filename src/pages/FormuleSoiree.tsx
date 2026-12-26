@@ -1,5 +1,6 @@
 import { useState } from "react";
 import tarifs from "@/data/tarifs.json";
+import { eveningHours, eveningProgramme } from "@/data/eveningProgramme";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { courseHome } from "@/components/formations/courseLinks";
@@ -47,6 +48,7 @@ export default function FormuleSoiree() {
         [label, courseHome("", { job, kind:"initial", format:"night" }) + "#planning", tarifs.initiale + " €"])} /></div>} />
     <section className="ps-section ps-split" id="programme">
       <div><p className="vr-eyebrow">Programme</p><h2>Préparer votre première carte le soir</h2>
+      <p>Le parcours de {eveningHours} h comprend {eveningProgramme}.</p>
       <a className="ps-link" href="/guide-formation">Lire le guide des épreuves</a></div>
       <ol className="ps-steps"><li><h3>Formation théorique incluse</h3>
         <p>Les cinq matières communes et les deux modules de votre métier. Entraînez-vous avec les quiz T3P Campus entre les cours.</p></li>
