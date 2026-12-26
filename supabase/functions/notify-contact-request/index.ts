@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { escapeHtml, oneLine } from "../_shared/html.ts";
 
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
@@ -27,7 +28,17 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { record } = await req.json();
+    const { record: raw } = await req.json();
+    // Chaque champ est borné et rendu inoffensif avant d'entrer dans l'e-mail HTML.
+    const record = raw && typeof raw === "object" ? {
+      id: /^[0-9a-f-]{36}$/i.test(String(raw.id ?? "")) ? String(raw.id) : null,
+      full_name: escapeHtml(raw.full_name, 200),
+      email: escapeHtml(raw.email, 254),
+      phone: escapeHtml(raw.phone, 30),
+      formation: typeof raw.formation === "string" ? raw.formation.slice(0, 100) : "",
+      message: escapeHtml(raw.message, 4000),
+    } : null;
+    const subjectName = oneLine(raw?.full_name, 100);
 
     if (!record?.email || !record?.full_name) {
       return new Response(
@@ -55,7 +66,7 @@ Deno.serve(async (req) => {
     };
 
     const formationLabel = record.formation
-      ? formationLabels[record.formation] || record.formation
+      ? formationLabels[record.formation] || escapeHtml(record.formation, 100)
       : "Non spécifiée";
 
     // Send notification email to admin
@@ -68,7 +79,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         from: "ECOLE T3P <montrouge@ecolet3p.fr>",
         to: ["montrouge@ecolet3p.fr"],
-        subject: `📩 Nouvelle demande de contact — ${record.full_name}`,
+        subject: `📩 Nouvelle demande de contact — ${subjectName}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <div style="background: #1B4332; color: white; padding: 20px; border-radius: 8px 8px 0 0;">
@@ -100,10 +111,10 @@ Deno.serve(async (req) => {
     await supabase.from("email_logs").insert({
       email_type: "contact_request_notification",
       recipient_email: "montrouge@ecolet3p.fr",
-      subject: `Nouvelle demande de contact — ${record.full_name}`,
+      subject: `Nouvelle demande de contact — ${subjectName}`,
       status: emailRes.ok ? "sent" : "failed",
       resend_id: emailData?.id || null,
-      error_message: emailRes.ok ? null : JSON.stringify(emailData),
+      error_message: emailRes.ok ? null : String(emailData?.name ?? "send_failed").slice(0, 80),
       metadata: { contact_request_id: record.id },
     });
 
@@ -112,9 +123,9 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Error:", error);
+    console.error("notify-contact-request failed");
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
+      JSON.stringify({ error: "internal_error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

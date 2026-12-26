@@ -1,10 +1,16 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { courseLabel } from "./courseLinks";
+import { requestLabel, suggestDates, type CourseAvailability } from "./catalogueOffer";
+import CourseActions from "@/components/formations/CourseActions";
+import type { PublicSession } from "@/lib/publicSessions";
+import type { Project } from "@/components/preview52/types";
+import { GoogleReviews, ExamSupport } from "@/components/formations/SchoolCommitments";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import DynamicSEOHead, { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
 import { getPageSeo } from "@/lib/seoPages";
 import {
-  Clock, Euro, Check, ArrowRight, Phone, Star,
-  Home, ChevronRight, GraduationCap, Users,
+  Check, ArrowRight, Phone, Star,
+  Home, ChevronRight, Users,
   Calendar, Trophy
 } from "lucide-react";
 import FormationsSessionsSection from "./FormationsSessionsSection";
@@ -18,14 +24,17 @@ import {
 } from "@/components/ui/accordion";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import PricingPaymentBlock from "@/components/formations/PricingPaymentBlock";
+import programmes from "@/data/programmesInitiaux.json";
 import ExamProgramSection from "@/components/formations/ExamProgramSection";
+import CourseDetails from "./CourseDetails";
+import { CourseArticles, CourseNavigation } from "./CourseSections";
+import { useIsMobile } from "@/hooks/use-mobile";
 import NextCMASessionBanner from "@/components/formations/NextCMASessionBanner";
 import AlmaLogo from "@/components/logo/AlmaLogo";
 import AlmaPaymentButton from "@/components/formations/AlmaPaymentButton";
-import { supabase } from "@/integrations/supabase/client";
+import tarifs from "@/data/tarifs.json";
 import DepartementLinksBlock from "@/components/formations/DepartementLinksBlock";
 import BlocT3PCampus from "@/components/formations/BlocT3PCampus";
-import tarifs from "@/data/tarifs.json";
 import t3pCampus from "@/data/t3pCampus.json";
 import { nbAvisGoogle, noteGoogle } from "@/lib/avis";
 
@@ -34,13 +43,6 @@ interface ProgramModule {
   /** Absente tant que la répartition horaire réelle des modules n'est pas fournie */
   duration?: string;
   topics: string[];
-}
-
-interface Testimonial {
-  name: string;
-  role: string;
-  content: string;
-  rating: number;
 }
 
 interface FAQ {
@@ -79,9 +81,9 @@ interface FormationPageProps {
   // Content
   category: string;
   profession: "taxi" | "vtc" | "vmdtr";
+  commonProgramModules?: ProgramModule[];
   programModules: ProgramModule[];
   prerequisites: Prerequisite[];
-  testimonials: Testimonial[];
   faqs: FAQ[];
   relatedLinks: RelatedLink[];
   seoContent: { title: string; text: string }[];
@@ -102,50 +104,58 @@ interface FormationPageProps {
 const FormationPageTemplate = ({
   title, description, canonical,
   heroImage, heroImageWebp, badge, badgeIcon: BadgeIcon, heading, subheading,
-  duration, price, thirdTag,
-  category, profession, programModules, prerequisites,
-  testimonials, faqs, relatedLinks, seoContent, programTotal,
+  price,
+  category, profession, commonProgramModules, programModules, prerequisites,
+  faqs, relatedLinks, seoContent, programTotal,
   includes, crossSellLinks, blogLinks, ctaTitle,
   premiumPrice, premiumLabel, premiumFeatures, essentielFeatures,
 }: FormationPageProps) => {
+  const isMobile = useIsMobile();
+  const programGroups = commonProgramModules ? [
+    { label: `${commonProgramModules.length} modules communs`, modules: commonProgramModules, columns: "lg:grid-cols-3 xl:grid-cols-5", codes: "ABCDE" },
+    { label: `${programModules.length} modules spécifiques ${profession === "taxi" ? "Taxi" : "moto-taxi (VMDTR)"}`, modules: programModules, columns: "", codes: "FG" },
+  ] : [{ label: "", modules: programModules, columns: "lg:grid-cols-3", codes: "" }];
   const pageUrl = new URL(canonical).pathname;
   const dynamicH1 = useDynamicH1(pageUrl, heading);
-  const [showPreRegistration, setShowPreRegistration] = useState(false);
-  const [formations, setFormations] = useState<any[]>([]);
-
-  const mainFormation = formations.find(f => f.title?.toLowerCase().includes('initial')) || formations[0];
-  const soireeFormation = formations.find(f => f.title?.toLowerCase().includes('soirée'));
-
-  useEffect(() => {
-    const fetchFormations = async () => {
-      const { data } = await supabase
-        .from("formations")
-        .select("*")
-        .eq("category", category)
-        .eq("is_active", true)
-        .order("display_order");
-
-      setFormations(data ?? []);
-    };
-    fetchFormations();
-  }, [category]);
+  const [registration, setRegistration] = useState<"essentiel" | "premium" | "quote" | null>(null);
+  const [search] = useSearchParams();
+  const rhythmParam = search.get("rythme");
+  const rhythm = rhythmParam === "journee" || rhythmParam === "soiree" ? rhythmParam : undefined;
+  const premiumTotal = premiumPrice ?? tarifs.initialePremium;
+  const instalment = (price / 4).toFixed(2).replace(".", ",") + " €";
+  const room = {
+    where: "En salle à Montrouge", price, practice: "2 h de conduite et véhicule inclus", online: false,
+  };
+  const formats = [
+    { ...room, name: "Journée", duration: "5 jours", hours: "9 h 30 – 16 h 30", audience: "Disponible en journée" },
+    { ...room, name: "Soir", duration: "10 soirées", hours: "18 h – 21 h 30", audience: "Après le travail" },
+    {
+      name: "En ligne", where: "Sur T3P Campus", duration: "À votre rythme", hours: "Libres",
+      audience: "À distance", price: t3pCampus.prixFormationEnLigne,
+      practice: "Conduite et véhicule en supplément, sur devis", online: true,
+    },
+  ];
+  const comparisonRows = [
+    ["where", "Lieu"], ["duration", "Durée"], ["hours", "Horaires"],
+    ["audience", "Idéal pour"], ["practice", "Premier passage pratique"],
+  ] as const;
 
   // Cross-links between formations (maillage interne croisé)
   const crossFormationLinks: Record<string, { label: string; path: string; desc: string }[]> = {
     vtc: [
       { label: "Formation Taxi", path: "/formations/taxi", desc: "Maraude, borne taxi — même tarif 990€" },
-      { label: "Formation VMDTR", path: "/formations/vmdtr", desc: "Moto-taxi — mobilité maximale" },
-      { label: "Passerelle VTC → Taxi", path: "/passerelle-vtc-taxi", desc: "Double carte en 14h — 665€" },
+      { label: "Formation Moto-taxi", path: "/formations/vmdtr", desc: "Moto-taxi — mobilité maximale" },
+      { label: "Passerelle VTC → Taxi", path: "/passerelle-vtc-taxi?metier=taxi", desc: "Double carte en 14h — 665€" },
     ],
     taxi: [
       { label: "Formation VTC", path: "/formations/vtc", desc: "Uber, Bolt, Heetch — même tarif 990€" },
-      { label: "Formation VMDTR", path: "/formations/vmdtr", desc: "Moto-taxi — diversifiez votre activité" },
-      { label: "Passerelle Taxi → VTC", path: "/passerelle-vtc-taxi", desc: "Double carte en 7h — 665€" },
+      { label: "Formation Moto-taxi", path: "/formations/vmdtr", desc: "Moto-taxi — diversifiez votre activité" },
+      { label: "Passerelle Taxi → VTC", path: "/passerelle-vtc-taxi?metier=vtc", desc: "Double carte en 7h — 665€" },
     ],
     vmdtr: [
-      { label: "Formation VTC", path: "/formations/vtc", desc: "Complémentaire avec le VMDTR" },
+      { label: "Formation VTC", path: "/formations/vtc", desc: "Complémentaire avec le moto-taxi" },
       { label: "Formation Taxi", path: "/formations/taxi", desc: "Élargi à toutes courses — 990€" },
-      { label: "Renouvellement VMDTR", path: "/formations/continue-vmdtr", desc: "Formation continue obligatoire" },
+      { label: "Renouvellement Moto-taxi", path: "/formations/continue-vmdtr", desc: "Formation continue obligatoire" },
     ],
   };
   const relatedFormations = crossFormationLinks[profession] || [];
@@ -168,7 +178,7 @@ const FormationPageTemplate = ({
         "addressCountry": "FR"
       }
     },
-    "offers": { "@type": "Offer", "price": soireeFormation?.price || price, "priceCurrency": "EUR" },
+    "offers": { "@type": "Offer", "price": price, "priceCurrency": "EUR" },
     "hasCourseInstance": {
       "@type": "CourseInstance",
       "courseMode": "Onsite",
@@ -195,14 +205,19 @@ const FormationPageTemplate = ({
     "itemListElement": [
       { "@type": "ListItem", "position": 1, "name": "Accueil", "item": "https://ecolet3p.fr/" },
       { "@type": "ListItem", "position": 2, "name": "Formations", "item": "https://ecolet3p.fr/formations" },
-      { "@type": "ListItem", "position": 3, "name": `Formation ${badge}`, "item": canonical },
+      { "@type": "ListItem", "position": 3, "name": badge, "item": canonical },
     ]
   };
 
-  const ThirdIcon = thirdTag.icon;
+  const [next, setNext] = useState<PublicSession>();
+  const [availability, setAvailability] = useState<CourseAvailability>("loading");
+  const project: Project = {
+    kind: "initial", job: profession,
+    format: rhythm === "soiree" ? "night" : rhythm === "journee" ? "day" : undefined,
+  };
 
   return (
-    <Layout>
+    <Layout pilot={!!commonProgramModules}>
       <DynamicSEOHead
         pageUrl={new URL(canonical).pathname}
         defaultTitle={title}
@@ -229,19 +244,19 @@ const FormationPageTemplate = ({
             <ChevronRight className="w-4 h-4" />
             <Link to="/formations" className="hover:text-primary transition-colors">Formations</Link>
             <ChevronRight className="w-4 h-4" />
-            <span className="text-foreground font-medium">{badge}</span>
+            <span className="text-foreground font-medium">{courseLabel(badge)}</span>
           </nav>
         </div>
       </div>
 
       {/* Hero */}
-      <section className="relative py-16 lg:py-24 bg-primary overflow-hidden">
+      <section className="relative py-6 md:py-8 lg:py-14 bg-primary overflow-hidden">
         <div className="absolute inset-0">
           <picture>
             {heroImageWebp && <source type="image/webp" srcSet={heroImageWebp} />}
             <img
               src={heroImage}
-              alt={badge}
+              alt={courseLabel(badge)}
               className="w-full h-full object-cover"
               style={{ filter: "blur(2px) brightness(0.35)" }}
               loading="eager"
@@ -254,62 +269,43 @@ const FormationPageTemplate = ({
         <div className="absolute inset-0 bg-primary/65" />
         <div className="container-custom relative z-10">
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/15 text-white mb-5">
-              <BadgeIcon className="w-4 h-4" /> {badge}
+            <span className="hidden items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-white/15 text-white mb-5 md:inline-flex">
+              <BadgeIcon className="w-4 h-4" /> {courseLabel(badge)}
             </span>
-            <h1 className="text-[26px] md:text-[36px] lg:text-[46px] font-bold text-white leading-tight mb-5">
+            <h1 className="text-[26px] md:text-[36px] lg:text-[46px] font-bold text-white leading-tight mb-3 md:mb-5">
               {dynamicH1}
             </h1>
-            <p className="text-white/80 text-base md:text-lg mb-6 max-w-2xl">{subheading}</p>
+            <p className="text-white/80 text-base md:text-lg mb-3 md:mb-6 max-w-2xl">{subheading}</p>
 
-            <div className="flex flex-wrap gap-3 mb-8">
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Clock className="w-4 h-4" /> {duration}
-              </span>
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <Euro className="w-4 h-4" /> {soireeFormation?.price || price}€
-              </span>
-              <span className="flex items-center gap-2 bg-white/10 backdrop-blur px-4 py-2 rounded-lg text-white text-sm font-medium">
-                <ThirdIcon className="w-4 h-4" /> {thirdTag.label}
-              </span>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button
-                onClick={() => setShowPreRegistration(true)}
-                className="btn-cta-orange px-8 py-4 text-base font-bold rounded-lg inline-flex items-center justify-center gap-2"
-              >
-                <GraduationCap className="w-5 h-5" /> Réserver ma place
-              </button>
-              <Link
-                to="/contact"
-                className="inline-flex items-center justify-center gap-2 px-8 py-4 rounded-lg border-2 border-white text-white font-bold hover:bg-white hover:text-primary transition-all"
-              >
-                <Phone className="w-5 h-5" /> Nous contacter
-              </Link>
-            </div>
+            <p className="mb-5 text-white">
+              En salle, <strong className="text-[#e7c173]">4 × {instalment}</strong> sous réserve d’acceptation par Alma.
+            </p>
+            <CourseActions project={project} next={next} availability={availability} onRequest={() => setRegistration("essentiel")} />
           </div>
         </div>
       </section>
 
-      <FormationsSessionsSection category={category} />
+      <CourseNavigation />
+      <FormationsSessionsSection category={category} onNext={setNext} preferred={project} onAvailability={setAvailability} onRequestDates={() => setRegistration("essentiel")} />
 
       {/* Reassurance bar */}
       <section className="bg-muted py-6 border-b border-border">
         <div className="container-custom">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[
-              { icon: Calendar, value: "Depuis 2014", label: "+10 ans" },
-              { icon: Users, value: "+2 000", label: "Chauffeurs" },
-              { icon: Trophy, value: "94%", label: "Réussite" },
+              commonProgramModules
+                ? { icon: Calendar, value: "7 épreuves", label: "5 communes et 2 spécifiques à l’écrit" }
+                : { icon: Calendar, value: "Depuis 2014", label: "Expérience des formateurs" },
+              { icon: Users, value: "3 métiers", label: "Taxi, VTC, moto-taxi" },
+              { icon: Trophy, value: "2 h", label: "De conduite avec la formule en salle" },
               { icon: Star, value: `${noteGoogle}/5`, label: `${nbAvisGoogle} avis` },
             ].map((s) => (
-              <div key={s.value} className="flex items-center gap-3">
+              <div key={s.value} className="flex min-w-0 flex-col items-center gap-2 text-center lg:flex-row lg:gap-3 lg:text-left">
                 <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center shrink-0">
                   <s.icon className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                  <span className="stat-number text-lg leading-tight">{s.value}</span>
+                  <span className="stat-number text-base leading-tight whitespace-nowrap sm:text-lg">{s.value}</span>
                   <span className="block text-xs text-muted-foreground">{s.label}</span>
                 </div>
               </div>
@@ -320,11 +316,11 @@ const FormationPageTemplate = ({
 
       {/* Ce que comprend */}
       {includes && includes.length > 0 && (
-        <section className="section-padding bg-background">
+        <section className="section-padding max-md:py-8 bg-background">
           <div className="container-custom">
-            <h2 className="section-title text-center mb-10">Ce que comprend votre formation</h2>
+            <h2 className="section-title text-center mb-5 md:mb-10">Votre formation en salle comprend</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
-              {includes.map((item, i) => (
+              {["Formation théorique incluse", ...includes].map((item, i) => (
                 <div key={i} className="flex items-start gap-3 p-4 bg-card rounded-xl border border-border">
                   <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
                     <Check className="w-4 h-4 text-primary" />
@@ -338,128 +334,149 @@ const FormationPageTemplate = ({
       )}
 
       {/* Tableau des formats : en salle (990 €, véhicule fourni) ou en ligne (T3P Campus) */}
-      <section className="section-padding bg-muted">
+      <section id="tarifs" tabIndex={-1} className="scroll-mt-16 section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
           {/* Titre formulé comme les recherches « prix formation taxi » (Search Console, 09/2026) */}
-          <h2 className="section-title text-center mb-3">Prix de la {badge.split(" ").map((mot) => (mot === mot.toUpperCase() ? mot : mot.toLowerCase())).join(" ")} : {soireeFormation?.price || price} € tout compris</h2>
-          <p className="text-center text-muted-foreground mb-8">
-            En salle à Montrouge, en journée ou en soirée, frais d'examen et véhicule d'examen inclus.
-            Ou en ligne, à votre rythme, pour {t3pCampus.prixFormationEnLigne} € frais d'examen compris.
+          <h2 className="section-title text-center mb-3">Prix de la {courseLabel(badge).split(" ").map((mot) => (mot === mot.toUpperCase() ? mot : mot.toLowerCase())).join(" ")}</h2>
+          <p className="mx-auto mb-6 max-w-2xl text-center text-muted-foreground">
+            Les trois formules incluent la formation théorique et les frais du premier examen CMA.
           </p>
-          <p className="md:hidden text-xs text-muted-foreground text-right mb-2">Faites glisser le tableau pour voir les 3 formules →</p>
-          <div className="overflow-x-auto rounded-xl border border-border bg-card">
-            <table className="w-full text-sm md:text-base">
+          <ul className="grid gap-3 md:hidden" aria-label="Comparatif des trois formules">
+            {formats.map((format) => (
+              <li key={format.name} className="min-w-0 rounded-xl border border-border bg-card p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-forest">
+                  <h3 className="text-lg font-bold">{format.name}</h3>
+                  <span className="whitespace-nowrap text-xl font-black">{format.price} €</span>
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">{format.where}</p>
+                <p className="mt-1 text-sm">
+                  {format.duration}{!format.online && <> · <span className="whitespace-nowrap">{format.hours}</span></>}
+                </p>
+                <p className="mt-3 border-t border-gold/40 pt-2 text-sm font-semibold text-forest">
+                  {format.practice} au premier passage.
+                </p>
+                {!format.online && (
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    <span className="whitespace-nowrap">4 × {instalment}</span> sous réserve d’acceptation par Alma.
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-hidden rounded-xl border border-border bg-card md:block">
+            <table className="w-full table-fixed text-sm lg:text-base" aria-label="Comparatif des trois formules">
               <thead>
                 <tr className="bg-primary text-primary-foreground">
-                  <th className="px-4 py-4 text-left font-semibold" />
-                  <th className="px-4 py-4 text-center font-semibold">Journée</th>
-                  <th className="px-4 py-4 text-center font-semibold">Soir</th>
-                  <th className="px-4 py-4 text-center font-semibold">En ligne</th>
+                  <th scope="col" className="p-3 text-left">Formule</th>
+                  {formats.map(({ name }) => <th key={name} scope="col" className="p-3">{name}</th>)}
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Où</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">En salle à Montrouge</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">En salle à Montrouge</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Sur T3P Campus, partout en France</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Durée</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">1 semaine</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">2 semaines</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">À votre rythme</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Horaires</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">9h30 – 16h30</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">18h – 21h30</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Libres</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Idéal pour</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">En reconversion, disponible</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Salarié, temps partiel</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Loin de Montrouge, emploi du temps chargé</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-4 font-semibold text-foreground">Véhicule d'examen</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Fourni</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">Fourni</td>
-                  <td className="px-4 py-4 text-center text-muted-foreground">À louer en plus</td>
-                </tr>
+                {comparisonRows.map(([key, label]) => (
+                  <tr className="border-b border-border" key={key}>
+                    <th scope="row" className="p-3 text-left font-semibold">{label}</th>
+                    {formats.map((format) => (
+                      <td className="p-3 text-center text-muted-foreground" key={format.name}>{format[key]}</td>
+                    ))}
+                  </tr>
+                ))}
                 <tr>
-                  <td className="px-4 py-4 font-semibold text-foreground">Prix</td>
-                  <td className="px-4 py-4 text-center font-bold text-accent">{soireeFormation?.price || price}€</td>
-                  <td className="px-4 py-4 text-center font-bold text-accent">{soireeFormation?.price || price}€</td>
-                  <td className="px-4 py-4 text-center">
-                    <span className="block font-bold text-accent">{t3pCampus.prixFormationEnLigne}€</span>
-                    <Link to="/preparation-examen-en-ligne" className="text-xs font-bold text-primary hover:text-accent transition-colors">
-                      Découvrir →
-                    </Link>
-                  </td>
+                  <th scope="row" className="p-3 text-left font-semibold">Prix</th>
+                  {formats.map((format) => (
+                    <td key={format.name} className="p-3 text-center align-top">
+                      <strong className="whitespace-nowrap text-lg text-forest">{format.price} €</strong>
+                      {!format.online && (
+                        <span className="block text-sm text-muted-foreground">
+                          <span className="whitespace-nowrap">4 × {instalment}</span> sous réserve d’acceptation par Alma
+                        </span>
+                      )}
+                    </td>
+                  ))}
                 </tr>
               </tbody>
             </table>
           </div>
-          <p className="mt-4 text-center text-muted-foreground text-sm">
-            Frais d'examen T3P ({tarifs.fraisExamenCMA}€) inclus dans les trois formules — Paiement en 4x sans frais avec Alma
-          </p>
+          <div className="my-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-center">
+            <Link to="/preparation-examen-en-ligne" className="inline-flex min-h-11 items-center font-semibold text-forest underline underline-offset-4">
+              Découvrir la formation en ligne
+            </Link>
+            <button type="button" aria-haspopup="dialog" onClick={() => setRegistration("quote")}
+              className="min-h-11 rounded-xl bg-forest px-5 py-3 font-semibold text-white hover:bg-forest/90">
+              Demander un devis pour la pratique
+            </button>
+          </div>
+          <ExamSupport />
         </div>
       </section>
 
       {/* Programme */}
-      <section className="section-padding bg-background">
+      <section id="programme" tabIndex={-1} className={`scroll-mt-16 section-padding bg-background ${commonProgramModules ? "max-md:pt-4 max-md:pb-8" : "max-md:py-8"}`}>
         <div className="container-custom">
-          <div className="text-center mb-10">
-            <h2 className="section-title mb-3">Programme de la formation</h2>
-            <p className="section-subtitle mx-auto">{programTotal ? `${programTotal} — tous les modules pour réussir votre examen` : "Tous les modules pour réussir votre examen"}</p>
+          <div className={commonProgramModules ? "text-center md:mb-10" : "text-center mb-5 md:mb-10"}>
+            <h2 className={commonProgramModules ? "section-title mb-1 md:mb-3" : "section-title mb-3"}>Programme de la formation</h2>
+            <p className="section-subtitle mx-auto">{commonProgramModules ? programTotal : programTotal ? `${programTotal} — tous les modules pour réussir votre examen` : "Tous les modules pour réussir votre examen"}</p>
           </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {programModules.map((mod, i) => (
-              <div key={i} className="card-t3p">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-base font-semibold text-primary">{mod.title}</h3>
-                  {mod.duration && (
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-secondary text-primary">{mod.duration}</span>
-                  )}
-                </div>
-                <ul className="space-y-2">
-                  {mod.topics.map((topic, j) => (
-                    <li key={j} className="flex items-start gap-2 text-sm text-muted-foreground">
-                      <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" /> {topic}
-                    </li>
-                  ))}
-                </ul>
+          {programGroups.map(group => (
+            <div key={group.label} className={group.label ? "mt-4 md:mt-8" : undefined}>
+              {group.label && <p className="mb-2 text-base font-bold md:mb-5 md:text-lg">{group.label}</p>}
+              <div className={`grid ${group.label ? "gap-1" : "gap-2"} md:grid-cols-2 md:gap-6 ${group.columns}`} role={group.label ? "group" : undefined} aria-label={group.label || undefined}>
+                {group.modules.map((mod, i) => (
+                  <div key={mod.title} className={isMobile ? undefined : "card-t3p"}>
+                    <CourseDetails
+                      compact={isMobile}
+                      desktopTitleClass="flex items-center gap-2 mb-3 text-base font-semibold text-primary"
+                      title={<>
+                        {group.codes && <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-forest text-xs font-bold text-white">{group.codes[i]}</span>}
+                        <span>{mod.title}</span>
+                        {mod.duration && (
+                          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-secondary text-primary">{mod.duration}</span>
+                        )}
+                      </>}
+                    >
+                      <ul className="space-y-2">
+                        {mod.topics.map((topic, j) => (
+                          <li key={j} className="flex items-start gap-2 text-sm text-muted-foreground">
+                            <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" /> {topic}
+                          </li>
+                        ))}
+                      </ul>
+                    </CourseDetails>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
 
           {/* Pricing */}
           {premiumFeatures && essentielFeatures && (
             <>
-              <h3 className="text-xl md:text-2xl font-bold text-center mt-14 mb-8">Choisissez votre formule</h3>
+              <h3 className="text-xl md:text-2xl font-bold text-center mt-14 mb-3">Choisissez votre formule</h3>
+              <p className="text-center text-muted-foreground mb-8">Les deux formules sont proposées en journée et le soir, selon les dates disponibles.</p>
               <div className="grid md:grid-cols-2 gap-6 max-w-[900px] mx-auto">
                 <div className="md:order-2">
                   <PricingPaymentBlock
-                    formationTitle={`Formation ${badge} Journée`}
-                    price={premiumPrice || mainFormation?.price || 1190}
-                    onRegister={() => setShowPreRegistration(true)}
+                    formationTitle={badge}
+                    initial={{ job: profession, tier: "premium", rhythm }}
+                    price={premiumTotal}
+                    registerLabel={requestLabel(availability)}
+                    onRegister={() => setRegistration("premium")}
                     tier="premium"
                     tierLabel={premiumLabel || "PREMIUM"}
-                    subtitle="Formation + Accompagnement"
-                    features={premiumFeatures}
+                    subtitle="Cours, conduite, examen et coaching"
+                    features={["Formation théorique incluse", ...premiumFeatures]}
                   />
                 </div>
                 <div className="md:order-1">
                   <PricingPaymentBlock
-                    formationTitle={`Formation ${badge} Soirée`}
-                    price={soireeFormation?.price || price}
-                    onRegister={() => setShowPreRegistration(true)}
+                    formationTitle={badge}
+                    initial={{ job: profession, tier: "essentiel", rhythm }}
+                    price={price}
+                    registerLabel={requestLabel(availability)}
+                    onRegister={() => setRegistration("essentiel")}
                     tier="essentiel"
                     tierLabel="ESSENTIEL"
-                    subtitle="Formation seule"
-                    features={essentielFeatures}
+                    subtitle="Cours, conduite et examen"
+                    features={["Formation théorique incluse", ...essentielFeatures]}
                   />
                 </div>
               </div>
@@ -468,13 +485,13 @@ const FormationPageTemplate = ({
         </div>
       </section>
 
-      <ExamProgramSection profession={profession} />
+      <ExamProgramSection profession={profession} compact={isMobile} />
       <NextCMASessionBanner />
 
       {/* Prérequis */}
-      <section className="section-padding bg-muted">
+      <section className="section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
-          <h2 className="section-title text-center mb-10">Conditions d'accès</h2>
+          <h2 className="section-title text-center mb-5 md:mb-10">Conditions d'accès</h2>
           <div className="grid sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
             {prerequisites.map((p, i) => {
               const PIcon = p.icon;
@@ -488,37 +505,29 @@ const FormationPageTemplate = ({
               );
             })}
           </div>
+          {commonProgramModules && profession !== "vtc" && (
+            <p className="mx-auto mt-5 max-w-3xl text-sm leading-6">
+              <a className="text-primary underline underline-offset-4" href={programmes[profession].conditions}>
+                Vérifier les conditions pour exercer {profession === "taxi" ? "comme taxi" : "à moto"}
+              </a>
+              {" · "}
+              <a className="text-primary underline underline-offset-4" href={programmes.casier}>
+                Consulter la liste des condamnations incompatibles
+              </a>
+            </p>
+          )}
         </div>
       </section>
 
       {/* L'entraînement en ligne : T3P Campus, l'autre site de l'école */}
       <BlocT3PCampus />
 
-      {/* Témoignages */}
-      <section className="section-padding bg-background">
-        <div className="container-custom">
-          <h2 className="section-title text-center mb-10">Ils ont réussi avec nous</h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((t, i) => (
-              <div key={i} className="card-t3p">
-                <div className="flex gap-0.5 mb-3">
-                  {Array.from({ length: t.rating }).map((_, j) => (
-                    <Star key={j} className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                  ))}
-                </div>
-                <p className="text-sm text-foreground italic mb-4">"{t.content}"</p>
-                <p className="font-semibold text-sm">{t.name}</p>
-                <p className="text-xs text-muted-foreground">{t.role}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <GoogleReviews />
 
       {/* FAQ */}
-      <section className="section-padding bg-muted">
+      <section className="section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
-          <h2 className="section-title text-center mb-10">Questions fréquentes</h2>
+          <h2 className="section-title text-center mb-5 md:mb-10">Questions fréquentes</h2>
           <div className="max-w-3xl mx-auto">
             <Accordion type="single" collapsible className="space-y-3">
               {faqs.map((faq, i) => (
@@ -537,37 +546,23 @@ const FormationPageTemplate = ({
         <div className="container-custom">
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="section-title mb-4">Financement accessible</h2>
-            <p className="text-3xl md:text-4xl font-bold text-accent mb-2">{soireeFormation?.price || price}€</p>
+            <p className="text-3xl md:text-4xl font-bold text-accent mb-2">{price}€</p>
             <p className="text-base text-muted-foreground mb-2">
-              Payez en 4× sans frais avec Alma — <span className="font-bold text-foreground">{((soireeFormation?.price || price) / 4).toFixed(2)}€/mois</span>
+              {premiumFeatures ? "Essentiel en " : "Paiement en "}<span className="whitespace-nowrap font-bold text-foreground">4 × {instalment}</span> sous réserve d’acceptation par Alma.
             </p>
             <div className="flex items-center justify-center gap-1.5 mb-6">
               <span className="text-xs text-muted-foreground">Propulsé par</span>
               <AlmaLogo className="h-4" />
             </div>
             <div className="max-w-xs mx-auto">
-              <AlmaPaymentButton formationTitle={badge} price={soireeFormation?.price || price} />
+              <AlmaPaymentButton formationTitle={badge} price={price} initial={{ job: profession, tier: "essentiel", rhythm }} />
             </div>
           </div>
         </div>
       </section>
 
-      {/* SEO Content */}
-      {seoContent.length > 0 && (
-        <section className="section-padding bg-background">
-          <div className="container-custom max-w-4xl">
-            {seoContent.map((block, i) => (
-              <div key={i} className="mb-8 last:mb-0">
-                <h2 className="text-xl font-bold text-primary mb-4">{block.title}</h2>
-                <p className="text-muted-foreground leading-relaxed">{block.text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Cross-sell / Related Links */}
-      <section className="section-padding bg-muted">
+      <section className="section-padding max-md:py-8 bg-muted">
         <div className="container-custom">
           <h2 className="section-title text-center mb-8">{crossSellLinks ? "Complétez votre parcours" : "Découvrez aussi"}</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
@@ -586,29 +581,9 @@ const FormationPageTemplate = ({
         </div>
       </section>
 
-      {/* Blog Articles utiles */}
-      {blogLinks && blogLinks.length > 0 && (
-        <section className="section-padding bg-background">
-          <div className="container-custom">
-            <h2 className="section-title text-center mb-8">Articles utiles</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-4xl mx-auto">
-              {blogLinks.map((link, i) => (
-                <Link key={i} to={link.path} className="card-t3p group">
-                  <h3 className="text-sm font-semibold text-primary mb-1 group-hover:text-accent transition-colors">{link.title}</h3>
-                  <p className="text-xs text-muted-foreground">{link.desc}</p>
-                  <span className="text-xs font-semibold text-accent mt-2 inline-flex items-center gap-1">
-                    Lire l'article <ArrowRight className="w-3 h-3" />
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* ── Maillage interne croisé Taxi ↔ VTC ↔ VMDTR ── */}
       {relatedFormations.length > 0 && (
-        <section className="section-padding bg-muted/50 border-t border-border">
+        <section className="section-padding max-md:py-8 bg-muted/50 border-t border-border">
           <div className="container-custom">
             <h2 className="section-title text-center mb-2">Vous hésitez entre plusieurs métiers ?</h2>
             <p className="text-center text-muted-foreground text-sm mb-8 max-w-xl mx-auto">
@@ -637,24 +612,46 @@ const FormationPageTemplate = ({
       {/* ── Maillage SEO : pages par département ── */}
       <DepartementLinksBlock metier={profession} />
 
+      {/* SEO Content */}
+      {seoContent.length > 0 && (
+        <section className="section-padding max-md:py-8 bg-background">
+          <div className="container-custom max-w-4xl space-y-2 md:space-y-8">
+            {seoContent.map(block => (
+              <div key={block.title}>
+                <CourseDetails
+                  compact={isMobile}
+                  heading="h2"
+                  title={block.title}
+                  desktopTitleClass="text-xl font-bold text-primary mb-4"
+                >
+                  <p className="text-muted-foreground leading-relaxed">{block.text}</p>
+                </CourseDetails>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <CourseArticles links={blogLinks} />
+
       <section className="py-16 bg-primary">
 
         <div className="container-custom text-center">
-          <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">{ctaTitle || "Prêt à vous lancer ?"}</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-white mb-3">{suggestDates(availability) ? "Quand commencer votre formation ?" : ctaTitle || "Prêt à vous lancer ?"}</h2>
           <p className="text-white/75 mb-3 max-w-xl mx-auto">
-            {soireeFormation?.price || price}€ tout compris — Paiement en 4× sans frais via Alma.
+            {price} € en salle · <span className="whitespace-nowrap">4 × {instalment}</span> sous réserve d’acceptation par Alma.
           </p>
           <div className="flex flex-wrap justify-center gap-2 mb-6">
-            {["✅ 94% de réussite", "🎓 +2000 formés", "📋 Sans engagement"].map(tag => (
+            {["Formation théorique incluse", "Premier examen CMA inclus", "2 h de conduite", "Véhicule fourni"].map(tag => (
               <span key={tag} className="text-xs font-medium text-white/70 bg-white/10 px-3 py-1.5 rounded-full">{tag}</span>
             ))}
           </div>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
-              onClick={() => setShowPreRegistration(true)}
+              onClick={() => setRegistration("essentiel")}
               className="btn-cta-orange px-8 py-4 font-bold rounded-lg inline-flex items-center gap-2"
             >
-              Réserver ma place <ArrowRight className="w-5 h-5" />
+              {requestLabel(availability)} <ArrowRight className="w-5 h-5" />
             </button>
             <a href="tel:+33188750555" className="text-white/80 hover:text-white font-semibold inline-flex items-center gap-2">
               <Phone className="w-5 h-5" /> 01 88 75 05 55
@@ -664,9 +661,14 @@ const FormationPageTemplate = ({
       </section>
 
       <StepPreRegistrationForm
-        isOpen={showPreRegistration}
-        onClose={() => setShowPreRegistration(false)}
+        initialAlert={suggestDates(availability)}
+        isOpen={registration !== null}
+        service={registration === "quote" ? { type: "quote", job: profession } : undefined}
+        onClose={() => setRegistration(null)}
         defaultFormation={badge}
+        offerId={rhythm ? `initiale-${profession}-${rhythm}` : `initiale-${profession}`}
+        premium={registration === "premium"}
+        formationSummary={registration === "premium" ? `Premium · ${premiumTotal} €` : undefined}
       />
     </Layout>
   );

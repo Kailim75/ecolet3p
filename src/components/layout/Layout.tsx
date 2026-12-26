@@ -10,17 +10,18 @@ const FloatingWhatsAppButton = lazy(() => import("./FloatingWhatsAppButton"));
 
 interface LayoutProps {
   children: ReactNode;
+  pilot?: boolean;
 }
 
-const Layout = ({ children }: LayoutProps) => {
+const Layout = ({ children, pilot }: LayoutProps) => {
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="t3p-interior min-h-screen flex flex-col">
       <Header />
       <main className="flex-1 pb-[60px] lg:pb-0">{children}</main>
-      <Footer />
+      <Footer pilot={pilot} />
       <DeferredRender strategy="idle" timeoutMs={1000}>
         <Suspense fallback={null}>
-          <ScrollToTopButton />
+          {pilot ? <div className="hidden lg:block"><ScrollToTopButton /></div> : <ScrollToTopButton />}
           <MobileStickyBar />
           <FloatingWhatsAppButton />
         </Suspense>

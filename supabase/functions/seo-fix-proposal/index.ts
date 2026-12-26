@@ -15,7 +15,7 @@ const buildCorsHeaders = (origin: string | null) => {
   return {
     "Access-Control-Allow-Origin": allowed,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-    "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
 };
@@ -27,7 +27,60 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  if (req.method !== "POST") {
+    return new Response(
+      JSON.stringify({ error: "Méthode non autorisée" }),
+      { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+
   try {
+    const authHeader = req.headers.get("Authorization");
+    const token = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (!token) {
+      return new Response(
+        JSON.stringify({ error: "Authentification requise" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      { auth: { persistSession: false, autoRefreshToken: false } }
+    );
+
+    const { data: authData, error: authError } = await supabase.auth.getUser(token);
+    const user = authData?.user;
+    if (authError || !user || user.is_anonymous) {
+      return new Response(
+        JSON.stringify({ error: "Session invalide" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const { data: adminRole, error: roleError } = await supabase
+      .from("user_roles")
+      .select("user_id,role")
+      .eq("user_id", user.id)
+      .eq("role", "admin")
+      .maybeSingle();
+
+    if (roleError) {
+      console.error("seo-fix-proposal: échec de vérification du rôle administrateur");
+      return new Response(
+        JSON.stringify({ error: "Vérification des droits impossible" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (!adminRole || adminRole.user_id !== user.id || adminRole.role !== "admin") {
+      return new Response(
+        JSON.stringify({ error: "Accès administrateur requis" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
@@ -107,8 +160,7 @@ Format de réponse attendu:
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      const t = await response.text();
-      console.error("AI gateway error:", response.status, t);
+      console.error("seo-fix-proposal: échec du service IA");
       return new Response(
         JSON.stringify({ error: "Erreur du service IA" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -130,20 +182,15 @@ Format de réponse attendu:
       const cleaned = content.replace(/```json\n?/g, "").replace(/```\n?/g, "").trim();
       parsed = JSON.parse(cleaned);
     } catch {
-      console.error("Failed to parse AI fix response:", content);
+      console.error("seo-fix-proposal: réponse IA illisible");
       return new Response(
-        JSON.stringify({ error: "Impossible de parser la réponse IA", raw: content }),
+        JSON.stringify({ error: "Impossible de parser la réponse IA" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     // Save fixes to database
     if (parsed.fixes?.length && auditId) {
-      const supabaseAdmin = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-      );
-
       const rows = parsed.fixes.map((f: any) => ({
         audit_id: auditId,
         page_url: pageAudit.url,
@@ -156,17 +203,17 @@ Format de réponse attendu:
         status: "pending",
       }));
 
-      const { error: insertErr } = await supabaseAdmin.from("seo_fixes").insert(rows);
-      if (insertErr) console.error("Failed to save fixes:", insertErr);
+      const { error: insertErr } = await supabase.from("seo_fixes").insert(rows);
+      if (insertErr) console.error("seo-fix-proposal: échec d’enregistrement des corrections");
     }
 
     return new Response(JSON.stringify(parsed), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (e) {
-    console.error("seo-fix-proposal error:", e);
+  } catch {
+    console.error("seo-fix-proposal: échec du traitement");
     return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
+      JSON.stringify({ error: "Erreur interne" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

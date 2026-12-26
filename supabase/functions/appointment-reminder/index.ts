@@ -1,5 +1,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
+import { escapeHtml } from "../_shared/html.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -27,11 +29,16 @@ const buildCorsHeaders = (origin: string | null) => {
 const handler = async (req: Request): Promise<Response> => {
   const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
 
-  console.log("=== appointment-reminder function called ===");
-
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
+  const json = (body: unknown, status: number) =>
+    new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...corsHeaders } });
+  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+
+  // Seul le planificateur de l'école peut déclencher les rappels.
+  const denied = authenticateCronRequest(req);
+  if (denied) return json({ error: "unauthorized" }, denied.status);
 
   try {
     const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
@@ -51,7 +58,7 @@ const handler = async (req: Request): Promise<Response> => {
       .eq('status', 'confirmed');
 
     if (error) {
-      console.error("Error fetching appointments:", error);
+      console.error("Error fetching appointments");
       throw error;
     }
 
@@ -65,7 +72,7 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     let sentCount = 0;
-    const errors: string[] = [];
+    let failedCount = 0;
 
     for (const apt of appointments) {
       try {
@@ -105,7 +112,7 @@ const handler = async (req: Request): Promise<Response> => {
                 </div>
                 
                 <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 25px;">
-                  Bonjour <strong>${apt.first_name} ${apt.last_name}</strong>,
+                  Bonjour <strong>${escapeHtml(apt.first_name, 100)} ${escapeHtml(apt.last_name, 100)}</strong>,
                 </p>
                 
                 <p style="color: #555; font-size: 15px; line-height: 1.6; margin-bottom: 25px;">
@@ -123,11 +130,11 @@ const handler = async (req: Request): Promise<Response> => {
                     </tr>
                     <tr>
                       <td style="padding: 8px 0; color: #666; font-size: 14px;">Heure :</td>
-                      <td style="padding: 8px 0; color: #333; font-size: 14px; font-weight: 600;">${apt.appointment_time}</td>
+                      <td style="padding: 8px 0; color: #333; font-size: 14px; font-weight: 600;">${escapeHtml(apt.appointment_time, 20)}</td>
                     </tr>
                     <tr>
                       <td style="padding: 8px 0; color: #666; font-size: 14px;">Formation :</td>
-                      <td style="padding: 8px 0; color: #333; font-size: 14px; font-weight: 600;">${apt.formation_choice}</td>
+                      <td style="padding: 8px 0; color: #333; font-size: 14px; font-weight: 600;">${escapeHtml(apt.formation_choice, 200)}</td>
                     </tr>
                   </table>
                 </div>
@@ -187,7 +194,6 @@ const handler = async (req: Request): Promise<Response> => {
         });
 
         const emailResult = await res.json();
-        console.log(`Reminder sent to ${apt.email}:`, emailResult);
 
         // Log email to database
         await supabase.from("email_logs").insert({
@@ -208,8 +214,8 @@ const handler = async (req: Request): Promise<Response> => {
 
         sentCount++;
       } catch (emailError: any) {
-        console.error(`Failed to send reminder to ${apt.email}:`, emailError);
-        errors.push(`${apt.email}: ${emailError.message}`);
+        console.error("Reminder not sent for appointment", apt.id);
+        failedCount++;
       }
     }
 
@@ -218,14 +224,14 @@ const handler = async (req: Request): Promise<Response> => {
         success: true, 
         message: `Sent ${sentCount} reminders`, 
         count: sentCount,
-        errors: errors.length > 0 ? errors : undefined 
+        failed: failedCount
       }),
       { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   } catch (error: any) {
-    console.error("Error in appointment-reminder function:", error);
+    console.error("appointment-reminder failed");
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: "internal_error" }),
       { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   }

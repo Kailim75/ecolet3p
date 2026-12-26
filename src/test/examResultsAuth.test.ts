@@ -15,7 +15,7 @@ const id = "00000000-0000-4000-8000-000000000001";
 const input = { dossierNumber: "00001234", birthDate: "1990-01-01", accessCode: "AAAA-AAAA-AAAA-AAAA-AAAA" };
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 
-async function consult(login: { data: string | null; error?: Error }, active = true, body: Partial<typeof input> = input, returnedDossier = input.dossierNumber) {
+async function consult(login: { data: string | null; error?: Error }, active = true, body: Partial<typeof input> = input, returnedDossier = input.dossierNumber, practical?: object) {
   const rpc = vi.fn().mockResolvedValueOnce(login).mockResolvedValueOnce({ data: active });
   const sign = vi.fn().mockResolvedValue({ data: { signedUrl: "https://test.invalid/document" } });
   const eq = vi.fn().mockReturnThis();
@@ -23,7 +23,7 @@ async function consult(login: { data: string | null; error?: Error }, active = t
     data: table === "exam_results" ? [{
       id, session_label: "ESSAI", full_name: "FICTIF", result: "admis",
       exam_type: "VTC", dossier_number: returnedDossier, attestation_path: "essai.pdf",
-    }] : [],
+    }] : table === "practical_exams" && practical ? [{ exam_result_id: id, exam_date: "2026-12-01", ...practical }] : [],
     eq, select: vi.fn().mockReturnThis(), gte: vi.fn().mockReturnThis(),
     in: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
   }));
@@ -104,6 +104,17 @@ it("autorise le dossier vérifié et revalide le même jeton avant restitution",
   expect(rpc).toHaveBeenLastCalledWith("exam_session_active", { p_result_id: id, p_token_hash: tokenHash });
   expect(reply.results).toEqual([expect.objectContaining({ full_name: "FICTIF", attestationUrl: "https://test.invalid/document" })]);
   expect(reply.results[0]).not.toHaveProperty("attestation_path");
+});
+
+it.each([
+  [true, "admis", "https://test.invalid/document"],
+  [false, "non_admis", "https://test.invalid/document"],
+  [null, null, null],
+])("restitue la décision pratique et son document seulement si elle est saisie (%s)", async (admitted, outcome, resultDocumentUrl) => {
+  const { reply, sign } = await consult({ data: id }, true, input, undefined, { admitted, result_path: "pratique/essai.pdf" });
+  expect(reply.results[0].practicalExam).toMatchObject({ outcome, admitted: outcome === "admis", resultDocumentUrl });
+  expect(reply.results[0].practicalExam).not.toHaveProperty("result_path");
+  expect(sign.mock.calls.some(([path]) => path === "pratique/essai.pdf")).toBe(outcome !== null);
 });
 
 it.each(["exam-result-lookup", "confirm-appointment"])(

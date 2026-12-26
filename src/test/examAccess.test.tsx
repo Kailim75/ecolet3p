@@ -87,6 +87,46 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe("Résultats et conduite", () => {
+  it("masque le code personnel et désactive la saisie assistée", () => {
+    mount();
+    const secret = screen.getByLabelText("Code confidentiel de l’école");
+    expect(secret.getAttribute("type")).toBe("password");
+    expect(secret.getAttribute("autocomplete")).toBe("off");
+    expect(secret.getAttribute("autocorrect")).toBe("off");
+    expect(secret.getAttribute("spellcheck")).toBe("false");
+    expect(secret.hasAttribute("required")).toBe(true);
+    expect(invoke).not.toHaveBeenCalled();
+  });
+  const askCode = () => act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: /Recevoir mon code/ }));
+  });
+  it("envoie le code par e-mail sans demander ni afficher d'adresse", async () => {
+    mount();
+    await askCode();
+    expect(invoke).not.toHaveBeenCalled();
+    expect(screen.getByText(/Remplissez d’abord/)).toBeTruthy();
+    fill("dossier", "00001111PA");
+    fill("birth", "01011990");
+    invoke.mockResolvedValueOnce({ data: { status: "sent" } });
+    await askCode();
+    expect(invoke).toHaveBeenCalledWith("send-exam-code", {
+      body: { dossierNumber: "00001111", birthDate: "1990-01-01" },
+    });
+    expect(screen.getByText(/Si ces informations correspondent/)).toBeTruthy();
+    expect(inputValue("dossier")).not.toBe("");
+  });
+  it.each([
+    [{ data: { status: "rate_limited" } }, /Trop de demandes/],
+    [{ data: { status: "error" } }, /L’envoi est momentanément indisponible/],
+    [{ error: true }, /L’envoi est momentanément indisponible/],
+  ])("explique pourquoi le code ne part pas %#", async (res, text) => {
+    mount();
+    fill("dossier", "00001111");
+    fill("birth", "01011990");
+    invoke.mockResolvedValueOnce(res);
+    await askCode();
+    expect(screen.getByText(text)).toBeTruthy();
+  });
   it("refuse un code mal formé avant la demande", async () => {
     mount();
     await submit("x".repeat(20));
@@ -183,24 +223,37 @@ describe("Résultats et conduite", () => {
     ]);
     expect(screen.getByText(/Votre séance est réservée/)).toBeTruthy();
   });
-  it("affiche la réussite à la pratique sans convocation ni réservation", async () => {
+  it.each([
+    ["admis", "Admis à l'examen", /attestation d'aptitude/],
+    ["non_admis", "Non admis à l'épreuve pratique", /Télécharger mon résultat/],
+  ])("affiche la décision pratique %s et son document, sans convocation ni réservation", async (outcome, title, link) => {
     mount();
-    const practicalExam = { exam_date: "2026-12-01", convocationUrl: "https://test.invalid/convocation", admitted: true };
+    const practicalExam = { exam_date: "2026-12-01", convocationUrl: "https://test.invalid/convocation", outcome, resultDocumentUrl: "https://test.invalid/decision" };
     invoke.mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam }] } });
     await submit();
-    expect(screen.getByRole("heading", { name: "Admis à l'examen" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: title })).toBeTruthy();
     expect(screen.getByText(/l'épreuve pratique du 01\/12\/2026/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: link }).getAttribute("href")).toBe("https://test.invalid/decision");
     expect(screen.queryByText(/Télécharger ma convocation/)).toBeNull();
     expect(invoke).toHaveBeenCalledTimes(1);
   });
-  it.each([false, undefined])("n'annonce aucune décision pratique si elle n'est pas connue (%s)", async (admitted) => {
+  it("affiche aussi la réussite de l’ancien serveur et bloque le choix d’une conduite", async () => {
+    mount();
+    const practicalExam = { exam_date: "2026-12-01", admitted: true, convocationUrl: "https://test.invalid/convocation" };
+    invoke.mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam }] } });
+    await submit();
+    expect(screen.getByRole("heading", { name: "Admis à l'examen" })).toBeVisible();
+    expect(screen.queryByText(/Télécharger ma convocation/)).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+  it.each([{ outcome: null }, {}, { admitted: false }, { outcome: null, admitted: true }])("n'annonce aucune décision pratique si elle n'est pas connue %#", async (decision) => {
     mount();
     invoke
-      .mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam: { exam_date: "2026-12-01", admitted } }] } })
+      .mockResolvedValueOnce({ data: { ...valid, results: [{ ...valid.results[0], practicalExam: { exam_date: "2026-12-01", ...decision } }] } })
       .mockResolvedValueOnce({ data: { status: "ok", slots: [], bookings: [], maxBookings: 1 } });
     await submit();
     expect(screen.getByRole("heading", { name: "Admissible" })).toBeTruthy();
-    expect(screen.queryByText(/pratique réussie/)).toBeNull();
+    expect(screen.queryByText(/pratique réussie|Non admis/)).toBeNull();
   });
   it("ferme localement même si la révocation réseau échoue", async () => {
     mount();
@@ -271,6 +324,9 @@ describe("Aperçu des résultats", () => {
     fireEvent.click(screen.getByRole("button", { name: /Utiliser le dossier fictif/ }));
     await act(async () => fireEvent.click(screen.getByRole("button", {name: /Voir mon résultat/})));
     expect(screen.getByText(/Élève fictif/)).toBeTruthy();
+    const examTime = screen.getByText("à 14 h 00", { selector: "time" });
+    expect(examTime).toHaveAttribute("datetime", "14:00");
+    expect(examTime).toHaveClass("whitespace-nowrap");
     fireEvent.click(screen.getByRole("button", { name: /\d+:00 –/ }));
     expect((document.getElementById("planner-phone") as HTMLInputElement).readOnly).toBe(true);
     fireEvent.click(screen.getByRole("checkbox"));

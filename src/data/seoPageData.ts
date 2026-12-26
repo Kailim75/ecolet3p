@@ -1,4 +1,5 @@
 // Static SEO data for each key page — used by the SEO dashboard audit
+import pages from "./seoPages.json";
 import { blogArticles } from "./blogArticles";
 import { cities } from "./localSeoData";
 
@@ -16,16 +17,22 @@ export interface SEOPageInfo {
 const corePages: SEOPageInfo[] = [
   {
     url: "/",
-    title: "Formation Taxi VTC VMDTR Montrouge - 94% Réussite, dès 596€",
-    description: "Centre agréé Préfecture à Montrouge (92). Formation Taxi, VTC ou VMDTR en 35h. 94% de réussite, +2000 chauffeurs formés, paiement 4x sans frais.",
+    title: "Formation Taxi VTC VMDTR Montrouge - dès 596€",
+    description: "Centre agréé Préfecture à Montrouge (92). Formation Taxi, VTC ou VMDTR en journée ou en soirée. Premier examen inclus, paiement 4x sans frais.",
     h1: "Devenez chauffeur professionnel Taxi, VTC ou VMDTR",
     hasSchema: ["FAQPage", "LocalBusiness", "EducationalOrganization"],
     internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr", "/contact"],
   },
   {
+    url: "/formations",
+    ...pages["/formations"],
+    hasSchema: ["CollectionPage", "ItemList", "BreadcrumbList"],
+    internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr", "/preparation-examen-en-ligne", "/contact"],
+  },
+  {
     url: "/formations/taxi",
     title: "Formation Taxi Paris 92 - Carte pro Taxi | dès 596€",
-    description: "Formation Taxi agréée Préfecture à Montrouge (92), accessible Paris sud, Hauts-de-Seine et Val-de-Marne. 94% de réussite, 35h de formation, 990€ en 4x sans frais.",
+    description: "Formation Taxi agréée Préfecture à Montrouge (92), accessible Paris sud, Hauts-de-Seine et Val-de-Marne. Journée ou soirée, 990€ en 4x sans frais.",
     h1: "Formation Taxi — Obtenez votre carte professionnelle",
     hasSchema: ["FAQPage", "Course", "BreadcrumbList"],
     internalLinks: ["/formations/vtc", "/formations/vmdtr", "/passerelle-vtc-taxi", "/contact"],
@@ -34,7 +41,7 @@ const corePages: SEOPageInfo[] = [
   {
     url: "/formations/vtc",
     title: "Formation VTC Paris 92 - Uber Bolt Heetch | dès 596€",
-    description: "Formation VTC agréée Préfecture à Montrouge (92). 94% de réussite, carte pro pour Uber, Bolt, Heetch. 990€ en salle ou 596€ en ligne, en 4x sans frais.",
+    description: "Formation VTC agréée Préfecture à Montrouge (92). 990 € en salle ou 596 € en ligne hors pratique. Premier examen inclus.",
     h1: "Formation VTC — Obtenez votre carte professionnelle",
     hasSchema: ["FAQPage", "Course", "BreadcrumbList"],
     internalLinks: ["/formations/taxi", "/formations/vmdtr", "/passerelle-vtc-taxi", "/contact"],
@@ -43,7 +50,7 @@ const corePages: SEOPageInfo[] = [
   {
     url: "/formations/vmdtr",
     title: "Formation Moto-Taxi VMDTR Paris 92 - Carte Pro | dès 596€",
-    description: "Formation VMDTR (taxi moto) agréée Préfecture à Montrouge (92). 94% de réussite, carte pro moto-taxi. 990€ en salle ou 596€ en ligne, paiement 4x sans frais.",
+    description: "Formation VMDTR (taxi moto) agréée Préfecture à Montrouge (92). 990 € en salle ou 596 € en ligne hors pratique. Premier examen inclus.",
     h1: "Formation VMDTR — Devenez conducteur moto-taxi",
     hasSchema: ["FAQPage", "Course", "BreadcrumbList"],
     internalLinks: ["/formations/taxi", "/formations/vtc", "/contact"],
@@ -99,20 +106,22 @@ const corePages: SEOPageInfo[] = [
     internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr"],
   },
   {
+    url: "/preparation-examen-en-ligne",
+    ...pages["/preparation-examen-en-ligne"],
+    hasSchema: ["WebPage", "Course", "EducationalOrganization", "BreadcrumbList"],
+    internalLinks: ["/formations#sessions", "/contact", "/a-propos"],
+  },
+  {
     url: "/contact",
-    title: "Contact ECOLE T3P Montrouge - 01 88 75 05 55 | WhatsApp",
-    description: "Contactez ECOLE T3P pour votre formation Taxi, VTC ou VMDTR à Montrouge (92). Téléphone 01 88 75 05 55, WhatsApp 07 83 78 76 63, RDV en ligne. Réponse sous 24h.",
-    h1: "Contactez-nous",
-    hasSchema: ["BreadcrumbList"],
-    internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr"],
+    ...pages["/contact"],
+    hasSchema: ["ContactPage", "EducationalOrganization", "BreadcrumbList"],
+    internalLinks: ["/a-propos", "/formations#sessions", "/politique-de-confidentialite"],
   },
   {
     url: "/a-propos",
-    title: "À propos — ECOLE T3P Centre de Formation",
-    description: "Découvrez ECOLE T3P, centre de formation agréé Taxi VTC VMDTR à Montrouge, des formateurs en activité depuis 2014. 94% de réussite, +2000 chauffeurs formés.",
-    h1: "À propos d'ECOLE T3P",
-    hasSchema: ["BreadcrumbList"],
-    internalLinks: ["/formations/taxi", "/formations/vtc", "/contact"],
+    ...pages["/a-propos"],
+    hasSchema: ["AboutPage", "EducationalOrganization", "BreadcrumbList"],
+    internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr", "/formations#sessions"],
   },
 ];
 

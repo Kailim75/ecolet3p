@@ -11,3 +11,6 @@
 - [x] Outbox table, insert triggers, lease/complete functions, admin-only access.
 - [x] push-crm-leads function (fail-closed, HTTPS allowlist, timeout, backoff, no PII logs), admin panel, quote message column.
 - [ ] Activation — blocked: CRM endpoint and shared token not provided yet (see docs/crm-liaison.md).
+
+# Accès élèves par code e-mail
+- [ ] Protéger les deux fonctions de résultats et la réservation de conduite par un code à usage unique envoyé à l’e-mail enregistré ; bloquer les élèves sans e-mail. En attente de configuration du domaine d’envoi Lovable Emails avant implémentation et déploiement coordonnés ; ne pas ignorer les quatre alertes sélectionnées.

@@ -20,7 +20,7 @@ const PageTransition = ({ children }: PageTransitionProps) => {
   const { pathname } = useLocation();
   const prefersReduced = useReducedMotion();
 
-  if (prefersReduced) return <>{children}</>;
+  if (prefersReduced || !/^\/(?:admin|logo-|charte-graphique)/.test(pathname)) return <>{children}</>;
 
   return (
     <motion.div

@@ -1,5 +1,6 @@
 import React from "react";
 import { MessageCircle, X, Send, Copy, Check } from "lucide-react";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
 import { analytics } from "@/lib/analytics";
 
@@ -11,7 +12,7 @@ const FloatingWhatsAppButton: React.FC = () => {
   const [message, setMessage] = React.useState(DEFAULT_MESSAGE);
   const [copied, setCopied] = React.useState(false);
   const { toast } = useToast();
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+  const isMobile = useIsMobile();
 
   const isEmbeddedPreview = React.useMemo(() => {
     try {
@@ -81,7 +82,7 @@ const FloatingWhatsAppButton: React.FC = () => {
       {/* WhatsApp Button — CSS transitions instead of framer-motion */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-[84px] lg:bottom-6 left-4 lg:left-6 z-[45] flex items-center justify-center w-14 h-14 rounded-full shadow-lg bg-forest transition-transform duration-200 hover:scale-110 active:scale-95"
+        className="fixed bottom-[84px] lg:bottom-6 left-4 lg:left-6 z-[45] hidden md:flex items-center justify-center w-14 h-14 rounded-full shadow-lg bg-forest transition-transform duration-200 hover:scale-110 active:scale-95"
         aria-label="Contacter via WhatsApp"
       >
         <span className={`transition-all duration-200 ${isOpen ? "rotate-90 opacity-0 scale-0 absolute" : "rotate-0 opacity-100 scale-100"}`}>
@@ -120,7 +121,7 @@ const FloatingWhatsAppButton: React.FC = () => {
               className="absolute -left-2 top-3 w-0 h-0 border-t-8 border-t-transparent border-r-8 border-r-card border-b-8 border-b-transparent"
             />
             <p className="text-sm text-foreground">
-              👋 Bonjour ! Une question sur nos formations Taxi, VTC ou VMDTR ? Envoyez-nous un message !
+              👋 Bonjour ! Une question sur nos formations Taxi, VTC ou moto-taxi ? Envoyez-nous un message !
             </p>
             <span className="text-xs text-muted-foreground mt-1 block">
               ECOLE T3P

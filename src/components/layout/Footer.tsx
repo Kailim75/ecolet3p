@@ -1,16 +1,18 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Phone, Mail, MapPin, Clock, Star, ChevronDown } from "lucide-react";
-import { noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/avis";
+import { avisGoogle, noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/avis";
 import { openCookieSettings } from "@/lib/cookieConsent";
+import agrements from "@/data/agrements.json";
+import "./HomeFooter.css";
 
 
 // ── SILO 1 : Formations initiales ────────────────────────────────────────────
 const siloFormationsInitiales = [
   { name: "Formation VTC — 990€", path: "/formations/vtc" },
   { name: "Formation Taxi — 990€", path: "/formations/taxi" },
-  { name: "Formation VMDTR Moto-Taxi", path: "/formations/vmdtr" },
-  { name: "Passerelle Taxi ↔ VTC", path: "/passerelle-vtc-taxi" },
+  { name: "Formation Moto-taxi", path: "/formations/vmdtr" },
+  { name: "Passerelles VTC, Taxi et moto-taxi", path: "/passerelle-vtc-taxi" },
   { name: "Préparation en ligne à l’examen", path: "/preparation-examen-en-ligne" },
   // T3P Campus, l'autre site de l'école : un lien depuis chaque page, pour
   // que les moteurs de recherche le connaissent (relevé du 01/10/2026 : aucun).
@@ -23,7 +25,8 @@ const siloServices = [
   { name: "Guide renouvellement →", path: "/formations/renouvellement" },
   { name: "Renouvellement VTC", path: "/formations/continue-vtc" },
   { name: "Renouvellement Taxi", path: "/formations/continue-taxi" },
-  { name: "Renouvellement VMDTR", path: "/formations/continue-vmdtr" },
+  { name: "Renouvellement Moto-taxi", path: "/formations/continue-vmdtr" },
+  { name: "Mobilité Taxi · Paris et Hauts-de-Seine", path: "/formations/mobilite" },
   { name: "Récupération de points", path: "/stage-recuperation-points" },
   { name: "Accessibilité PMR", path: "/formation-accessibilite-pmr" },
   { name: "Location véhicule examen", path: "/services/location-vehicule-examen" },
@@ -36,23 +39,117 @@ const siloServices = [
 const siloBlog = [
   { name: "Devenir chauffeur VTC 2026", path: "/blog/comment-devenir-chauffeur-vtc-2026" },
   { name: "Devenir chauffeur Taxi 2026", path: "/blog/comment-devenir-chauffeur-taxi-2026" },
-  { name: "VMDTR : guide du moto-taxi", path: "/blog/formation-vmdtr-2026-devenir-conducteur-moto-taxi" },
-  { name: "VTC vs Taxi vs VMDTR 2026", path: "/blog/vtc-taxi-vmdtr-2026-quel-metier-choisir" },
+  { name: "Guide du moto-taxi", path: "/blog/formation-vmdtr-2026-devenir-conducteur-moto-taxi" },
+  { name: "VTC, Taxi ou Moto-taxi en 2026", path: "/blog/vtc-taxi-vmdtr-2026-quel-metier-choisir" },
   { name: "Financement formation T3P", path: "/blog/facilites-paiement-formation-taxi-vtc" },
   { name: "Tous les articles →", path: "/blog" },
 ];
 
 // ── Liens institutionnels ─────────────────────────────────────────────────────
-const siloInstitutionnel = [
-  { name: "Paiement en plusieurs fois", path: "/paiement" },
+const paymentLink = { name: "Paiement en plusieurs fois", path: "/paiement" };
+const schoolLinks = [
   { name: "À propos d'ECOLE T3P", path: "/a-propos" },
-  { name: "Nos chiffres", path: "/nos-chiffres" },
+  { name: "Les chiffres de l’école", path: "/nos-chiffres" },
+  { name: "Mes résultats et ma conduite", path: "/resultats" },
   { name: "Contact", path: "/contact" },
+];
+const legalLinks = [
   { name: "Mentions légales", path: "/mentions-legales" },
   { name: "CGV", path: "/cgv" },
   { name: "Règlement intérieur", path: "/reglement-interieur" },
   { name: "Politique de confidentialité", path: "/politique-de-confidentialite" },
 ];
+
+const siloInstitutionnel = [paymentLink, ...schoolLinks, ...legalLinks];
+const cityLinks = [
+  { name: "Montrouge", path: "/formations/montrouge" },
+  { name: "Bagneux", path: "/formations/bagneux" },
+  { name: "Malakoff", path: "/formations/malakoff" },
+  { name: "Vanves", path: "/formations/vanves" },
+  { name: "Châtillon", path: "/formations/chatillon" },
+  { name: "Issy-les-Moulineaux", path: "/formations/issy-les-moulineaux" },
+  { name: "Clamart", path: "/formations/clamart" },
+  { name: "Paris 14e", path: "/formations/paris-14" },
+  { name: "Antony", path: "/formations/antony" },
+  { name: "Boulogne-Billancourt", path: "/formations/boulogne-billancourt" },
+  { name: "Créteil", path: "/formations/creteil" },
+  { name: "Villejuif", path: "/formations/villejuif" },
+  { name: "Gentilly", path: "/formations/gentilly" },
+  { name: "Ivry-sur-Seine", path: "/formations/ivry-sur-seine" },
+  { name: "Fontenay-aux-Roses", path: "/formations/fontenay-aux-roses" },
+  { name: "Meudon", path: "/formations/meudon" },
+  { name: "Voir toutes les villes →", path: "/formations/villes" },
+];
+
+// L'accueil regroupe les mêmes destinations, sans dupliquer les liens réglementaires.
+const homeGroups = [
+  { title: "Formations initiales", links: siloFormationsInitiales },
+  { title: "Renouvellement et services", links: siloServices },
+  { title: "Guides et articles", links: siloBlog },
+  { title: "L’école et vos résultats", links: schoolLinks },
+  { title: "Zones desservies", links: cityLinks },
+];
+
+function HomeFooterGroup({ title, links, index }: (typeof homeGroups)[number] & { index: number }) {
+  const [open, setOpen] = useState(false);
+  const id = "footer-group-" + index;
+  return (
+    <nav aria-label={title} className="home-footer-group" data-open={open}>
+      <h2>
+        <span>{title}</span>
+        <button type="button" aria-controls={id} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {title}
+          <ChevronDown size={18} aria-hidden="true" />
+        </button>
+      </h2>
+      <ul id={id}>
+        {links.map(({ path, name }) => (
+          <li key={path}><Link to={path}>{name}</Link></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+function HomeFooter({ pilot }: { pilot?: boolean }) {
+  return (
+    <footer className="home-footer">
+      <div className="home-footer-inner">
+        <div className="home-footer-main">
+          <div className="home-footer-centre">
+            <picture>
+              <source type="image/webp" media="(max-width: 880px)" srcSet="/images/ecole-t3p-mobile.webp" />
+              <img src="/images/ecole-t3p-logo-white.svg" alt="École T3P" width="144" height="48" loading="lazy" decoding="async" />
+            </picture>
+            <address>
+              <a href={urlAvisGoogle} target="_blank" rel="noopener noreferrer" aria-label="3 rue Corneille, 92120 Montrouge sur Google Maps">
+                3 rue Corneille, 92120 Montrouge <span aria-hidden="true">↗</span>
+              </a>
+              <p>Du lundi au vendredi<br />9 h 30 – 12 h 30 et 13 h 30 – 18 h</p>
+              <div>
+                <a href="tel:+33188750555">01 88 75 05 55</a>
+                <a href="mailto:montrouge@ecolet3p.fr">montrouge@ecolet3p.fr</a>
+              </div>
+            </address>
+            {!pilot && <p>Nos formateurs exercent depuis 2014.</p>}
+          </div>
+          {homeGroups.map((group, index) => <HomeFooterGroup key={group.title} index={index} {...group} />)}
+        </div>
+        <p className="home-footer-payment">
+          CB, Visa et Mastercard. <Link to={paymentLink.path}>4 fois sans frais avec Alma</Link> sous réserve d’acceptation.
+        </p>
+        <nav className="home-footer-legal" aria-label="Informations légales et cookies">
+          {legalLinks.map(({ path, name }) => <Link key={path} to={path}>{name}</Link>)}
+          <button type="button" onClick={openCookieSettings}>Gérer les cookies</button>
+        </nav>
+        <div className="home-footer-registration">
+          <p>{agrements.prefecture} · Agréments n° {agrements.taxiVtc} et {agrements.vmdtr}</p>
+          <p>© 2026 ECOLE T3P · Tous droits réservés · <span>SIRET 94856480200023</span></p>
+        </div>
+      </div>
+    </footer>
+  );
+}
 
 const AccordionSection = ({ title, children }: { title: string; children: React.ReactNode }) => {
   const [open, setOpen] = useState(false);
@@ -70,7 +167,8 @@ const AccordionSection = ({ title, children }: { title: string; children: React.
   );
 };
 
-const Footer = () => {
+const Footer = ({ home = false, pilot = false }: { home?: boolean; pilot?: boolean }) => {
+  if (home) return <HomeFooter pilot={pilot} />;
   return (
     <footer className="bg-primary text-white">
       <div className="container-custom py-10 md:py-16">
@@ -78,10 +176,13 @@ const Footer = () => {
 
           {/* Col 1 : Info centre — 2 colonnes sur lg */}
           <div className="pb-6 md:pb-0 lg:col-span-1">
-            <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" width="168" height="56" className="h-14 w-auto mb-4 block" loading="lazy" decoding="async" />
+            <picture>
+              <source type="image/webp" media="(max-width: 880px)" srcSet="/images/ecole-t3p-mobile.webp" />
+              <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" width="168" height="56" className="h-14 w-auto mb-4 block" loading="lazy" decoding="async" />
+            </picture>
             <p className="text-white/80 text-xs mb-4 leading-relaxed">
               Centre de formation agréé Préfecture des Hauts-de-Seine.<br />
-              Agréments n° 23/005 et 23/006 — Depuis 2014.
+              Agréments n° {agrements.taxiVtc} et {agrements.vmdtr}.{!pilot && " Depuis 2014."}
             </p>
             <ul className="space-y-3 mb-5">
               <li className="flex items-start gap-3">
@@ -102,7 +203,7 @@ const Footer = () => {
               </li>
               <li className="flex items-start gap-3">
                 <Clock className="w-4 h-4 text-accent mt-1 shrink-0" />
-                <span className="text-white/85 text-sm">Lun-Ven: 9h30-18h00</span>
+                <span className="text-white/85 text-sm">Du lundi au vendredi<br />9 h 30 – 12 h 30<br />13 h 30 – 18 h</span>
               </li>
             </ul>
             {/* Google Reviews */}
@@ -111,7 +212,7 @@ const Footer = () => {
                 {[1,2,3,4,5].map(i => <Star key={i} className="w-4 h-4 text-yellow-400 fill-yellow-400" />)}
                 <span className="text-white font-bold text-sm">{noteGoogle}/5</span>
               </div>
-              <p className="text-white/80 text-xs">{libelleAvisGoogle}</p>
+              <p className="text-white/80 text-xs">{libelleAvisGoogle}<br />Relevé du {new Date(avisGoogle.releveLe + "T12:00Z").toLocaleDateString("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" })}</p>
               <a
                 href={urlAvisGoogle}
                 target="_blank"
@@ -195,23 +296,15 @@ const Footer = () => {
         <div className="container-custom py-4">
           <p className="text-white/75 text-xs text-center mb-2 font-semibold uppercase tracking-wider">Zones desservies</p>
           <p className="text-white/80 text-xs text-center leading-relaxed max-w-4xl mx-auto">
-            <Link to="/formations/montrouge" className="hover:text-white transition-colors">Montrouge</Link> ·{" "}
-            <Link to="/formations/bagneux" className="hover:text-white transition-colors">Bagneux</Link> ·{" "}
-            <Link to="/formations/malakoff" className="hover:text-white transition-colors">Malakoff</Link> ·{" "}
-            <Link to="/formations/vanves" className="hover:text-white transition-colors">Vanves</Link> ·{" "}
-            <Link to="/formations/chatillon" className="hover:text-white transition-colors">Châtillon</Link> ·{" "}
-            <Link to="/formations/issy-les-moulineaux" className="hover:text-white transition-colors">Issy-les-Moulineaux</Link> ·{" "}
-            <Link to="/formations/clamart" className="hover:text-white transition-colors">Clamart</Link> ·{" "}
-            <Link to="/formations/paris-14" className="hover:text-white transition-colors">Paris 14e</Link> ·{" "}
-            <Link to="/formations/antony" className="hover:text-white transition-colors">Antony</Link> ·{" "}
-            <Link to="/formations/boulogne-billancourt" className="hover:text-white transition-colors">Boulogne-Billancourt</Link> ·{" "}
-            <Link to="/formations/creteil" className="hover:text-white transition-colors">Créteil</Link> ·{" "}
-            <Link to="/formations/villejuif" className="hover:text-white transition-colors">Villejuif</Link> ·{" "}
-            <Link to="/formations/gentilly" className="hover:text-white transition-colors">Gentilly</Link> ·{" "}
-            <Link to="/formations/ivry-sur-seine" className="hover:text-white transition-colors">Ivry-sur-Seine</Link> ·{" "}
-            <Link to="/formations/fontenay-aux-roses" className="hover:text-white transition-colors">Fontenay-aux-Roses</Link> ·{" "}
-            <Link to="/formations/meudon" className="hover:text-white transition-colors">Meudon</Link> ·{" "}
-            <Link to="/formations/villes" className="hover:text-white transition-colors font-semibold">Voir toutes les villes →</Link>
+            {cityLinks.map(({ path, name }, index) => (
+              <React.Fragment key={path}>
+                {index > 0 && " · "}
+                <Link to={path} className={index === cityLinks.length - 1
+                  ? "hover:text-white transition-colors font-semibold" : "hover:text-white transition-colors"}>
+                  {name}
+                </Link>
+              </React.Fragment>
+            ))}
           </p>
         </div>
       </div>

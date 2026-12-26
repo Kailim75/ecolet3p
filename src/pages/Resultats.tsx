@@ -1,10 +1,9 @@
 import { isSitePreview } from "@/lib/sitePreview";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
-import { Link } from "react-router-dom";
 import {
   CheckCircle2, XCircle, Download, Loader2, Search, ShieldCheck, ArrowRight, CalendarDays, Phone, AlertTriangle, FileText,
-  MapPin, Clock,
+  MapPin, Clock, IdCard, Mail,
 } from "lucide-react";
 import Layout from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import DrivingPlanner, { type PlannerAccess } from "@/components/resultats/DrivingPlanner";
+import { metierOf } from "@/lib/cartePro";
 import ClassStatsPanel, { type ClassStats } from "@/components/resultats/ClassStatsPanel";
 import {
   frDateToIso, isoDateToFr, formatScore, normalizeDossier, type ExamSubject, type ExamResultStatus,
@@ -38,8 +38,11 @@ interface PublicExamResult {
     location: string | null;
     notes: string | null;
     convocationUrl?: string | null;
-    /** Réussite à l'épreuve pratique ; false ou absent : décision non connue */
+    /** Décision de l'épreuve pratique ; null ou absent : pas encore connue */
+    outcome?: "admis" | "non_admis" | null;
+    /** Ancien serveur. Seulement true constitue une décision. */
     admitted?: boolean;
+    resultDocumentUrl?: string | null;
   } | null;
   /** null : groupe trop petit ; undefined : ancienne version de la fonction */
   classStats?: ClassStats | null;
@@ -119,26 +122,33 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
   const admis = r.result === "admis";
   // null = la fonction confirme qu'aucune date n'est saisie ; undefined = ancienne fonction (information inconnue)
   const awaitingConvocation = admis && r.practicalExam === null;
-  const practicalPassed = admis && r.practicalExam?.admitted === true;
+  const practice = r.practicalExam;
+  const examTime = practice?.exam_time?.slice(0, 5);
+  const practicalPassed = admis && (practice?.outcome === "admis" ||
+    (practice?.outcome === undefined && practice?.admitted === true));
+  const practicalFailed = admis && r.practicalExam?.outcome === "non_admis";
+  const practicalDecided = practicalPassed || practicalFailed;
+  const positive = admis && !practicalFailed;
+  const metier = metierOf(r.exam_type);
   const classSubjects = r.classStats?.subjects ?? {};
   const showClassAverages = r.subjects.some((s) => classSubjects[s.code]);
   return (
-    <article className={`rounded-2xl border-2 bg-white shadow-sm overflow-hidden ${admis ? "border-green-500" : "border-red-300"}`}>
-      <header className={`px-6 py-5 flex flex-wrap sm:flex-nowrap items-start gap-4 ${admis ? "bg-green-50" : "bg-red-50"}`}>
-        {admis
+    <article className={`rounded-2xl border-2 bg-white shadow-sm overflow-hidden ${positive ? "border-green-500" : "border-[#E6D3A3]"}`}>
+      <header className={`px-6 py-5 flex flex-wrap sm:flex-nowrap items-start gap-4 ${positive ? "bg-green-50" : "bg-[#FBF5E6]"}`}>
+        {positive
           ? <CheckCircle2 className="w-10 h-10 text-green-600 shrink-0" aria-hidden />
-          : <XCircle className="w-10 h-10 text-red-500 shrink-0" aria-hidden />}
+          : <XCircle className="w-10 h-10 text-[#B98A2E] shrink-0" aria-hidden />}
         <div>
           <p className="text-sm text-muted-foreground">{r.exam_type} · Session {r.session_label}</p>
-          <h2 className={`text-2xl font-bold ${admis ? "text-green-700" : "text-red-700"}`}>
-            {practicalPassed ? "Admis à l'examen" : admis ? "Admissible" : "Non admissible"}
+          <h2 className={`text-2xl font-bold ${positive ? "text-green-700" : "text-[#7A5A14]"}`}>
+            {practicalPassed ? "Admis à l'examen" : practicalFailed ? "Non admis à l'épreuve pratique" : admis ? "Admissible" : "Non admissible"}
           </h2>
           <p className="text-foreground mt-1">
             {r.civility} {r.full_name} — dossier n° {r.dossier_number}
           </p>
         </div>
         <div className="w-full sm:w-auto sm:ml-auto sm:text-right shrink-0">
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">Note globale</p>
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">{practicalDecided ? "Note théorique" : "Note globale"}</p>
           <p className="text-3xl font-bold text-foreground">{formatScore(r.global_score)}<span className="text-base font-normal">/20</span></p>
         </div>
       </header>
@@ -153,9 +163,56 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
               Félicitations ! Vous avez réussi l'épreuve pratique du {isoDateToFr(r.practicalExam.exam_date)}, après les épreuves théoriques
               {r.exam_date ? ` du ${isoDateToFr(r.exam_date)}` : ""}. Vous êtes admis à l'examen.
             </p>
-            <p className="text-sm text-muted-foreground mt-2">
-              Pour la suite de vos démarches, contactez l'école au 01 88 75 05 55.
+            {r.practicalExam.resultDocumentUrl && (
+              <>
+                <Button asChild size="lg" className="mt-4 h-auto min-h-11 py-3 whitespace-normal bg-green-600 hover:bg-green-700">
+                  <a href={r.practicalExam.resultDocumentUrl} download>
+                    <Download className="w-4 h-4 mr-2 shrink-0" /> Télécharger mon attestation d'aptitude (PDF)
+                  </a>
+                </Button>
+              </>
+            )}
+            {metier ? (
+              <a
+                href={`/ma-carte-professionnelle?metier=${metier}`}
+                target="_blank"
+                rel="noopener"
+                className="mt-4 flex items-center gap-4 rounded-xl bg-[#123a2c] p-4 text-white transition-colors hover:bg-[#1b4d3b]"
+              >
+                <IdCard className="w-8 h-8 shrink-0 text-[#f4d28a]" aria-hidden />
+                <span className="flex-1">
+                  <span className="block text-lg font-bold">Demander ma carte professionnelle</span>
+                  <span className="block text-sm text-white/85">Les documents à préparer et la démarche, étape par étape.</span>
+                </span>
+                <ArrowRight className="w-5 h-5 shrink-0" aria-hidden />
+              </a>
+            ) : (
+              <p className="text-sm text-muted-foreground mt-3">
+                Prochaine étape : demandez votre carte professionnelle à la préfecture. Le site à utiliser est indiqué sur l'attestation.
+              </p>
+            )}
+            <p className="text-sm text-muted-foreground mt-2">Une question sur vos démarches ? Appelez l'école au 01 88 75 05 55.</p>
+          </div>
+        ) : practicalFailed && r.practicalExam ? (
+          <div className="rounded-xl border-2 border-[#E6D3A3] bg-[#FBF5E6] p-4 sm:p-5">
+            <p className="text-foreground">
+              Vous n'avez pas réussi l'épreuve pratique du {isoDateToFr(r.practicalExam.exam_date)}. Vous pouvez vous réinscrire à
+              cette épreuve : nous vous accompagnons pour la préparer.
             </p>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 mt-4">
+              {r.practicalExam.resultDocumentUrl && (
+                <Button asChild size="lg">
+                  <a href={r.practicalExam.resultDocumentUrl} download>
+                    <Download className="w-4 h-4 mr-2" /> Télécharger mon résultat (PDF)
+                  </a>
+                </Button>
+              )}
+              <Button asChild size="lg" variant="outline">
+                <a href="/contact">
+                  Être rappelé pour me réinscrire <ArrowRight className="w-4 h-4 ml-2" />
+                </a>
+              </Button>
+            </div>
           </div>
         ) : admis ? (
           <p className="text-foreground">
@@ -187,17 +244,17 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
                 {r.subjects.map((s) => {
                   const eliminated = s.score < s.eliminatory_below;
                   return (
-                    <tr key={s.code} className={`border-b last:border-0 ${eliminated ? "bg-red-50" : ""}`}>
+                    <tr key={s.code} className={`border-b last:border-0 ${eliminated ? "bg-[#FBF5E6]" : ""}`}>
                       <td className="py-2 pr-3">
                         <span className="font-medium">{s.code}</span> – {s.label}
                         {eliminated && (
-                          <span className="block text-xs text-red-600">
+                          <span className="block text-xs text-[#7A5A14]">
                             Note éliminatoire (inférieure à {s.eliminatory_below}/20)
                           </span>
                         )}
                       </td>
                       <td className="py-2 px-2 text-center">{s.coefficient}</td>
-                      <td className={`py-2 pl-2 text-right font-semibold ${eliminated ? "text-red-600" : ""}`}>
+                      <td className={`py-2 pl-2 text-right font-semibold ${eliminated ? "text-[#7A5A14]" : ""}`}>
                         {formatScore(s.score)}/20
                         {classSubjects[s.code] && (
                           <span className="sm:hidden block text-xs font-normal text-muted-foreground whitespace-nowrap">
@@ -221,9 +278,9 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
         {admis ? (
           <div className="flex flex-col sm:flex-row gap-3">
             {r.attestationUrl ? (
-              <Button asChild size="lg" className="bg-green-600 hover:bg-green-700">
+              <Button asChild size="lg" variant={practicalDecided ? "outline" : "default"} className={practicalDecided ? "" : "bg-green-600 hover:bg-green-700"}>
                 <a href={r.attestationUrl} download>
-                  <Download className="w-4 h-4 mr-2" /> Télécharger mon attestation (PDF)
+                  <Download className="w-4 h-4 mr-2" /> {practicalDecided ? "Mon attestation d'admissibilité (PDF)" : "Télécharger mon attestation (PDF)"}
                 </a>
               </Button>
             ) : (
@@ -235,14 +292,14 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
         ) : (
           <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3">
             <Button asChild size="lg">
-              <Link to="/calendrier-examens">
+              <a href="/calendrier-examens">
                 <CalendarDays className="w-4 h-4 mr-2" /> Voir la prochaine session
-              </Link>
+              </a>
             </Button>
             <Button asChild size="lg" variant="outline">
-              <Link to="/contact">
+              <a href="/contact">
                 Être rappelé pour me réinscrire <ArrowRight className="w-4 h-4 ml-2" />
-              </Link>
+              </a>
             </Button>
             {r.attestationUrl && (
               <Button asChild size="lg" variant="ghost">
@@ -254,14 +311,16 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
           </div>
         )}
 
-        {admis && r.practicalExam && !practicalPassed && (
+        {admis && r.practicalExam && !practicalDecided && (
           <div className="rounded-xl border-2 border-green-600 bg-white p-4">
             <p className="text-sm font-semibold text-green-700 flex items-center gap-2">
               <CalendarDays className="w-4 h-4" aria-hidden /> Votre examen pratique
             </p>
             <p className="text-xl font-bold text-foreground mt-1">
               {longDate(r.practicalExam.exam_date)}
-              {r.practicalExam.exam_time && <> à {r.practicalExam.exam_time.slice(0, 5).replace(":", " h ")}</>}
+              {examTime && (
+                <> <time dateTime={examTime} className="whitespace-nowrap">à {examTime.replace(":", " h ")}</time></>
+              )}
             </p>
             <p className="text-sm text-muted-foreground mt-1">
               <MapPin className="w-3.5 h-3.5 inline mr-1 -mt-0.5" aria-hidden />
@@ -309,7 +368,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
           </div>
         )}
 
-        {admis && !awaitingConvocation && !practicalPassed && <DrivingPlanner {...planner} />}
+        {admis && !awaitingConvocation && !practicalDecided && <DrivingPlanner {...planner} />}
       </div>
     </article>
   );
@@ -345,12 +404,13 @@ const revoke = async (sessionToken: string) => {
   }
 };
 
-const Resultats = () => {
+export function ResultsPanel() {
   const [demo] = useState(() => isSitePreview() ? createDemo() : null);
   const [dossier, setDossier] = useState("");
   const [birth, setBirth] = useState("");
   const [code, setCode] = useState("");
   const [state, setState] = useState<LookupState>({ status: "idle" });
+  const [mail, setMail] = useState<"idle" | "loading" | "sent" | "invalid" | "rate_limited" | "error">("idle");
   const requestId = useRef(0);
 
   const activeToken = useRef<string | null>(null);
@@ -364,6 +424,7 @@ const Resultats = () => {
   const closeSession = useCallback((status: "idle" | "expired" = "idle") => {
     invalidate();
     setCode("");
+    setMail("idle");
     setBirth("");
     setDossier("");
     setState({ status });
@@ -449,9 +510,38 @@ const Resultats = () => {
     }
   };
 
+  const requestCode = async () => {
+    if (mail === "loading") return;
+    const birthDate = frDateToIso(birth);
+    const dossierNumber = normalizeDossier(dossier);
+    if (dossierNumber.length < 5 || dossierNumber.length > 10 || !birthDate) {
+      setMail("invalid");
+      return;
+    }
+    setMail("loading");
+    if (demo) {
+      setMail("sent");
+      return;
+    }
+    try {
+      const { data, error } = await supabase.functions.invoke("send-exam-code", { body: { dossierNumber, birthDate } });
+      setMail(!error && ["sent", "invalid", "rate_limited"].includes(data?.status) ? data.status : "error");
+    } catch {
+      setMail("error");
+    }
+  };
+  // Même message que le dossier existe ou non.
+  const mailMessages: Partial<Record<typeof mail, string>> = {
+    sent: demo ? "Aperçu : aucun e-mail n’est envoyé."
+      : "Si ces informations correspondent à votre dossier, votre code arrive dans quelques minutes, à l’adresse e-mail que vous avez donnée à l’école. Regardez aussi dans les courriers indésirables. Rien reçu ? Attendez 10 minutes avant de recommencer, ou appelez-nous.",
+    invalid: "Remplissez d’abord votre numéro de dossier et votre date de naissance (JJ/MM/AAAA).",
+    rate_limited: "Trop de demandes. Réessayez dans une heure ou appelez-nous.",
+    error: "L’envoi est momentanément indisponible. Réessayez dans quelques minutes.",
+  };
+
   const messages: Partial<Record<LookupState["status"], string>> = {
     invalid: "Vérifiez votre numéro de dossier, votre date de naissance (JJ/MM/AAAA) et les 20 caractères de votre code.",
-    not_found: demo ? "Utilisez le bouton « Utiliser le dossier fictif » pour tester le parcours." : "Accès impossible. Vérifiez vos trois informations ou contactez l’école pour obtenir un nouveau code.",
+    not_found: demo ? "Utilisez le bouton « Utiliser le dossier fictif » pour tester le parcours." : "Accès impossible. Vérifiez vos trois informations ou demandez un nouveau code par e-mail.",
     expired: "Votre accès a pris fin. Saisissez à nouveau vos informations pour consulter vos résultats.",
     rate_limited: "Trop de tentatives. Réessayez dans une heure ou appelez-nous.",
     error: "Le service est momentanément indisponible. Réessayez dans quelques minutes.",
@@ -459,23 +549,7 @@ const Resultats = () => {
   const message = messages[state.status];
 
   return (
-    <Layout>
-      <Helmet>
-        <title>Mes résultats d'examen | ECOLE T3P</title>
-        <meta name="description" content="Consultez votre résultat d'admissibilité à l'examen taxi, VTC ou VMDTR et téléchargez votre attestation." />
-        <meta name="robots" content="noindex, nofollow" />
-      </Helmet>
-
-      <section
-        className="pt-[120px] pb-16 md:pt-[136px] lg:pt-[144px] min-h-[70vh]"
-        style={{ background: "linear-gradient(135deg, #FBF8EE 0%, #EEF5F0 100%)" }}
-      >
-        <div className="container mx-auto px-4 max-w-3xl">
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground text-center">Mes résultats d'examen</h1>
-          <p className="text-center text-muted-foreground mt-3">
-            Épreuves d'admissibilité taxi, VTC et VMDTR passées avec l'ECOLE T3P.
-          </p>
-
+    <div className="pt-results">
           {demo && (
             <section aria-label="Simulation de résultats" className="mt-5 rounded-2xl bg-[#123a2c] px-5 py-4 text-white">
               <h2 className="font-bold text-[#f4d28a]">Aperçu · Dossier fictif</h2>
@@ -525,12 +599,23 @@ const Resultats = () => {
                   required
                 />
               </div>
+              <div className="sm:col-span-2 rounded-xl border border-[#E6D3A3] bg-[#FBF5E6] p-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-foreground"><strong>Pas encore de code ?</strong> Recevez-le tout de suite par e-mail.</p>
+                  <Button type="button" variant="outline" className="h-auto min-h-11 shrink-0 whitespace-normal border-[#123a2c] py-2 text-[#123a2c]" onClick={requestCode} disabled={mail === "loading" || state.status === "loading"}>
+                    {mail === "loading" ? <Loader2 className="w-4 h-4 mr-2 shrink-0 animate-spin" aria-hidden /> : <Mail className="w-4 h-4 mr-2 shrink-0" aria-hidden />}
+                    Recevoir mon code par e-mail
+                  </Button>
+                </div>
+                <p role="status" className={mailMessages[mail] ? "mt-3 text-sm text-foreground" : "sr-only"}>{mailMessages[mail]}</p>
+              </div>
               <div className="space-y-2 sm:col-span-2">
                 <Label htmlFor="access-code">Code confidentiel de l’école</Label>
                 <Input
                   id="access-code"
                   type="password"
                   autoComplete="off"
+                  autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
                   maxLength={64}
@@ -542,7 +627,7 @@ const Resultats = () => {
                 />
                 <p id="code-help" className="text-sm text-muted-foreground">
                   {demo ? "Le bouton ci-dessus remplit les trois champs avec des informations fictives." :
-                    "Entrez les 20 caractères, avec ou sans tirets. Si vous n’avez pas de code, contactez l’école. Nous vous le remettrons après vérification de votre identité."}
+                    "Copiez les 20 caractères reçus par e-mail, avec ou sans tirets. Le code reste valable 30 jours au maximum."}
                 </p>
               </div>
               <div className="sm:col-span-2 flex flex-col-reverse sm:flex-row sm:items-center gap-4">
@@ -582,6 +667,30 @@ const Resultats = () => {
               <Phone className="w-4 h-4" aria-hidden /> 01 88 75 05 55
             </a>
           </p>
+    </div>
+  );
+}
+
+const Resultats = () => {
+  return (
+    <Layout>
+      <Helmet>
+        <title>Mes résultats d'examen | ECOLE T3P</title>
+        <meta name="description" content="Consultez votre résultat d'admissibilité à l'examen taxi, VTC ou VMDTR et téléchargez votre attestation." />
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
+
+      <section
+        className="pt-[120px] pb-16 md:pt-[136px] lg:pt-[144px] min-h-[70vh]"
+        style={{ background: "linear-gradient(135deg, #FBF8EE 0%, #EEF5F0 100%)" }}
+      >
+        <div className="container mx-auto px-4 max-w-3xl">
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground text-center">Mes résultats d'examen</h1>
+          <p className="text-center text-muted-foreground mt-3">
+            Épreuves d'admissibilité taxi, VTC et VMDTR passées avec l'ECOLE T3P.
+          </p>
+
+          <ResultsPanel />
         </div>
       </section>
     </Layout>

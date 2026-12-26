@@ -83,7 +83,12 @@ const ConvocationsImporter = ({ onImported }: { onImported: () => void }) => {
           .from(BUCKET)
           .upload(path, new Blob([pdf as BlobPart], { type: "application/pdf" }), { upsert: true, contentType: "application/pdf" });
         if (uploadError) throw uploadError;
+        // Nouvelle date d'examen (réinscription) : la décision précédente ne s'applique plus
+        const { data: previous, error: previousError } = await supabase
+          .from("practical_exams").select("exam_date").eq("exam_result_id", admis.id).maybeSingle();
+        if (previousError) throw previousError;
         const { error } = await supabase.from("practical_exams").upsert({
+          ...(previous && previous.exam_date !== c.exam_date ? { admitted: null, result_path: null } : {}),
           exam_result_id: admis.id,
           exam_date: c.exam_date,
           exam_time: c.exam_time,

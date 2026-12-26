@@ -71,12 +71,25 @@ begin
   msg := msg || jsonb_build_object('sessions',jsonb_build_array(entry));
   perform ecole_sync.apply_snapshot(msg);
   select id into strict linked from public.formation_sessions
-    where source_id=source and current_participants=2 and status='upcoming' and notes is null;
+    where source_id=source and current_participants=2 and status='upcoming' and notes is null
+      and web_duration_hours=14;
   if linked=manual then raise exception 'Session manuelle remplacée'; end if;
   insert into probe_registration values (linked);
   perform ecole_sync.apply_snapshot(msg || jsonb_build_object('generated_at',ts+interval '1 second'));
   if (select count(*) from public.formation_sessions where id=linked and source_id=source) <> 1 then
     raise exception 'Identifiant instable';
+  end if;
+
+  -- Un changement de durée seul doit être pris en compte, même pour une fraction d’heure.
+  perform ecole_sync.apply_snapshot(msg || jsonb_build_object('generated_at',ts+interval '1250 milliseconds',
+    'sessions',jsonb_build_array(entry || '{"duration_hours":13.5}'::jsonb)));
+  if not exists (select 1 from public.formation_sessions where id=linked and web_duration_hours=13.5) then
+    raise exception 'Durée isolée ignorée';
+  end if;
+  perform ecole_sync.apply_snapshot(msg || jsonb_build_object('generated_at',ts+interval '1500 milliseconds',
+    'sessions',jsonb_build_array(entry || '{"duration_hours":null}'::jsonb)));
+  if not exists (select 1 from public.formation_sessions where id=linked and web_duration_hours is null) then
+    raise exception 'Durée retirée encore affichée';
   end if;
 
   -- Aucune mise à jour partielle, même si le premier élément est valide.
@@ -88,6 +101,8 @@ begin
                               'sessions',jsonb_build_array(entry,entry)),
     msg || jsonb_build_object('generated_at',ts+interval '2 seconds','count',2,
                               'sessions',jsonb_build_array(entry,entry-'title')),
+    msg || jsonb_build_object('generated_at',ts+interval '2 seconds',
+                              'sessions',jsonb_build_array(entry || '{"duration_hours":-1}'::jsonb)),
     msg || jsonb_build_object('generated_at',ts-interval '10 minutes'),
     msg
   ] loop
@@ -156,7 +171,7 @@ begin
   perform ecole_sync.apply_snapshot(msg || jsonb_build_object('generated_at',ts+interval '6 seconds',
                                                               'sessions',jsonb_build_array(entry)));
   if not exists (select 1 from public.formation_sessions s where s.id=manual and s.source_id=source
-                 and s.notes='Note du gestionnaire' and s.price_override=199) then
+                 and s.notes='Note du gestionnaire' and s.price_override=199 and s.web_duration_hours=14) then
     raise exception 'Rattachement manuel incorrect';
   end if;
   if exists (select 1 from ecole_sync.conflicts) then raise exception 'Conflit résolu non purgé'; end if;

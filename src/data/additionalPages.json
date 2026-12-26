@@ -1,0 +1,42 @@
+{
+  "/cgv": {
+    "h1": "Conditions générales de vente",
+    "title": "Conditions générales de vente | École T3P",
+    "description": "Les conditions de vente et les modalités d’inscription de l’École T3P à Montrouge."
+  },
+  "/reglement-interieur": {
+    "h1": "Règlement intérieur",
+    "title": "Règlement intérieur | École T3P",
+    "description": "Les règles applicables aux stagiaires lors de leur formation à Montrouge."
+  },
+  "/nos-chiffres": {
+    "h1": "Les chiffres de l’école",
+    "title": "Les chiffres de l’école | École T3P",
+    "description": "Les indicateurs disponibles, leur source et les méthodes de calcul de l’École T3P."
+  },
+  "/guide-formation/pdf": {
+    "h1": "Guide de formation à imprimer",
+    "title": "Guide de formation à imprimer | École T3P",
+    "description": "Votre guide de formation à lire, imprimer ou enregistrer au format PDF."
+  },
+  "/resultats": {
+    "h1": "Mon espace examen",
+    "title": "Mon espace examen | École T3P",
+    "description": "Consultez votre résultat individuel et préparez votre examen de conduite."
+  },
+  "/ma-carte-professionnelle": {
+    "h1": "Ma carte professionnelle",
+    "title": "Ma carte professionnelle | École T3P",
+    "description": "Préparez vos documents et retrouvez les démarches correspondant à votre métier."
+  },
+  "/unsubscribe": {
+    "h1": "Désinscription",
+    "title": "Désinscription | École T3P",
+    "description": "Gérez votre abonnement aux courriels de l’École T3P."
+  },
+  "/404": {
+    "h1": "Page introuvable",
+    "title": "Page introuvable | École T3P",
+    "description": "Retrouvez les formations et les prochaines sessions de l’École T3P."
+  }
+}

@@ -21,7 +21,15 @@ import { fr } from "date-fns/locale";
 // --- Types ---
 interface Issue { type: "error" | "warning" | "info"; message: string; }
 interface Recommendation { category: string; current: string; suggested: string; impact: "high" | "medium" | "low"; }
-interface PageAudit { url: string; score: number; issues: Issue[]; recommendations: Recommendation[]; }
+interface PageAudit {
+  url: string;
+  score: number;
+  issues: Issue[];
+  recommendations: Recommendation[];
+  deterministicScore?: number;
+  semanticScore?: number;
+  checks?: Record<string, { passed: boolean; score: number; maxScore: number; detail: string }>;
+}
 interface GlobalRec { category: string; message: string; priority: "high" | "medium" | "low"; }
 interface CannibalizationPage { url: string; title: string; overlap_reason: string; }
 interface CannibalizationGroup { keyword: string; severity: "high" | "medium" | "low"; pages: CannibalizationPage[]; recommendation: string; }
@@ -90,11 +98,12 @@ const IssueIcon = ({ type }: { type: string }) => {
 };
 
 // --- Alert Settings Panel ---
+const ALERT_RECIPIENT = "montrouge@ecolet3p.fr";
 const AlertSettingsPanel = ({
-  enabled, threshold, email, onEnabledChange, onThresholdChange, onEmailChange,
+  enabled, threshold, onEnabledChange, onThresholdChange,
 }: {
-  enabled: boolean; threshold: number; email: string;
-  onEnabledChange: (v: boolean) => void; onThresholdChange: (v: number) => void; onEmailChange: (v: string) => void;
+  enabled: boolean; threshold: number;
+  onEnabledChange: (v: boolean) => void; onThresholdChange: (v: number) => void;
 }) => (
   <motion.div
     initial={{ opacity: 0, height: 0 }}
@@ -130,16 +139,9 @@ const AlertSettingsPanel = ({
               <span>95</span>
             </div>
           </div>
-          <div>
-            <label className="text-xs font-medium text-muted-foreground block mb-1">Email de notification</label>
-            <input
-              type="email"
-              value={email}
-              onChange={e => onEmailChange(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
-              placeholder="montrouge@ecolet3p.fr"
-            />
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Les alertes sont envoyées uniquement à <strong>{ALERT_RECIPIENT}</strong>.
+          </p>
         </div>
       )}
     </div>
@@ -480,33 +482,33 @@ const PageCard = ({ page, audit, onGenerateFixes, generatingFix }: {
           >
             <div className="px-4 pb-4 space-y-4 border-t border-border pt-3">
               {/* Hybrid score breakdown */}
-              {audit && (audit as any).deterministicScore !== undefined && (
+              {audit && audit.deterministicScore !== undefined && (
                 <div className="flex items-center gap-3 bg-muted/30 rounded-lg p-3">
                   <div className="flex-1 space-y-1.5">
                     <div className="flex items-center justify-between text-[10px]">
                       <span className="font-semibold text-muted-foreground">Règles techniques (60%)</span>
-                      <span className="font-bold text-foreground">{(audit as any).deterministicScore}/100</span>
+                      <span className="font-bold text-foreground">{audit.deterministicScore}/100</span>
                     </div>
                     <div className="w-full bg-muted rounded-full h-1.5">
-                      <div className="bg-primary h-1.5 rounded-full transition-all" style={{ width: `${(audit as any).deterministicScore}%` }} />
+                      <div className="bg-primary h-1.5 rounded-full transition-all" style={{ width: `${audit.deterministicScore}%` }} />
                     </div>
                   </div>
                   <div className="flex-1 space-y-1.5">
                     <div className="flex items-center justify-between text-[10px]">
                       <span className="font-semibold text-muted-foreground">Qualité sémantique IA (40%)</span>
-                      <span className="font-bold text-foreground">{(audit as any).semanticScore}/100</span>
+                      <span className="font-bold text-foreground">{audit.semanticScore}/100</span>
                     </div>
                     <div className="w-full bg-muted rounded-full h-1.5">
-                      <div className="bg-amber-500 h-1.5 rounded-full transition-all" style={{ width: `${(audit as any).semanticScore}%` }} />
+                      <div className="bg-amber-500 h-1.5 rounded-full transition-all" style={{ width: `${audit.semanticScore}%` }} />
                     </div>
                   </div>
                 </div>
               )}
 
               {/* Checks detail grid */}
-              {audit && (audit as any).checks && (
+              {audit && audit.checks && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {Object.entries((audit as any).checks as Record<string, { passed: boolean; score: number; maxScore: number; detail: string }>).map(([key, check]) => (
+                  {Object.entries(audit.checks).map(([key, check]) => (
                     <div key={key} className={`text-[10px] rounded-lg border p-2 ${check.passed ? 'border-green-200 bg-green-50/50' : 'border-red-200 bg-red-50/50'}`}>
                       <div className="flex items-center justify-between mb-0.5">
                         <span className="font-semibold capitalize">{key === 'internalLinks' ? 'Liens' : key}</span>
@@ -628,8 +630,10 @@ const SEODashboard = () => {
   const [history, setHistory] = useState<AuditHistory[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [alertEnabled, setAlertEnabled] = useState(() => localStorage.getItem("seo_alert_enabled") === "true");
-  const [alertThreshold, setAlertThreshold] = useState(() => parseInt(localStorage.getItem("seo_alert_threshold") || "70", 10));
-  const [alertEmail, setAlertEmail] = useState(() => localStorage.getItem("seo_alert_email") || "montrouge@ecolet3p.fr");
+  const [alertThreshold, setAlertThreshold] = useState(() => {
+    const saved = Number(localStorage.getItem("seo_alert_threshold"));
+    return Number.isInteger(saved) && saved >= 30 && saved <= 95 ? saved : 70;
+  });
   const [showAlertSettings, setShowAlertSettings] = useState(false);
   const [fixes, setFixes] = useState<SEOFix[]>([]);
   const [generatingFix, setGeneratingFix] = useState<string | null>(null);
@@ -638,8 +642,7 @@ const SEODashboard = () => {
   useEffect(() => {
     localStorage.setItem("seo_alert_enabled", String(alertEnabled));
     localStorage.setItem("seo_alert_threshold", String(alertThreshold));
-    localStorage.setItem("seo_alert_email", alertEmail);
-  }, [alertEnabled, alertThreshold, alertEmail]);
+  }, [alertEnabled, alertThreshold]);
 
   useEffect(() => {
     fetchHistory();
@@ -686,7 +689,7 @@ const SEODashboard = () => {
       const { data, error } = await supabase.functions.invoke("seo-audit", {
         body: {
           pages: seoPages,
-          alertConfig: alertEnabled ? { threshold: alertThreshold, email: alertEmail } : undefined,
+          alertConfig: alertEnabled ? { threshold: alertThreshold } : undefined,
         },
       });
 
@@ -696,14 +699,15 @@ const SEODashboard = () => {
       setAuditResult(data);
 
       if (data.alertSent) {
-        toast.warning(`Score ${data.overallScore}/100 < seuil ${alertThreshold} — alerte email envoyée à ${alertEmail}`);
+        toast.warning(`Score ${data.overallScore}/100 < seuil ${alertThreshold} — alerte email envoyée à ${ALERT_RECIPIENT}`);
+      } else if (alertEnabled && data.overallScore < alertThreshold) {
+        toast.warning("Audit terminé. L’alerte par e-mail n’a pas pu être envoyée.");
       } else {
         toast.success("Audit SEO terminé !");
       }
       fetchHistory();
-    } catch (err: any) {
-      console.error("SEO audit error:", err);
-      toast.error(err.message || "Erreur lors de l'audit SEO");
+    } catch {
+      toast.error("Audit SEO indisponible. Vérifiez votre accès administrateur puis réessayez.");
     } finally {
       setLoading(false);
     }
@@ -721,9 +725,8 @@ const SEODashboard = () => {
 
       toast.success(`${data.fixes?.length || 0} corrections générées pour ${pageAudit.url}`);
       fetchFixes();
-    } catch (err: any) {
-      console.error("Fix generation error:", err);
-      toast.error(err.message || "Erreur lors de la génération des corrections");
+    } catch {
+      toast.error("Impossible de générer les corrections pour le moment.");
     } finally {
       setGeneratingFix(null);
     }
@@ -982,10 +985,8 @@ const SEODashboard = () => {
           <AlertSettingsPanel
             enabled={alertEnabled}
             threshold={alertThreshold}
-            email={alertEmail}
             onEnabledChange={setAlertEnabled}
             onThresholdChange={setAlertThreshold}
-            onEmailChange={setAlertEmail}
           />
         )}
       </AnimatePresence>

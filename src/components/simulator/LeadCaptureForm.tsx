@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { isSitePreview } from "@/lib/sitePreview";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { User, Mail, Phone, Send, Lock, ArrowRight, CheckCircle2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -6,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import type { SimulationInputs, SimulationResult } from "./SimulatorLevel1";
 import { trackLeadConversion } from "@/lib/trackConversion";
+import { useLeadAttempt } from "@/hooks/useLeadAttempt";
 import { analytics } from "@/lib/analytics";
 import {
   isValidEmail,
@@ -21,6 +23,8 @@ interface LeadCaptureFormProps {
 }
 
 export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCaptureFormProps) {
+  const submitting = useRef(false);
+  const attempt = useLeadAttempt();
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", phone: "" });
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -28,7 +32,8 @@ export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCapt
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.firstName || !form.email || !form.phone) {
+    if (submitting.current) return;
+    if (!form.firstName.trim() || !form.lastName.trim() || !form.email.trim() || !form.phone.trim()) {
       toast({ title: "Champs requis", description: "Veuillez remplir tous les champs obligatoires.", variant: "destructive" });
       return;
     }
@@ -40,13 +45,24 @@ export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCapt
     setErrors(fieldErrors);
     if (fieldErrors.email || fieldErrors.phone) return;
 
+    if (isSitePreview()) {
+      setSubmitted(true);
+      onSuccess();
+      toast({ title: "Simulation avancée", description: "Aucune coordonnée enregistrée ou transmise." });
+      return;
+    }
+    submitting.current = true;
     setLoading(true);
     try {
-      const { error } = await supabase.from("simulations").insert({
-        first_name: form.firstName.trim(),
-        last_name: form.lastName.trim(),
-        email: form.email.trim(),
-        phone: form.phone.trim(),
+      const firstName = form.firstName.trim();
+      const lastName = form.lastName.trim();
+      const email = form.email.trim();
+      const phone = form.phone.trim();
+      const record = {
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        phone,
         profession: inputs.profession,
         hours_per_day: inputs.hoursPerDay,
         days_per_week: inputs.daysPerWeek,
@@ -57,9 +73,12 @@ export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCapt
         monthly_net: results.monthlyNet,
         simulation_level: 2,
         source: "simulateur-avance",
-      });
-
+      };
+      const id = attempt.idFor(record);
+      const { error } = await supabase.from("simulations").insert({ id, ...record });
       if (error) throw error;
+      attempt.complete();
+      try { trackLeadConversion(id, { firstName, lastName, email, phone }); } catch { /* La demande est déjà enregistrée. */ }
 
       // Trigger WhatsApp notification
       try {
@@ -77,14 +96,14 @@ export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCapt
         // Non-blocking
       }
 
-      trackLeadConversion();
-      analytics.trackFormSubmission("simulateur");
+      try { analytics.trackFormSubmission("simulateur"); } catch { /* Mesure facultative. */ }
       setSubmitted(true);
       onSuccess();
       toast({ title: "✅ Simulation avancée débloquée !", description: "Vos résultats détaillés sont maintenant accessibles." });
     } catch (err) {
       toast({ title: "Erreur", description: "Une erreur est survenue. Veuillez réessayer.", variant: "destructive" });
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   };
@@ -129,7 +148,8 @@ export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCapt
         <div className="relative">
           <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
-            placeholder="Nom"
+            placeholder="Nom *"
+            required
             value={form.lastName}
             onChange={(e) => setForm({ ...form, lastName: e.target.value })}
             className="pl-10"
@@ -192,7 +212,7 @@ export default function LeadCaptureForm({ inputs, results, onSuccess }: LeadCapt
       </button>
 
       <p className="text-[11px] text-muted-foreground text-center">
-        🔒 Vos données sont sécurisées. Aucun spam. Un conseiller ECOLE T3P vous contactera sous 24h.
+        {isSitePreview() ? "Aperçu sans envoi. Utilisez des coordonnées fictives." : "L’école utilisera ces coordonnées pour vous recontacter au sujet de votre projet."}
       </p>
     </motion.form>
   );

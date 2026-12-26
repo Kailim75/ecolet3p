@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { initGA, syncAnalyticsConsent, trackPageView } from "@/lib/analytics";
+import { initGA, publicPagePath, syncAnalyticsConsent, trackPageView } from "@/lib/analytics";
 import { COOKIE_CONSENT_EVENT } from "@/lib/cookieConsent";
 
 interface AnalyticsProviderProps {
@@ -28,7 +28,7 @@ export const AnalyticsProvider = ({ children }: AnalyticsProviderProps) => {
   // Track page views after the route and document title have settled.
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
-      const path = `${location.pathname}${location.search}${location.hash}`;
+      const path = publicPagePath(location.pathname, location.search, location.hash);
       trackPageView(path, document.title);
     });
 

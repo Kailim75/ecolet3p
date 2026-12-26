@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+const ALERT_RECIPIENT = "montrouge@ecolet3p.fr";
+
 const ALLOWED_ORIGINS = [
   "https://ecolet3p.fr",
   "https://www.ecolet3p.fr",
@@ -182,17 +184,57 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const jsonHeaders = { ...corsHeaders, "Content-Type": "application/json" };
+  if (req.method !== "POST") {
+    return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers: jsonHeaders });
+  }
+
+  // Réservé aux administrateurs : l'audit consomme des crédits IA, écrit en base et envoie des e-mails.
+  let isAdmin = false;
+  try {
+    const authHeader = req.headers.get("Authorization") ?? "";
+    if (authHeader.startsWith("Bearer ")) {
+      const authClient = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+        { auth: { persistSession: false } },
+      );
+      const { data, error } = await authClient.auth.getClaims(authHeader.slice(7));
+      const sub = data?.claims?.sub;
+      if (!error && sub && data.claims.role === "authenticated") {
+        const { data: role } = await authClient
+          .from("user_roles").select("id").eq("user_id", sub).eq("role", "admin").maybeSingle();
+        isAdmin = !!role;
+      }
+    }
+  } catch (authErr) {
+    console.error("seo-audit auth error:", authErr);
+  }
+  if (!isAdmin) {
+    return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: jsonHeaders });
+  }
+
   try {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const { pages, alertConfig } = await req.json();
+    const { pages, alertConfig: rawAlertConfig } = await req.json();
 
-    if (!pages || !Array.isArray(pages)) {
+    if (!pages || !Array.isArray(pages) || pages.length > 300) {
       return new Response(
-        JSON.stringify({ error: "pages array is required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ error: "pages array is required (300 max)" }),
+        { status: 400, headers: jsonHeaders }
       );
+    }
+
+    // Alerte : seuil numérique borné. Le destinataire est toujours la boîte de l'école,
+    // jamais une adresse fournie dans la requête.
+    let alertConfig: { threshold: number; email: string } | null = null;
+    if (rawAlertConfig && typeof rawAlertConfig === "object") {
+      const threshold = Number(rawAlertConfig.threshold);
+      if (Number.isFinite(threshold) && threshold >= 0 && threshold <= 100) {
+        alertConfig = { threshold, email: ALERT_RECIPIENT };
+      }
     }
 
     // ── Step 1: Run deterministic checks on all pages ──

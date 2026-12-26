@@ -1,3 +1,4 @@
+import { secureCsv } from "@/lib/secureCsv";
 import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -129,17 +130,8 @@ const AppointmentsManager = () => {
       return;
     }
 
-    const headers = Object.keys(appointments[0]).join(",");
-    const rows = appointments
-      .map((item) =>
-        Object.values(item)
-          .map((v) => `"${v || ""}"`)
-          .join(",")
-      )
-      .join("\n");
-
-    const csv = `${headers}\n${rows}`;
-    const blob = new Blob([csv], { type: "text/csv" });
+    const csv = secureCsv(appointments);
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;

@@ -1,0 +1,423 @@
+import { useId, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { withCampaign } from "@/components/formations/courseLinks";
+import prices from "@/data/tarifs.json";
+import campus from "@/data/t3pCampus.json";
+import { jobs, type Format, type Job, type Project } from "./types";
+import { type PublicSession, publicHours, publicPrice } from "@/lib/publicSessions";
+import { almaOffers } from "@/lib/almaValidation";
+import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
+import { recommend } from "./schedule";
+import "./Offers.css";
+
+const paths = { initial: "Première carte", bridge: "Passerelle" } as const;
+type Path = keyof typeof paths;
+type Action = (project: Project) => void;
+
+function rates(kind: Path) {
+  return kind === "bridge"
+    ? { room: prices.passerelle, online: campus.prixPasserelleEnLigne }
+    : { room: prices.initiale, online: campus.prixFormationEnLigne };
+}
+
+const currency = { style: "currency", currency: "EUR" } as const;
+const wholeEuros = new Intl.NumberFormat("fr-FR", { ...currency, minimumFractionDigits: 0 });
+const withCents = new Intl.NumberFormat("fr-FR", { ...currency, minimumFractionDigits: 2 });
+
+function euro(value: number) {
+  return (Number.isInteger(value) ? wholeEuros : withCents).format(value);
+}
+
+function formats(kind: Path): Format[] {
+  return kind === "bridge" ? ["day", "online"] : ["day", "night", "online"];
+}
+
+// La date affichée, le prix principal et le comparatif partagent le même tarif.
+// Le catalogue n'est utilisé qu'en l'absence de session publiée pour ce rythme.
+function quoteFor(job: Job, kind: Path, format: Format, rows: PublicSession[], selectedId?: string) {
+  const session = format === "online" ? undefined : recommend(rows, { job, kind, format }, selectedId);
+  const standard = format === "online" ? rates(kind).online : rates(kind).room;
+  const raw = session ? session.price_override ?? session.formations.price : standard;
+  const cost = raw != null && Number.isFinite(raw) && raw >= 0 ? raw : null;
+  return { format, session, cost, label: session ? publicPrice(session) : euro(standard) };
+}
+
+function paymentEstimate(job: Job, kind: Path, format: Format, cost: number | null) {
+  if (format === "online" || cost == null) return;
+  const id = kind === "bridge"
+    ? "passerelle-" + job
+    : "initiale-" + job + (format === "night" ? "-soiree" : "-journee");
+  if (almaOffers.some(offer => offer.id === id && offer.amountCents === cost * 100)) {
+    return euro(cost / 4);
+  }
+}
+
+const roomPractice = "Conduite et véhicule d’examen inclus";
+
+function onlinePractice(job: Job) {
+  const vehicle = job === "vmdtr" ? "moto" : "véhicule";
+  return `Conduite et ${vehicle} d’examen en supplément, sur devis`;
+}
+
+function rhythm(kind: Path, format: Format) {
+  if (format === "online")
+    return {
+      title: "En ligne",
+      subtitle: "T3P Campus",
+      time: "À votre rythme",
+      detail: "Accès jusqu’à l’examen",
+      action: "Voir la formule en ligne",
+    };
+  if (kind === "bridge")
+    return {
+      title: "En salle",
+      subtitle: "À Montrouge",
+      time: "Entraînement à la conduite",
+      detail: "Deux écrits spécifiques",
+      action: "Voir les dates en salle",
+    };
+  return format === "night"
+    ? {
+        title: "Le soir",
+        subtitle: "10 soirées en salle",
+        time: "18 h – 21 h 30",
+        detail: "Sur deux semaines",
+        action: "Voir les dates du soir",
+      }
+    : {
+        title: "En journée",
+        subtitle: "5 jours en salle",
+        time: "9 h 30 – 16 h 30",
+        detail: "Du lundi au vendredi",
+        action: "Voir les dates de jour",
+      };
+}
+
+interface OffersProps {
+  rows?: PublicSession[];
+  selectedId?: string;
+  sector?: Project["sector"];
+  job: Job;
+  kind: Path;
+  active?: Format;
+  onBrowse: (job: Job, kind: Path) => void;
+  onPick: Action;
+  onCompare: Action;
+  onGuarantee: () => void;
+}
+
+function OfferCard({
+  job,
+  kind,
+  active,
+  format,
+  rows = [],
+  selectedId,
+  sector,
+  onPick,
+  onCompare,
+}: Omit<OffersProps, "onBrowse" | "onGuarantee"> & { format: Format }) {
+  const project = { job, kind, format, sector };
+  const online = format === "online";
+  const { title, subtitle, time, detail, action } = rhythm(kind, format);
+  const { session, cost, label: price } = quoteFor(job, kind, format, rows, selectedId);
+  const installment = paymentEstimate(job, kind, format, cost);
+  const compare = online ? "Estimer mon budget" : "Comparer les prix";
+  const label = paths[kind] + " " + jobs[job];
+  const theory = kind === "bridge"
+    ? "Formation théorique incluse pour les épreuves spécifiques"
+    : "Formation théorique incluse";
+
+  return (
+    <article className="v52-offer" data-format={format} data-active={active === format}>
+      <div className="v52-offer-title">
+        <h3>{title}</h3>
+        <span>{subtitle}</span>
+        <strong className={cost == null ? "v533-no-price" : "v52-offer-price"}>{price}</strong>
+      </div>
+      <div className="v52-offer-time">
+        <p>{session ? formatSessionPeriod(session.start_date, session.end_date) : detail}</p>
+        <p>{session ? publicHours(session) : time}</p>
+      </div>
+      <p className="v533-payment">
+        {installment ? (
+          <><strong>4 × {installment} avec Alma</strong>, sous réserve d’acceptation</>
+        ) : online ? <strong>{onlinePractice(job)}{kind === "bridge" && " pour le premier passage"}</strong> : "Modalités de paiement à vérifier avec l’école"}
+      </p>
+      <details className="v52-offer-details">
+        <summary aria-label={`${theory} Détail des prestations et conditions · ${label} · ${title}`}>
+          <span>{theory}</span>{" "}
+          <strong>Détail <ChevronDown size={16} aria-hidden="true" /></strong>
+        </summary>
+        <ul>
+          <li>Frais du premier examen inclus</li>
+          {!online && <li>Aide au dossier CMA</li>}
+          {!online && <li>{roomPractice}</li>}
+          <li>{online ? "Suivi pédagogique" : "Accès à T3P Campus"}</li>
+          <li>Fiches et examens blancs</li>
+          {kind === "bridge" ? (
+            <>
+              <li>Retour en cours sans frais de formation après un échec à l’écrit</li>
+              <li>Véhicule fourni au deuxième passage après un échec à la conduite</li>
+              <li>Les nouveaux frais CMA restent à votre charge.</li>
+            </>
+          ) : <li>2ᵉ passage · Retour en cours ou véhicule, hors nouveaux frais CMA</li>}
+        </ul>
+      </details>
+      <div className="v52-offer-actions">
+        <button
+          type="button"
+          className="v52-offer-cta"
+          aria-label={`${action} · ${label}`}
+          onClick={() => onPick(project)}
+        >
+          {action}
+        </button>
+        <button
+          type="button"
+          className="v52-offer-link"
+          aria-label={`${compare} · ${label} · ${title}`}
+          onClick={() => onCompare(project)}
+        >
+          {compare}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export function Offers(props: OffersProps) {
+  const { job, kind, onBrowse } = props;
+  return (
+    <section className="v52-offers" id="formules" aria-labelledby="v52-offers-title">
+      <div className="v52-offers-header">
+        <div>
+          <p className="v52-offer-kicker">Nos formules</p>
+          <h2 id="v52-offers-title" aria-live="polite">
+            {kind === "initial" ? "Votre première carte" : "Votre passerelle vers"} <em>{jobs[job]}</em>
+          </h2>
+        </div>
+        <div className="v52-offer-filters">
+          <div role="group" aria-label="Objectif de formation">
+            {(Object.keys(paths) as Path[]).map((k) => (
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => onBrowse(job, k)}>
+                {paths[k]}
+              </button>
+            ))}
+          </div>
+          <div role="group" aria-label="Métier à comparer">
+            {(Object.keys(jobs) as Job[]).map((j) => (
+              <button key={j} type="button" aria-pressed={job === j} onClick={() => onBrowse(j, kind)}>
+                {jobs[j]}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <p className="v52-offer-common">
+        Le prix comprend le premier examen. <strong>{roomPractice}</strong> en salle.
+      </p>
+      <div className="v52-offer-grid">
+        {formats(kind).map((format) => (
+          <OfferCard key={job + kind + format} {...props} format={format} />
+        ))}
+      </div>
+      {job === "taxi" && (
+        <p className="v52-offer-sector">
+          Taxi en ligne pour Paris. Pour les Hauts-de-Seine, l’école vérifie votre secteur avant
+          l’inscription.
+        </p>
+      )}
+      <div className="v52-offer-note">
+        {kind === "bridge" && (
+          <a className="v52-offer-link" href={withCampaign(`/passerelles/${job}#programme`, window.location.search)}>
+            Programme de la passerelle {jobs[job]}
+          </a>
+        )}
+        <span>2ᵉ passage · <a className="v52-offer-link" href="#engagements">Voir les conditions</a></span>
+        <a className="v52-offer-link" href="#avis">Avis des élèves</a>
+      </div>
+    </section>
+  );
+}
+
+function GuaranteeText() {
+  return (
+    <>
+      <div className="v531-second">
+        <p><strong>Échec à l’écrit ?</strong> Reprenez les cours sans repayer la formation.</p>
+        <p><strong>Échec à la conduite ?</strong> Nous fournissons le véhicule pour votre deuxième passage.</p>
+      </div>
+      <p className="v52-offer-fees">Les nouveaux frais CMA restent à votre charge.</p>
+    </>
+  );
+}
+
+export function Commitments({ onGuarantee }: { onGuarantee: () => void }) {
+  return (
+    <div className="v52-includes" id="prestations">
+      <section
+        className="v52-offer-guarantee"
+        id="engagements"
+        tabIndex={-1}
+        aria-labelledby="v52-guarantee-title"
+      >
+        <div>
+          <h2 id="v52-guarantee-title">Et si vous devez repasser l’examen ?</h2>
+          <p className="v52-guarantee-scope">Pour les formations avec examen, en salle et en ligne.</p>
+          <GuaranteeText />
+        </div>
+        <button
+          type="button"
+          className="v52-offer-cta"
+          onClick={onGuarantee}
+          aria-label="Être rappelé après un échec à l’examen"
+        >
+          Être rappelé
+        </button>
+      </section>
+    </div>
+  );
+}
+
+interface BudgetProps {
+  project: Project;
+  rows?: PublicSession[];
+  selectedId?: string;
+  onPick: Action;
+  onQuote: Action;
+}
+
+// An empty field is distinct from an invalid quote. Keep arithmetic in cents.
+function quoteCents(value: string) {
+  if (!value.trim()) return null;
+  const match = /^(\d{1,5})(?:[.,](\d{1,2}))?$/.exec(value.trim());
+  if (!match) return NaN;
+  const cents = Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0"));
+  return cents > 0 ? cents : NaN;
+}
+
+function Estimate({ room, online }: { room: number; online: number }) {
+  const [input, setInput] = useState("");
+  const ref = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const quote = quoteCents(input);
+  const invalid = Number.isNaN(quote);
+  const delta = Math.round((room - online) * 100) - (quote ?? 0);
+  return (
+    <details className="v52-budget-estimate">
+      <summary>
+        J’ai déjà un devis <ChevronDown size={18} aria-hidden="true" />
+      </summary>
+      <label htmlFor={id}>Votre devis de conduite et de véhicule en €</label>
+      <div>
+        <input
+          ref={ref}
+          id={id}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder="Montant du devis"
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          aria-invalid={invalid}
+          aria-describedby={id + "-result"}
+        />
+        <button
+          type="button"
+          className="v52-offer-link"
+          onClick={() => {
+            setInput("");
+            ref.current?.focus();
+          }}
+        >
+          Effacer
+        </button>
+      </div>
+      <div id={id + "-result"} role="status" aria-atomic="true">
+        {invalid ? (
+          <p>Indiquez un montant positif avec deux décimales au maximum, sans le signe €.</p>
+        ) : quote === null ? (
+          <p>Saisissez le montant pour calculer le coût total de la formation en ligne.</p>
+        ) : (
+          <>
+            <p>
+              <strong>
+                Total en ligne · {euro(online)} + {euro(quote / 100)} = {euro((online * 100 + quote) / 100)}
+              </strong>
+            </p>
+            <p>
+              {delta === 0
+                ? "Même prix pour les deux formules."
+                : `La formule ${delta > 0 ? "en ligne" : "en salle"} coûte ${euro(Math.abs(delta) / 100)} de moins, à prestations comparables.`}
+            </p>
+          </>
+        )}
+      </div>
+    </details>
+  );
+}
+
+export function Budget({ project, onPick, onQuote, rows = [], selectedId }: BudgetProps) {
+  const { job, kind, format } = project;
+  if (kind !== "bridge" && kind !== "initial") return null;
+  const { online } = rates(kind);
+  const options = formats(kind).map(f => quoteFor(job, kind, f, rows, selectedId));
+  const reference = options.find(o => o.format !== "online" && o.format === format)
+    ?? options.find(o => o.session && o.session.id === selectedId)
+    ?? options.find(o => o.session)
+    ?? options[0];
+  const { cost: room, session } = reference;
+  return (
+    <div className="v52-budget">
+      <p className="v52-offer-kicker">
+        {paths[kind]} · {jobs[job]}
+      </p>
+      <p>Les deux tarifs incluent la formation théorique et les frais du premier examen.</p>
+      <div className="v52-budget-rates">
+        <p>
+          <strong>
+            En salle <span>{reference.label}</span>
+          </strong>
+          {session && <small className="v533-reference">{rhythm(kind, reference.format).title} · {formatSessionPeriod(session.start_date, session.end_date)}</small>}
+          {roomPractice}.
+        </p>
+        <p>
+          <strong>
+            En ligne <span>{euro(online)}</span>
+          </strong>
+          {onlinePractice(job)} pour le premier passage. La location pour candidat libre est une offre distincte.
+        </p>
+      </div>
+      {job === "taxi" && <p>En ligne pour Paris. Pour le 92, l’école doit vérifier votre secteur.</p>}
+      <button
+        className="v52-offer-cta"
+        type="button"
+        onClick={() => onQuote({ ...project, format: "online" })}
+      >
+        Demander un devis pour la pratique
+      </button>
+      <p>Ajoutez le devis de pratique aux {euro(online)} de cours en ligne.{" "}
+        {room == null ? "Demandez le tarif de la session en salle avant de comparer."
+          : room <= online ? "La salle est déjà au même prix ou moins chère avant le devis."
+          : <>Au-delà de <strong>{euro(room - online)} de pratique</strong>, la salle revient moins cher.
+            Ce seuil de comparaison ne constitue pas un devis.</>}
+      </p>
+      {room != null && <Estimate key={[kind, job, format, project.sector].join("-")} room={room} online={online} />}
+      <div className="v52-budget-choices">
+        {options.map(({ format: f, label }) => (
+          <button type="button" key={f} onClick={() => onPick({ ...project, format: f })}>
+            {f === format ? "Garder" : "Choisir"} · {rhythm(kind, f).title} ·{" "}
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="v52-budget-note">
+        <p>
+          <b>En cas d’échec, en salle comme en ligne</b>
+        </p>
+        <GuaranteeText />
+      </div>
+    </div>
+  );
+}

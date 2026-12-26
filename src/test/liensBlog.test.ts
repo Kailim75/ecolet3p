@@ -2,6 +2,8 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, extname } from "node:path";
+import { bridgeInfo, initialInfo } from "@/data/initialCourses";
+import { getRelatedArticles } from "@/data/blogArticles";
 import { blogArticlesMeta } from "@/data/blogArticlesMeta";
 
 /**
@@ -9,7 +11,7 @@ import { blogArticlesMeta } from "@/data/blogArticlesMeta";
  * inexistants (l'application retombait sans message sur /blog). Tout lien /blog/<slug> écrit
  * dans src/pages et src/components doit désigner un article publié.
  */
-const RACINES = ["src/pages", "src/components"];
+const RACINES = ["src/pages", "src/components", "src/publicSite"];
 const EXTS = new Set([".ts", ".tsx"]);
 
 function parcourir(chemin: string, fichiers: string[] = []): string[] {
@@ -46,6 +48,25 @@ describe("liens internes vers le blog", () => {
             if (!slugs.has(slug)) fautes.push(`${fichier}:${i + 1} → /blog/${slug}`);
           }
         });
+    }
+    // Les fiches construisent leurs liens depuis le catalogue de chaque métier.
+    // Les contrôler aussi, même si le chemin complet n’est plus écrit en JSX.
+    for (const job of ["taxi", "vtc", "vmdtr"] as const) {
+      for (const fiche of [initialInfo(job), bridgeInfo(job)]) {
+        for (const [, slug] of fiche.articles) {
+          liens++;
+          if (!slugs.has(slug)) fautes.push(`${fiche.path} → /blog/${slug}`);
+        }
+      }
+    }
+    // Les suggestions sont aussi des liens internes construits à la volée.
+    for (const slug of slugs) {
+      const related = getRelatedArticles(slug, 3);
+      expect(related).toHaveLength(3);
+      for (const post of related) {
+        liens++;
+        if (!slugs.has(post.slug) || post.slug === slug) fautes.push(`${slug} → /blog/${post.slug}`);
+      }
     }
     expect(liens).toBeGreaterThan(20);
     expect(fautes, `Liens vers des articles inexistants :\n${fautes.join("\n")}`).toEqual([]);

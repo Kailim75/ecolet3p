@@ -27,8 +27,6 @@ interface UnsubscribeRequest {
 const handler = async (req: Request): Promise<Response> => {
   const corsHeaders = buildCorsHeaders(req.headers.get("origin"));
 
-  console.log("Received unsubscribe request");
-
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -40,7 +38,6 @@ const handler = async (req: Request): Promise<Response> => {
     // Validate token format (UUID)
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!token || !uuidRegex.test(token)) {
-      console.log("Invalid token format:", token);
       return new Response(
         JSON.stringify({ success: false, error: "Token invalide" }),
         {
@@ -49,8 +46,6 @@ const handler = async (req: Request): Promise<Response> => {
         }
       );
     }
-
-    console.log(`Processing unsubscribe for token: ${token}`);
 
     // Use service role to bypass RLS for this operation
     const supabaseAdmin = createClient(
@@ -61,17 +56,16 @@ const handler = async (req: Request): Promise<Response> => {
     // Find subscriber by token
     const { data: subscriber, error: findError } = await supabaseAdmin
       .from("newsletter_subscribers")
-      .select("id, email, status")
+      .select("id, status")
       .eq("unsubscribe_token", token)
       .maybeSingle();
 
     if (findError) {
-      console.error("Error finding subscriber:", findError);
+      console.error("Subscriber lookup failed");
       throw findError;
     }
 
     if (!subscriber) {
-      console.log("No subscriber found for token:", token);
       return new Response(
         JSON.stringify({ success: false, error: "Lien de désinscription invalide ou expiré" }),
         {
@@ -82,7 +76,6 @@ const handler = async (req: Request): Promise<Response> => {
     }
 
     if (subscriber.status === "unsubscribed") {
-      console.log("Subscriber already unsubscribed:", subscriber.email);
       return new Response(
         JSON.stringify({ success: true, message: "Vous êtes déjà désinscrit(e)" }),
         {
@@ -99,11 +92,9 @@ const handler = async (req: Request): Promise<Response> => {
       .eq("id", subscriber.id);
 
     if (updateError) {
-      console.error("Error updating subscriber:", updateError);
+      console.error("Subscriber update failed");
       throw updateError;
     }
-
-    console.log("Successfully unsubscribed:", subscriber.email);
 
     return new Response(
       JSON.stringify({ success: true, message: "Vous avez été désinscrit(e) avec succès" }),
@@ -113,7 +104,7 @@ const handler = async (req: Request): Promise<Response> => {
       }
     );
   } catch (error: any) {
-    console.error("Error in unsubscribe-newsletter function:", error);
+    console.error("unsubscribe-newsletter failed");
     return new Response(
       JSON.stringify({ success: false, error: "Une erreur est survenue" }),
       {

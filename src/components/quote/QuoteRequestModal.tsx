@@ -1,3 +1,4 @@
+import { isSitePreview } from "@/lib/sitePreview";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { z } from "zod";
@@ -23,6 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import tarifs from "@/data/tarifs.json";
 import { trackLeadConversion } from "@/lib/trackConversion";
+import { useLeadAttempt } from "@/hooks/useLeadAttempt";
 import { analytics } from "@/lib/analytics";
 import { EMAIL_REGEX, FRENCH_PHONE_REGEX } from "@/lib/formValidation";
 
@@ -30,8 +32,8 @@ import { EMAIL_REGEX, FRENCH_PHONE_REGEX } from "@/lib/formValidation";
 
 // ── Data ──────────────────────────────────────────────
 const formations = [
-  { value: "taxi", label: "TAXI", desc: `Initiale · ${tarifs.dureeInitialeHeures}h`, icon: CarTaxiFront, color: "from-amber-500/15 to-amber-600/5" },
-  { value: "vtc", label: "VTC", desc: `Initiale · ${tarifs.dureeInitialeHeures}h`, icon: Car, color: "from-emerald-500/15 to-emerald-600/5" },
+  { value: "taxi", label: "TAXI", desc: "5 jours ou 10 soirées selon la session", icon: CarTaxiFront, color: "from-amber-500/15 to-amber-600/5" },
+  { value: "vtc", label: "VTC", desc: "5 jours ou 10 soirées selon la session", icon: Car, color: "from-emerald-500/15 to-emerald-600/5" },
   { value: "vmdtr", label: "VMDTR", desc: "Moto-Taxi", icon: Bike, color: "from-blue-500/15 to-blue-600/5" },
   { value: "mobilite", label: "Passerelle", desc: `${tarifs.dureePasserelleHeures}h ou ${tarifs.dureePasserelleTaxiHeures}h`, icon: BookOpen, color: "from-violet-500/15 to-violet-600/5" },
   { value: "continue", label: "Continue", desc: "14h · Renouvellement", icon: RefreshCw, color: "from-cyan-500/15 to-cyan-600/5" },
@@ -56,6 +58,9 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
   const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
+  const submitting = React.useRef(false);
+  const attempt = useLeadAttempt();
+  const closeTimer = React.useRef<number | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -70,12 +75,15 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
     if (preselectedFormation) setFormation(formationValide(preselectedFormation));
   }, [preselectedFormation]);
 
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
   const goNext = () => { setDirection(1); setStep((s) => Math.min(s + 1, totalSteps)); };
   const goBack = () => { setDirection(-1); setStep((s) => Math.max(s - 1, 1)); };
 
   const handleFormationSelect = (value: string) => {
     setFormation(value);
-    setTimeout(() => { setDirection(1); setStep(2); }, 400);
+    setDirection(1);
+    setStep(2);
   };
 
   const handleContactChange = (key: string, val: string) => {
@@ -84,6 +92,7 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
   };
 
   const handleSubmit = async () => {
+    if (submitting.current || isSuccess) return;
     const result = contactSchema.safeParse(contact);
     if (!result.success) {
       const fieldErrors: Record<string, string> = {};
@@ -94,28 +103,38 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
       return;
     }
     setErrors({});
+    if (isSitePreview()) {
+      setIsSuccess(true);
+      return;
+    }
+    submitting.current = true;
     setIsSubmitting(true);
 
     try {
       const formationLabel = formations.find((f) => f.value === formation)?.label || formation;
       const precisionsDb = message.trim() || null;
+      const { firstName, lastName, email, phone } = result.data;
       const baseRow = {
-        first_name: result.data.firstName,
-        last_name: result.data.lastName,
-        email: result.data.email,
-        phone: result.data.phone,
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        phone,
         formation_title: formationLabel,
         formation_duration: "Devis demandé",
       };
+      const record = { ...baseRow, message: precisionsDb };
+      const id = attempt.idFor(record);
       let { error: dbError } = await supabase
         .from("pre_registrations")
-        .insert({ ...baseRow, message: precisionsDb });
+        .insert({ id, ...record });
       // Column not yet present (schema cache / migration pending): keep the lead rather than fail.
       if (dbError && (dbError as { code?: string }).code === "PGRST204") {
-        ({ error: dbError } = await supabase.from("pre_registrations").insert(baseRow));
+        ({ error: dbError } = await supabase.from("pre_registrations").insert({ id, ...baseRow }));
       }
 
       if (dbError) throw dbError;
+      attempt.complete();
+      try { trackLeadConversion(id, { firstName, lastName, email, phone }); } catch { /* La demande est déjà enregistrée. */ }
 
       // notify-new-registration ignorait ce corps (« Ignored » : elle n'attend que
       // { type: "INSERT", table: "pre_registrations", record }) et n'affiche aucun message.
@@ -137,19 +156,20 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
         });
       } catch { /* non-blocking */ }
 
-      trackLeadConversion();
-      analytics.trackFormSubmission("devis");
+      try { analytics.trackFormSubmission("devis"); } catch { /* Mesure facultative. */ }
       setIsSuccess(true);
-      toast({ title: "Demande envoyée !", description: "Nous vous recontacterons sous 24h." });
-      setTimeout(resetAndClose, 2500);
+      toast({ title: "Demande envoyée !", description: "Notre équipe vous recontactera pour préparer votre devis." });
+      closeTimer.current = window.setTimeout(resetAndClose, 2500);
     } catch {
       toast({ title: "Erreur", description: "Veuillez réessayer.", variant: "destructive" });
     } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };
 
   const resetAndClose = () => {
+    window.clearTimeout(closeTimer.current);
     setStep(1); setDirection(1);
     setFormation(formationValide(preselectedFormation));
     setContact({ firstName: "", lastName: "", email: "", phone: "" });
@@ -174,7 +194,7 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
 
   return (
     <Dialog open={isOpen} onOpenChange={() => !isSubmitting && resetAndClose()}>
-      <DialogContent className="max-w-[460px] bg-card p-0 gap-0 overflow-hidden">
+      <DialogContent className="max-w-[460px] bg-card p-0 gap-0 max-h-[90dvh] overflow-x-hidden overflow-y-auto">
         <AnimatePresence mode="wait">
           {isSuccess ? (
             <motion.div key="success" className="py-12 text-center px-6" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
@@ -186,8 +206,8 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
               >
                 <CheckCircle2 className="w-10 h-10 text-primary" />
               </motion.div>
-              <h3 className="text-xl font-bold text-primary mb-2">Demande envoyée !</h3>
-              <p className="text-muted-foreground text-sm">Notre équipe vous contactera sous 24h.</p>
+              <h3 className="text-xl font-bold text-primary mb-2">{isSitePreview() ? "Demande simulée" : "Demande envoyée !"}</h3>
+              <p className="text-muted-foreground text-sm">{isSitePreview() ? "Aucun devis demandé et aucun e-mail envoyé." : "Notre équipe vous recontactera pour préparer votre devis."}</p>
             </motion.div>
           ) : (
             <motion.div key="form" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -200,7 +220,7 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
                     </div>
                     Devis gratuit
                   </DialogTitle>
-                  <DialogDescription className="text-xs">Rapide et sans engagement</DialogDescription>
+                  <DialogDescription className="text-xs">{isSitePreview() ? "Aperçu sans envoi. Utilisez des coordonnées fictives." : "Rapide et sans engagement"}</DialogDescription>
                 </DialogHeader>
               </div>
 
@@ -250,7 +270,7 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
                               <f.icon className={cn("h-5 w-5", formation === f.value ? "text-primary" : "text-foreground/70")} />
                             </div>
                             <span className={cn("font-bold text-xs leading-tight", formation === f.value && "text-primary")}>{f.label}</span>
-                            <span className="text-[10px] text-muted-foreground leading-tight">{f.desc}</span>
+                            <span className="text-xs text-muted-foreground leading-tight">{f.desc}</span>
                             {formation === f.value && (
                               <motion.div
                                 initial={{ scale: 0 }}
@@ -383,7 +403,7 @@ const QuoteRequestModal = ({ isOpen, onClose, preselectedFormation = "" }: { isO
                 {/* Trust line */}
                 <div className="flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground">
                   <Clock className="w-3 h-3" />
-                  <span>Réponse sous 24h · Sans engagement · RGPD</span>
+                  <span>Devis gratuit et sans engagement</span>
                 </div>
               </div>
             </motion.div>

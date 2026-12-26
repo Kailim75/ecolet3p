@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { isSitePreview } from "@/lib/sitePreview";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { z } from "zod";
 import { format } from "date-fns";
@@ -21,6 +22,7 @@ import {
 } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { 
+  Phone,
   CalendarIcon, 
   Clock, 
   User, 
@@ -30,8 +32,10 @@ import {
   GraduationCap
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isValidFrenchPhone, MESSAGE_TELEPHONE_INVALIDE } from "@/lib/formValidation";
 import { cn } from "@/lib/utils";
 import { trackLeadConversion } from "@/lib/trackConversion";
+import { useLeadAttempt } from "@/hooks/useLeadAttempt";
 
 // Validation schema
 const appointmentSchema = z.object({
@@ -47,6 +51,7 @@ const appointmentSchema = z.object({
     .trim()
     .email("Veuillez entrer une adresse email valide")
     .max(100, "L'email ne peut pas dépasser 100 caractères"),
+  phone: z.string().trim().max(32).refine(isValidFrenchPhone, MESSAGE_TELEPHONE_INVALIDE),
   formationChoice: z.string()
     .min(1, "Veuillez sélectionner une formation"),
   appointmentDate: z.date({
@@ -59,8 +64,9 @@ const appointmentSchema = z.object({
 type AppointmentData = z.infer<typeof appointmentSchema>;
 
 const formations = [
-  "Formation VTC (35h)",
-  "Formation TAXI (35h)",
+  "Formation VTC",
+  "Formation TAXI",
+  "Formation moto-taxi",
   "Formation Passerelle TAXI → VTC (7h)",
   "Formation Passerelle VTC → TAXI (14h)",
   "Formation Mobilité géographique",
@@ -75,6 +81,8 @@ const timeSlots = [
 
 const AppointmentForm = () => {
   const { toast } = useToast();
+  const submitting = useRef(false);
+  const attempt = useLeadAttempt();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof AppointmentData, string>>>({});
@@ -82,6 +90,7 @@ const AppointmentForm = () => {
     firstName: "",
     lastName: "",
     email: "",
+    phone: "",
     formationChoice: "",
     appointmentTime: "",
   });
@@ -99,6 +108,7 @@ const AppointmentForm = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting.current || isSuccess) return;
     setErrors({});
 
     const dataToValidate = {
@@ -118,33 +128,40 @@ const AppointmentForm = () => {
       return;
     }
 
+    if (isSitePreview()) {
+      setIsSuccess(true);
+      return;
+    }
+    submitting.current = true;
     setIsSubmitting(true);
 
     try {
-      const { error: dbError } = await supabase
-        .from('appointments')
-        .insert({
-          first_name: result.data.firstName,
-          last_name: result.data.lastName,
-          email: result.data.email,
-          formation_choice: result.data.formationChoice,
-          appointment_date: format(result.data.appointmentDate, 'yyyy-MM-dd'),
-          appointment_time: result.data.appointmentTime,
-        });
+      const { firstName, lastName, email, phone } = result.data;
+      const record = {
+        first_name: firstName,
+        last_name: lastName,
+        email,
+        formation_choice: result.data.formationChoice,
+        appointment_date: format(result.data.appointmentDate, 'yyyy-MM-dd'),
+        appointment_time: result.data.appointmentTime,
+        notes: `Téléphone : ${phone}`,
+      };
+      const id = attempt.idFor(record);
+      const { error: dbError } = await supabase.from('appointments').insert({ id, ...record });
 
       if (dbError) {
-        console.error('Database error:', dbError);
         toast({
           title: "Erreur",
           description: "Une erreur est survenue. Veuillez réessayer.",
           variant: "destructive",
         });
-        setIsSubmitting(false);
         return;
       }
 
-      // Le visiteur ne choisit jamais le destinataire ni le contenu d’un courriel.
-      // Send notification to admin
+      attempt.complete();
+      try { trackLeadConversion(id, { firstName, lastName, email, phone }); } catch { /* La demande est déjà enregistrée. */ }
+
+      // Seule l’école reçoit la notification. Le serveur fixe le destinataire et le contenu.
       try {
         await supabase.functions.invoke('notify-new-appointment', {
           body: {
@@ -156,33 +173,31 @@ const AppointmentForm = () => {
             appointmentTime: result.data.appointmentTime,
           }
         });
-        console.log('Admin notification sent');
-      } catch (notifyError) {
-        console.error('Failed to send admin notification:', notifyError);
+      } catch {
+        // Le rendez-vous est enregistré. Ne pas inciter à une deuxième demande.
       }
 
-      setIsSubmitting(false);
-      trackLeadConversion();
       setIsSuccess(true);
 
       toast({
         title: "Rendez-vous demandé !",
-        description: "L’école vous recontactera pour confirmer le rendez-vous.",
+        description: "L’école vous contactera pour confirmer votre rendez-vous.",
       });
 
       // Reset after showing success
       setTimeout(() => {
         setIsSuccess(false);
-        setFormData({ firstName: "", lastName: "", email: "", formationChoice: "", appointmentTime: "" });
+        setFormData({ firstName: "", lastName: "", email: "", phone: "", formationChoice: "", appointmentTime: "" });
         setSelectedDate(undefined);
       }, 3000);
-    } catch (error) {
-      console.error('Submission error:', error);
+    } catch {
       toast({
         title: "Erreur",
         description: "Une erreur est survenue. Veuillez réessayer.",
         variant: "destructive",
       });
+    } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };
@@ -210,10 +225,17 @@ const AppointmentForm = () => {
         >
           <CheckCircle2 className="w-12 h-12 text-forest" />
         </motion.div>
-        <h3 className="text-2xl font-bold text-forest mb-3">Demande envoyée !</h3>
+        <h3 className="text-2xl font-bold text-forest mb-3">{isSitePreview() ? "Demande simulée" : "Demande envoyée !"}</h3>
         <p className="text-muted-foreground max-w-md mx-auto">
-          Notre équipe vous contactera rapidement pour confirmer votre rendez-vous.
+          {isSitePreview() ? "Aucune demande envoyée et aucun rendez-vous réservé." : "Notre équipe vous contactera rapidement pour confirmer votre rendez-vous."}
         </p>
+        {isSitePreview() && (
+          <Button type="button" className="mt-4" onClick={() => {
+            setFormData({ firstName: "", lastName: "", email: "", phone: "", formationChoice: "", appointmentTime: "" });
+            setSelectedDate(undefined);
+            setIsSuccess(false);
+          }}>Nouvel essai</Button>
+        )}
       </motion.div>
     );
   }
@@ -284,6 +306,19 @@ const AppointmentForm = () => {
         {errors.email && (
           <p className="text-xs text-destructive">{errors.email}</p>
         )}
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="appointment-phone" className="text-sm font-medium text-forest">Téléphone *</Label>
+        <div className="relative">
+          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input id="appointment-phone" type="tel" autoComplete="tel" required maxLength={32}
+            value={formData.phone} disabled={isSubmitting}
+            onChange={(e) => handleInputChange("phone", e.target.value)}
+            aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "appointment-phone-error" : undefined}
+            className={cn("pl-10", errors.phone && "border-destructive")} />
+        </div>
+        {errors.phone && <p id="appointment-phone-error" className="text-xs text-destructive">{errors.phone}</p>}
       </div>
 
       {/* Formation Choice */}

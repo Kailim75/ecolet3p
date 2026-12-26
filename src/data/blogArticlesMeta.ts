@@ -98,8 +98,8 @@ export const blogArticlesMeta: BlogArticleMeta[] = [
   {
     slug: "formation-vmdtr-2026-devenir-conducteur-moto-taxi",
     title: "Formation VMDTR 2026 : Devenir conducteur moto-taxi",
-    metaDescription: "Guide complet 2026 pour devenir conducteur moto-taxi VMDTR : formation 35h, examen, carte professionnelle, réglementation et équipement. Toutes les étapes.",
-    excerpt: "Découvrez comment devenir conducteur moto-taxi en 2026 : formation VMDTR de 35h, prérequis, examen et création d'activité. Le guide pratique pour se lancer.",
+    metaDescription: "Guide complet 2026 pour devenir conducteur moto-taxi VMDTR : formation, examen, carte professionnelle, réglementation et équipement. Toutes les étapes.",
+    excerpt: "Découvrez comment devenir conducteur moto-taxi en 2026 : formation VMDTR, prérequis, examen et création d'activité. Le guide pratique pour se lancer.",
     category: "VMDTR",
     readTime: "11 min",
     publishDate: "2026-01-20",
@@ -174,9 +174,9 @@ export const blogArticlesMeta: BlogArticleMeta[] = [
   },
   {
     slug: "facilites-paiement-formation-taxi-vtc",
-    title: "Payer sa formation Taxi VTC en 4× sans frais avec Alma",
-    metaDescription: "Financez votre formation Taxi ou VTC à 990€ en 2, 3 ou 4 mensualités sans frais via Alma, sous conditions d'éligibilité. ECOLE T3P Montrouge.",
-    excerpt: "Le paiement ne doit pas être un frein à votre projet. Découvrez nos facilités de paiement pour financer votre formation de chauffeur.",
+    title: "Comment prévoir le règlement de sa formation Taxi ou VTC ?",
+    metaDescription: "Prix des formations Taxi et VTC, frais du premier examen, simulation Alma et conditions à vérifier avec l’école avant tout règlement.",
+    excerpt: "Comparez le coût des formules, puis vérifiez les modalités de règlement et les dates des versements avec l’école.",
     category: "Pratique",
     readTime: "3 min",
     publishDate: "2026-01-29",

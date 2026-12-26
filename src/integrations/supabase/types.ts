@@ -372,6 +372,7 @@ export type Database = {
           start_time: string
           status: string
           updated_at: string
+          web_duration_hours: number | null
           web_mode: string | null
           web_schedule: string | null
           web_title: string | null
@@ -393,6 +394,7 @@ export type Database = {
           start_time?: string
           status?: string
           updated_at?: string
+          web_duration_hours?: number | null
           web_mode?: string | null
           web_schedule?: string | null
           web_title?: string | null
@@ -413,6 +415,7 @@ export type Database = {
           start_time?: string
           status?: string
           updated_at?: string
+          web_duration_hours?: number | null
           web_mode?: string | null
           web_schedule?: string | null
           web_title?: string | null
@@ -503,7 +506,7 @@ export type Database = {
       }
       practical_exams: {
         Row: {
-          admitted: boolean
+          admitted: boolean | null
           convocation_path: string | null
           created_at: string
           department: string | null
@@ -513,11 +516,12 @@ export type Database = {
           id: string
           location: string | null
           notes: string | null
+          result_path: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          admitted?: boolean
+          admitted?: boolean | null
           convocation_path?: string | null
           created_at?: string
           department?: string | null
@@ -527,10 +531,11 @@ export type Database = {
           id?: string
           location?: string | null
           notes?: string | null
+          result_path?: string | null
           updated_at?: string
         }
         Update: {
-          admitted?: boolean
+          admitted?: boolean | null
           convocation_path?: string | null
           created_at?: string
           department?: string | null
@@ -540,6 +545,7 @@ export type Database = {
           id?: string
           location?: string | null
           notes?: string | null
+          result_path?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -934,6 +940,17 @@ export type Database = {
         }
         Returns: string
       }
+      book_exam_driving_slot: {
+        Args: {
+          p_exam_result_id: string
+          p_expected_exam_date: string
+          p_expected_start: string
+          p_phone: string
+          p_slot_id: string
+          p_token_hash: string
+        }
+        Returns: string
+      }
       crm_claim_leads: {
         Args: { p_lease_seconds?: number; p_limit?: number }
         Returns: {
@@ -970,9 +987,17 @@ export type Database = {
         }
         Returns: string
       }
+      driving_session_result: {
+        Args: { p_logout: boolean; p_token_hash: string }
+        Returns: string
+      }
       ecole_claim_sync: { Args: { p_ticket: string }; Returns: boolean }
       ecole_finish_sync: {
         Args: { p_snapshot: Json; p_ticket: string }
+        Returns: boolean
+      }
+      exam_session_active: {
+        Args: { p_result_id: string; p_token_hash: string }
         Returns: boolean
       }
       get_simulation_count: {
@@ -982,6 +1007,25 @@ export type Database = {
       manage_exam_access: {
         Args: { p_result_id: string; p_revoke: boolean }
         Returns: string
+      }
+      open_exam_session: {
+        Args: {
+          p_birth_date: string
+          p_code_hash: string
+          p_dossier: string
+          p_ip_hash: string
+          p_token_hash: string
+        }
+        Returns: string
+      }
+      request_exam_code: {
+        Args: {
+          p_birth_date: string
+          p_code_hash: string
+          p_dossier: string
+          p_ip_hash: string
+        }
+        Returns: Json
       }
     }
     Enums: {

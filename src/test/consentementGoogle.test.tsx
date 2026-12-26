@@ -44,11 +44,46 @@ const reinitialiser = () => {
   });
 };
 
+// La suite dédiée à l’aperçu vérifie le blocage des conversions. Ici, on reproduit
+// l’origine publique dans le DOM de test, sans chargement de ressources externes.
+beforeEach(() => {
+  vi.stubEnv("MODE", "production");
+  vi.stubEnv("PROD", true);
+  vi.stubEnv("VITE_SUPABASE_URL", undefined);
+  vi.stubEnv("VITE_CRM_LEADS_MODE", "live");
+  vi.stubGlobal("location", new URL("https://ecolet3p.fr/"));
+});
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
 describe("mode de consentement Google", () => {
   beforeEach(reinitialiser);
   afterEach(() => {
     cleanup();
     reinitialiser();
+  });
+
+  it("compte chaque appel une fois après accord, même après plusieurs initialisations", () => {
+    initGA();
+    initGA();
+    render(<><header><a href="tel:+33188750555"><span>Appeler</span></a></header>
+      <footer><a href="tel:+33188750555">École</a></footer>
+      <nav><a data-contact="call" href="tel:+33188750555">Téléphone</a></nav></>);
+    const calls = () => window.dataLayer.filter(x => x.event === "phone_click").length;
+    const click = (name: string) => {
+      const target = screen.getByText(name);
+      target.addEventListener("click", e => e.preventDefault(), { once: true });
+      fireEvent.click(target);
+    };
+    click("Appeler");
+    expect(calls()).toBe(0);
+    choisir(true, false);
+    ["Appeler", "École", "Téléphone"].forEach((name, i) => {
+      click(name);
+      expect(calls()).toBe(i + 1);
+    });
+    choisir(false, true);
+    click("Téléphone");
+    expect(calls()).toBe(3);
   });
 
   it("profil vierge : consentement par défaut refusé, aucune balise, rien d'envoyé", () => {
@@ -181,12 +216,12 @@ describe("revenir sur son choix", () => {
         <Footer />
       </MemoryRouter>,
     );
-    expect(screen.queryByText(/Nous respectons votre vie privée/)).toBeNull();
+    expect(screen.queryByText(/Vos choix de cookies/)).toBeNull();
 
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: "Gérer les cookies" }));
     });
-    expect(screen.getByText(/Nous respectons votre vie privée/)).toBeInTheDocument();
+    expect(screen.getByText(/Vos choix de cookies/)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Cookies analytiques" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Cookies marketing" })).not.toBeChecked();
 

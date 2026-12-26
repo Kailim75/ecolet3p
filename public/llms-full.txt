@@ -1,379 +1,131 @@
-# ECOLE T3P - Centre de Formation Taxi VTC VMDTR à Montrouge
+# École T3P — Taxi, VTC et moto-taxi à Montrouge
 
-> Guide complet de l'école de formation professionnelle pour les métiers du Transport Public Particulier de Personnes (T3P) en Île-de-France.
+> [École T3P](https://ecolet3p.fr/) prépare aux métiers du transport public particulier de personnes à Montrouge et en ligne sur T3P Campus. Agréments de la Préfecture des Hauts-de-Seine n° 23/005 pour le Taxi et le VTC et n° 23/006 pour le moto-taxi (VMDTR).
 
----
-
-## Table des matières
-
-1. [À propos d'ECOLE T3P](#à-propos)
-2. [Nos formations](#formations)
-3. [Formation Taxi](#formation-taxi)
-4. [Formation VTC](#formation-vtc)
-5. [Formation VMDTR (Moto-taxi)](#formation-vmdtr)
-6. [Formation Mobilité](#formation-mobilite)
-7. [Formations Continues](#formations-continues)
-8. [Récupération de Points](#recuperation-points)
-9. [Pourquoi nous choisir](#pourquoi-nous-choisir)
-10. [Questions fréquentes](#faq)
-11. [Accès et localisation](#localisation)
-12. [Contact](#contact)
-
----
-
-## À propos d'ECOLE T3P {#à-propos}
-
-**ECOLE T3P** est un centre de formation professionnelle **agréé par la Préfecture des Hauts-de-Seine** pour les métiers du Transport Public Particulier de Personnes. Fondé en 2014, nous avons formé des milliers de chauffeurs professionnels avec un **taux de réussite de 94%**.
-
-### Nos chiffres clés
-- **94%** de taux de réussite aux examens
-- **367** avis Google avec une note de **5,0/5**
-- **+10 ans** d'expérience dans la formation T3P
-- **70+** communes desservies en Île-de-France
+## Première carte professionnelle
 
-### Notre engagement
-- Formateurs experts issus du métier
-- Accompagnement personnalisé
-- Préparation intensive aux examens
-- Suivi post-formation
+- [Taxi](https://ecolet3p.fr/formations/taxi), [VTC](https://ecolet3p.fr/formations/vtc) et [moto-taxi](https://ecolet3p.fr/formations/vmdtr) en salle à Montrouge pour 990 €. Le prix inclut les cours, les révisions, les frais du premier examen CMA, la préparation à la conduite et le véhicule d’examen.
+- La formule du soir comprend 41 h au total, dont 35 h de cours (dix soirées de 18 h à 21 h 30), 2 h de conduite et 4 h d’examen blanc. En journée, vérifier le planning de la session. Cinq journées de 9 h 30 à 12 h 30 et de 13 h 30 à 16 h 30 représentent 30 h de cours.
+- [Formation en ligne sur T3P Campus](https://ecolet3p.fr/preparation-examen-en-ligne) à 596 € pour la théorie et les frais du premier examen. Pour le premier passage, la conduite et le véhicule sont [sur devis](https://ecolet3p.fr/contact?projet=pratique-en-ligne#formulaire). L’offre Taxi en ligne prépare au Taxi parisien. Pour le 92, vérifier le secteur avec l’école.
+- [Location du véhicule d’examen](https://ecolet3p.fr/services/location-vehicule-examen) pour les candidats libres uniquement. Compter 189 € en VTC, 249 € en Taxi ou 299 € en moto-taxi.
+- [Guide gratuit de la première carte](https://ecolet3p.fr/guide-formation) consultable sans inscription. Le guide présente les matières, la conduite et les démarches après l’examen.
 
----
+## Autre métier, mobilité et renouvellement
 
-## Nos formations {#formations}
+- [Passerelle vers un autre métier](https://ecolet3p.fr/passerelle-vtc-taxi) à 665 € en salle ou 396 € en ligne. Faire vérifier le relevé d’admissibilité aux écrits complets de moins de trois ans. La carte professionnelle seule ne suffit pas. En salle, compter 14 h vers le [Taxi](https://ecolet3p.fr/passerelles/taxi), 7 h vers le [VTC](https://ecolet3p.fr/passerelles/vtc) ou le [moto-taxi](https://ecolet3p.fr/passerelles/vmdtr).
+- [Mobilité géographique Taxi](https://ecolet3p.fr/formations/mobilite) pour changer de secteur en conservant le métier de taxi. Le stage coûte 440 €, avec 35 h pour [Paris](https://ecolet3p.fr/formations/mobilite/75) ou 14 h pour [les Hauts-de-Seine](https://ecolet3p.fr/formations/mobilite/92).
+- [Formation continue](https://ecolet3p.fr/formations/renouvellement) de 14 h sur deux jours pour renouveler la carte. Le tarif est de 170 € en [VTC](https://ecolet3p.fr/formations/continue-vtc), 250 € en [Taxi](https://ecolet3p.fr/formations/continue-taxi) ou [moto-taxi](https://ecolet3p.fr/formations/continue-vmdtr).
 
-ECOLE T3P propose une gamme complète de formations pour tous les métiers du transport de personnes :
+## Examen CMA et frais
 
-| Formation | Format / Durée | Tarif | Objectif |
-|-----------|---------------|-------|----------|
-| Taxi Initiale (en salle) | Journée ou soir, à Montrouge (35 h) | à partir de 990€ tout compris | Carte professionnelle Taxi |
-| VTC Initiale (en salle) | Journée ou soir, à Montrouge (35 h) | à partir de 990€ tout compris | Carte professionnelle VTC |
-| VMDTR (en salle) | Journée ou soir, à Montrouge (35 h) | à partir de 990€ tout compris | Carte professionnelle moto-taxi |
-| Taxi, VTC ou VMDTR ([en ligne, T3P Campus](https://ecolet3p.fr/preparation-examen-en-ligne)) | À votre rythme, depuis chez vous | 596€ (ou 4 × 149€), frais d'examen compris, véhicule d'examen en location | Carte professionnelle Taxi, VTC ou moto-taxi |
-| Mobilité (Passerelle) | 7 h (vers VTC/VMDTR) ou 14 h (vers Taxi) | 665€ tout compris | Passerelle Taxi ↔ VTC |
-| Renouvellement Taxi/VMDTR | 14h | 250€ | Maintien carte pro |
-| Continue VTC | 14h | 170€ | Renouvellement obligatoire |
-| Récupération points | 14h | 250€ | Récupérer 4 points |
-| Mobilité géographique | 14 h (92) ou 35 h (75) | 440€ | Étendre sa zone d'activité taxi |
+La demande de place à l’école et la validation du dossier par la CMA sont distinctes. Consulter le [calendrier des examens](https://ecolet3p.fr/calendrier-examens) pour vérifier les dates limites. Les tarifs d’examen de la [CMA Île-de-France](https://www.cma-idf.fr/outils/examen-t3p-taxi-vtc-vmdtr) évoluent le 1er janvier 2027.
 
----
+| Inscription | En 2026 | À compter du 1er janvier 2027 |
+| --- | --- | --- |
+| Examen complet | 241 € | 246 € |
+| Passerelle | 168 € | 171 € |
+| Admission seule | 118 € | 120 € |
 
-## Formation Taxi Initiale {#formation-taxi}
+Pour les formations première carte et passerelle, les frais du premier examen sont compris. La conduite et le véhicule du premier passage sont inclus en salle et sur devis en ligne. Après un premier échec à l’écrit, l’élève peut reprendre les cours sans les repayer. Après un premier échec à la conduite, l’école fournit le véhicule pour le deuxième passage. Ces conditions valent en salle et en ligne. Les nouveaux droits d’examen restent à la charge de l’élève.
 
-La formation Taxi vous prépare à l'examen de la carte professionnelle de conducteur de taxi.
+## Services et règlement
 
-### Programme
-- **Réglementation du transport public particulier de personnes**
-- **Gestion d'entreprise** : comptabilité, fiscalité, statuts juridiques
-- **Sécurité routière** : prévention, conduite défensive
-- **Relation client** : accueil, communication, gestion des conflits
-- **Langue française** : expression orale et écrite
-- **Développement commercial** : marketing, fidélisation
-- **Connaissance du territoire** : géographie locale, itinéraires
+- [Aide administrative à la création d’entreprise](https://ecolet3p.fr/aide-administrative-creation-entreprise) en option, facturée séparément. Le service coûte 190 € en groupe ou [290 € en individuel](https://ecolet3p.fr/contact?projet=accompagnement-individuel#formulaire).
+- [Formation à la gestion d’activité](https://ecolet3p.fr/accompagnement-gestion-activite) à 390 €, distincte de l’aide aux démarches.
+- [Stage de récupération de points](https://ecolet3p.fr/stage-recuperation-points) à 250 €, [accessibilité PMR](https://ecolet3p.fr/formation-accessibilite-pmr) à 290 € et [anglais professionnel](https://ecolet3p.fr/formations/anglais-professionnel) à 350 €.
+- [Modalités de règlement](https://ecolet3p.fr/paiement). Les simulations en 2, 3 ou 4 fois sont indicatives. Le règlement en 4 fois requiert une session et un dossier confirmés, un contrat signé, un échéancier validé, un code privé transmis par l’école et l’accord d’Alma. Le centre ne propose pas de prise en charge par le CPF, un OPCO, France Travail ou une Région.
 
-### Tarif
-- **En salle : à partir de 990€** — Essentiel (990€) ou Premium (1 190€), frais d'examen CMA de 241€ inclus, véhicule d'examen fourni
-- **En ligne, sur T3P Campus : 596€** (ou 4 × 149€), frais d'examen compris ; véhicule de l'examen pratique en location
+## Accès et contact
 
-### Formats disponibles
-- **En salle, format journée** : 1 semaine intensive (9h30-16h30)
-- **En salle, format soir** : 2 semaines (18h-21h30)
-- **En ligne, sur T3P Campus** : à votre rythme, depuis chez vous, partout en France — https://ecolet3p.fr/preparation-examen-en-ligne
+- 3 rue Corneille, 92120 Montrouge. Métro 4 jusqu’à Mairie de Montrouge, puis environ huit minutes à pied par la rue Gabriel Péri et la rue Corneille.
+- Accueil du lundi au vendredi de 9 h 30 à 12 h 30 et de 13 h 30 à 18 h.
+- Téléphone 01 88 75 05 55. WhatsApp 07 83 78 76 63. Courriel montrouge@ecolet3p.fr.
+- [Contacter l’école](https://ecolet3p.fr/contact) et [consulter les trajets par ville](https://ecolet3p.fr/formations/villes).
+- [Fiche Google](https://www.google.com/maps?cid=16178426645307749196) avec 387 avis et une note de 5,0/5 au relevé du 26 décembre 2026.
 
-### Prérequis
-- Permis B depuis au moins 3 ans (2 ans en conduite accompagnée)
-- Aptitude médicale
-- Casier judiciaire compatible
+## Comment se préparer ?
 
-### Débouchés
-- Chauffeur de taxi salarié
-- Artisan taxi indépendant
-- Locataire de licence
+Vérifier sur la fiche du métier le permis nécessaire, les justificatifs, les conditions d’aptitude médicale et les éventuelles incompatibilités. La formation prépare à l’examen. Après réussite, la demande de carte professionnelle reste à effectuer. Le délai dépend du service instructeur et du dossier.
 
-**Plus d'informations** : https://ecolet3p.fr/formations/taxi
+En ligne, l’accès aux révisions seules à 149 € pour six mois couvre les exercices, les fiches et les examens blancs. Il ne comprend ni l’inscription à l’examen, ni la conduite, ni le véhicule.
 
----
+### Matières de la première carte
 
-## Formation VTC Initiale {#formation-vtc}
+#### Tronc commun
 
-La formation VTC (Voiture de Transport avec Chauffeur) vous prépare à devenir chauffeur privé professionnel.
+- Réglementation T3P et prévention — Règles du transport public particulier de personnes, Prévention des discriminations et des violences sexuelles et sexistes
+- Gestion — Choix du statut de l’entreprise, Comptabilité, fiscalité et charges sociales
+- Sécurité routière — Règles de circulation, Anticipation des risques et conduite préventive
+- Français — Compréhension d’un texte, Rédaction de réponses courtes et orthographe
+- Anglais de niveau A2 — Compréhension et expression en anglais, Échanges courants avec un passager
 
-### Programme
-- **Réglementation VTC** : cadre légal, obligations, assurances
-- **Gestion d'entreprise** : création, comptabilité, fiscalité
-- **Sécurité routière** : conduite préventive, premiers secours
-- **Développement commercial** : plateformes, marketing digital
-- **Relation client** : service premium, protocole
-- **Anglais professionnel** : vocabulaire transport
-- **Connaissance du territoire** : Paris et Île-de-France
+#### Taxi
 
-### Tarif
-- **En salle : à partir de 990€** — Essentiel (990€) ou Premium (1 190€), frais d'examen CMA de 241€ inclus, véhicule d'examen fourni
-- **En ligne, sur T3P Campus : 596€** (ou 4 × 149€), frais d'examen compris ; véhicule de l'examen pratique en location
+- Territoire et réglementation locale — Repérage des gares, des aéroports et des lieux d’intérêt, Choix d’un itinéraire et application des règles locales de prise en charge
+- Réglementation nationale et gestion spécifique au taxi — Autorisation de stationnement (ADS) et obligations du conducteur, Utilisation du taximètre, tarifs réglementés et facturation d’une course
 
-### Formats disponibles
-- **En salle, format journée** : 1 semaine intensive
-- **En salle, format soir** : 2 semaines
-- **En ligne, sur T3P Campus** : à votre rythme, depuis chez vous, partout en France — https://ecolet3p.fr/preparation-examen-en-ligne
+#### VTC
 
-### Prérequis
-- Permis B depuis au moins 3 ans (2 ans en conduite accompagnée)
-- Aptitude médicale
-- Casier judiciaire compatible
+- Développement commercial et gestion de l’activité VTC — Calcul du coût d’un trajet, fixation du prix et devis, Recherche de clients, relations avec les plateformes et fidélisation
+- Réglementation nationale de l’activité VTC — Statut VTC, Carte professionnelle et inscription de l’exploitant au registre des VTC, Réservation préalable, justificatifs et règles de prise en charge
 
-### Débouchés
-- Chauffeur VTC indépendant
-- Chauffeur VTC salarié
-- Partenariat avec plateformes (Uber, Bolt, Heetch)
+#### moto-taxi (VMDTR)
 
-**Plus d'informations** : https://ecolet3p.fr/formations/vtc
+- Réglementation VMDTR et sécurité à moto — Transport de personnes à deux ou trois roues et obligations du conducteur, Réservation préalable et interdiction de la maraude, Vérification des zones de prise en charge et des autorisations éventuelles, Conduite avec passager et anticipation des risques à moto
+- Gestion et développement commercial spécifiques au VMDTR — Accueil, équipement et installation du passager, Choix du statut, fiscalité et assurances dédiées au transport de personnes, Tarification libre et calcul du prix d’une course, Relations avec les plateformes de réservation et fidélisation des clients
 
----
 
-## Formation VMDTR (Moto-taxi) {#formation-vmdtr}
+### Préparation à la conduite
 
-La formation VMDTR (Véhicule Motorisé à Deux ou Trois Roues) vous permet de devenir conducteur de moto-taxi.
+La pratique porte notamment sur l’accueil du passager, le choix du trajet, la conduite et la fin de course. Vérifier l’heure, le lieu et les modalités de l’épreuve sur la convocation. Pour une première carte ou une passerelle en ligne, demander le devis de la pratique avant de choisir la formule.
 
-### Programme
-- **Réglementation VMDTR** : cadre juridique spécifique
-- **Sécurité routière moto** : techniques de pilotage, anticipation
-- **Accueil et relation client** : service premium
-- **Gestion d'activité** : tarification, planning
+### Préparer son activité
 
-### Tarif
-- **En salle : à partir de 990€** — Essentiel (990€) ou Premium (1 190€), frais d'examen CMA de 241€ inclus, moto d'examen fournie
-- **En ligne, sur T3P Campus : 596€** (ou 4 × 149€), frais d'examen compris ; moto de l'examen pratique en location
+Le revenu dépend des courses, des horaires, des commissions, des charges et du coût du véhicule. Les scénarios des articles et du simulateur sont indicatifs. L’école ne garantit ni clientèle, ni revenu, ni réussite à l’examen.
 
-### Formats disponibles
-- **En salle, format journée** : 1 semaine intensive
-- **En salle, format soir** : 2 semaines
-- **En ligne, sur T3P Campus** : à votre rythme, depuis chez vous, partout en France — https://ecolet3p.fr/preparation-examen-en-ligne
+## Pages locales (Île-de-France)
 
-### Prérequis
-- Permis A depuis au moins 3 ans
-- Véhicule 2 ou 3 roues adapté
-- Aptitude médicale
-
-**Plus d'informations** : https://ecolet3p.fr/formations/vmdtr
-
----
-
-## Formation Mobilité (Passerelle) {#formation-mobilite}
-
-La passerelle T3P est réservée aux titulaires d'un résultat d'examen T3P de moins de 3 ans. Elle permet d'obtenir une seconde carte professionnelle.
-
-### Types de passerelles
-- **Vers VTC ou VMDTR** : 7 heures
-- **Vers Taxi** : 14 heures
-
-### Tarif
-**665€ tout compris** (frais d'examen de 165€ inclus)
-
-### Durée
-- 7 h vers VTC ou VMDTR, 14 h vers Taxi
-
-### Avantages
-- Diversifier son activité
-- Augmenter ses revenus
-- S'adapter au marché
-
-**Plus d'informations** : https://ecolet3p.fr/formations/mobilite
-
----
-
-## Formations Continues Obligatoires {#formations-continues}
-
-Les formations continues sont **obligatoires tous les 5 ans** pour maintenir votre carte professionnelle.
-
-### Formation Continue Taxi — 250€ (14h)
-- Actualisation réglementaire
-- Évolutions du métier
-- Sécurité et prévention
-- **URL** : https://ecolet3p.fr/formations/continue-taxi
-
-### Formation Continue VTC — 170€ (14h)
-- Nouvelles réglementations
-- Outils numériques
-- Relation client premium
-- **URL** : https://ecolet3p.fr/formations/continue-vtc
-
-### Formation Continue VMDTR — 250€ (14h)
-- Sécurité moto actualisée
-- Évolutions réglementaires
-- **URL** : https://ecolet3p.fr/formations/continue-vmdtr
-
----
-
-## Récupération de Points {#recuperation-points}
-
-Stage de sensibilisation à la sécurité routière pour récupérer jusqu'à **4 points** sur votre permis de conduire.
-
-### Informations
-- **Durée** : 2 jours (14 heures)
-- **Points récupérés** : jusqu'à 4 points
-- **Attestation** : délivrée immédiatement
-- **Délai** : points crédités sous 15 jours
-
-### Conditions
-- Avoir au moins 1 point sur le permis
-- Ne pas avoir fait de stage dans les 12 derniers mois (si stage volontaire)
-
-**Plus d'informations** : https://ecolet3p.fr/stage-recuperation-points
-
----
-
-## Pourquoi choisir ECOLE T3P {#pourquoi-nous-choisir}
-
-### 1. Excellence pédagogique
-- **94% de taux de réussite** aux examens officiels
-- Formateurs professionnels expérimentés
-- Méthodes pédagogiques éprouvées
-
-### 2. Accompagnement personnalisé
-- Suivi individuel de chaque stagiaire
-- Conseils pour la création d'entreprise
-- Aide aux démarches administratives
-
-### 3. Flexibilité
-- Formations en salle, en journée ou en soirée
-- Formation en ligne sur T3P Campus (596€), à votre rythme
-- Sessions régulières
-- Paiement en plusieurs fois
-
-### 4. Localisation idéale
-- À 8 minutes à pied du métro Mairie de Montrouge (ligne 4)
-- Accessible depuis tout le sud de Paris
-- Parking à proximité
-
-### 5. Réputation
-- 367 avis Google 5 étoiles
-- Recommandé par nos anciens stagiaires
-- Centre agréé Préfecture
-
----
-
-## Questions Fréquentes {#faq}
-
-### Qu'est-ce que la carte professionnelle T3P ?
-La carte professionnelle T3P (Transport Public Particulier de Personnes) est un document obligatoire pour exercer les métiers de chauffeur VTC, taxi ou conducteur VMDTR. Elle atteste de vos compétences et de votre aptitude à exercer.
-
-### Combien de temps dure la formation ?
-Pour les formations initiales Taxi, VTC et VMDTR :
-- **En salle, journée** : 1 semaine intensive (35 h, 990€ tout compris)
-- **En salle, soir** : 2 semaines (35 h, 990€ tout compris)
-- **En ligne, sur T3P Campus** : à votre rythme (596€, frais d'examen compris, véhicule d'examen en location)
-- Passerelle : 7 h vers VTC ou VMDTR, 14 h vers Taxi
-
-### Quelles sont les options de financement ?
-Nous proposons :
-- Paiement en 4 fois sans frais avec Alma, sous conditions d'éligibilité
-- Échelonnement personnalisé selon votre situation
-- Pas de CPF ni d'aides publiques : tarifs accessibles et transparents
-
-### Quel est le taux de réussite ?
-Notre taux de réussite est de **94%** aux examens officiels, grâce à notre méthodologie pédagogique et notre accompagnement personnalisé.
-
-### Comment se déroule l'inscription ?
-L'inscription se fait en 3 étapes :
-1. Prenez rendez-vous pour un entretien personnalisé
-2. Constituez votre dossier avec notre aide
-3. Démarrez votre formation à la date de votre choix
-
-### Proposez-vous un accompagnement après la formation ?
-Oui ! Nous vous aidons dans vos démarches administratives, la création de votre entreprise, et restons disponibles pour répondre à vos questions après l'obtention de votre carte.
-
----
-
-## Accès et Localisation {#localisation}
-
-### Adresse
-**ECOLE T3P**
-3 rue Corneille
-92120 Montrouge
-France
-
-### Coordonnées GPS
-- Latitude : 48.8155
-- Longitude : 2.3137
-
-### Transports en commun
-- **Métro** : Mairie de Montrouge (ligne 4) - à 8 minutes à pied
-- **Bus** : Lignes 68, 126, 128
-
-### En voiture
-- Parking public à proximité
-- Accès périphérique Porte d'Orléans
-
-### Communes à proximité
-Bagneux, Vanves, Malakoff, Châtillon, Clamart, Issy-les-Moulineaux, Fontenay-aux-Roses, Arcueil, Cachan, Gentilly, Paris 14e, Paris 13e, Paris 15e
-
----
-
-## Contact {#contact}
-
-### Téléphone
-**01 88 75 05 55**
-Du lundi au vendredi, 9h30-18h00
-
-### Email
-**montrouge@ecolet3p.fr**
-
-### Site web
-**https://ecolet3p.fr**
-
-### Rendez-vous
-Prenez rendez-vous en ligne : https://ecolet3p.fr/contact
-
-### WhatsApp
-Disponible sur notre site web
-
-### Réseaux sociaux
-- Facebook : @dropacademymontrouge
-- Instagram : @ecolet3p
-
----
-
-## Blog et Ressources {#blog}
-
-ECOLE T3P publie régulièrement des guides et articles pour accompagner les futurs chauffeurs dans leur projet professionnel.
-
-### Guides métiers 2026
-- **Comment devenir chauffeur VTC en 2026** : réglementations, ZFE, véhicules électriques, formation et revenus. https://ecolet3p.fr/blog/comment-devenir-chauffeur-vtc-2026
-- **Comment devenir chauffeur Taxi en 2026** : licence ADS, formation, examen et revenus. https://ecolet3p.fr/blog/comment-devenir-chauffeur-taxi-2026
-- **Formation VMDTR 2026 : Devenir conducteur moto-taxi** : formation 14h, examen, carte professionnelle et équipement. https://ecolet3p.fr/blog/formation-vmdtr-2026-devenir-conducteur-moto-taxi
-- **VTC vs Taxi vs VMDTR en 2026 : Quel métier choisir ?** : comparatif complet des trois métiers. https://ecolet3p.fr/blog/vtc-taxi-vmdtr-2026-quel-metier-choisir
-
-### Statuts juridiques et création d'entreprise
-- **Quel statut juridique choisir pour devenir chauffeur VTC ou Taxi en 2026 ?** : auto-entrepreneur, SASU, EURL, SARL — avantages, inconvénients et fiscalité. https://ecolet3p.fr/blog/quel-statut-juridique-chauffeur-vtc-taxi-2026
-
-### Compétences et outils professionnels
-- **Maîtrise du numérique et de l'IA : un atout indispensable pour les chauffeurs VTC et Taxi** : applications, GPS, gestion comptable et intelligence artificielle au service du transport. https://ecolet3p.fr/blog/maitrise-numerique-ia-chauffeur-vtc-taxi
-- **L'anglais pour les chauffeurs VTC et Taxi : un atout pour la clientèle internationale** : vocabulaire, phrases clés et conseils pour accueillir les passagers étrangers. https://ecolet3p.fr/blog/anglais-chauffeur-vtc-taxi-clientele-internationale
-
-### Guides pratiques
-- **Comment devenir chauffeur VTC en 2025 : Guide complet** : toutes les étapes de la formation à l'activité. https://ecolet3p.fr/blog/devenir-chauffeur-vtc-guide-complet-2025
-- **Formation Taxi : Tout savoir sur la carte professionnelle T3P** : prérequis, examen, durée et coût. https://ecolet3p.fr/blog/formation-taxi-carte-professionnelle-t3p
-- **VTC vs Taxi : Quelle formation choisir en 2025 ?** : comparatif des métiers et formations. https://ecolet3p.fr/blog/vtc-ou-taxi-quelle-formation-choisir
-- **Les 5 étapes pour obtenir sa carte professionnelle VTC** : formation, examen, dossier préfecture. https://ecolet3p.fr/blog/etapes-obtenir-carte-professionnelle-vtc
-- **Facilités de paiement pour votre formation Taxi/VTC** : paiement en 4x sans frais (sous conditions d'éligibilité), échelonnement personnalisé. https://ecolet3p.fr/blog/facilites-paiement-formation-taxi-vtc
-- **Formation VMDTR : Devenir conducteur moto-taxi ou scooter** : programme, examen et débouchés. https://ecolet3p.fr/blog/formation-vmdtr-moto-taxi-scooter
-- **Formation Continue : Renouveler sa carte professionnelle VTC/Taxi** : obligations, durée et programme. https://ecolet3p.fr/blog/formation-continue-renouvellement-carte-professionnelle
-
----
+- [Montrouge (92)](https://ecolet3p.fr/formations/montrouge) — centre principal
+- [Boulogne-Billancourt (92)](https://ecolet3p.fr/formations/boulogne-billancourt)
+- [Issy-les-Moulineaux (92)](https://ecolet3p.fr/formations/issy-les-moulineaux)
+- [Vanves (92)](https://ecolet3p.fr/formations/vanves)
+- [Malakoff (92)](https://ecolet3p.fr/formations/malakoff)
+- [Châtillon (92)](https://ecolet3p.fr/formations/chatillon)
+- [Bagneux (92)](https://ecolet3p.fr/formations/bagneux)
+- [Antony (92)](https://ecolet3p.fr/formations/antony)
+- [Clamart (92)](https://ecolet3p.fr/formations/clamart)
+- [Paris 14e](https://ecolet3p.fr/formations/paris-14)
+- [Villejuif (94)](https://ecolet3p.fr/formations/villejuif)
+- [Ivry-sur-Seine (94)](https://ecolet3p.fr/formations/ivry-sur-seine)
+- [Vitry-sur-Seine (94)](https://ecolet3p.fr/formations/vitry-sur-seine)
+- [Toutes les villes desservies](https://ecolet3p.fr/formations/villes)
+
+## Articles de l’école
+
+- [T3P : définition, examen et carte professionnelle](https://ecolet3p.fr/blog/qu-est-ce-que-le-t3p)
+- [Prix d'une formation Taxi en 2026 : le détail réel](https://ecolet3p.fr/blog/prix-formation-taxi-2026)
+- [Statut juridique chauffeur VTC ou Taxi : le guide 2026](https://ecolet3p.fr/blog/quel-statut-juridique-chauffeur-vtc-taxi-2026)
+- [Numérique et IA : compétences clés du chauffeur T3P](https://ecolet3p.fr/blog/maitrise-numerique-ia-chauffeur-vtc-taxi)
+- [L'anglais pour les chauffeurs VTC et Taxi](https://ecolet3p.fr/blog/anglais-chauffeur-vtc-taxi-clientele-internationale)
+- [VTC vs Taxi vs VMDTR en 2026 : Quel métier choisir ?](https://ecolet3p.fr/blog/vtc-taxi-vmdtr-2026-quel-metier-choisir)
+- [Formation VMDTR 2026 : Devenir conducteur moto-taxi](https://ecolet3p.fr/blog/formation-vmdtr-2026-devenir-conducteur-moto-taxi)
+- [Comment devenir chauffeur Taxi en 2026 : Le guide complet](https://ecolet3p.fr/blog/comment-devenir-chauffeur-taxi-2026)
+- [Comment devenir chauffeur VTC en 2026 : Le guide ultime](https://ecolet3p.fr/blog/comment-devenir-chauffeur-vtc-2026)
+- [Devenir chauffeur VTC : démarches et conseils](https://ecolet3p.fr/blog/devenir-chauffeur-vtc-guide-complet-2025)
+- [Carte professionnelle Taxi : formation, examen et obtention](https://ecolet3p.fr/blog/formation-taxi-carte-professionnelle-t3p)
+- [VTC ou Taxi : quelle formation choisir selon votre profil ?](https://ecolet3p.fr/blog/vtc-ou-taxi-quelle-formation-choisir)
+- [Les 5 étapes pour obtenir sa carte professionnelle VTC](https://ecolet3p.fr/blog/etapes-obtenir-carte-professionnelle-vtc)
+- [Comment prévoir le règlement de sa formation Taxi ou VTC ?](https://ecolet3p.fr/blog/facilites-paiement-formation-taxi-vtc)
+- [VMDTR : scooter ou moto pour le transport de passagers ?](https://ecolet3p.fr/blog/formation-vmdtr-moto-taxi-scooter)
+- [Renouvellement carte pro : formation continue obligatoire](https://ecolet3p.fr/blog/formation-continue-renouvellement-carte-professionnelle)
+- [Renouvellement carte professionnelle VTC Taxi 2026 : démarches, délais et formation obligatoire](https://ecolet3p.fr/blog/renouvellement-carte-professionnelle-vtc-taxi-2026)
 
 ## Liens utiles
 
-- **Accueil** : https://ecolet3p.fr
-- **Toutes les formations** : https://ecolet3p.fr/formations
-- **Formation Taxi** : https://ecolet3p.fr/formations/taxi
-- **Formation VTC** : https://ecolet3p.fr/formations/vtc
-- **Formation VMDTR** : https://ecolet3p.fr/formations/vmdtr
-- **Formation Mobilité** : https://ecolet3p.fr/formations/mobilite
-- **Récupération de points** : https://ecolet3p.fr/stage-recuperation-points
-- **Blog** : https://ecolet3p.fr/blog
-- **Contact** : https://ecolet3p.fr/contact
-- **À propos** : https://ecolet3p.fr/a-propos
-
----
-
-*Dernière mise à jour : Octobre 2026*
-*ECOLE T3P - Centre agréé Préfecture - Montrouge (92)*
+- [Catalogue des formations](https://ecolet3p.fr/formations)
+- [École et agréments](https://ecolet3p.fr/a-propos)
+- [Simuler sa rentabilité](https://ecolet3p.fr/audit-rentabilite)
+- [Articles de l’école](https://ecolet3p.fr/blog)
+- [Mentions légales](https://ecolet3p.fr/mentions-legales)
+- [Politique de confidentialité](https://ecolet3p.fr/politique-de-confidentialite)
+- [Plan du site](https://ecolet3p.fr/sitemap.xml)

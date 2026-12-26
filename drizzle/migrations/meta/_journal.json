@@ -71,6 +71,48 @@
       "when": 1797171219527,
       "tag": "0009_crm_sessions_state_where",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798028321747,
+      "tag": "0010_exam_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798028340379,
+      "tag": "0011_exam_privacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798030237350,
+      "tag": "0012_practical_exams_admitted",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798031001186,
+      "tag": "0013_practical_exams_result",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798033679310,
+      "tag": "0014_exam_code_by_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798049847731,
+      "tag": "0015_pin_request_times_and_public_columns",
+      "breakpoints": true
     }
   ]
 }

@@ -3,7 +3,7 @@ import { computeClassStats, type StatsRow } from "../_shared/classStats.ts";
 import { examHeaders, readExamBody } from "../_shared/examRequest.ts";
 
 const SIGNED_URL_SECONDS = 300;
-const FUNCTION_VERSION = "v2-2026-12-23-practical-admitted";
+const FUNCTION_VERSION = "v2-2026-12-23-practical-outcome";
 
 const sha256 = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
     if (documentsError) throw documentsError;
     const { data: practicals, error: practicalsError } = await supabaseAdmin
       .from("practical_exams")
-      .select("exam_result_id, exam_date, exam_time, department, location, notes, convocation_path, admitted")
+      .select("exam_result_id, exam_date, exam_time, department, location, notes, convocation_path, admitted, result_path")
       .in("exam_result_id", rows.map((r) => r.id));
 
     if (practicalsError) throw practicalsError;
@@ -142,8 +142,19 @@ Deno.serve(async (req) => {
           });
         convocationUrl = signed?.signedUrl ?? null;
       }
+      // Attestation d'aptitude ou relevé de la CMA, seulement si la décision est saisie
+      const outcome = practical?.admitted === true ? "admis" : practical?.admitted === false ? "non_admis" : null;
+      let resultDocumentUrl: string | null = null;
+      if (outcome && practical?.result_path) {
+        const { data: signed } = await supabaseAdmin.storage
+          .from("exam-attestations")
+          .createSignedUrl(practical.result_path, SIGNED_URL_SECONDS, {
+            download: `Resultat_epreuve_pratique_${row.dossier_number}.pdf`,
+          });
+        resultDocumentUrl = signed?.signedUrl ?? null;
+      }
       const practicalExam = practical
-        ? { exam_date: practical.exam_date, exam_time: practical.exam_time, department: practical.department, location: practical.location, notes: practical.notes, convocationUrl, admitted: practical.admitted === true }
+        ? { exam_date: practical.exam_date, exam_time: practical.exam_time, department: practical.department, location: practical.location, notes: practical.notes, convocationUrl, outcome, admitted: outcome === "admis", resultDocumentUrl }
         : null;
 
       // Optionnelles : une erreur de calcul ne doit pas empêcher l'affichage du résultat
