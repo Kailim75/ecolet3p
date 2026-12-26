@@ -113,6 +113,13 @@
       "when": 1798049847731,
       "tag": "0015_pin_request_times_and_public_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798315118378,
+      "tag": "0016_public_registration_guard_and_session_terms",
+      "breakpoints": true
     }
   ]
 }
