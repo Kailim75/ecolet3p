@@ -238,7 +238,8 @@ export default function Storefront({
   const address = typeof window === "undefined" ? { search: "", pathname: "/", hash: "" } : window.location;
   const entry = previewEntry(address) ?? {};
   const data = usePublicSchedule();
-  const mobile = useIsMobile();
+  // Le menu public est déjà responsive. Seul l’ancien aperçu distingue deux menus.
+  const mobile = useIsMobile(!header);
   const [overview, setOverview] = useState<OverviewFilter>(() => overviewFromUrl(address));
   const initialProject = planningProject(address) ?? entry.project;
   const [project, setProject] = useState<Project | undefined>(initialProject);
@@ -267,6 +268,7 @@ export default function Storefront({
   const isRenew = objective === "renew";
   const isBridge = objective === "bridge";
   const initialContact = useRef<false | "visite" | "rappel">(false);
+  const initialAnchor = useRef(address.hash.slice(1) || entry.target);
   const next = landing && data.status === "ready" && landing.format !== "online"
     ? recommend(data.rows, landing, selected?.row.id) : undefined;
   const roomPrice = isBridge ? prices.passerelle : prices.initiale;
@@ -295,6 +297,31 @@ export default function Storefront({
     window.addEventListener("hashchange", followContact);
     return () => window.removeEventListener("hashchange", followContact);
   }, [entry.target, navigationKey]);
+
+  // Les dates chargées après le premier affichage déplacent les blocs suivants.
+  // Recaler le lien d’arrivée une seule fois, sauf si le visiteur a pris la main.
+  useEffect(() => {
+    const id = initialAnchor.current;
+    if (!id || initialContact.current || !document.getElementById(id)) return;
+    const controller = new AbortController();
+    const cancel = () => {
+      initialAnchor.current = undefined;
+      controller.abort();
+    };
+    for (const event of ["wheel", "pointerdown", "keydown", "touchstart", "hashchange"]) {
+      window.addEventListener(event, cancel, { passive: true, signal: controller.signal });
+    }
+    if (data.status !== "loading") {
+      void Promise.resolve(document.fonts?.ready).then(() => {
+        if (!controller.signal.aborted && initialAnchor.current === id && (window.location.hash.slice(1) || entry.target) === id) {
+          document.getElementById(id)?.scrollIntoView?.({ behavior: "instant" });
+        }
+        if (!controller.signal.aborted) cancel();
+      });
+    }
+    return () => controller.abort();
+  }, [data.status, entry.target]);
+
   useEffect(() => {
     if (panel) dialogTitle.current?.focus();
   }, [panel]);
@@ -631,11 +658,11 @@ export default function Storefront({
           <section className="v6-agenda v52-wrap" aria-label="Mon projet de formation">
             <div className="home-goals">
               {goals.map(([kind, title, detail]) => (
-                <button key={kind} aria-labelledby={"goal-" + kind} aria-describedby={"goal-detail-" + kind}
+                <button key={kind}
                   aria-haspopup={kind === "renew" ? "dialog" : undefined}
                   onClick={() => kind === "renew" ? choose("renew") : showAll(kind)}>
-                  <strong id={"goal-" + kind}>{title}</strong>
-                  <small id={"goal-detail-" + kind}>{detail}</small>
+                  <strong>{title}</strong>
+                  <small>{detail}</small>
                   <ChevronRight size={17} aria-hidden />
                 </button>
               ))}

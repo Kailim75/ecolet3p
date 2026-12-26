@@ -376,7 +376,7 @@ describe("V6.3 · parcours et tarifs de la vitrine", () => {
     click("Voir les sessions");
     fireEvent.click(calendar().getByRole("button", { name: "Taxi" }));
     expect(window.location.search).toBe("?metier=taxi");
-    click("Je renouvelle ma carte");
+    click("Je renouvelle ma carte Formation continue");
     click("Voir les sessions · Taxi");
     expect(hero()).toHaveTextContent("250 €");
     expect(window.location.search).toBe("?objectif=renouvellement&metier=taxi");
@@ -399,7 +399,7 @@ describe("Accueil public · accès par projet", () => {
   ])("accède au planning de « %s » en conservant la campagne", async (label, objective, job) => {
     const goals = await home();
     expect(goals.getAllByRole("button")).toHaveLength(4);
-    fireEvent.click(goals.getByRole("button", { name: label! }));
+    fireEvent.click(goals.getByRole("button", { name: new RegExp("^" + label) }));
     const query = new URLSearchParams(location.search);
     expect(query.get("utm_source")).toBe("exemple");
     expect(query.get("objectif")).toBe(objective);
@@ -415,7 +415,7 @@ describe("Accueil public · accès par projet", () => {
 
   it("laisse choisir la carte à renouveler et ouvre le guide sans transmettre de demande", async () => {
     const goals = await home();
-    fireEvent.click(goals.getByRole("button", { name: "Je renouvelle ma carte" }));
+    fireEvent.click(goals.getByRole("button", { name: "Je renouvelle ma carte Formation continue" }));
     expect(dialog().getByText("Quelle carte souhaitez-vous renouveler ?")).toBeVisible();
     expect(dialog().getByRole("button", { name: "Voir les sessions" })).toBeDisabled();
     click("Fermer la fenêtre");

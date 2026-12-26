@@ -1,3 +1,4 @@
+html:has(.school-home) { scroll-behavior: auto }
 .school-home{--pine:#103628;--sun:#e7c173}
 .school-home .v52-wrap{max-width:1216px;width:88%}
 .school-home .v52-hero{isolation:isolate;padding-bottom:58px}
@@ -61,7 +62,7 @@
   border-top: 1px solid var(--edge);
 }
 .school-home .home-links { border-block: 1px solid var(--edge); padding-block: 8px }
-.school-home .home-more-reviews { display: none }
+.school-home .home-more-reviews, .school-home .home-quiz-toggle { display: none }
 @media (max-width: 990px) {
   .home-goals { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   .home-goals button:nth-child(odd) { border-left: 0 }
@@ -80,9 +81,6 @@
   .school-home .v532-stories-grid[data-expanded="false"] figure + figure { display: none }
   .school-home .home-more-reviews { display: inline-flex; min-height: 44px }
   .school-home .home-links { gap: 0 12px }
-}
-.school-home .home-quiz-toggle { display: none }
-@media (max-width: 700px) {
   .school-home .v52-campus { padding-block: 14px }
   .school-home .home-quiz-toggle {
     display: flex;
