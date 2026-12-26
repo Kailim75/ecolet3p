@@ -1,6 +1,7 @@
 import { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
 import { pageInfo } from "@/publicSite/meta";
 import { Document } from "@/publicSite/Document";
+import Mediation from "@/publicSite/Mediation";
 import tarifs from "@/data/tarifs.json";
 
 export default function CGV() {
@@ -152,7 +153,7 @@ export default function CGV() {
           Toute réclamation peut être adressée par écrit à l'adresse postale du Centre ou par email à <a href="mailto:montrouge@ecolet3p.fr">montrouge@ecolet3p.fr</a>. ECOLE T3P s'engage à accuser réception sous 7 jours ouvrés et à apporter une réponse sous 30 jours.
         </p>
         <p>
-          Conformément aux articles L.612-1 et suivants du Code de la consommation, en cas de litige non résolu amiablement, le Client consommateur peut recourir gratuitement au service de médiation de la consommation. Les modalités sont à vérifier dans le contrat remis avant l’inscription.
+          Conformément aux articles L.612-1 et suivants du Code de la consommation, en cas de litige non résolu amiablement, le Client consommateur peut recourir gratuitement au service de médiation de la consommation. <Mediation />
         </p>
       </div>
 

@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Routes, Route, Navigate } from "react-router-dom";
 
+import CampaignRedirect from "./components/seo/CampaignRedirect";
 import RedirectHandler from "./components/seo/RedirectHandler";
 import ScrollToHash from "@/components/layout/ScrollToHash";
 import { AuthProvider } from "./hooks/useAuth";
@@ -142,10 +143,10 @@ const App = () => {
                       <Route path="/preparation-examen-en-ligne" element={<PreparationExamenEnLigne />} />
                       <Route path="/audit-rentabilite" element={<Page><PublicTools /></Page>} />
                       <Route path="/audit-rentabilite-chauffeur" element={<Page><PublicTools /></Page>} />
-                      <Route path="/simulateur-revenus" element={<Navigate to="/audit-rentabilite" replace />} />
-                      <Route path="/formation-vtc" element={<Navigate to="/formations/vtc" replace />} />
-                      <Route path="/formation-taxi" element={<Navigate to="/formations/taxi" replace />} />
-                      <Route path="/formation-vmdtr" element={<Navigate to="/formations/vmdtr" replace />} />
+                      <Route path="/simulateur-revenus" element={<CampaignRedirect to="/audit-rentabilite" />} />
+                      <Route path="/formation-vtc" element={<CampaignRedirect to="/formations/vtc" />} />
+                      <Route path="/formation-taxi" element={<CampaignRedirect to="/formations/taxi" />} />
+                      <Route path="/formation-vmdtr" element={<CampaignRedirect to="/formations/vmdtr" />} />
                       <Route path="/a-propos" element={<About />} />
                       <Route path="/contact" element={<Contact />} />
                       <Route path="/blog" element={<Page><Blog /></Page>} />
@@ -165,10 +166,10 @@ const App = () => {
                       <Route path="/logo-institutionnel" element={<LogoInstitutional />} />
                       <Route path="/logo-showcase" element={<LogoShowcase />} />
                       <Route path="/logo-download" element={<LogoDownload />} />
-                      <Route path="/formations/recuperation-points" element={<Navigate to="/stage-recuperation-points" replace />} />
-                      <Route path="/formations/accessibilite-pmr" element={<Navigate to="/formation-accessibilite-pmr" replace />} />
-                      <Route path="/formations/gestion-entreprise" element={<Navigate to="/accompagnement-gestion-activite" replace />} />
-                      <Route path="/formations/accompagnement-administratif" element={<Navigate to="/aide-administrative-creation-entreprise" replace />} />
+                      <Route path="/formations/recuperation-points" element={<CampaignRedirect to="/stage-recuperation-points" />} />
+                      <Route path="/formations/accessibilite-pmr" element={<CampaignRedirect to="/formation-accessibilite-pmr" />} />
+                      <Route path="/formations/gestion-entreprise" element={<CampaignRedirect to="/accompagnement-gestion-activite" />} />
+                      <Route path="/formations/accompagnement-administratif" element={<CampaignRedirect to="/aide-administrative-creation-entreprise" />} />
                       <Route path="*" element={<Page />} />
                       </Routes>
                     </PageTransition>

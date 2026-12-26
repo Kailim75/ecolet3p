@@ -2,6 +2,14 @@
 
 **Brouillon de travail. Aucune publication, migration distante ou activation de paiement.** La branche réunit la refonte du brouillon nº 55 et les changements de la branche principale jusqu’à 425d3a1. Conserver les protections d’aperçu.
 
+## Contrôle avant mise en ligne et retour arrière
+
+1. Relever les versions du site effectivement servi, des fonctions et de la base sur l’hébergeur. Garder l’artefact précédent restaurable et vérifier sa remise en service sur copie. Le dernier commit GitHub peut différer de la version servie.
+2. Vérifier la convention d’adhésion à un médiateur de la consommation et son référencement en vigueur. Renseigner les coordonnées vérifiées dans `src/data/mediation.json` et dans les deux générateurs Campus. Après compilation, exécuter `node scripts/controle-mediation.mjs`. Un échec interdit de valider la recette de publication. Ce contrôle manuel ne bloque pas la construction des aperçus. Relire les PDF générés et comparer les coordonnées à la convention.
+3. Vérifier sur copie le classement des dossiers dans Campus, puis les contrôles de disponibilité et la sauvegarde du créneau côté site avant de remplacer les fonctions. Tester les deux versions de l’application avec les données après migration. Ne passer en production qu’après décision explicite.
+4. Vérifier les anciennes adresses d’annonces sur téléphone et ordinateur. Les redirections conservent les paramètres de campagne autorisés et les sections publiques. Les autres paramètres sont écartés. Tester les préférences séparées d’audience et de publicité. Contrôler une seule conversion par demande enregistrée, aucun événement après refus et aucun envoi publicitaire pour les essais.
+5. Si les formulaires, les résultats ou les documents régressent, arrêter le déploiement. Revenir aux artefacts compatibles vérifiés à l’étape 1. Conserver les dossiers reçus, les identifiants de demande et la file de transmission. Ne jamais vider ou rejouer toute la file. Vérifier les événements par identifiant avant toute reprise ciblée. Ne pas restaurer une base ancienne sur les inscriptions récentes.
+
 ## Parcours à vérifier sur la copie
 
 | Cas | Résultat attendu |
