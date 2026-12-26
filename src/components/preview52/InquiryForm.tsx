@@ -27,7 +27,7 @@ import { trackLeadConversion } from "@/lib/trackConversion";
 import { useLeadAttempt } from "@/hooks/useLeadAttempt";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
-import { fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
+import { courseDuration, fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import { canRequest, compatible, deadline, parisTime, sessionProject, upcoming } from "./schedule";
 import { jobs, type Inquiry, type Project, type Selection } from "./types";
@@ -303,7 +303,9 @@ function useSaveLead() {
       session_id: sessionId ?? null,
       formation_title: crmTitle(project, title),
       formation_duration: reason,
-      message: [test && "ESSAI V5.2 · Données fictives · Aucune relance", reason, title, ...details]
+      // Campus compare la première ligne au motif de la demande et lit le
+      // dossier en fin de message. Le marqueur d'essai doit rester entre les deux.
+      message: [reason, test && "ESSAI V5.2 · Données fictives · Aucune relance", title, ...details]
         .filter(Boolean)
         .join("\n"),
     };
@@ -888,6 +890,9 @@ function ContactRequest({
   const target = advice ? undefined : selection;
   const extra = !advice && request.type === "catalogue" ? request : undefined;
   const row = target?.row ?? extra?.row;
+  const duration = row && (project?.kind === "initial" || project?.kind === "bridge" ||
+    project?.kind === "mobility" || row.formations.category === "tpmr")
+    ? courseDuration(row, project?.sector) : undefined;
   const cutoff = target && deadline(target.row);
   const reason = timing(target, slot || parisNow());
   const area = project?.job === "taxi" && exam && !advice && ["online", "place"].includes(type);
@@ -1004,6 +1009,7 @@ function ContactRequest({
         sessionId: row?.id,
         details: [
           row && formatSessionPeriod(row.start_date, row.end_date) + " · " + publicHours(row),
+          duration && "Durée de formation " + duration,
           extra?.summary,
           target && (target.registered || registered) && "Dossier CMA déclaré validé par le candidat",
           department && "Secteur Taxi " + department,
@@ -1070,6 +1076,7 @@ function ContactRequest({
           <span>
             {formatSessionPeriod(row.start_date, row.end_date)} ·{" "}
             <span className="v53-hours">{publicHours(row)}</span>
+            {duration && <> · {duration}</>}
           </span>
         )}
         {step === "done" && area && sector && (
@@ -1124,7 +1131,7 @@ function ContactRequest({
     ? "Cette demande ne vaut pas inscription."
     : visit
       ? "La visite reste à confirmer par l’école."
-      : type === "place" || type === "catalogue"
+      : type === "place" || !!extra?.row
         ? "L’école confirme votre place après vérification."
         : rental
           ? "La location reste à confirmer par l’école."
@@ -1132,7 +1139,7 @@ function ContactRequest({
             ? "Aucun paiement ni inscription à cette étape."
             : type === "quote"
               ? "Demande de devis sans engagement."
-              : type === "callback"
+              : type === "callback" || type === "catalogue"
                 ? "Une demande de rappel ne réserve pas de place."
                 : "";
   return (

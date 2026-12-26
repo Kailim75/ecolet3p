@@ -2965,43 +2965,20 @@ Tous les titulaires d'une carte VTC, Taxi ou VMDTR arrivant à échéance dans l
 
 Notre formation continue dure **14 heures** réparties sur 2 jours, adaptée aux spécificités de chaque métier.
 
-### Jour 1 : Réglementation et sécurité (7h)
+### Quatre modules de 3 h 30
 
-**Matin : Actualités réglementaires**
-- Évolutions de la loi Grandguillaume
-- Nouvelles obligations des plateformes (VTC, Taxi et VMDTR)
-- Réglementation environnementale (ZFE, véhicules électriques)
-- Droits et devoirs actualisés selon votre métier
-- Spécificités VMDTR : réglementation des deux-roues motorisés
+- **Droit du transport de personnes** — les règles communes aux métiers du transport public particulier de personnes.
+- **Réglementation de votre métier** — les obligations propres aux conducteurs de Taxi, de VTC ou de moto-taxi.
+- **Sécurité routière** — prévenir la fatigue et les risques liés à la prise en charge des passagers.
+- **Gestion et développement commercial** — calculer le coût d’une course et développer sa clientèle.
 
-**Après-midi : Sécurité routière**
-- Rappel des fondamentaux
-- Nouvelles règles du code de la route
-- Éco-conduite et conduite défensive
-- Gestion des situations d'urgence
-- Sécurité spécifique VMDTR : conduite de moto-taxi, équipements passagers
-
-### Jour 2 : Relation client et gestion (7h)
-
-**Matin : Excellence du service client**
-- Accueil des personnes à mobilité réduite
-- Gestion des conflits
-- Communication interculturelle
-- Satisfaction et fidélisation client
-- Spécificités d'accueil VMDTR : confort passager, équipement de sécurité
-
-**Après-midi : Gestion d'activité**
-- Évolutions fiscales et sociales
-- Outils numériques de gestion et applications métier
-- Développement commercial (plateformes VTC, Taxi et VMDTR)
-- Bien-être au travail et prévention des risques
+Consultez le programme de votre formation continue [VTC](/formations/continue-vtc#programme), [Taxi](/formations/continue-taxi#programme) ou [moto-taxi](/formations/continue-vmdtr#programme).
 
 ## Les modalités pratiques chez ECOLE T3P
 
 - **Durée** : 2 jours (14 heures)
 - **Lieu** : Montrouge (92)
-- **Horaires** : 9h30-16h30
-- **Effectif** : 15 personnes maximum
+- **Horaires** : de 9 h 30 à 12 h 30 et de 13 h 30 à 17 h 30 pour les sessions de janvier 2027. Vérifiez le créneau choisi sur la fiche de votre métier.
 - [Modalités de règlement](/paiement)
 - **Formations disponibles** : VTC, Taxi et VMDTR
 

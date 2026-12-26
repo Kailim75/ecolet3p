@@ -123,6 +123,7 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
   // null = la fonction confirme qu'aucune date n'est saisie ; undefined = ancienne fonction (information inconnue)
   const awaitingConvocation = admis && r.practicalExam === null;
   const practice = r.practicalExam;
+  const examTime = practice?.exam_time?.slice(0, 5);
   const practicalPassed = admis && (practice?.outcome === "admis" ||
     (practice?.outcome === undefined && practice?.admitted === true));
   const practicalFailed = admis && r.practicalExam?.outcome === "non_admis";
@@ -317,7 +318,9 @@ const ResultCard = ({ r, planner }: { r: PublicExamResult; planner: PlannerAcces
             </p>
             <p className="text-xl font-bold text-foreground mt-1">
               {longDate(r.practicalExam.exam_date)}
-              {r.practicalExam.exam_time && <> à {r.practicalExam.exam_time.slice(0, 5).replace(":", " h ")}</>}
+              {examTime && (
+                <> <time dateTime={examTime} className="whitespace-nowrap">à {examTime.replace(":", " h ")}</time></>
+              )}
             </p>
             <p className="text-sm text-muted-foreground mt-1">
               <MapPin className="w-3.5 h-3.5 inline mr-1 -mt-0.5" aria-hidden />

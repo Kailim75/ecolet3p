@@ -8,15 +8,18 @@ const testOrigins = [
   "http://localhost:5173",
 ];
 
-type Approval = { amount_cents: number; order: unknown; approved_plan: unknown };
+type Approval = { amount_cents: number; order: unknown; approved_plan: unknown; facture_id?: string | null };
 type Claim = (code: string) => Promise<Approval | null>;
+type RecordPending = (code: string, paymentId: string, factureId: string | null) => Promise<boolean>;
 type Instalment = { purchase_amount: number; due_date: string };
+const invoiceIdPattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
 interface CheckoutConfig {
   key?: string;
   mode?: string;
   send: typeof fetch;
   claim?: Claim;
+  recordPending?: RecordPending;
 }
 
 // Une clé de production ne suffit jamais à elle seule à activer le mode réel.
@@ -71,9 +74,11 @@ export function handleCheckout(req: Request, config: CheckoutConfig) {
 // Le banc local injecte sa propre source fictive. Ce point d’entrée n’est
 // relié à aucune route HTTP déployée et ne reçoit jamais le client du centre.
 export function handleSandboxFixture(req: Request, config: {
-  key: string; send: typeof fetch; claimFixture: Claim;
+  key: string; send: typeof fetch; claimFixture: Claim; recordFixture: RecordPending;
 }) {
-  return checkout(req, { key: config.key, mode: "sandbox", send: config.send }, config.claimFixture);
+  return checkout(req, {
+    key: config.key, mode: "sandbox", send: config.send, recordPending: config.recordFixture,
+  }, config.claimFixture);
 }
 
 async function checkout(req: Request, config: CheckoutConfig, fixture?: Claim): Promise<Response> {
@@ -107,6 +112,7 @@ async function checkout(req: Request, config: CheckoutConfig, fixture?: Claim): 
     const requiresCode = mode === "live" || !!fixture;
     const claim = fixture ?? config.claim;
     if (requiresCode && (!authorized || !claim)) return reply(403, { error: "approval_required" });
+    if (requiresCode && !config.recordPending) return reply(503, { error: "payment_unavailable" });
     if (!requiresCode && code !== undefined) return reply(403, { error: "sandbox_only" });
     const approval = requiresCode ? await claim!(code) : null;
     if (requiresCode && !approval) return reply(403, { error: "approval_required" });
@@ -114,8 +120,11 @@ async function checkout(req: Request, config: CheckoutConfig, fixture?: Claim): 
     if (checked.ok === false) return reply(400, { error: checked.error });
     const v = checked.value;
     let approved: Instalment[] | undefined;
+    const factureId = approval?.facture_id ?? null;
     if (approval) {
       if (approval.amount_cents !== v.offer.amountCents || !v.phone || v.installments !== 4 ||
+          (factureId !== null && (typeof factureId !== "string" || !invoiceIdPattern.test(factureId) ||
+            factureId === "00000000-0000-0000-0000-000000000000")) ||
           !validPlan(approval.approved_plan, v.offer.amountCents)) {
         return reply(403, { error: "approval_mismatch" });
       }
@@ -134,7 +143,10 @@ async function checkout(req: Request, config: CheckoutConfig, fixture?: Claim): 
         customer_cancel_url: returns + "/paiement?payment=cancelled",
         failure_return_url: returns + "/paiement?payment=refused",
         locale: "fr",
-        custom_data: { offer_id: v.offer.id, formation_title: v.offer.title },
+        custom_data: {
+          offer_id: v.offer.id, formation_title: v.offer.title,
+          ...(factureId ? { facture_id: factureId } : {}),
+        },
       },
       customer: {
         first_name: v.firstName,
@@ -157,16 +169,25 @@ async function checkout(req: Request, config: CheckoutConfig, fixture?: Claim): 
 
     // Une création doit ouvrir une demande en attente, jamais confirmer l'inscription.
     const payment = response.ok ? await response.json() : null;
-    const pending = payment?.processing_status === "awaiting_authorization" ||
-      (payment?.processing_status == null && ["not_ready", "not_started", "scored_yes", "scored_maybe"].includes(payment?.state));
-    if (!pending || payment.state === "scored_no" || payment.expired_at || payment.cancelation_reason ||
-        typeof payment.id !== "string" || !payment.id.trim() || !isAlmaCheckoutURL(payment.url) ||
+    // Quand les deux statuts sont fournis, ils doivent tous deux permettre l'ouverture.
+    const pendingState = ["not_ready", "not_started", "scored_yes", "scored_maybe"].includes(payment?.state);
+    const pending = payment?.processing_status == null
+      ? pendingState
+      : payment.processing_status === "awaiting_authorization" && (payment.state == null || pendingState);
+    if (!pending || payment.expired_at || payment.cancelation_reason ||
+        typeof payment.id !== "string" || !/^\S{1,255}$/.test(payment.id) || !isAlmaCheckoutURL(payment.url) ||
         new URL(payment.url).origin !== payOrigin ||
         payment.purchase_amount !== v.offer.amountCents || payment.installments_count !== v.installments ||
         (payment.total_amount != null && payment.total_amount !== v.offer.amountCents) ||
         (approved && !matchesPlan(payment.payment_plan, approved)) ||
+        (payment.custom_data?.facture_id ?? null) !== factureId ||
+        (factureId && (payment.id.includes(factureId) || payment.url.includes(factureId))) ||
         (payment.custom_data?.offer_id != null && payment.custom_data.offer_id !== v.offer.id)) {
       return reply(502, { error: "payment_not_confirmed" });
+    }
+    // Aucun lien transmis sans trace serveur, même pour un rapprochement manuel.
+    if (requiresCode && await config.recordPending!(code, payment.id, factureId) !== true) {
+      return reply(503, { error: "payment_not_confirmed" });
     }
     return reply(200, {
       payment_id: payment.id,

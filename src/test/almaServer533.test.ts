@@ -60,7 +60,9 @@ describe("Parité entre la simulation et la requête Alma sans accès réseau", 
 
 it.each([
   { processing_status: "canceled" }, { processing_status: "expired" }, { processing_status: "captured" },
-  { state: "scored_no" }, { cancelation_reason: "requested_by_customer" },
+  { state: "scored_no" }, { state: "paid" }, { state: "refunded" }, { state: "canceled" },
+  { state: "unknown" }, { processing_status: undefined, state: undefined },
+  { processing_status: "expired", state: "not_started" }, { cancelation_reason: "requested_by_customer" },
   { installments_count: 3 }, { purchase_amount: 99000 }, { custom_data: { offer_id: "initiale-vtc-soiree" } },
   { id: "" }, { url: "https://pay.getalma.eu.example.invalid/" }, { url: "https://test@example.invalid/" },
   { url: "http://pay.getalma.eu/pay" }, { url: "https://test@pay.getalma.eu/pay" }, { url: "invalid" },
@@ -71,6 +73,15 @@ it.each([
   expect(await reply.json()).toEqual({ error: "payment_not_confirmed" });
   expect(send).toHaveBeenCalledOnce();
 });
+
+it.each(["not_ready", "not_started", "scored_yes", "scored_maybe"])(
+  "accepte l’état d’attente %s avec ou sans statut de traitement", async state => {
+    for (const processing_status of [undefined, "awaiting_authorization"]) {
+      const send = async () => Response.json({ ...provider, state, processing_status });
+      expect((await handleCheckout(request(), { key, send })).status).toBe(200);
+    }
+  },
+);
 
 it("ne divulgue pas les détails du prestataire et ne relance jamais une requête incertaine", async () => {
   const send = vi.fn().mockResolvedValueOnce(Response.json(fields, { status: 422 })).mockRejectedValueOnce(new Error(key));
@@ -90,7 +101,8 @@ it("bloque les commandes ambiguës, les appels hors site et toute clé réelle e
   expect((await handleCheckout(request(order, "https://example.invalid"), { key, send })).status).toBe(403);
   expect((await handleCheckout(request(), { key: "inconnue", send })).status).toBe(503);
   expect((await handleCheckout(request(), { key, mode: "live", send })).status).toBe(503);
-  for (const invalid of [{ amount: 990 }, { formation_title: "VTC" }, { offer_id: "inconnue" }, { installments_count: 5 }]) {
+  for (const invalid of [{ amount: 990 }, { formation_title: "VTC" }, { offer_id: "inconnue" }, { installments_count: 5 },
+    { facture_id: "facture" }, { custom_data: { facture_id: "facture" } }]) {
     expect((await handleCheckout(request({ ...order, ...invalid }), { key, send })).status).toBe(400);
   }
   expect(send).not.toHaveBeenCalled();
@@ -112,6 +124,7 @@ describe("Dossier autorisé en mode réel avec prestataire fictif", () => {
     customer_fee: 0, customer_interest: 0, is_check: false, state: "pending",
   }));
   const approved = { amount_cents: 99000, approved_plan, order: { ...order, offer_id: "initiale-vtc-soiree" } };
+  const facture_id = "00000000-0000-4000-8000-000000000001";
   const key = "sk_live_fixture";
   const valid = {
     ...provider, url: "https://pay.getalma.eu/fixture", purchase_amount: 99000,
@@ -120,7 +133,8 @@ describe("Dossier autorisé en mode réel avec prestataire fictif", () => {
   const send = vi.fn(async () => Response.json(valid));
   it("refuse toute commande directe et toute altération du code avant l’appel réseau", async () => {
     const claim = vi.fn();
-    for (const body of [order, { authorization_code: code, ...order }, { authorization_code: "court" }]) {
+    for (const body of [order, { authorization_code: code, ...order }, { authorization_code: "court" },
+      { authorization_code: code, facture_id }, { authorization_code: code, custom_data: { facture_id } }]) {
       expect((await handleCheckout(request(body), { key, mode: "live", claim, send })).status).toBe(403);
     }
     expect(claim).not.toHaveBeenCalled();
@@ -128,24 +142,91 @@ describe("Dossier autorisé en mode réel avec prestataire fictif", () => {
   });
   it("refuse une autorisation inconnue, un montant différent ou une première échéance trop élevée", async () => {
     for (const invalid of [null, { ...approved, amount_cents: 1 },
+      { ...approved, facture_id: "invalide" }, { ...approved, facture_id: "00000000-0000-0000-0000-000000000000" },
       { ...approved, approved_plan: undefined }, { ...approved, approved_plan: approved_plan.slice(1) },
       { ...approved, approved_plan: [...approved_plan].reverse() },
       { ...approved, approved_plan: [{ ...approved_plan[0], due_date: "2027-02-30" }, ...approved_plan.slice(1)] },
       { ...approved, approved_plan: [{ ...approved_plan[0], purchase_amount: 24749 }, ...approved_plan.slice(1)] },
       { ...approved, approved_plan: approved_plan.map((item, i) => ({...item, purchase_amount: [39900,19700,19700,19700][i]})) },
       { ...approved, order: { ...approved.order, installments_count: 3 } }]) {
-      const response = await handleCheckout(request({ authorization_code: code }), { key, mode: "live", send, claim: async () => invalid });
+      const response = await handleCheckout(request({ authorization_code: code }), {
+        key, mode: "live", send, claim: async () => invalid, recordPending: async () => true,
+      });
       expect(response.status).toBe(403);
     }
     expect(send).not.toHaveBeenCalled();
   });
   it("une seule demande avec l’offre et les coordonnées issues du dossier", async () => {
     const claim = vi.fn().mockResolvedValueOnce(approved).mockResolvedValue(null);
+    const recordPending = vi.fn().mockResolvedValue(true);
     const results = await Promise.all([0, 1].map(() =>
-      handleCheckout(request({ authorization_code: code }), { key, mode: "live", claim, send })));
+      handleCheckout(request({ authorization_code: code }), { key, mode: "live", claim, send, recordPending })));
     expect(results.map(r => r.status).sort()).toEqual([200, 403]);
     expect(send).toHaveBeenCalledOnce();
+    expect(recordPending).toHaveBeenCalledOnce();
+    expect(recordPending).toHaveBeenCalledWith(code, valid.id, null);
     expect(await results[0].json()).toMatchObject({ purchase_amount: 99000, offer_id: "initiale-vtc-soiree" });
+  });
+
+  it.each([null, facture_id])("ne transmet que la facture du centre et conserve la trace pour %s", async invoice => {
+    const recordPending = vi.fn().mockResolvedValue(true);
+    const transport = vi.fn(async (_url: string | Request | URL, init?: RequestInit) => {
+      const { payment } = JSON.parse(String(init?.body));
+      expect(payment.custom_data).toEqual({
+        offer_id: approved.order.offer_id, formation_title: "Formation VTC (Soirée)",
+        ...(invoice ? { facture_id: invoice } : {}),
+      });
+      return Response.json({ ...valid, custom_data: payment.custom_data });
+    });
+    const response = await handleCheckout(request({ authorization_code: code }), {
+      key, mode: "live", claim: async () => ({ ...approved, facture_id: invoice }),
+      send: transport, recordPending,
+    });
+    expect(response.status).toBe(200);
+    expect(recordPending).toHaveBeenCalledWith(code, valid.id, invoice);
+    const body = await response.text();
+    expect(body).not.toContain(facture_id);
+    expect(body).not.toContain("custom_data");
+    expect(body).not.toContain(code);
+  });
+
+  it.each([
+    {}, { custom_data: {} }, { custom_data: { facture_id: "00000000-0000-4000-8000-000000000002" } },
+    { custom_data: { facture_id }, url: valid.url + "?ref=" + facture_id },
+    { custom_data: { facture_id }, id: facture_id },
+  ])("rejette toute divergence ou exposition de la facture %#", async invalid => {
+    const recordPending = vi.fn();
+    const response = await handleCheckout(request({ authorization_code: code }), {
+      key, mode: "live", claim: async () => ({ ...approved, facture_id }),
+      send: async () => Response.json({ ...valid, ...invalid }), recordPending,
+    });
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "payment_not_confirmed" });
+    expect(recordPending).not.toHaveBeenCalled();
+  });
+
+  it("n’utilise pas le code sans moyen de conserver la trace", async () => {
+    const claim = vi.fn();
+    const transport = vi.fn();
+    const response = await handleCheckout(request({ authorization_code: code }), {
+      key, mode: "live", claim, send: transport,
+    });
+    expect(response.status).toBe(503);
+    expect(claim).not.toHaveBeenCalled();
+    expect(transport).not.toHaveBeenCalled();
+  });
+
+  it("retient le lien en cas de refus ou d’échec de l’enregistrement sans relancer Alma", async () => {
+    for (const recordPending of [vi.fn().mockResolvedValue(false), vi.fn().mockRejectedValue(new Error(facture_id))]) {
+      const transport = vi.fn(async () => Response.json(valid));
+      const response = await handleCheckout(request({ authorization_code: code }), {
+        key, mode: "live", claim: async () => approved, send: transport, recordPending,
+      });
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({ error: "payment_not_confirmed" });
+      expect(recordPending).toHaveBeenCalledOnce();
+      expect(transport).toHaveBeenCalledOnce();
+    }
   });
 
   it("n’active pas le paiement réel avec la clé seule et réserve le code au mode explicite", async () => {
@@ -163,7 +244,7 @@ describe("Dossier autorisé en mode réel avec prestataire fictif", () => {
     { payment_plan: [plan[1], ...plan.slice(1)] },
     { payment_plan: plan.map((item, i) => ({ ...item, purchase_amount: [39900,19700,19700,19700][i] })) },
     { url: "https://pay.sandbox.getalma.eu/fixture" }, { url: "https://autre.getalma.eu/fixture" },
-    { total_amount: 99001 },
+    { total_amount: 99001 }, { custom_data: { facture_id } }, { id: "invalide " }, { id: "a".repeat(256) },
     ...[
       { customer_fee: 1 }, { customer_interest: 1 }, { customer_fee: undefined }, { is_check: true },
       { state: "paid" }, { state: "covered" }, { purchase_amount: 24751 }, { original_purchase_amount: 24800 },
@@ -173,6 +254,7 @@ describe("Dossier autorisé en mode réel avec prestataire fictif", () => {
   ])("exclut toute URL ou échéance non conforme au dossier %#", async invalid => {
     const response = await handleCheckout(request({ authorization_code: code }), {
       key, mode: "live", claim: async () => approved, send: async () => Response.json({ ...valid, ...invalid }),
+      recordPending: async () => true,
     });
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({error:"payment_not_confirmed"});
@@ -187,7 +269,7 @@ describe("Dossier autorisé en mode réel avec prestataire fictif", () => {
       return Response.json({ ...valid, url: provider.url });
     });
     const local = (origin = "http://localhost:5173") => request({authorization_code:code}, origin);
-    const options = { key: "sk_test_fixture", send: transport, claimFixture };
+    const options = { key: "sk_test_fixture", send: transport, claimFixture, recordFixture: async () => true };
     for (const origin of [site, preview]) expect((await handleSandboxFixture(local(origin), options)).status).toBe(403);
     for (const wrong of [key, "", "inconnue"]) {
       expect((await handleSandboxFixture(local(), { ...options, key: wrong })).status).toBe(403);

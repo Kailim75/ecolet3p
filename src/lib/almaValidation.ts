@@ -142,3 +142,17 @@ export function isAlmaCheckoutURL(value: unknown): value is string {
     return false;
   }
 }
+
+// Le formulaire par code est réservé au site public. Le prestataire ne doit
+// ouvrir qu'une nouvelle demande en attente sur le domaine de règlement.
+export function pendingCheckoutURL(value: unknown): string | null {
+  if (!value || typeof value !== "object") return null;
+  const payment = value as Record<string, unknown>;
+  if (!isAlmaCheckoutURL(payment.payment_url) || new URL(payment.payment_url).origin !== "https://pay.getalma.eu" ||
+      typeof payment.payment_id !== "string" || !payment.payment_id.trim() ||
+      payment.processing_status !== "awaiting_authorization" ||
+      !["not_ready", "not_started", "scored_yes", "scored_maybe"].some(state => state === payment.state) ||
+      payment.installments_count !== 4 ||
+      !almaOffers.some(o => o.id === payment.offer_id && o.amountCents === payment.purchase_amount)) return null;
+  return payment.payment_url;
+}

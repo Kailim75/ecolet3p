@@ -324,6 +324,9 @@ describe("Aperçu des résultats", () => {
     fireEvent.click(screen.getByRole("button", { name: /Utiliser le dossier fictif/ }));
     await act(async () => fireEvent.click(screen.getByRole("button", {name: /Voir mon résultat/})));
     expect(screen.getByText(/Élève fictif/)).toBeTruthy();
+    const examTime = screen.getByText("à 14 h 00", { selector: "time" });
+    expect(examTime).toHaveAttribute("datetime", "14:00");
+    expect(examTime).toHaveClass("whitespace-nowrap");
     fireEvent.click(screen.getByRole("button", { name: /\d+:00 –/ }));
     expect((document.getElementById("planner-phone") as HTMLInputElement).readOnly).toBe(true);
     fireEvent.click(screen.getByRole("checkbox"));

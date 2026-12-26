@@ -32,6 +32,16 @@ const march = session("mar", "2027-03-15");
 const renew = { ...vtc, kind: "renew" } as const;
 
 describe("Règles partagées du calendrier et du guide", () => {
+  it.each(["taxi", "vtc", "vmdtr"])("réserve le soir du 11 janvier aux candidats déjà inscrits à l’écrit %s", category => {
+    const evening = { ...session("jan", "2027-01-11", category), end_date: "2027-01-22" };
+    for (const source_id of [null, "campus"]) {
+      const row = { ...evening, source_id };
+      expect(canRequest(row, false, new Date("2026-12-26T10:00:00Z"))).toBe(false);
+      expect(canRequest(row, true, new Date("2027-01-10T22:59:59Z"))).toBe(true);
+      expect(canRequest(row, true, new Date("2027-01-10T23:00:00Z"))).toBe(false);
+    }
+  });
+
   it("distingue la clôture à midi à Paris de la fin des cours", () => {
     expect(deadline(february)).toBe("2027-01-22");
     expect(canRequest(february, false, new Date("2027-01-22T10:59:59Z"))).toBe(true);
@@ -78,6 +88,12 @@ describe("Règles partagées du calendrier et du guide", () => {
         expect(canRequest(row, false, before)).toBe(true);
         expect(canRequest(row, true, new Date(midnight))).toBe(false);
         expect(canRequest({ ...row, price_override: 215 }, true, before)).toBe(false);
+        expect(canRequest({ ...row, web_duration_hours: 14 }, false, before)).toBe(true);
+        expect(canRequest({ ...row, web_duration_hours: 7 }, false, before)).toBe(false);
+        if (category === "mobilite-taxi") {
+          expect(canRequest({ ...row, web_title: "Mobilité Paris 75", web_duration_hours: 35 }, false, before)).toBe(true);
+          expect(canRequest({ ...row, web_title: "Mobilité Paris 75", web_duration_hours: 14 }, false, before)).toBe(false);
+        }
         expect(canRequest({ ...row, web_mode: "distance" }, true, before)).toBe(false);
       }
     },

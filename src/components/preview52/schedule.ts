@@ -87,6 +87,9 @@ export function confirmedTerms(row: PublicSession) {
   if (!project || (project.kind !== "renew" && project.kind !== "mobility")) return true;
   if (row.web_mode != null && row.web_mode !== "sur_place") return false;
   const price = row.price_override ?? row.formations.price;
+  const hours = project.kind === "renew" ? rates.dureeContinueHeures :
+    project.sector === "75" ? rates.dureeMobilite75Heures : rates.dureeMobilite92Heures;
+  if (row.web_duration_hours != null && row.web_duration_hours !== hours) return false;
   return project.kind === "renew"
     ? price === renewalRates[project.job]
     : !!project.sector && price === rates.mobiliteGeographique;
@@ -94,9 +97,11 @@ export function confirmedTerms(row: PublicSession) {
 
 export function canRequest(row: PublicSession, registered: boolean, now = new Date()) {
   const cutoff = deadline(row);
+  const project = sessionProject(row);
+  if (!registered && project?.kind === "initial" && row.start_date === "2027-01-11" && row.start_time >= "17:00") return false;
   const { max_participants: capacity, current_participants: taken } = row;
   return (
-    !!sessionProject(row) &&
+    !!project &&
     upcoming(row, now) && confirmedTerms(row) &&
     Number.isInteger(capacity) &&
     Number.isInteger(taken) &&

@@ -1,4 +1,4 @@
-# École T3P · Recette du 25 décembre 2026
+# École T3P · Recette du 26 décembre 2026
 
 **Brouillon de travail. Aucune publication, migration distante ou activation de paiement.** La branche réunit la refonte du brouillon nº 55 et les changements de la branche principale jusqu’à 425d3a1. Conserver les protections d’aperçu.
 
@@ -15,6 +15,27 @@
 | Première visite | Vérifier les boutons sans toucher au bandeau, puis le refus, l’acceptation et les préférences en pied de page. Contrôler aussi le clavier ouvert sur iPhone et Android. |
 
 Compiler avec un planning de test et sans secrets du centre. Relancer Vitest, TypeScript, ESLint et le rendu des 122 pages. Les mesures Lighthouse à froid utilisent un serveur local avec compression et des dates simulées. L’aperçu désactive volontairement l’indexation. Ne pas comparer son score SEO avec celui du site public.
+
+## Planning et catalogue de janvier et février 2027
+
+Sur la copie du planning du 26 décembre, vérifier les huit sessions suivantes depuis l’accueil, le catalogue et les fiches. Les places restent à confirmer au moment de la demande.
+
+| Formation | Dates incluses | Prix | Durée |
+| --- | --- | --- | --- |
+| Formation continue VTC | 11 et 12 janvier | 170 € | 14 h |
+| Initiales Taxi, VTC et moto-taxi en soirée | 11 au 22 janvier | 990 € chacune | 41 h |
+| Mobilité Taxi 75 | 18 au 22 janvier | 440 € | 35 h |
+| Formation continue Taxi | 21 et 22 janvier | 250 € | 14 h |
+| Initiale VTC en soirée | 8 au 19 février | 990 € | 41 h |
+| Initiale VTC en journée | 15 au 19 février | 990 € | 30 h de cours |
+
+Les trois soirées de janvier sont les seules initiales manuelles admises. Le candidat doit déclarer être déjà inscrit à l’écrit. Le centre doit vérifier cette déclaration. Conserver les dossiers des trois journées de janvier hors du planning proposé. Si une soirée est ensuite sélectionnée dans Campus, contrôler le rapprochement de la date manuelle avant de valider la synchronisation.
+
+Le programme du soir à 990 € comprend 35 h de cours, 2 h de conduite et 4 h d’examen blanc. Les passerelles en salle coûtent 665 € pour 14 h vers Taxi, 7 h vers VTC ou moto-taxi. La formation PMR coûte 290 € pour 14 h. Les offres à distance sont indépendantes.
+
+1. Sur une copie isolée de Campus, exécuter [le contrôle du catalogue](integration-crm/controle-catalogue.sql) puis [le contrôle des quatre sessions du soir](integration-crm/controle-soirees.sql). Le premier simule la correction de six fiches sur sept et liste les écarts des sessions rattachées. Le second simule le passage de 40 à 41 h des quatre soirées proposées en salle. Chacun annule sa transaction. Vérifier séparément les sessions sans référence, les tarifs particuliers et le rattachement de la journée VTC de janvier. Aucune réécriture des conventions existantes.
+2. Sur une copie du site, appliquer la migration `20261226100000_crm_session_terms.sql` après celles du 25 décembre. Rejouer un instantané complet pour remplir les durées. Comparer les contrôles de `guard_public_registration` avec `src/data/tarifs.json`. Exécuter également `supabase/tests/crm_sessions.sql`.
+3. Vérifier le refus d'une demande si la durée, la date, le prix ou le lien Campus change en cours de saisie. Contrôler aussi les doublons, le dernier soir avant la formation et la fermeture à minuit à Paris.
 
 ## Recette des services sur des copies isolées
 
@@ -33,6 +54,17 @@ Sur le serveur du centre uniquement, un opérateur habilité vérifie le dossier
 Le code de 64 caractères est rendu une fois. Le remettre au seul titulaire par un canal privé. Il se saisit dans `/paiement#dossier`, jamais dans une URL. Seule l’empreinte est conservée. L’autorisation ne s’applique plus après modification du dossier ou de la session, expiration ou révocation. Elle est consommée avant l’appel à Alma. En cas de retour incertain, rapprocher la demande avec Alma avant toute autre intervention. Un retour navigateur ne confirme aucun règlement.
 
 Le mode réel nécessite le réglage serveur explicite `ALMA_MODE=live` et une clé de production. Une clé réelle seule laisse ce mode désactivé. Les domaines de redirection sont contrôlés par environnement. Le mode de test du prestataire accepte des commandes fictives avec une clé de test et n’accède à aucun dossier réel. Pour contrôler le parcours complet avec code, utiliser une base et un transport Alma simulés, comme dans les tests. Les prévisualisations publiques refusent les codes. Vérifier les paramètres marchand et les préfixes des clés avant toute activation. Le code de cette branche ne crée ni contrat, ni échéancier, ni envoi automatique de code.
+
+## Préinscriptions et paiement en local le 26 décembre
+
+Sur des copies isolées, vérifier que le motif de la demande reste en première ligne et que les champs du dossier restent à la fin du message. Le libellé d’essai vient après le motif. Ce libellé ne désactive aucun envoi à lui seul. Couper les transports externes et utiliser exclusivement des données fictives.
+
+À 390 et 1 440 pixels, les formulaires ont produit 20 préinscriptions et deux demandes de rappel. La copie de Campus a classé les 20 adresses et les six numéros de carte professionnelle attendus. Les 22 renvois ont conservé les mêmes fiches. Ces vérifications couvrent la file d’attente, l’expédition et le traitement de la demande. Le déclenchement planifié et les accès distants restent à vérifier sur un environnement dédié.
+
+1. Sur une copie jetable, installer la migration `20261226140000_alma_payment_trace.sql` après les migrations précédentes et avant de changer `create-alma-payment`. Exécuter `supabase/tests/alma_authorizations.sql` et `supabase/tests/alma_payment_trace.sql`. Vérifier les droits du service, l’usage unique du code et l’impossibilité de réutiliser une facture ou un identifiant de paiement.
+2. Pour un règlement rattaché à une facture, vérifier dans Campus le centre, le titulaire, le montant, le solde et les règlements en cours. Depuis le service du centre, appeler `issue_alma_authorization_for_invoice` avec les mêmes arguments que `issue_alma_authorization` et l’identifiant UUID `p_facture_id` en dernier. Cet identifiant ne vient jamais du navigateur. Les codes émis sans facture conservent le rapprochement manuel.
+3. Vérifier que la création conserve la référence de la facture et que `record_alma_pending_payment` inscrit l’identifiant Alma et la date avant la redirection. Cette trace signale une demande en attente. Un échec de l’écriture ou une réponse contradictoire bloque le lien. Si le code a été consommé, contrôler le dossier auprès du prestataire avant toute nouvelle tentative.
+4. Sur les deux formats, simuler les échéanciers en quatre fois à 170 €, 250 €, 440 € et 990 €, un double clic, le retour arrière, un refus et une annulation. Aucun retour navigateur ne doit valider un encaissement. Avant activation, vérifier séparément que les notifications du compte marchand arrivent dans Campus, que le serveur y contrôle le paiement et qu’un second envoi ne crédite pas deux fois la facture. Les simulations locales ne permettent pas de vérifier la configuration du compte ni l’éligibilité.
 
 ## Contrôles supplémentaires du 25 décembre
 
