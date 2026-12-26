@@ -72,9 +72,33 @@ function payment(page: HTMLElement, query: URLSearchParams, signal: AbortSignal)
   const button = page.querySelector<HTMLButtonElement>("[data-alma-open]");
   const input = page.querySelector<HTMLInputElement>("[data-alma-code]");
   const message = page.querySelector<HTMLElement>("[data-alma-status]");
+  const uncertain = "Aucun règlement confirmé ici. Avant de réessayer, contactez l’école au 01 88 75 05 55.";
+  let generation = 0;
+  if (input && button && message) {
+    input.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.isComposing || event.repeat) return;
+      event.preventDefault();
+      button.click();
+    }, { signal });
+    // Un retour arrière peut restaurer la page telle qu'elle était juste
+    // avant la redirection. Ne jamais renvoyer le code, même depuis le cache.
+    window.addEventListener("pagehide", () => {
+      generation++;
+      input.value = "";
+    }, { signal });
+    window.addEventListener("pageshow", event => {
+      if (!event.persisted) return;
+      input.value = "";
+      if (button.disabled) {
+        message.textContent = uncertain;
+        button.disabled = false;
+      }
+    }, { signal });
+  }
   if (input && button && message) button.addEventListener("click", async () => {
     if (button.disabled) return;
     if (isSitePreview()) {
+      input.value = "";
       message.textContent = "Essai privé. Aucun accès aux dossiers ni à Alma.";
       return;
     }
@@ -85,24 +109,23 @@ function payment(page: HTMLElement, query: URLSearchParams, signal: AbortSignal)
     }
     input.value = "";
     button.disabled = true;
+    const request = ++generation;
     message.textContent = "Vérification de votre dossier…";
     try {
-      const [{ supabase }, { isAlmaCheckoutURL, almaOffers }] = await Promise.all([
+      const [{ supabase }, { pendingCheckoutURL }] = await Promise.all([
         import("@/integrations/supabase/client"), import("@/lib/almaValidation"),
       ]);
-      if (signal.aborted) return;
+      if (signal.aborted || request !== generation) return;
       const { data, error } = await supabase.functions.invoke("create-alma-payment", {
         body: { authorization_code: code },
       });
-      if (signal.aborted) return;
-      if (error || !isAlmaCheckoutURL(data?.payment_url) || !data?.payment_id ||
-          !almaOffers.some(o => o.id === data.offer_id && o.amountCents === data.purchase_amount) ||
-          data.installments_count !== 4 || data.processing_status !== "awaiting_authorization") {
-        throw new Error();
-      }
-      window.location.assign(data.payment_url);
+      if (signal.aborted || request !== generation) return;
+      const url = !error && pendingCheckoutURL(data);
+      if (!url) throw new Error();
+      window.location.assign(url);
     } catch {
-      message.textContent = "Aucun règlement confirmé ici. Avant de réessayer, contactez l’école au 01 88 75 05 55.";
+      if (signal.aborted || request !== generation) return;
+      message.textContent = uncertain;
       button.disabled = false;
     }
   }, { signal });

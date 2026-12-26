@@ -303,7 +303,9 @@ function useSaveLead() {
       session_id: sessionId ?? null,
       formation_title: crmTitle(project, title),
       formation_duration: reason,
-      message: [test && "ESSAI V5.2 · Données fictives · Aucune relance", reason, title, ...details]
+      // Campus compare la première ligne au motif de la demande et lit le
+      // dossier en fin de message. Le marqueur d'essai doit rester entre les deux.
+      message: [reason, test && "ESSAI V5.2 · Données fictives · Aucune relance", title, ...details]
         .filter(Boolean)
         .join("\n"),
     };

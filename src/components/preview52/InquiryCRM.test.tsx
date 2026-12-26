@@ -130,6 +130,9 @@ function fillRegistration(withCard = false) {
 function checkRegistration(withCard: boolean) {
   expect(insert).toHaveBeenCalledTimes(1);
   const { formation_title, formation_duration, message } = insert.mock.calls[0][0];
+  expect(message.split("\n").slice(0, 2)).toEqual([
+    formation_duration, "ESSAI V5.2 · Données fictives · Aucune relance",
+  ]);
   for (const value of [...Object.values(address), cardNumber]) {
     expect(document.body).not.toHaveTextContent(value);
     expect(formation_title).not.toContain(value);
