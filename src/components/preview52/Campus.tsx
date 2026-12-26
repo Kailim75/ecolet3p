@@ -7,6 +7,7 @@ import type { Job } from "./types";
 import "./Campus.css";
 
 interface Props {
+  collapsible?: boolean;
   job: Job;
   onOffer: (job: Job) => void;
   onQuote: (job: Job) => void;
@@ -296,7 +297,8 @@ interface Attempt {
 
 const blank: Attempt = { step: 0, answers: [] };
 
-export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision }: Props) {
+export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision, collapsible }: Props) {
+  const [expanded, setExpanded] = useState(false);
   // A test drive never writes to the visitor's application. Keep each attempt independent.
   const [subject, setSubject] = useState(job);
   const [mode, setMode] = useState<Mode>("practice");
@@ -482,7 +484,17 @@ export default function Campus({ job, onOffer, onQuote, onGuarantee, onRevision 
 
   return (
     <section className="v52-campus" id="campus" aria-labelledby="cp-title">
-      <div className="cp-grid">
+      {collapsible && (
+        <button className="home-quiz-toggle" type="button" aria-controls="cp-activity"
+          aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <span>
+            <strong>{expanded ? "Réduire le quiz" : "Essayer le quiz gratuit"}</strong>
+            <small>T3P Campus · Sans inscription</small>
+          </span>
+          <span aria-hidden>{expanded ? "−" : "+"}</span>
+        </button>
+      )}
+      <div className="cp-grid" id="cp-activity">
         <div className="cp-intro">
           <div className="cp-eyebrow">T3P Campus</div>
           <h2 id="cp-title">À vous de répondre</h2>

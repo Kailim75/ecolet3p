@@ -56,11 +56,11 @@ afterEach(() => {
 it("affiche les trois familles et permet de rappeler le bon stagiaire sans privilégier le VTC", () => {
   const { onSelect, onCallback } = show([first, renew, mobility, first]);
   const initial = group("Formation initiale");
-  expect(initial.getByText(/Taxi · À distance/)).toBeVisible();
+  expect(initial.getByText("Taxi · À distance · 8 février")).toBeVisible();
   expect(initial.getByText("18 h à 21 h 30")).toBeVisible();
   expect(initial.getByText("870 €")).toBeVisible();
   expect(initial.getAllByRole("button", { name: /Demander une place/ })).toHaveLength(1);
-  fireEvent.click(initial.getByRole("button", { name: /Être rappelé/ }));
+  fireEvent.click(initial.getByRole("button", { name: /Être rappelé · 8 février .*Taxi · À distance/ }));
   expect(onCallback).toHaveBeenCalledWith({ kind: "initial", job: "taxi", format: "distance" }, first, false);
   expect(onSelect).not.toHaveBeenCalled();
   const fc = group("Formation continue");
@@ -113,7 +113,7 @@ it("conserve toutes les dates et filtre le métier indépendamment du type de fo
   fireEvent.click(screen.getByText("Modifier"));
   fireEvent.click(screen.getByRole("button", { name: "À distance" }));
   expect(screen.queryByText(/9 février/)).toBeNull();
-  expect(screen.getByText(/Taxi · À distance/)).toBeVisible();
+  expect(screen.getByText("Taxi · À distance · 8 février")).toBeVisible();
 });
 
 it("propose les dates du bon parcours Taxi, puis une place dès la publication du stage", () => {

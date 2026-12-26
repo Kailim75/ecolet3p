@@ -6,14 +6,14 @@ export const siret = "948 564 802 00023";
 export const directory = "https://annuaire-entreprises.data.gouv.fr/etablissement/" + siret.replace(/ /g, "");
 export const schoolHero = "formation-whiteboard";
 export const schoolPhotos = [
-  ["groupe-promotion-1", "Une promotion réunie devant l’ancienne enseigne Drop Academy"],
-  ["salle-formation-equipee", "La salle de cours avec les tables disposées en U"],
-  ["formation-session", "Un formateur et ses élèves pendant un cours à Montrouge"],
   ["accueil-reception", "Le comptoir d’accueil et la baie vitrée sur la rue"],
-  ["entree-centre", "Le couloir d’entrée qui dessert les salles"],
+  ["salle-formation-equipee", "La salle de cours avec les tables disposées en U"],
   ["salle-moderne", "La salle de travail avec écran mural"],
-  [schoolHero, "Une séance au tableau devant les élèves"],
   ["salle-projecteur", "Le support de cours projeté en salle"],
+  ["entree-centre", "Le couloir d’entrée qui dessert les salles"],
+  ["formation-session", "Un formateur et ses élèves pendant un cours à Montrouge"],
+  ["groupe-promotion-1", "Une promotion réunie devant l’ancienne enseigne Drop Academy"],
+  [schoolHero, "Une séance au tableau devant les élèves"],
   ["groupe-promotion-2", "Un autre groupe d’élèves devant le centre de Montrouge"],
 ] as const;
 

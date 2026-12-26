@@ -7,13 +7,14 @@ create table public.alma_authorizations (
   session_id uuid not null references public.formation_sessions(id) on delete cascade,
   contract_ref text not null unique check (length(trim(contract_ref)) > 0),
   signed_on date not null,
+  approved_plan jsonb not null,
   schedule_ref text not null check (length(trim(schedule_ref)) > 0),
   verified_at timestamptz not null,
   payable_from timestamptz not null,
   expires_at timestamptz not null,
   offer_id text not null,
   amount_cents integer not null check (amount_cents > 0),
-  installments_count smallint not null check (installments_count in (2,3,4)),
+  installments_count smallint not null check (installments_count = 4),
   -- Ce parcours traite le premier versement d'une formation autofinancée.
   check (ceil(amount_cents::numeric / installments_count) * 10 <= amount_cents * 3),
   check (payable_from >= ((signed_on + 11)::timestamp at time zone 'Europe/Paris')),
@@ -63,7 +64,9 @@ returns jsonb language sql security invoker set search_path = '' as $$
     and a.amount_cents = coalesce(s.price_override, f.price) * 100
     and a.offer_id = public.alma_session_offer(f.category::text, s.start_time, s.web_mode::text,
         coalesce(nullif(btrim(s.web_title), ''), f.title))
-  returning jsonb_build_object('amount_cents', a.amount_cents, 'order', jsonb_build_object(
+    and a.approved_plan #>> '{0,due_date}' = to_char(now() at time zone 'Europe/Paris', 'YYYY-MM-DD')
+  returning jsonb_build_object('amount_cents', a.amount_cents, 'approved_plan', a.approved_plan,
+    'order', jsonb_build_object(
     'offer_id',a.offer_id, 'installments_count',a.installments_count,
     'customer_first_name',r.first_name,'customer_last_name',r.last_name,
     'customer_email',r.email,'customer_phone',r.phone));
@@ -76,19 +79,57 @@ grant execute on function public.claim_alma_authorization(text) to service_role;
 create function public.issue_alma_authorization(
   p_registration uuid, p_session uuid, p_offer text, p_cents integer,
   p_contract text, p_signed_on date, p_schedule text,
-  p_payable_from timestamptz, p_expires_at timestamptz
+  p_payable_from timestamptz, p_expires_at timestamptz, p_approved_plan jsonb
 ) returns text language plpgsql security invoker set search_path = '' as $$
 declare
+  item jsonb;
+  due date;
+  previous_due date;
+  cents bigint;
+  total bigint := 0;
   code text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
 begin
   if p_expires_at <= now() or p_signed_on > (now() at time zone 'Europe/Paris')::date then
     raise exception 'Dates à vérifier';
   end if;
+  -- Le devis validé doit indiquer les quatre dates civiles (Paris) et les
+  -- montants en centimes. Une référence seule ne permet pas de les comparer.
+  if jsonb_typeof(p_approved_plan) is distinct from 'array' or p_cents is null then
+    raise exception 'Échéancier requis' using errcode = '23514';
+  end if;
+  if jsonb_array_length(p_approved_plan) <> 4 then
+    raise exception 'Quatre échéances requises' using errcode = '23514';
+  end if;
+  for item in select value from jsonb_array_elements(p_approved_plan) loop
+    if jsonb_typeof(item) is distinct from 'object'
+       or jsonb_typeof(item->'purchase_amount') is distinct from 'number'
+       or item->>'purchase_amount' !~ '^[1-9][0-9]{0,9}$'
+       or jsonb_typeof(item->'due_date') is distinct from 'string'
+       or item->>'due_date' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
+      raise exception 'Échéance incorrecte' using errcode = '23514';
+    end if;
+    due := (item->>'due_date')::date;
+    cents := (item->>'purchase_amount')::bigint;
+    if item - 'due_date' - 'purchase_amount' <> '{}'::jsonb
+       or (previous_due is not null and due <= previous_due)
+       or (previous_due is null and (
+         cents * 10 > p_cents::bigint * 3
+         or due < (greatest(now(), p_payable_from) at time zone 'Europe/Paris')::date
+         or (due::timestamp at time zone 'Europe/Paris') >= p_expires_at
+       )) then
+      raise exception 'Vérifier le montant et les dates' using errcode = '23514';
+    end if;
+    total := total + cents;
+    previous_due := due;
+  end loop;
+  if total <> p_cents then
+    raise exception 'Total incohérent' using errcode = '23514';
+  end if;
   insert into public.alma_authorizations
-    (code_hash, registration_id, session_id, contract_ref, signed_on, schedule_ref,
+    (code_hash, registration_id, session_id, contract_ref, signed_on, schedule_ref, approved_plan,
      verified_at, payable_from, expires_at, offer_id, amount_cents, installments_count,
      approved_session_update, approved_registration_update)
-    select encode(sha256(convert_to(code, 'UTF8')), 'hex'), r.id, s.id, p_contract, p_signed_on, p_schedule,
+    select encode(sha256(convert_to(code, 'UTF8')), 'hex'), r.id, s.id, p_contract, p_signed_on, p_schedule, p_approved_plan,
       now(), p_payable_from, p_expires_at, p_offer, p_cents, 4, s.updated_at, r.updated_at
     from public.pre_registrations r join public.formation_sessions s on s.id=r.session_id
     join public.formations f on f.id=s.formation_id
@@ -102,5 +143,5 @@ begin
   return code;
 end;
 $$;
-revoke all on function public.issue_alma_authorization(uuid,uuid,text,integer,text,date,text,timestamptz,timestamptz) from public, anon, authenticated;
-grant execute on function public.issue_alma_authorization(uuid,uuid,text,integer,text,date,text,timestamptz,timestamptz) to service_role;
+revoke all on function public.issue_alma_authorization(uuid,uuid,text,integer,text,date,text,timestamptz,timestamptz,jsonb) from public, anon, authenticated;
+grant execute on function public.issue_alma_authorization(uuid,uuid,text,integer,text,date,text,timestamptz,timestamptz,jsonb) to service_role;

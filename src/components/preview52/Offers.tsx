@@ -20,12 +20,12 @@ function rates(kind: Path) {
     : { room: prices.initiale, online: campus.prixFormationEnLigne };
 }
 
+const currency = { style: "currency", currency: "EUR" } as const;
+const wholeEuros = new Intl.NumberFormat("fr-FR", { ...currency, minimumFractionDigits: 0 });
+const withCents = new Intl.NumberFormat("fr-FR", { ...currency, minimumFractionDigits: 2 });
+
 function euro(value: number) {
-  return value.toLocaleString("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
-  });
+  return (Number.isInteger(value) ? wholeEuros : withCents).format(value);
 }
 
 function formats(kind: Path): Format[] {

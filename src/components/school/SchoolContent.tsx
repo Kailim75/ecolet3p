@@ -5,6 +5,7 @@ import { avisGoogle, noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/
 import { CourseAccess } from "../formations/CourseShared";
 import { withCampaign } from "../formations/courseLinks";
 import Footer from "../layout/Footer";
+import ClassFilm from "./ClassFilm";
 
 const longDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
 const reviewDate = longDate.format(new Date(avisGoogle.releveLe));
@@ -17,11 +18,14 @@ function Gallery() {
     </a>;
   return <section className="school-gallery vr-wrap" id="photos" tabIndex={-1}>
     <p className="vr-eyebrow">En images</p>
-    <h2>Dans les salles et devant l’école</h2>
-    <div className="school-grid">{schoolPhotos.slice(0, 3).map(thumbnail)}</div>
+    <h2>Une journée à l’École T3P</h2>
+    <div className="school-media">
+      <ClassFilm name="immersion-ecole" />
+      <div className="school-grid">{schoolPhotos.slice(0, 4).map(thumbnail)}</div>
+    </div>
     <details>
-      <summary>Les six autres photos <ChevronDown size={18} aria-hidden /></summary>
-      <div className="school-grid">{schoolPhotos.slice(3).map(thumbnail)}</div>
+      <summary>Les cinq autres photos <ChevronDown size={18} aria-hidden /></summary>
+      <div className="school-grid">{schoolPhotos.slice(4).map(thumbnail)}</div>
     </details>
     <dialog aria-label="Photos de l’école">
       <button type="button" aria-label="Fermer la galerie" data-close=""><X aria-hidden /></button>
@@ -74,7 +78,7 @@ export default function SchoolContent({ search = "", contact, callBack, visit }:
             <p className="vr-eyebrow">Taxi · VTC · Moto-taxi</p>
             <h1 id="titre-ecole">L’École T3P <span>à Montrouge</span></h1>
             <p className="vr-proof">Vous préparez votre première carte, une passerelle ou un renouvellement ? Venez voir les salles et parler de votre projet avec l’équipe.</p>
-            <a className="ic-online" href="#photos">Voir les photos de l’école <ArrowRight size={16} aria-hidden /></a>
+            <a className="ic-online" href="#photos">Voir la vidéo et les photos <ArrowRight size={16} aria-hidden /></a>
           </div>
           <figure>
             <picture>
@@ -110,7 +114,7 @@ export default function SchoolContent({ search = "", contact, callBack, visit }:
           <a href="#agrements"><span>Vérifier les agréments</span> <ArrowRight size={16} aria-hidden /></a>
         </div>
         <nav className="vr-nav" aria-label="Découvrir l’école">
-          <a href="#equipe">Équipe</a><a href="#photos">Photos</a><a href="#agrements">Agréments</a><a href="#acces">Accès</a>
+          <a href="#equipe">Équipe</a><a href="#photos">En images</a><a href="#agrements">Agréments</a><a href="#acces">Accès</a>
         </nav>
         <section id="equipe" className="vr-columns" tabIndex={-1}>
           <div>

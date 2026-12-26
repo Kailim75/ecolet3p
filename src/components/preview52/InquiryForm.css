@@ -1,5 +1,7 @@
 .v52-dialog:has(.v52-inquiry) {
   width: min(560px, 94vw);
+  /* Le bloc fixe peut se réduire avant que WebKit ne mette à jour dvh. */
+  max-height: min(92%, 92dvh);
 }
 .v52-dialog:has(.v52-inquiry) .v52-scroll {
   padding: clamp(14px, 4vw, 22px);
@@ -244,7 +246,7 @@
 }
 @media (max-width: 430px) {
   .v52-dialog:has(.v52-prepare) {
-    max-height: 96dvh;
+    max-height: min(96%, 96dvh);
   }
   .v52-inquiry .v52-contact:has(.v52-prepare) .v52-contact-grid {
     row-gap: 7px;

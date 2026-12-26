@@ -86,6 +86,35 @@ function change(label: RegExp, value: string) {
 
 const address = { "Adresse postale": "12 rue des Essais", "Code postal": "01230", Ville: "Ville fictive" };
 const cardLabel = "Numéro de carte professionnelle";
+
+it("garde la carte professionnelle visible quand le clavier réduit la fenêtre", async () => {
+  const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
+  vi.stubGlobal("visualViewport", viewport);
+  const row = { ...selection.row, formations: { title: "Taxi", category: "continue-taxi", price: 250 } };
+  const request: Inquiry = {
+    type: "place",
+    selection: { ...selection, row, project: { kind: "renew", job: "taxi" } },
+  };
+  const { container, unmount } = render(
+    <div className="v52-dialog"><div className="v52-scroll">
+      <InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />
+    </div></div>,
+  );
+  const panel = container.querySelector<HTMLElement>(".v52-scroll")!;
+  const card = screen.getByRole("textbox", { name: cardLabel });
+  const rect = panel.getBoundingClientRect();
+  vi.spyOn(panel, "getBoundingClientRect").mockImplementation(() => ({ ...rect, top: 60, bottom: viewport.height - 10 }));
+  vi.spyOn(card, "getBoundingClientRect").mockImplementation(() => ({ ...rect, top: 680 - panel.scrollTop, bottom: 724 - panel.scrollTop }));
+  card.focus();
+  viewport.height = 420;
+  viewport.dispatchEvent(new Event("resize"));
+  await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+  expect(document.activeElement).toBe(card);
+  expect(card.getBoundingClientRect().top).toBeGreaterThanOrEqual(panel.getBoundingClientRect().top);
+  expect(card.getBoundingClientRect().bottom).toBeLessThanOrEqual(panel.getBoundingClientRect().bottom);
+  expect(insert).not.toHaveBeenCalled();
+  unmount();
+});
 const cardNumber = "075AB000123";
 
 function fillRegistration(withCard = false) {

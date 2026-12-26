@@ -1,7 +1,7 @@
 import "./siteBootstrap";
 import "./course/renewalStart.css";
 import { lazy, Suspense } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import AnalyticsProvider from "./components/analytics/AnalyticsProvider";
@@ -29,6 +29,16 @@ if (location.pathname !== "/") {
   document.querySelectorAll('link[rel="canonical"]').forEach(tag => tag.remove());
   document.title = "École T3P";
 }
-createRoot(root).render(<HelmetProvider><BrowserRouter><AnalyticsProvider>
+const home = <HelmetProvider><BrowserRouter><AnalyticsProvider>
   <DirectHome />
-</AnalyticsProvider></BrowserRouter></HelmetProvider>);
+</AnalyticsProvider></BrowserRouter></HelmetProvider>;
+
+// Le HTML de l'accueil standard est déjà complet. Le conserver évite de
+// reconstruire la page et de recalculer tous les styles au démarrage.
+// Les liens de campagne, projets et ancres ont leur propre rendu initial.
+if (location.pathname === "/" && !location.search && !location.hash
+  && root.querySelector(".school-home #planning")) {
+  hydrateRoot(root, home);
+} else {
+  createRoot(root).render(home);
+}

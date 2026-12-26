@@ -1,6 +1,6 @@
 # Adresse et carte professionnelle dans T3P Campus
 
-**Correctif de recette CRM v1, non déployé.** Les deux scripts SQL de ce dossier concernent uniquement une copie isolée de T3P Campus. Ils ne font partie d’aucune migration du site. La mise en ligne du site seule conserverait les renseignements dans le message et dans les notes du CRM.
+**Recette v2, sans déploiement.** Le format du message reste en version 1. La migration d’ingestion v2 et son test sont propres à T3P Campus. Les deux scripts SQL de ce dossier sont des archives de la première recette. Ne pas les appliquer. Ils ajoutaient une écriture et ne contrôlaient pas assez l’identité lorsque plusieurs personnes utilisaient le même téléphone.
 
 ## Données envoyées
 
@@ -22,30 +22,17 @@ Ville : Ville fictive
 Numéro de carte professionnelle : 075AB000123
 ```
 
-Le correctif CRM reconnaît uniquement ce format et les demandes de place admissibles. Il complète les colonnes vides de la nouvelle fiche dans le centre indiqué par l’événement. Les zéros initiaux sont conservés. Une nouvelle demande rattachée à une personne existante reste dans son historique. Elle ne modifie pas son adresse ni son numéro de carte. Il en va de même en cas de doublon, d’ambiguïté ou de bloc incomplet. Les anciennes demandes ne sont pas retraitées. Un changement de format nécessite une nouvelle version du bloc.
+Le CRM reconnaît le bloc complet en fin de message pour les demandes de place admissibles. Les coordonnées sont classées lors de la création de la fiche, sans seconde écriture. Les zéros initiaux sont conservés. Le bloc reste dans l’événement d’origine et n’est pas recopié dans les notes ou l’historique.
 
-## Vérification en recette uniquement
+Pour une préinscription, le rattachement à une fiche existante exige la concordance du nom, du prénom, du courriel et du téléphone dans le centre concerné. Une divergence ou une ambiguïté place la demande en vérification. Une nouvelle demande de la même personne conserve la fiche existante. Si un rappel a précédé l’inscription, un opérateur doit consulter l’événement pour compléter la fiche. Un bloc incomplet ne remplit aucun des champs du dossier. Les anciennes demandes ne sont pas retraitées.
 
-Référence vérifiée le 25 décembre 2026 dans le code CRM à la révision `77ecdbc6586c`, avec le validateur de `receive-website-lead`, la table des événements de la migration `0002` et la fonction d’ingestion de la migration `0005`.
+## Contrôle sur une copie de recette
 
-1. Utiliser une base CRM locale isolée, sans centre réel, envoi sortant, tâche planifiée ni données personnelles. Confirmer la version du récepteur, de la fonction d’ingestion et des colonnes du prospect. Examiner les autres déclencheurs de mise à jour des prospects. Le script contrôle les colonnes et les longueurs minimales avant installation.
-2. Exécuter `dossier-v1.sql` sur cette copie avec un compte habilité. Le déclencheur s’exécute dans la transaction d’ingestion, avec les droits de son appelant. Il n’ouvre aucun droit d’écriture supplémentaire au site.
-3. Dans la même connexion locale que le test, exécuter `SELECT set_config('ecolet3p.centre_fictif', '<UUID du centre fictif>', false);` en remplaçant le paramètre. Lancer `verification.sql`. Le test appelle directement la fonction SQL sur les données fictives locales et annule les écritures. Il lève une erreur si le centre manque, si la session ou la fiche diffère, si un rejeu duplique le prospect ou si une nouvelle demande écrase la fiche. En cas d’erreur, annuler la transaction avec `ROLLBACK`.
-4. Avant toute activation, contrôler séparément sur une chaîne de recette isolée une demande fictive de bout en bout, le statut de la file, la fiche Campus, le créneau et le traitement des doublons. Les demandes marquées « NE PAS TRAITER » peuvent être écartées sans créer de fiche. Ne jamais retirer cette mention pour tester sur des services réels.
+1. Partir d’une base CRM isolée, sans client réel, tâche planifiée ni connecteur sortant. Comparer le schéma au récepteur de référence `77ecdbc6586c` et à la fonction d’ingestion de la migration `0005`. Garder une copie de référence. Utiliser uniquement la migration v2 du CRM, qui retire le déclencheur du prototype s’il existe.
+2. Exécuter le test CRM v2 sur un centre fictif. Vérifier les huit parcours, les rapprochements d’identité et les droits des rôles. Contrôler séparément un apprenant existant, un bloc incomplet et deux centres partageant un téléphone ou une adresse électronique.
+3. Vérifier la file depuis le site, notamment après changement du planning, perte de la réponse et rejeu. Les demandes marquées « NE PAS TRAITER » peuvent être écartées sans créer de fiche. Ne jamais retirer cette mention pour tester sur des services réels.
+4. Si nécessaire, revenir à la copie de référence. Supprimer le seul déclencheur v1 ne restaure pas l’ancienne fonction.
 
-## Résultat et limites
+## Portée de la vérification
 
-L’essai local avec PostgreSQL en mémoire a reproduit la réception d’un message sans classement de l’adresse avant correctif. Après correctif, les huit parcours de `verification.sql` ont conservé la formation, le créneau et les champs attendus. Un contrôle complémentaire a relié le code d’expédition du site, le validateur CRM et l’ingestion SQL avec un transport simulé. Le rejeu, la fiche existante, les demandes ambiguës, les marqueurs d’essai, les blocs incomplets et la suppression du déclencheur ont été vérifiés.
-
-Les tables annexes étaient réduites aux colonnes nécessaires. La configuration distante, les habilitations de production, le transport réseau, les autres automatisations et l’affichage dans une instance CRM déployée restent à confirmer en recette.
-
-## Retrait du correctif sur la copie
-
-```sql
-BEGIN;
-DROP TRIGGER IF EXISTS ecolet3p_dossier_v1 ON public.website_lead_events;
-DROP FUNCTION IF EXISTS public.ecolet3p_dossier_v1();
-COMMIT;
-```
-
-Le retrait coupe le classement des prochaines demandes. Il conserve les valeurs déjà inscrites.
+Le banc local utilise les formulaires compilés du site, le code d’expédition, le validateur CRM et l’ingestion PostgreSQL avec des transports simulés. Les tables annexes sont réduites aux colonnes nécessaires. La configuration distante, les automatisations annexes et l’affichage dans une instance déployée restent à confirmer avant activation.
