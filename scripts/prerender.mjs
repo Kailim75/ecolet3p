@@ -89,7 +89,8 @@ async function transformHtml(template, route, ogImageUrl) {
     html = html.replace(/<link rel="preload" href="\/fonts\/(?:plus-jakarta-sans-800|inter-400)\.woff2"[^>]*>/g, '');
     const hero = contact ? "ecole-accueil-reception" : school ? "ecole-formation-whiteboard" : rental ? "location-" + (route.path.split("/")[3] ?? "examen") : "hero-formation-session";
     html = html.replace(/<link rel="preload" as="image" [^>]+hero-formation-session\.jpg[^>]+>/,
-      (!course && !isHome) || catalogue || online ? '' : `<link rel="preload" as="image" media="(max-width: 880px)" href="/images/${hero}-${contact || school || rental ? 640 : 768}.webp" fetchpriority="high">
+      isHome ? `<link rel="preload" as="image" imagesrcset="/images/${hero}-768.webp 768w, /images/${hero}-1200.webp 1200w" imagesizes="(max-width: 880px) 100vw, 46vw" fetchpriority="high">`
+      : !course || catalogue || online ? '' : `<link rel="preload" as="image" media="(max-width: 880px)" href="/images/${hero}-${contact || school || rental ? 640 : 768}.webp" fetchpriority="high">
        <link rel="preload" as="image" media="(min-width: 881px)" href="/images/${hero}-${contact || school || rental ? 1024 : 1200}.webp" fetchpriority="high">`);
     // Entrée Vite indépendante : la page publique ne charge ni l’accueil,
     // ni les effets des autres formations, ni l’espace d’administration.

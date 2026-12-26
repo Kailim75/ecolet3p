@@ -2,7 +2,7 @@ import { MessageCircle, Phone } from "lucide-react";
 import { message } from "./contactMessage";
 import { analytics } from "@/lib/analytics";
 import type { Project, Selection } from "./types";
-import { siteLeadMode as leadMode } from "@/lib/sitePreview";
+import { useContactDisplay } from "./useContactDisplay";
 
 type Props = {
   channel: "call" | "whatsapp";
@@ -19,7 +19,7 @@ export default function ContactLink({ channel, onPreview, project, selected, hea
     {call ? <Phone size={20} aria-hidden /> : <MessageCircle size={20} aria-hidden />}
     {header ? <span>01 88 75 05 55</span> : label}
   </>;
-  if (leadMode() !== "live") {
+  if (useContactDisplay() !== "live") {
     return <button aria-label={label} onClick={onPreview}>{content}</button>;
   }
   // Aucun champ libre du formulaire et aucun identifiant dans le message.

@@ -10,4 +10,14 @@ const createClock = () => new Intl.DateTimeFormat("sv-SE", {
   hourCycle: "h23",
 });
 let clock: Intl.DateTimeFormat;
-export const parisTime = (date: Date) => (clock ??= createClock()).format(date);
+let last: { time: number; formatted: string } | undefined;
+
+// Toutes les sessions d'un même rendu sont vérifiées au même instant.
+// Seul le formatage de cet instant est partagé, jamais une disponibilité.
+export function parisTime(date: Date) {
+  const time = date.getTime();
+  if (last?.time !== time) {
+    last = { time, formatted: (clock ??= createClock()).format(time) };
+  }
+  return last.formatted;
+}
