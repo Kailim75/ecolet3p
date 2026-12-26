@@ -103,23 +103,21 @@ html:has(.school-home) { scroll-behavior: auto }
   .school-home .v52-footer button.v52-primary { display: none }
 }
 
-/* Sur mobile, le navigateur peut attendre l'approche des blocs sous le
-   calendrier avant de les dessiner. Les hauteurs ne sont que des réserves
-   hors écran. Les liens directs et l'impression utilisent le flux complet. */
+/* Les formules sont proches de l'écran avant l'arrivée des dates. Seuls
+   les blocs suivants peuvent être dessinés plus tard, sans double mise en
+   page à l'ouverture. Garder le flux complet pour les ancres et l'impression. */
 @media screen and (max-width: 700px) {
-  html:not(:has(:target)) :is(.school-home #formules, .school-home #engagements,
+  html:not(:has(:target)) :is(.school-home #engagements,
     .school-home #avis, .school-home #faq, .v52-official-footer .home-footer) {
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--home-reserve);
   }
-  .school-home #formules { --home-reserve: 836px }
   .school-home #engagements { --home-reserve: 280px }
   .school-home #avis { --home-reserve: 454px }
   .school-home #faq { --home-reserve: 338px }
   .v52-official-footer .home-footer { --home-reserve: 696px }
 }
 @media screen and (max-width: 370px) {
-  .school-home #formules { --home-reserve: 1000px }
   .school-home #engagements { --home-reserve: 315px }
   .school-home #faq { --home-reserve: 370px }
 }

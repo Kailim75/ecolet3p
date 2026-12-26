@@ -286,17 +286,22 @@ function MonthCard({
   const course = courseName(project);
   const exam = examIn(month, project, rows);
   const closed = exam && parisTime(now) >= exam.cutoff + " 12:00";
-  const places = rows.filter((row) => canRequest(row, true, now));
-  const openRows = places.filter((row) => canRequest(row, false, now));
-  const open = openRows.length > 0;
+  const places = new Set<PublicSession>();
+  const openRows = new Set<PublicSession>();
+  for (const row of rows) {
+    if (!canRequest(row, true, now)) continue;
+    places.add(row);
+    if (canRequest(row, false, now)) openRows.add(row);
+  }
+  const open = openRows.size > 0;
   const hasUnknown = rows.some(unknown);
   const alertName = ["Recevoir les dates", title, course, project.format && formats[project.format]]
     .filter(Boolean)
     .join(" · ");
   const lesson = (row: PublicSession) => {
     const p = overview ? sessionProject(row)! : selection(row, project);
-    const available = places.includes(row);
-    const registered = available && !openRows.includes(row);
+    const available = places.has(row);
+    const registered = available && !openRows.has(row);
     const rhythm = p.format ? formats[p.format] : p.sector ? "Mobilité " + p.sector : "Stage";
     const dates = period(row);
     const price = publicPrice(row);
@@ -362,11 +367,11 @@ function MonthCard({
       <details className="calendar-closed">
         <summary>
           <strong>{title}</strong>
-          <span>{places.length ? "Déjà inscrit à l’écrit" : "Dossiers clos"}</span>
+          <span>{places.size ? "Déjà inscrit à l’écrit" : "Dossiers clos"}</span>
           <ChevronDown size={17} aria-hidden />
         </summary>
         <p>
-          {places.length
+          {places.size
             ? "Seuls les candidats dont le dossier et le paiement sont déjà validés par la CMA peuvent choisir un cours."
             : "Les inscriptions à l’écrit sont closes et aucun créneau n’est disponible."}
         </p>
@@ -413,7 +418,7 @@ function MonthCard({
       )}
       <div className="calendar-slots">
         {rows.map(lesson)}
-        {!overview && !places.length && !hasUnknown && (
+        {!overview && !places.size && !hasUnknown && (
           <button aria-label={alertName} onClick={() => onAlert(project, month)}>
             <Bell size={16} aria-hidden /> Recevoir les dates
           </button>
