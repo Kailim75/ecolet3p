@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { withCampaign } from "@/components/formations/courseLinks";
 import prices from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { jobs, type Format, type Job, type Project } from "./types";
@@ -19,12 +20,12 @@ function rates(kind: Path) {
     : { room: prices.initiale, online: campus.prixFormationEnLigne };
 }
 
+const currency = { style: "currency", currency: "EUR" } as const;
+const wholeEuros = new Intl.NumberFormat("fr-FR", { ...currency, minimumFractionDigits: 0 });
+const withCents = new Intl.NumberFormat("fr-FR", { ...currency, minimumFractionDigits: 2 });
+
 function euro(value: number) {
-  return value.toLocaleString("fr-FR", {
-    style: "currency",
-    currency: "EUR",
-    minimumFractionDigits: Number.isInteger(value) ? 0 : 2,
-  });
+  return (Number.isInteger(value) ? wholeEuros : withCents).format(value);
 }
 
 function formats(kind: Path): Format[] {
@@ -51,14 +52,14 @@ function paymentEstimate(job: Job, kind: Path, format: Format, cost: number | nu
   }
 }
 
-function practiceTerms(job: Job, online: boolean) {
+const roomPractice = "Conduite et véhicule d’examen inclus";
+
+function onlinePractice(job: Job) {
   const vehicle = job === "vmdtr" ? "moto" : "véhicule";
-  return online
-    ? `Conduite et ${vehicle} d’examen en supplément, sur devis`
-    : `2 h de conduite et ${vehicle} d’examen ${job === "vmdtr" ? "incluses" : "inclus"}`;
+  return `Conduite et ${vehicle} d’examen en supplément, sur devis`;
 }
 
-function rhythm(kind: Path, job: Job, format: Format) {
+function rhythm(kind: Path, format: Format) {
   if (format === "online")
     return {
       title: "En ligne",
@@ -71,8 +72,8 @@ function rhythm(kind: Path, job: Job, format: Format) {
     return {
       title: "En salle",
       subtitle: "À Montrouge",
-      time: (job === "taxi" ? prices.dureePasserelleTaxiHeures : prices.dureePasserelleHeures) + " h",
-      detail: "Épreuves spécifiques",
+      time: "Entraînement à la conduite",
+      detail: "Deux écrits spécifiques",
       action: "Voir les dates en salle",
     };
   return format === "night"
@@ -118,7 +119,7 @@ function OfferCard({
 }: Omit<OffersProps, "onBrowse" | "onGuarantee"> & { format: Format }) {
   const project = { job, kind, format, sector };
   const online = format === "online";
-  const { title, subtitle, time, detail, action } = rhythm(kind, job, format);
+  const { title, subtitle, time, detail, action } = rhythm(kind, format);
   const { session, cost, label: price } = quoteFor(job, kind, format, rows, selectedId);
   const installment = paymentEstimate(job, kind, format, cost);
   const compare = online ? "Estimer mon budget" : "Comparer les prix";
@@ -141,20 +142,26 @@ function OfferCard({
       <p className="v533-payment">
         {installment ? (
           <><strong>4 × {installment} avec Alma</strong>, sous réserve d’acceptation</>
-        ) : online ? <strong>{practiceTerms(job, true)}</strong> : "Modalités de paiement à vérifier avec l’école"}
+        ) : online ? <strong>{onlinePractice(job)}{kind === "bridge" && " pour le premier passage"}</strong> : "Modalités de paiement à vérifier avec l’école"}
       </p>
       <details className="v52-offer-details">
-        <summary aria-label={`${theory} · Détail des prestations et conditions · ${label} · ${title}`}>
-          <span>{theory}</span>
+        <summary aria-label={`${theory} Détail des prestations et conditions · ${label} · ${title}`}>
+          <span>{theory}</span>{" "}
           <strong>Détail <ChevronDown size={16} aria-hidden="true" /></strong>
         </summary>
         <ul>
           <li>Frais du premier examen inclus</li>
           {!online && <li>Aide au dossier CMA</li>}
-          {!online && <li>{practiceTerms(job, false)}</li>}
+          {!online && <li>{roomPractice}</li>}
           <li>{online ? "Suivi pédagogique" : "Accès à T3P Campus"}</li>
           <li>Fiches et examens blancs</li>
-          <li>2ᵉ passage · Retour en cours ou véhicule, hors nouveaux frais CMA</li>
+          {kind === "bridge" ? (
+            <>
+              <li>Retour en cours sans frais de formation après un échec à l’écrit</li>
+              <li>Véhicule fourni au deuxième passage après un échec à la conduite</li>
+              <li>Les nouveaux frais CMA restent à votre charge.</li>
+            </>
+          ) : <li>2ᵉ passage · Retour en cours ou véhicule, hors nouveaux frais CMA</li>}
         </ul>
       </details>
       <div className="v52-offer-actions">
@@ -208,7 +215,7 @@ export function Offers(props: OffersProps) {
         </div>
       </div>
       <p className="v52-offer-common">
-        Le prix comprend le premier examen. En salle, il couvre aussi <strong>2 h de conduite et {job === "vmdtr" ? "la moto" : "le véhicule"} d’examen</strong>.
+        Le prix comprend le premier examen. <strong>{roomPractice}</strong> en salle.
       </p>
       <div className="v52-offer-grid">
         {formats(kind).map((format) => (
@@ -222,6 +229,11 @@ export function Offers(props: OffersProps) {
         </p>
       )}
       <div className="v52-offer-note">
+        {kind === "bridge" && (
+          <a className="v52-offer-link" href={withCampaign(`/passerelles/${job}#programme`, window.location.search)}>
+            Programme de la passerelle {jobs[job]}
+          </a>
+        )}
         <span>2ᵉ passage · <a className="v52-offer-link" href="#engagements">Voir les conditions</a></span>
         <a className="v52-offer-link" href="#avis">Avis des élèves</a>
       </div>
@@ -367,14 +379,14 @@ export function Budget({ project, onPick, onQuote, rows = [], selectedId }: Budg
           <strong>
             En salle <span>{reference.label}</span>
           </strong>
-          {session && <small className="v533-reference">{rhythm(kind, job, reference.format).title} · {formatSessionPeriod(session.start_date, session.end_date)}</small>}
-          {practiceTerms(job, false)}.
+          {session && <small className="v533-reference">{rhythm(kind, reference.format).title} · {formatSessionPeriod(session.start_date, session.end_date)}</small>}
+          {roomPractice}.
         </p>
         <p>
           <strong>
             En ligne <span>{euro(online)}</span>
           </strong>
-          {practiceTerms(job, true)} pour le premier passage. La location pour candidat libre est une offre distincte.
+          {onlinePractice(job)} pour le premier passage. La location pour candidat libre est une offre distincte.
         </p>
       </div>
       {job === "taxi" && <p>En ligne pour Paris. Pour le 92, l’école doit vérifier votre secteur.</p>}
@@ -395,7 +407,7 @@ export function Budget({ project, onPick, onQuote, rows = [], selectedId }: Budg
       <div className="v52-budget-choices">
         {options.map(({ format: f, label }) => (
           <button type="button" key={f} onClick={() => onPick({ ...project, format: f })}>
-            {f === format ? "Garder" : "Choisir"} · {rhythm(kind, job, f).title} ·{" "}
+            {f === format ? "Garder" : "Choisir"} · {rhythm(kind, f).title} ·{" "}
             {label}
           </button>
         ))}

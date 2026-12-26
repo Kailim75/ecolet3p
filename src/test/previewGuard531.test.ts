@@ -37,6 +37,27 @@ it.each([
   expect(send).not.toHaveBeenCalled();
 });
 
+it.each([
+  ["https://ecolet3p.fr/", false],
+  ["https://www.ecolet3p.fr/", false],
+  ["http://ecolet3p.fr/", true],
+  ["https://recette.ecolet3p.fr/?mode=live", true],
+])("réserve les dossiers réels aux deux origines publiques (%s)", (url, previewExpected) => {
+  preview();
+  vi.stubGlobal("location", new URL(url));
+  expect(isSitePreview()).toBe(previewExpected);
+  vi.stubEnv("VITE_SUPABASE_URL", "https://sqnraqojjyfupblfggub.supabase.co");
+  expect(isSitePreview()).toBe(true);
+});
+
+it("ne préconnecte pas les aperçus à un projet Supabase fixé dans le HTML", () => {
+  const html = new DOMParser().parseFromString(readFileSync("index.html", "utf8"), "text/html");
+  const hints = html.querySelectorAll<HTMLLinkElement>('link[rel~="preconnect"], link[rel~="dns-prefetch"]');
+  for (const link of hints) {
+    expect(new URL(link.href, "https://preview.example").hostname).not.toMatch(/\.supabase\.co$/i);
+  }
+});
+
 it("conserve l’accès au planning public et aux ressources de la vitrine", async () => {
   preview();
   const send = vi.fn().mockResolvedValue(new Response("[]"));

@@ -9,6 +9,7 @@ export function siteLeadMode(): "simulate" | "test" | "live" {
     (import.meta.env.VITE_SUPABASE_PROJECT_ID === "sqnraqojjyfupblfggub" &&
       backend === "https://c--ef4e2971-e3f4-4cd2-aaa5-a2ab95df5585-prod.lovable.cloud")
   ) return "test";
+  // Conserver la barrière sur les deux origines publiques même si le mode live est fourni.
   if (
     (!mode || mode === "live") && import.meta.env.PROD && typeof window !== "undefined" &&
     ["https://www.ecolet3p.fr", "https://ecolet3p.fr"].includes(window.location.origin)

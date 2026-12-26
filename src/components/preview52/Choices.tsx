@@ -1,3 +1,4 @@
+import { withCampaign } from "@/components/formations/courseLinks";
 import { useState } from "react";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
@@ -71,7 +72,7 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
       {mobility ? (
         <>
           <p>
-            Vous avez déjà la carte Taxi. Choisissez le département à ajouter · {rates.mobiliteGeographique}{" "}
+            Vous avez déjà la carte Taxi. Choisissez votre zone d’exercice · {rates.mobiliteGeographique}{" "}
             €.
           </p>
           <div className="v52-options">
@@ -81,9 +82,7 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
                 aria-pressed={current?.kind === "mobility" && sector === current.sector}
                 onClick={() => pick({ job: "taxi", kind: "mobility", sector })}
               >
-                {sector === "75"
-                  ? "Paris · 75 · " + rates.dureeMobilite75Heures + " h"
-                  : "Hauts-de-Seine · 92 · " + rates.dureeMobilite92Heures + " h"}
+                {sector === "75" ? "Paris · 75 · Taxis parisiens" : "Hauts-de-Seine · 92 · Taxis communaux"}
               </button>
             ))}
           </div>
@@ -145,7 +144,10 @@ export default function Choices({ topic, preferred, current, compare, pick, requ
           {topic === "rental" && (
             <p>
               La location seule est réservée au candidat libre. Élève en formation avec examen ? Vérifiez
-              votre prise en charge avec l’école.
+              votre prise en charge avec l’école.{" "}
+              {job && <a className="v52-link" href={withCampaign("/services/location-vehicule-examen/" + job, window.location.search)}>
+                Voir la location {jobs[job]} · {rates.locationExamen[job]} €
+              </a>}
             </p>
           )}
           {(topic === "quote" || topic === "comparison") && (

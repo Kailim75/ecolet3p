@@ -1,0 +1,125 @@
+html:has(.catalogue) {scroll-behavior:auto}
+.vtc-renew.catalogue main [id] {scroll-margin-top:20px}
+.vtc-renew.catalogue :is(.vr-columns,.vr-end) {content-visibility:visible;contain-intrinsic-block-size:none}
+.catalogue .vr-hero .vr-wrap {align-items:center;padding:clamp(38px,4.2vw,68px) 0 calc(65px + clamp(38px,4.2vw,68px))}
+.catalogue.vtc-renew .vr-hero h1 {font-size:clamp(2rem,3.8vw,3.45rem);text-wrap:balance}
+.catalogue .vr-intro {padding:0 7% 0 0}
+.catalogue .vr-proof {max-width:45ch}
+.cat-links,.cat-help {display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center}
+.cat-links {margin-top:16px;color:#f6dfa9}
+.cat-links a,.cat-help a {display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.cat-guide {background:#fffdf6;border:1px solid #e8e0ca;padding:6px 28px;border-radius:16px;color:var(--ink);box-shadow:0 12px 24px #08271d29}
+.cat-guide .vr-label {padding:15px 0}
+.catalogue.vtc-renew main .cat-guide a {display:grid;grid-template-columns:1fr auto 20px;align-items:center;gap:16px;font-size:clamp(.97rem,1.27vw,1.12rem);text-decoration:none;padding-block:16px;border-top:1px solid #dadfd3;line-height:1.28;min-height:52px}
+.cat-guide a:hover span,.cat-program:hover {text-decoration:underline;text-underline-offset:4px}
+.cat-guide a strong {white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.95em;color:#3a5a4b}
+.cat-guide a svg {color:#80611f}
+.catalogue.vtc-renew main .vr-go {text-decoration:none}
+.catalogue .cat-search {position:relative;margin-top:-67px;grid-template-columns:.94fr 1.38fr minmax(195px,.86fr)}
+.cat-picker {min-width:0;display:grid;gap:6px}
+.cat-picker label {font-size:.94rem;font-weight:700}
+.cat-picker select {width:100%;min-width:0;border:1px solid #6f8679;border-radius:8px;padding:0 10px;background:white;color:var(--ink);min-height:50px;font-size:1rem;text-overflow:ellipsis}
+.catalogue .cat-heading {display:grid;grid-template-columns:39% 1fr;gap:6%;align-items:center}
+.catalogue .cat-heading p {color:#365346;max-width:61ch}
+.catalogue .cat-heading .vr-eyebrow {margin-bottom:10px}
+.catalogue #tarifs {padding-top:clamp(12px,1.9vw,29px)}
+.catalogue .vr-nav {gap:6px clamp(16px,2.4vw,36px);margin-top:24px;justify-content:space-between}
+.catalogue .vr-nav a {font-size:.96rem}
+.cat-group {display:grid;grid-template-columns:34% 1fr;gap:7%;padding-block:clamp(30px,3.9vw,60px)}
+.cat-group+.cat-group {border-top:1px solid var(--line)}
+.catalogue main .cat-group h3 {font-size:clamp(1.48rem,2.05vw,1.88rem);margin:0;text-wrap:balance}
+.cat-group p:not(.vr-eyebrow) {margin-top:12px;color:#344d42}
+.cat-group .vr-eyebrow {margin-bottom:12px}
+.cat-group li {border-bottom:1px solid var(--line);position:relative}
+.cat-group li:first-child,.cat-group div>.cat-line:first-child {border-top:1px solid var(--line)}
+.cat-group div>.cat-line {border-bottom:1px solid var(--line)}
+.cat-line {display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:68px;padding-block:10px}
+.cat-group li .cat-line {padding-right:124px}
+.catalogue main .cat-line a {display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:1.05rem;padding-block:10px;line-height:1.32}
+.catalogue main .cat-line a:hover {text-decoration:underline}
+.cat-program svg {color:#526a56;flex:none}
+.cat-price {text-align:right;font-size:.94rem;flex-shrink:0}
+.cat-price span {display:block;font-size:.84rem;color:#486054}
+.cat-line strong {font-variant-numeric:tabular-nums;font-size:1.1rem;white-space:nowrap}
+.cat-group summary {position:absolute;top:13px;right:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;width:103px;border-radius:8px;background:#eff4ed;font-size:.92rem;font-weight:700;cursor:pointer;list-style:none}
+.cat-group summary::-webkit-details-marker {display:none}
+.cat-group summary:hover,.cat-group details[open] summary {background:#dce7dc}
+.cat-group details[open] svg {transform:rotate(180deg)}
+.cat-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;padding:6px 0 19px}
+.cat-actions :is(a,button) {display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:.92rem}
+.cat-actions small {width:100%;color:#486054;font-size:.86rem}
+.cat-actions .cat-payment {text-decoration:underline;text-underline-offset:4px}
+.catalogue main .cat-actions button.vr-go {font-size:.94rem;min-height:46px;padding:10px 14px}
+.catalogue #sessions {display:block;margin:0;padding:clamp(34px,4vw,65px) 0}
+.catalogue #sessions .cat-heading {margin-bottom:20px;grid-template-columns:1fr minmax(280px,38%)}
+.catalogue #sessions>p {max-width:77ch;color:#37594a}
+/* Réserver la place des premières dates pour stabiliser le lien direct #sessions. */
+.catalogue #sessions .cat-results {min-height:clamp(250px,calc(100svh - 282px),620px)}
+.catalogue #sessions .cat-results:has([data-dates]>button:only-child) {min-height:145px}
+.catalogue #etat-dates {padding-block:18px;font-weight:700}
+.cat-results article {display:grid;grid-template-columns:1fr 1fr minmax(190px,.75fr);gap:22px;border-top:1px solid var(--line);padding-block:22px}
+.cat-results article:first-child {border-top:2px solid var(--ink)}
+.catalogue .cat-results article h3 {margin-top:8px}
+.cat-results article div:first-child p {font-size:.86rem;font-weight:700;color:#416050}
+.cat-results article div:nth-child(2) p {white-space:pre-line}
+.cat-results article div:last-child {text-align:right}
+.cat-results article div:last-child p {color:#355840;font-weight:600;font-size:.94rem}
+.cat-results article div:last-child strong {font-size:1.16rem}
+.cat-results article .vr-go {margin-top:10px}
+.cat-results [data-more] {min-height:48px;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.cat-help {border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+@media (max-width:1040px) {
+  .cat-group {grid-template-columns:32% 1fr;gap:4%}
+  .cat-guide {padding-inline:19px}
+  .cat-guide a {gap:10px}
+}
+@media (max-width:880px) {
+  .catalogue .vr-hero .vr-wrap {width:min(90%,620px);padding:19px 0 40px}
+  .catalogue .vr-intro {padding:0;width:100%}
+  .catalogue.vtc-renew .vr-intro h1 {font-size:clamp(1.7rem,7.9vw,2.6rem)}
+  .cat-links {margin:3px 0 8px;gap:0 18px}
+  .cat-links a {font-size:.93rem}
+  .cat-guide {width:100%;padding:3px 17px;border-radius:13px}
+  .cat-guide .vr-label {padding:9px 0;letter-spacing:.065em}
+  .catalogue.vtc-renew main .cat-guide a {min-height:47px;gap:9px;font-size:.96rem;padding-block:10px}
+  .catalogue .cat-search {margin-top:-24px;min-height:auto;grid-template-columns:minmax(0,1fr);gap:8px;padding:14px 18px}
+  .cat-search .vr-label {display:none}
+  .cat-picker label {font-size:.9rem}
+  .catalogue .cat-heading,.cat-group,.catalogue #sessions .cat-heading {grid-template-columns:1fr;gap:14px}
+  .catalogue .vr-nav {display:grid;grid-template-columns:1fr 1fr;gap:0 12px;margin-top:18px;padding-block:5px}
+  .catalogue main .vr-nav a {min-height:44px;font-size:.94rem}
+  .catalogue main .cat-group {padding-block:30px;gap:19px}
+  .cat-results article {grid-template-columns:1fr;gap:12px}
+  .cat-results article div:last-child {text-align:left}
+  .cat-results article div:last-child p {display:inline;margin-left:12px}
+  .cat-results article .vr-go {width:100%}
+  .cat-help {gap:0 16px}
+}
+@media (max-width:550px) {
+  .cat-group li .cat-line {padding:10px 0 0;min-height:0;align-items:flex-start}
+  .catalogue main .cat-line a {font-size:.99rem;padding-block:5px;min-height:42px}
+  .cat-group li details {margin:4px 0 10px}
+  .cat-group summary {position:static;height:44px;width:fit-content;padding-inline:12px;min-width:96px;font-size:.87rem}
+  .cat-line {gap:10px}
+  .cat-line strong {font-size:1rem}
+  .cat-price span {font-size:.81rem}
+  .cat-price {padding-top:4px}
+  .cat-actions {gap:8px 14px}
+  .cat-actions button.vr-go {width:100%}
+  .cat-actions a,.cat-actions .cat-payment {justify-content:center;width:100%}
+  .cat-group li[data-offer=formation-admin] .cat-line {flex-wrap:wrap;gap:3px 10px}
+  .cat-group li[data-offer=formation-admin] .cat-program {padding-bottom:0}
+  .cat-group li[data-offer=formation-admin] .cat-price {padding:0;text-align:left}
+}
+@media (max-width:365px) {
+  .catalogue .vr-hero .vr-wrap {padding-top:15px}
+  .catalogue.vtc-renew main .cat-guide a {font-size:.89rem;gap:7px;grid-template-columns:1fr auto 16px}
+  .cat-guide {padding-inline:13px}
+  .cat-links {gap:0 14px}
+  .cat-links a {font-size:.86rem}
+  .cat-picker select {padding-inline:6px}
+}
+@media (max-width:440px) {
+  .catalogue .vr-hero .vr-wrap {padding-block:14px 36px}
+  .catalogue .cat-search {padding-block:11px;gap:7px}
+}

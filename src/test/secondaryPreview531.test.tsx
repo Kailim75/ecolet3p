@@ -45,26 +45,13 @@ function enter(element: HTMLElement, value: string) {
   fireEvent.change(element, { target: { value } });
 }
 
-it.each(["catalogue", "fiche"])("Alma %s valide les champs et simule sans paiement", (source) => {
-  const product = { formationTitle: "Formation VTC", price: 990 };
-  if (source === "catalogue") {
-    render(<AlmaPaymentButton {...product} />);
-    fireEvent.click(screen.getByRole("button", { name: /Payer en plusieurs fois/ }));
-  } else {
-    render(<PricingPaymentBlock {...product} onRegister={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /Simuler un paiement/ }));
-  }
-  enter(screen.getByLabelText(/^Nom/), "ESSAI");
-  enter(screen.getByLabelText(/^Prénom/), "Camille");
-  enter(screen.getByLabelText(/^Email/), "camille@example.com");
-  const tel = screen.getByLabelText(/^Téléphone/);
-  const form = tel.closest("form")!;
-  enter(tel, "01");
-  fireEvent.submit(form);
-  expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ variant: "destructive" }));
-  enter(tel, "0639980001");
-  fireEvent.submit(form);
-  expect(mocks.toast).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Paiement simulé" }));
+it.each(["catalogue", "fiche"])("Alma %s simule sans coordonnées ni règlement", (source) => {
+  const product = { formationTitle: "Formation VTC (Soirée)", price: 990, offerId: "initiale-vtc-soiree" };
+  render(source === "catalogue" ? <AlmaPaymentButton {...product} /> :
+    <PricingPaymentBlock {...product} onRegister={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: /Simuler les échéances Alma/ }));
+  expect(screen.getByRole("dialog").querySelector("input,form")).toBeNull();
+  expect(screen.getByRole("status")).toHaveTextContent("247,50");
   noSubmission();
 });
 

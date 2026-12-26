@@ -7,7 +7,7 @@ import FormationContinueVMDTR from "@/pages/FormationContinueVMDTR";
 import FormationContinueTaxi from "@/pages/FormationContinueTaxi";
 import { courseAvailability, type CourseAvailability } from "@/components/formations/catalogueOffer";
 import { MemoryRouter, Routes, Route, useLocation } from "react-router-dom";
-import MobilityRedirect from "@/components/formations/MobilityRedirect";
+import MobilityFormation from "@/components/formations/MobilityFormation";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import CourseActions from "@/components/formations/CourseActions";
@@ -46,22 +46,31 @@ const open: PublicSession = {
 const closed = { ...open, id: "janvier", start_date: "2027-01-11", end_date: "2027-01-22" };
 const full = { ...open, id: "complet", start_date: "2027-02-01", current_participants: 12 };
 
-it.each(["75", "92", ""])("ouvre le planning de mobilité Taxi pour le secteur %s et non la passerelle", (sector) => {
+it.each(["75", "92"])("ouvre la fiche mobilité Taxi %s avec la campagne de l’ancien lien", sector => {
   function Destination() {
-    const { search, hash } = useLocation();
-    return <output>{search + hash}</output>;
+    const { pathname, search, hash } = useLocation();
+    return <output>{pathname + search + hash}</output>;
   }
   render(
     <MemoryRouter initialEntries={["/formations/mobilite?utm_source=google&departement=" + sector + "&nom=test"]}>
       <Routes>
-        <Route path="/formations/mobilite" element={<MobilityRedirect />} />
-        <Route path="/" element={<Destination />} />
+        <Route path="/formations/mobilite" element={<MobilityFormation />} />
+        <Route path="/formations/mobilite/:zone" element={<Destination />} />
       </Routes>
     </MemoryRouter>,
   );
-  expect(screen.getByRole("status").textContent).toBe(
-    "?utm_source=google&objectif=mobilite&metier=taxi" + (sector ? "&departement=" + sector : "") + "#planning",
-  );
+  expect(screen.getByRole("status").textContent).toBe("/formations/mobilite/" + sector + "?utm_source=google#sessions");
+});
+
+it.each(["", "93"])("laisse le choix de zone pour un département absent ou non desservi (%s)", zone => {
+  render(<MemoryRouter initialEntries={["/formations/mobilite?nom=test&departement=" + zone + "&gclid=essai"]}>
+    <MobilityFormation />
+  </MemoryRouter>);
+  expect(document.querySelectorAll("#secteurs a")).toHaveLength(2);
+  for (const sector of ["75", "92"]) {
+    expect(document.querySelector(`#secteurs a[href="/formations/mobilite/${sector}?gclid=essai"]`)).toBeTruthy();
+  }
+  expect(document.querySelector("#sessions button")).toBeNull();
 });
 
 beforeEach(() => {
@@ -172,12 +181,16 @@ it("propose d’abord les nouvelles dates Taxi et garde le contrôle CMA pour le
   const taxi = { ...closed, formations: { ...closed.formations, title: "Formation Taxi", category: "taxi" } };
   vi.mocked(fetchPublicSessions).mockResolvedValue([taxi]);
   render(<MemoryRouter initialEntries={["/formations/taxi"]}><FormationTaxi /></MemoryRouter>);
-  const hero = within(screen.getByRole("heading", { level: 1 }).closest("section")!);
-  const alert = await hero.findByRole("button", { name: "Recevoir les prochaines dates" });
-  expect(hero.getByRole("link", { name: /Déjà inscrit/ })).toHaveAttribute("href", "#sessions");
-  expect(hero.getByRole("link", { name: "Être rappelé" })).toHaveClass("hidden", "md:inline-flex");
+  const schedule = within(screen.getByRole("region", { name: "Sessions de formation initiale Taxi" }));
+  const alert = await schedule.findByRole("button", { name: "Recevoir les prochaines dates" });
+  const special = schedule.getByRole("button", { name: "Déjà inscrit à l’écrit" });
+  expect(alert.compareDocumentPosition(special) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(schedule.getByRole("link", { name: /Déjà inscrit/ })).toHaveAttribute("href", "#session-cma");
+  expect(document.getElementById("session-cma")).toContainElement(special);
+  expect(schedule.getByRole("link", { name: "Être rappelé" })).toHaveAttribute("aria-haspopup", "dialog");
+  expect(schedule.queryByText(/places? disponibles?/)).not.toBeInTheDocument();
   fireEvent.click(alert);
-  expect(screen.getByRole("dialog", { name: "Dates de formation" })).toHaveTextContent("Première carte Taxi");
+  expect(await screen.findByRole("dialog", { name: "Dates de formation" })).toHaveTextContent("Première carte Taxi");
   expect(fetchPublicSessions).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole("button", { name: "Fermer la fenêtre" }));
   fireEvent.click(screen.getByRole("button", { name: "Déjà inscrit à l’écrit" }));
@@ -191,17 +204,25 @@ it("propose d’abord les nouvelles dates Taxi et garde le contrôle CMA pour le
   expect(dates.compareDocumentPosition(course) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
-it("ouvre le formulaire des prochaines dates FCO Taxi directement si aucune date n’est publiée", async () => {
+it.each([
+  ["taxi", FormationContinueTaxi, "Taxi"],
+  ["vtc", FormationContinueVTC, "VTC"],
+  ["vmdtr", FormationContinueVMDTR, "Moto-taxi"],
+] as const)("ouvre directement l’alerte de renouvellement %s sans date publiée", async (job, Page, label) => {
   vi.mocked(fetchPublicSessions).mockResolvedValue([]);
-  render(<MemoryRouter initialEntries={["/formations/continue-taxi"]}><FormationContinueTaxi /></MemoryRouter>);
-  await screen.findByText(/Aucune date publiée/);
+  render(<MemoryRouter initialEntries={["/formations/continue-" + job]}><Page /></MemoryRouter>);
+  await screen.findByText("Aucune session publiée pour le moment.");
   expect(screen.queryByRole("button", { name: "Demander une place" })).toBeNull();
-  // En-tête, bloc des sessions, tarif et bas de page.
-  const buttons = screen.getAllByRole("button", { name: "Recevoir les prochaines dates" });
-  expect(buttons).toHaveLength(4);
-  expect(screen.getByText(/Cette demande ne réserve pas de place/)).toBeVisible();
-  fireEvent.click(buttons[0]);
-  expect(screen.getByRole("dialog", { name: "Dates de formation" })).toHaveTextContent("Renouvellement Taxi");
+  // Le bloc des sessions et la barre mobile se relaient selon la zone à l'écran.
+  const alert = { name: "Recevoir les prochaines dates" };
+  const sessions = screen.getByRole("region", { name: /Sessions de formation continue/ });
+  const actions = screen.getByRole("navigation", { name: "Actions rapides" });
+  expect(within(actions).getByRole("button", alert)).toBeInTheDocument();
+  fireEvent.click(within(sessions).getByRole("button", alert));
+  const dialog = await screen.findByRole("dialog", { name: "Dates de formation" }, { timeout: 5000 });
+  expect(dialog).toHaveTextContent("Renouvellement " + label);
+  expect(dialog).toHaveTextContent("Cette demande ne réserve pas de place.");
+  expect(dialog.querySelectorAll("input[required]")).toHaveLength(4);
   expect(fetchPublicSessions).toHaveBeenCalledOnce();
 });
 
@@ -284,4 +305,24 @@ it("présente les dates et la confirmation CMA en Moto-taxi sans modifier le tit
   expect(dialog).toHaveTextContent("Formation Moto-taxi · du 11 au 22 janvier 2027");
   expect(dialog).not.toHaveTextContent("VMDTR");
   expect(moto.formations.title).toBe("Formation VMDTR");
+});
+
+it.each([
+  ["taxi", FormationTaxi, "Territoire et réglementation locale", "gestion spécifique au taxi", "LEGIARTI000049335667"],
+  ["vmdtr", FormationVMDTR, "Réglementation VMDTR et sécurité à moto", "développement commercial spécifiques au VMDTR", "LEGIARTI000049335664"],
+] as const)("sépare les 5 modules communs des 2 spécifiques sur la fiche initiale %s", async (job, Page, first, second, article) => {
+  vi.mocked(fetchPublicSessions).mockResolvedValue([]);
+  render(<MemoryRouter initialEntries={["/formations/" + job]}><Page /></MemoryRouter>);
+  await screen.findByText("Aucune session publiée pour le moment.");
+  const panel = within(document.querySelector<HTMLElement>("#programme")!);
+  const common = panel.getByRole("group", { name: "5 modules communs" });
+  const special = panel.getByRole("group", { name: /2 modules spécifiques/ });
+  expect(within(common).getAllByRole("heading")).toHaveLength(5);
+  expect(within(special).getAllByRole("heading")).toHaveLength(2);
+  expect(common).toHaveTextContent("Français");
+  expect(common).toHaveTextContent("Anglais de niveau A2");
+  expect(special).toHaveTextContent(first);
+  expect(special).toHaveTextContent(second);
+  expect(screen.getByRole("link", { name: /épreuves écrites .*Légifrance/ }).getAttribute("href")).toContain(article);
+  expect(document.body).not.toHaveTextContent(/Premium|1\s?190\s?€|Depuis 2014/i);
 });

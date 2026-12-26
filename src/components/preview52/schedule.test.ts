@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PublicSession } from "@/lib/publicSessions";
 import type { Project } from "./types";
-import { canRequest, deadline, parisTime, recommend } from "./schedule";
+import { canRequest, deadline, parisTime, recommend, upcoming } from "./schedule";
 import Calendar from "./Calendar";
 
 const now = new Date("2026-12-19T13:00:00+01:00");
@@ -22,7 +22,7 @@ function session(id: string, start: string, category = "vtc"): PublicSession {
     web_mode: null,
     web_title: null,
     web_schedule: null,
-    formations: { title: "Test", category, price: null },
+    formations: { title: "Test", category, price: category === "continue-vtc" ? 170 : category === "mobilite-taxi" ? 440 : 250 },
   };
 }
 
@@ -32,6 +32,16 @@ const march = session("mar", "2027-03-15");
 const renew = { ...vtc, kind: "renew" } as const;
 
 describe("Règles partagées du calendrier et du guide", () => {
+  it.each(["taxi", "vtc", "vmdtr"])("réserve le soir du 11 janvier aux candidats déjà inscrits à l’écrit %s", category => {
+    const evening = { ...session("jan", "2027-01-11", category), end_date: "2027-01-22" };
+    for (const source_id of [null, "campus"]) {
+      const row = { ...evening, source_id };
+      expect(canRequest(row, false, new Date("2026-12-26T10:00:00Z"))).toBe(false);
+      expect(canRequest(row, true, new Date("2027-01-10T22:59:59Z"))).toBe(true);
+      expect(canRequest(row, true, new Date("2027-01-10T23:00:00Z"))).toBe(false);
+    }
+  });
+
   it("distingue la clôture à midi à Paris de la fin des cours", () => {
     expect(deadline(february)).toBe("2027-01-22");
     expect(canRequest(february, false, new Date("2027-01-22T10:59:59Z"))).toBe(true);
@@ -40,6 +50,54 @@ describe("Règles partagées du calendrier et du guide", () => {
     expect(canRequest(february, true, new Date("2027-02-08T17:00:00Z"))).toBe(false);
     expect(parisTime(new Date("2027-05-01T22:00:00Z"))).toBe("2027-05-02 00:00");
   });
+
+  it.each(["vtc", "taxi", "vmdtr", "passerelle-vtc", "passerelle-taxi", "passerelle-vmdtr"])("ferme les demandes pour %s à minuit à Paris, même en soirée", (job) => {
+    const row = session("soir", "2027-02-08", job);
+    const veille = new Date("2027-02-07T22:59:59Z");
+    const jour = new Date("2027-02-07T23:00:00Z");
+    expect(upcoming(row, veille)).toBe(true);
+    expect(canRequest(row, false, veille)).toBe(false); // clôture CMA passée
+    expect(canRequest(row, true, veille)).toBe(true);
+    expect(canRequest({ ...row, current_participants: 10 }, true, veille)).toBe(false);
+    expect(upcoming(row, jour)).toBe(false);
+    expect(canRequest(row, true, jour)).toBe(false);
+  });
+
+  it("applique aussi la veille en heure d’été", () => {
+    const row = session("été", "2027-07-12");
+    const jour = new Date("2027-07-11T22:00:00Z");
+    expect(deadline(row)).toBeUndefined();
+    expect(canRequest(row, false, new Date("2027-07-11T21:59:59Z"))).toBe(true);
+    expect(canRequest(row, false, jour)).toBe(false);
+    expect(recommend([row], vtc, row.id, jour)).toBeUndefined();
+    for (const category of ["passerelle-vtc", "passerelle-taxi", "passerelle-vmdtr"]) {
+      expect(canRequest(session("autre", row.start_date, category), true, jour)).toBe(false);
+    }
+    expect(canRequest(session("mobilité", row.start_date, "mobilite-taxi"), false, jour)).toBe(false);
+    expect(canRequest(session("autre", row.start_date, "continue-taxi"), false, jour)).toBe(false);
+  });
+
+  it.each(["continue-vtc", "continue-taxi", "continue-vmdtr", "mobilite-taxi"])(
+    "contrôle à la fois le tarif, le format et la veille à Paris pour %s", category => {
+      for (const [start, midnight] of [
+        ["2027-01-18", "2027-01-17T23:00:00Z"],
+        ["2027-07-12", "2027-07-11T22:00:00Z"],
+      ]) {
+        const row = { ...session("stage", start, category), web_title: "Stage 92" };
+        const before = new Date(Date.parse(midnight) - 1);
+        expect(canRequest(row, false, before)).toBe(true);
+        expect(canRequest(row, true, new Date(midnight))).toBe(false);
+        expect(canRequest({ ...row, price_override: 215 }, true, before)).toBe(false);
+        expect(canRequest({ ...row, web_duration_hours: 14 }, false, before)).toBe(true);
+        expect(canRequest({ ...row, web_duration_hours: 7 }, false, before)).toBe(false);
+        if (category === "mobilite-taxi") {
+          expect(canRequest({ ...row, web_title: "Mobilité Paris 75", web_duration_hours: 35 }, false, before)).toBe(true);
+          expect(canRequest({ ...row, web_title: "Mobilité Paris 75", web_duration_hours: 14 }, false, before)).toBe(false);
+        }
+        expect(canRequest({ ...row, web_mode: "distance" }, true, before)).toBe(false);
+      }
+    },
+  );
 
   it("ne réserve janvier qu’aux inscrits et garde mars quand l’élève le sélectionne", () => {
     expect(canRequest(january, false, now)).toBe(false);

@@ -62,14 +62,6 @@ function fillContact(values: Partial<typeof contact> = {}) {
   }
 }
 
-function fillCallback(values: Partial<Pick<typeof contact, "Prénom" | "Téléphone">> = {}) {
-  for (const name of ["Prénom", "Téléphone"] as const) {
-    const field = contactField(name);
-    expect(field).toBeRequired();
-    fireEvent.change(field, { target: { value: values[name] ?? contact[name] } });
-  }
-}
-
 const postalAddress = {
   "Adresse postale": "12 rue des Essais",
   "Code postal": "01230",
@@ -186,16 +178,19 @@ it.each([
 
 it.each([
   ["Prénom", "   "],
+  ["Nom", "   "],
+  ["Adresse e-mail", "nom@exemple"],
   ["Téléphone", "0612"],
+  ["Téléphone", "+12345678"],
 ] as const)("permet de corriger le champ %s avant un rappel sans créneau", (name, value) => {
   show({ type: "callback" });
-  expect(screen.getAllByRole("textbox")).toHaveLength(2);
+  expect(screen.getAllByRole("textbox")).toHaveLength(4);
   expect(phone()).toHaveAttribute("type", "tel");
-  expect(screen.queryByLabelText("Adresse e-mail")).toBeNull();
-  expect(screen.queryByLabelText("Nom")).toBeNull();
+  expect(screen.getByLabelText("Adresse e-mail")).toBeRequired();
+  expect(screen.getByLabelText("Nom")).toBeRequired();
   expect(screen.queryByLabelText(/Jour souhaité/)).not.toBeInTheDocument();
   expect(document.body).not.toHaveTextContent(/Vérifier ma demande|Simuler ma demande/);
-  fillCallback({ [name]: value });
+  fillContact({ [name]: value });
   click("Être rappelé");
   expect(screen.getByRole("alert")).toBeVisible();
   expect(contactField(name)).toHaveFocus();
@@ -211,7 +206,7 @@ it.each([
 it("vérifie la même session pour un rappel et retire toute date annulée", async () => {
   vi.mocked(fetchPublicSessions).mockResolvedValueOnce([]);
   show({ type: "callback", selection });
-  fillCallback();
+  fillContact();
   click("Être rappelé");
   expect(await screen.findByText(/session choisie n’est plus disponible/)).toBeVisible();
   expect(fetchPublicSessions).toHaveBeenCalledWith({ id: "evening" });
@@ -228,7 +223,7 @@ it("prévient avant un rappel après la clôture, même si la saisie précède m
   show({ type: "callback", selection });
   click("Choisir un créneau");
   expect(screen.getByText(/rappel intervient après/)).toBeVisible();
-  fillCallback();
+  fillContact();
   click("Être rappelé");
   expect(screen.queryByRole("status")).not.toBeInTheDocument();
   click("Demander seulement un conseil");
@@ -242,7 +237,7 @@ it("prévient avant un rappel après la clôture, même si la saisie précède m
 it("recontrôle la clôture à midi pour une demande de rappel sans horaire", () => {
   vi.setSystemTime(new Date("2027-01-22T10:59Z"));
   show({ type: "callback", selection });
-  fillCallback();
+  fillContact();
   vi.setSystemTime(new Date("2027-01-22T11:00Z"));
   click("Être rappelé");
   expect(screen.getByRole("checkbox")).not.toBeChecked();
@@ -328,7 +323,7 @@ it("conserve le créneau du rappel de la session lorsque le dossier est validé"
   fireEvent.change(screen.getByLabelText(/Jour souhaité/), { target: { value: "2027-01-26" } });
   fireEvent.change(screen.getByLabelText(/^Heure/), { target: { value: "15:30" } });
   fireEvent.click(screen.getByRole("checkbox"));
-  fillCallback();
+  fillContact();
   vi.setSystemTime(new Date("2027-01-22T11:00Z"));
   click("Être rappelé");
   await screen.findByText("Demande simulée");
@@ -425,6 +420,7 @@ it.each([
 it.each([
   { kind: "renew", job: "taxi" },
   { kind: "renew", job: "vtc" },
+  { kind: "renew", job: "vmdtr" },
   { kind: "mobility", job: "taxi", sector: "75" },
 ] as const)("prévient avant la saisie des huit coordonnées pour $kind $job", (project) => {
   show({ type: "place", selection: { ...selection, project } });
@@ -434,7 +430,7 @@ it.each([
 });
 
 it("exige le numéro de carte pour une FCO et conserve ses zéros initiaux", async () => {
-  const row = { ...selection.row, formations: { title: "FCO Taxi", category: "continue-taxi", price: 239 } };
+  const row = { ...selection.row, formations: { title: "FCO Taxi", category: "continue-taxi", price: 250 } };
   vi.mocked(fetchPublicSessions).mockResolvedValueOnce([row]);
   show({ type: "place", selection: { ...selection, row, project: { kind: "renew", job: "taxi" } } });
   fillContact();
@@ -455,7 +451,6 @@ it("exige le numéro de carte pour une FCO et conserve ses zéros initiaux", asy
 
 it.each([
   { kind: "bridge", job: "taxi" },
-  { kind: "renew", job: "vmdtr" },
 ] as const)("garde les quatre coordonnées pour $kind $job", (project) => {
   show({ type: "place", selection: { ...selection, project } });
   expect(screen.queryByText(/Préparez votre/)).not.toBeInTheDocument();

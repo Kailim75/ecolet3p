@@ -12,8 +12,8 @@ import {
   spotsLeft,
   type PublicSession,
 } from "@/lib/publicSessions";
-import { sessionProject } from "@/components/preview52/schedule";
-import { jobs, type Inquiry, type Job } from "@/components/preview52/types";
+import { compatible, confirmedTerms, sessionProject } from "@/components/preview52/schedule";
+import { jobs, type Inquiry, type Job, type Project } from "@/components/preview52/types";
 import InquiryForm, {
   inquiryTitles,
   leadMode,
@@ -21,7 +21,7 @@ import InquiryForm, {
   trackProjectChoice,
   type InquiryDraft,
 } from "@/components/preview52/InquiryForm";
-import { courseLabel, urlChoice } from "./courseLinks";
+import { courseLabel, urlChoice, withCampaign } from "./courseLinks";
 import "@/components/preview52/Storefront.css";
 import { available, catalogueOffer, courseAvailability, offerForJob, orderSessions, requiresCma, suggestDates, type CatalogueOffer } from "./catalogueOffer";
 
@@ -38,7 +38,11 @@ const mobilityOffer: CatalogueOffer = { category: "mobilite-taxi", project: { ki
 // Une session déjà choisie ou une prestation seule garde son propre contexte.
 function initialOffer(props: Props): { offer: CatalogueOffer; changed: boolean } {
   const offer = catalogueOffer(props);
-  if (props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
+  const preference = props.courseProject;
+  if (preference && offer.project?.kind === preference.kind && offer.project.job === preference.job) {
+    return { offer: { ...offer, project: preference }, changed: false };
+  }
+  if (props.explicitOffer || (offer.project?.kind === "mobility" && offer.project.sector) || (props.initialAlert && props.category && /^(passerelle-)?(vtc|taxi|vmdtr)$/.test(props.category)) || props.service || props.initialSession || props.initialSessionId || typeof window === "undefined")
     return { offer, changed: false };
   const { kind, job } = urlChoice(window.location.search);
   if (offer.choose && job) return { offer: offerForJob(offer.choose, job), changed: false };
@@ -60,10 +64,13 @@ interface Props {
   initialSessionId?: string;
   initialAlert?: boolean;
   initialSession?: PublicSession;
+  courseProject?: Project;
   formationSummary?: string;
+  /** Un choix fait dans le catalogue prime sur l’ancienne campagne de l’URL. */
+  explicitOffer?: boolean;
   offerId?: string;
   premium?: boolean;
-  service?: { type: "quote" | "rental"; job: Job };
+  service?: { type: "quote" | "rental"; job: Job; kind?: "initial" | "bridge" };
 }
 
 export default function StepPreRegistrationForm(props: Props) {
@@ -73,21 +80,29 @@ export default function StepPreRegistrationForm(props: Props) {
       key={[
         props.service?.type,
         props.service?.job,
+        props.service?.kind,
         props.offerId,
         props.premium,
         props.category,
         props.formationTitle,
         props.defaultFormation,
         props.initialSessionId,
+        props.courseProject?.format,
+        props.courseProject?.sector,
+        props.explicitOffer,
       ].join(":")}
       {...props}
     />
   ) : null;
 }
 
-function inquiryFor(row: PublicSession, registered: boolean, premium = false): Inquiry {
+function inquiryFor(row: PublicSession, registered: boolean, premium: boolean, choice?: Project): Inquiry {
   const base = sessionProject(row);
-  const project = premium && base?.kind === "initial" ? { ...base, premium } : base;
+  const project = base && {
+    ...base,
+    ...(premium && base.kind === "initial" && { premium }),
+    ...(base.job === "taxi" && base.kind === choice?.kind && base.kind !== "mobility" && choice.sector && { sector: choice.sector }),
+  };
   return project
     ? { type: "place", selection: { project, row, registered } }
     : { type: "catalogue", row, title: publicTitle(row) };
@@ -114,8 +129,11 @@ function Registration(props: Props) {
   const [revision, setRevision] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [sessions, setSessions] = useState<PublicSession[]>([]);
+  const [uncertain, setUncertain] = useState(false);
+  const selected = initialSession && (!project || compatible(initialSession, project)) &&
+    (!category || initialSession.formations.category === category) ? initialSession : undefined;
   const [gate, setGate] = useState<PublicSession | null>(() =>
-    initialSession && requiresCma(initialSession) ? initialSession : null,
+    selected && requiresCma(selected) ? selected : null,
   );
   function datesInquiry(): Inquiry {
     return project
@@ -128,9 +146,9 @@ function Registration(props: Props) {
       const { type, job } = props.service;
       return type === "rental"
         ? { type, project: { job, kind: "rental" } }
-        : { type, project: { job, kind: "initial", format: "online" } };
+        : { type, project: { job, kind: props.service.kind ?? "initial", format: "online", sector: project?.sector } };
     }
-    if (initialSession && !gate && available(initialSession)) return inquiryFor(initialSession, false, premium);
+    if (selected && !gate && available(selected)) return inquiryFor(selected, false, premium, project);
     if (props.initialAlert && project && !initialSession && !initialSessionId) return datesInquiry();
     if (!category && !choose) return { type: "catalogue", title, summary };
     return null;
@@ -152,13 +170,15 @@ function Registration(props: Props) {
     fetchPublicSessions({ category })
       .then((rows) => {
         if (!active) return;
-        const matching = orderSessions(rows, new Date(), offer);
+        const intended = orderSessions(rows, new Date(), offer);
+        const matching = intended.filter(confirmedTerms);
+        setUncertain(matching.length !== intended.length);
         setSessions(matching);
         setStatus("ready");
         const row = focusId && matching.find((item) => item.id === focusId);
         if (row && available(row)) {
           if (requiresCma(row)) setGate(row);
-          else ask(inquiryFor(row, false, premium));
+          else ask(inquiryFor(row, false, premium, project));
         }
       })
       .catch(() => {
@@ -167,7 +187,7 @@ function Registration(props: Props) {
     return () => {
       active = false;
     };
-  }, [onDates, category, revision, offer, focusId, premium]);
+  }, [onDates, category, revision, offer, focusId, premium, project]);
 
   function dates() {
     setStatus("loading");
@@ -188,7 +208,7 @@ function Registration(props: Props) {
       return;
     }
     if (requiresCma(row)) setGate(row);
-    else ask(inquiryFor(row, false, premium));
+    else ask(inquiryFor(row, false, premium, project));
   }
 
   const prioritizeDates = status === "ready" && project &&
@@ -223,7 +243,7 @@ function Registration(props: Props) {
           <header>
             <Dialog.Description>
               {mode === "simulate"
-                ? "Aperçu V6 · Sans envoi"
+                ? (project?.kind === "renew" || request?.type === "rental" ? "Essai privé · Aucun envoi" : "Aperçu V6 · Sans envoi")
                 : mode === "test"
                   ? "Essai · Coordonnées fictives uniquement"
                   : "École T3P · Montrouge"}
@@ -268,7 +288,7 @@ function Registration(props: Props) {
                       dates();
                       return;
                     }
-                    ask(inquiryFor(gate, true, premium));
+                    ask(inquiryFor(gate, true, premium, project));
                     setGate(null);
                   }}
                 >
@@ -339,6 +359,9 @@ function Registration(props: Props) {
                     {focusId && !sessions.some((row) => row.id === focusId && available(row)) && (
                       <p role="alert">La session choisie n’est plus disponible.</p>
                     )}
+                    {uncertain && <p>Le tarif ou les modalités de certaines sessions restent à vérifier.{" "}
+                      <a className="v52-link" href={withCampaign("/contact#joindre", window.location.search)}>Contacter l’école</a>
+                    </p>}
                     {!sessions.length && <p>Aucune date publiée pour le moment.</p>}
                     {prioritizeDates && datesButton}
                     {sessions.map((row) => (

@@ -1,3 +1,4 @@
+import { registrationDetails } from "@/lib/registrationDetails";
 import { siteLeadMode } from "@/lib/sitePreview";
 import {
   Bell,
@@ -21,15 +22,14 @@ import {
   type FormEvent,
   type MutableRefObject,
 } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { analytics, trackEvent } from "@/lib/analytics";
 import { trackLeadConversion } from "@/lib/trackConversion";
 import { useLeadAttempt } from "@/hooks/useLeadAttempt";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
-import { fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
+import { courseDuration, fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
-import { canRequest, deadline, parisTime, sessionProject, upcoming } from "./schedule";
+import { canRequest, compatible, deadline, parisTime, sessionProject, upcoming } from "./schedule";
 import { jobs, type Inquiry, type Project, type Selection } from "./types";
 import "./InquiryForm.css";
 
@@ -61,7 +61,7 @@ const kindNames = {
 const formatNames = { day: "En journée", night: "Le soir", distance: "À distance", online: "En ligne" };
 const prices = {
   renew: { vtc: rates.continueVTC, taxi: rates.continueTaxi, vmdtr: rates.continueVMDTR },
-  rental: { vtc: 189, taxi: 249, vmdtr: 299 },
+  rental: rates.locationExamen,
 };
 
 function amount(p: Project) {
@@ -92,6 +92,19 @@ function labelFor(p: Project) {
 }
 
 const parisNow = () => parisTime(new Date()).replace(" ", "T");
+
+type RentalError = { field: "examDate" | "examTime" | "centre"; message: string };
+
+function rentalError(date: string, time: string, centre: string): RentalError | undefined {
+  // Relire l'heure à l'envoi, même si le formulaire est resté ouvert depuis la veille.
+  const now = parisNow();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < now.slice(0, 10))
+    return { field: "examDate", message: "Indiquez une date d’examen à venir." };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || date + "T" + time <= now)
+    return { field: "examTime", message: "Indiquez une heure de convocation à venir (heure de Paris)." };
+  if (!centre.trim())
+    return { field: "centre", message: "Indiquez le centre d’examen inscrit sur votre convocation." };
+}
 
 function readable(date: string, monthOnly = false) {
   return new Date(date + (monthOnly ? "-01" : "") + "T12:00Z").toLocaleDateString("fr-FR", {
@@ -133,7 +146,7 @@ function contactValid(phone: string) {
     .replace(/^\+33\(0\)/, "+33");
   return clean.startsWith("+33")
     ? /^\+33[1-9]\d{8}$/.test(clean)
-    : /^(0[1-9]\d{8}|\+[1-9]\d{6,14})$/.test(clean);
+    : /^(0[1-9]\d{8}|\+[1-9]\d{8,14})$/.test(clean);
 }
 
 const emptyRegistration = { street: "", postalCode: "", city: "", cardNumber: "" };
@@ -176,7 +189,6 @@ const contactFields = [
   { key: "email", label: "Adresse e-mail", type: "email", example: "camille@example.com", max: 254 },
   { key: "phone", label: "Téléphone", type: "tel", example: "06 39 98 00 01", max: 30 },
 ] as const;
-const callbackFields = contactFields.filter(({ key }) => key === "firstName" || key === "phone");
 const addressFields = [
   { key: "street", label: "Adresse postale", type: "text", example: "N° et nom de rue, bâtiment…", max: 180 },
   { key: "postalCode", label: "Code postal", type: "text", example: "92120", max: 5 },
@@ -198,11 +210,7 @@ type ContactKey = (typeof professionalFields)[number]["key"];
 function registrationFields(type: Inquiry["type"], project: Project | undefined, advice: boolean) {
   if (advice || (type !== "place" && type !== "online")) return contactFields;
   if (project?.kind === "initial") return initialFields;
-  if (
-    project?.kind === "mobility" ||
-    (project?.kind === "renew" && (project.job === "taxi" || project.job === "vtc"))
-  )
-    return professionalFields;
+  if (project?.kind === "mobility" || project?.kind === "renew") return professionalFields;
   return contactFields;
 }
 
@@ -266,7 +274,9 @@ type LeadDetails = {
   details?: (string | false | undefined)[];
 };
 
-function useSaveLead(callbackOnly = false) {
+const sessionUnavailable = "La session choisie n’est plus disponible aux mêmes conditions.";
+
+function useSaveLead() {
   const attempt = useLeadAttempt();
   return async (
     values: typeof defaultContact,
@@ -278,30 +288,34 @@ function useSaveLead(callbackOnly = false) {
       .replace(/[\s.-]/g, "")
       .replace(/^00/, "+")
       .replace(/^\+33\(0\)/, "+33");
-    // Les colonnes sont NOT NULL. La synchronisation CRM convertit les champs vides en null.
-    const email = callbackOnly ? "" : values.email.trim();
+    const email = values.email.trim();
     if (test && !/^06399800\d{2}$/.test(phone)) {
       return "Utilisez un numéro fictif de 06 39 98 00 00 à 06 39 98 00 99.";
     }
-    if (test && !callbackOnly && !/^[\w.+-]+@example\.com$/i.test(email)) {
+    if (test && !/^[\w.+-]+@example\.com$/i.test(email)) {
       return "Utilisez une adresse en @example.com et un numéro fictif de 06 39 98 00 00 à 06 39 98 00 99.";
     }
     const data = {
       first_name: values.firstName.trim(),
-      last_name: callbackOnly ? "" : values.lastName.trim(),
+      last_name: values.lastName.trim(),
       phone,
       email,
       session_id: sessionId ?? null,
       formation_title: crmTitle(project, title),
       formation_duration: reason,
-      message: [test && "ESSAI V5.2 · Données fictives · Aucune relance", reason, title, ...details]
+      // Campus compare la première ligne au motif de la demande et lit le
+      // dossier en fin de message. Le marqueur d'essai doit rester entre les deux.
+      message: [reason, test && "ESSAI V5.2 · Données fictives · Aucune relance", title, ...details]
         .filter(Boolean)
         .join("\n"),
     };
     let id: string;
     try {
       id = attempt.idFor(data);
+      const { supabase } = await import("@/integrations/supabase/client");
       const { error } = await supabase.from("pre_registrations").insert({ id, ...data });
+      // Le planning peut changer entre la relecture et le verrou en base.
+      if (sessionId && error?.code === "23514") return sessionUnavailable;
       if (error?.code === "23505")
         return "Cette demande semble déjà enregistrée. Contactez l’école pour vérifier sa réception.";
       if (error) throw error;
@@ -330,9 +344,9 @@ function useSaveLead(callbackOnly = false) {
   };
 }
 
-function PrivacyNote({ callbackOnly = false }: { callbackOnly?: boolean }) {
+function PrivacyNote() {
   if (leadMode() === "test")
-    return <p className="v52-form-note">Exemple pour cet essai · {callbackOnly ? "Camille" : "camille@example.com"} · 06 39 98 00 01</p>;
+    return <p className="v52-form-note">Exemple pour cet essai · camille@example.com · 06 39 98 00 01</p>;
   if (leadMode() !== "live") return null;
   return (
     <p className="v52-form-note">
@@ -375,17 +389,8 @@ function useContact(
   }
   // Only serialize the registration inputs currently requested by this form.
   function registrationNotes() {
-    return [
-      fields.some((f) => f.key === "street") &&
-        "Adresse postale : " +
-          values.street.trim() +
-          ", " +
-          values.postalCode.trim() +
-          " " +
-          values.city.trim(),
-      fields.some((f) => f.key === "cardNumber") &&
-        "Numéro de carte professionnelle : " + values.cardNumber.trim(),
-    ];
+    if (!fields.some((f) => f.key === "street")) return [];
+    return registrationDetails(values, fields.some((f) => f.key === "cardNumber"));
   }
   return {
     fields,
@@ -413,13 +418,55 @@ function useContact(
 
 function ContactFields({ contact, onEdit }: { contact: ReturnType<typeof useContact>; onEdit?: () => void }) {
   const prefix = useId();
+  const fieldset = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    const fields = fieldset.current;
+    const panel = fields?.closest<HTMLElement>(".v52-scroll");
+    const dialog = panel?.closest<HTMLElement>(".v52-dialog");
+    if (!fields || !panel || !dialog) return;
+
+    // Sous le clavier, déplacer uniquement le contenu de la fenêtre, sans perdre la saisie.
+    const viewport = window.visualViewport;
+    const reveal = () => {
+      const input = document.activeElement;
+      if (!(input instanceof HTMLInputElement) || !fields.contains(input)) return;
+      const box = input.getBoundingClientRect();
+      const bounds = panel.getBoundingClientRect();
+      if (box.top < bounds.top || box.bottom > bounds.bottom) {
+        panel.scrollTop += (box.top + box.bottom - bounds.top - bounds.bottom) / 2;
+      }
+    };
+    const fit = () => {
+      const reduced = viewport && viewport.scale === 1 && viewport.height < window.innerHeight - 1;
+      dialog.style.maxHeight = reduced ? `${viewport.height * 0.96}px` : "";
+      dialog.style.top = reduced ? `${viewport.offsetTop + viewport.height / 2}px` : "";
+      reveal();
+    };
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(reveal) : null;
+    observer?.observe(panel);
+    fields.addEventListener("focusin", reveal);
+    fields.addEventListener("input", reveal);
+    window.addEventListener("resize", fit);
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
+    return () => {
+      observer?.disconnect();
+      fields.removeEventListener("focusin", reveal);
+      fields.removeEventListener("input", reveal);
+      window.removeEventListener("resize", fit);
+      viewport?.removeEventListener("resize", fit);
+      viewport?.removeEventListener("scroll", fit);
+      dialog.style.maxHeight = "";
+      dialog.style.top = "";
+    };
+  }, []);
   const preparation = contact.fields.some(({ key }) => key === "cardNumber")
     ? "Préparez votre carte professionnelle et votre adresse postale."
     : contact.fields.some(({ key }) => key === "street")
       ? "Préparez votre adresse postale."
       : null;
   return (
-    <fieldset className="v52-contact" onChange={onEdit}>
+    <fieldset ref={fieldset} className="v52-contact" onChange={onEdit}>
       <legend>
         {preparation && <strong className="v52-prepare">{preparation}</strong>}
         {leadMode() !== "live"
@@ -428,7 +475,7 @@ function ContactFields({ contact, onEdit }: { contact: ReturnType<typeof useCont
             ? `${contact.fields.length} champs obligatoires`
             : "Tous les champs ci-dessous sont obligatoires"}
       </legend>
-      <div className={contact.fields === callbackFields ? "v52-contact-grid v52-callback-grid" : "v52-contact-grid"}>
+      <div className="v52-contact-grid">
         {contact.fields.map(({ key, label, type, example, max }) => {
           const id = prefix + key;
           const bad = contact.invalid === key;
@@ -663,18 +710,19 @@ function DateAlert({
                     <option value="">Sans préférence</option>
                     <option value="day">En journée</option>
                     <option value="night">Le soir</option>
+                    <option value="distance">À distance</option>
                   </select>
                 </label>
               )}
               {taxi && (
                 <label>
-                  Secteur Taxi
+                  {mobility ? "Secteur Taxi" : "Secteur Taxi à préparer"}
                   <select
                     value={sector}
                     ref={sectorInput}
                     required={mobility}
                     aria-invalid={error === "sector"}
-                    aria-describedby={error === "sector" ? id + "-sector" : undefined}
+                    aria-describedby={error === "sector" ? id + "-sector" : !mobility ? id + "-area" : undefined}
                     onChange={(event) => {
                       setSector(event.target.value as typeof sector);
                       if (error === "sector") setError(null);
@@ -684,6 +732,7 @@ function DateAlert({
                     <option value="75">Paris · 75</option>
                     <option value="92">Hauts-de-Seine · 92</option>
                   </select>
+                  {!mobility && <small id={id + "-area"}>Le secteur de l’examen peut être différent de votre domicile.</small>}
                 </label>
               )}
               <button type="button" className="v52-form-link" onClick={onChangeChoice}>
@@ -787,8 +836,7 @@ function ContactRequest({
 }: Props & { project?: Project; selection?: Selection; draftKey: string }) {
   const { type } = request;
   const [step, setStep] = useState<Step>("edit");
-  const callbackOnly = type === "callback";
-  const save = useSaveLead(callbackOnly);
+  const save = useSaveLead();
   const [eligible, setEligible] = useState("");
   const [days] = useState(nextDays);
   const [day, setDay] = useState(days[0]);
@@ -826,16 +874,25 @@ function ContactRequest({
   const started = useRef(draft?.started ?? false);
   const contact = useContact(
     draft?.contact ?? { ...defaultContact, sector: project?.sector || "" },
-    callbackOnly ? callbackFields : registrationFields(type, project, advice),
+    registrationFields(type, project, advice),
   );
   const { sector, examDate, examTime, centre } = contact.values;
   const visit = type === "visit";
   const rental = type === "rental";
+  const [examError, setExamError] = useState<RentalError>();
+  const examErrorId = useId();
+  function examField(field: RentalError["field"]) {
+    const invalid = examError?.field === field;
+    return { name: field, "aria-invalid": invalid, "aria-describedby": invalid ? examErrorId : undefined };
+  }
   const withCall = offersCall.has(type) || advice;
   const slot = hasSlot && (withCall || visit) ? day + "T" + hour : "";
   const target = advice ? undefined : selection;
   const extra = !advice && request.type === "catalogue" ? request : undefined;
   const row = target?.row ?? extra?.row;
+  const duration = row && (project?.kind === "initial" || project?.kind === "bridge" ||
+    project?.kind === "mobility" || row.formations.category === "tpmr")
+    ? courseDuration(row, project?.sector) : undefined;
   const cutoff = target && deadline(target.row);
   const reason = timing(target, slot || parisNow());
   const area = project?.job === "taxi" && exam && !advice && ["online", "place"].includes(type);
@@ -877,15 +934,21 @@ function ContactRequest({
       return "La formation aura déjà commencé. Changez de créneau ou demandez un conseil.";
     if (limit === "closed" && !registered)
       return "Confirmez votre dossier ou choisissez un conseil sans réservation.";
-    if (rental && (!centre.trim() || !examDate || !examTime || examDate + "T" + examTime <= now)) {
-      return "Précisez le centre, la date et l’heure à venir de votre examen.";
-    }
     return "";
   }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (locked.current || step !== "edit") return;
+    if (rental) {
+      const issue = rentalError(examDate, examTime, centre);
+      setExamError(issue);
+      if (issue) {
+        setProblem("");
+        screen.current?.querySelector<HTMLInputElement>(`input[name="${issue.field}"]`)?.focus();
+        return;
+      }
+    }
     const error = validation();
     setProblem(error);
     if (error || !contact.validate()) return;
@@ -904,6 +967,7 @@ function ContactRequest({
         if (
           !fresh ||
           !isSameOffer(row, fresh) ||
+          (target && !compatible(fresh, target.project)) ||
           // Les formations complémentaires n'ont pas d'examen T3P.
           // Une session T3P ne doit jamais passer par cette voie.
           (target ? !canRequest(fresh, target.registered || registered) : !!sessionProject(fresh) || !upcoming(fresh, new Date()))
@@ -945,10 +1009,10 @@ function ContactRequest({
         sessionId: row?.id,
         details: [
           row && formatSessionPeriod(row.start_date, row.end_date) + " · " + publicHours(row),
+          duration && "Durée de formation " + duration,
           extra?.summary,
           target && (target.registered || registered) && "Dossier CMA déclaré validé par le candidat",
           department && "Secteur Taxi " + department,
-          ...contact.registrationNotes(),
           bridgeCheck &&
             "Écrit d’un autre métier déclaré " +
               (eligible === "yes" ? "réussi" : eligible === "no" ? "non obtenu" : "à vérifier"),
@@ -956,10 +1020,17 @@ function ContactRequest({
           rental && "Convocation le " + readable(examDate) + " à " + examTime + " · " + centre.trim(),
           price && "Prix affiché " + price,
           type === "quote" && !advice && "Conduite et véhicule pour le premier passage pratique",
+          ...contact.registrationNotes(),
         ],
       });
       if (!mounted.current) return;
       setPending(false);
+      if (failure === sessionUnavailable) {
+        locked.current = false;
+        setStep("unavailable");
+        onRefresh();
+        return;
+      }
       if (failure) {
         setProblem(failure);
         locked.current = false;
@@ -978,7 +1049,7 @@ function ContactRequest({
       : type === "revision"
         ? "Révisions sur T3P Campus"
         : project
-          ? labelFor(project)
+          ? project.kind === "mobility" ? "Mobilité Taxi" : labelFor(project)
           : extra?.title ?? "Parlons de votre projet";
   const SummaryIcon = visit
     ? MapPin
@@ -1005,6 +1076,7 @@ function ContactRequest({
           <span>
             {formatSessionPeriod(row.start_date, row.end_date)} ·{" "}
             <span className="v53-hours">{publicHours(row)}</span>
+            {duration && <> · {duration}</>}
           </span>
         )}
         {step === "done" && area && sector && (
@@ -1016,7 +1088,7 @@ function ContactRequest({
           </span>
         )}
         {visit && <span>3 rue Corneille, 92120 Montrouge</span>}
-        {visit && project && <span>{labelFor(project)}</span>}
+        {visit && project && <span>{project.kind === "mobility" ? "Mobilité Taxi" : labelFor(project)}</span>}
         {type === "revision" && <span>{campus.prixAcces} € pour {campus.dureeAccesMois} mois, sans inscription à l’examen.</span>}
         {type === "quote" && !advice && <span>Conduite et véhicule pour le premier passage pratique</span>}
         {request.type === "retry" && (
@@ -1043,7 +1115,7 @@ function ContactRequest({
   if (step === "unavailable")
     return (
       <div className="v52-inquiry" ref={screen} tabIndex={-1}>
-        <h3 role="alert">La session choisie n’est plus disponible aux mêmes conditions.</h3>
+        <h3 role="alert">{sessionUnavailable}</h3>
         <p>Le planning a changé. Votre choix n’a pas été remplacé.</p>
         <button type="button" className="v52-submit" onClick={change}>
           Revoir les dates
@@ -1059,7 +1131,7 @@ function ContactRequest({
     ? "Cette demande ne vaut pas inscription."
     : visit
       ? "La visite reste à confirmer par l’école."
-      : type === "place" || type === "catalogue"
+      : type === "place" || !!extra?.row
         ? "L’école confirme votre place après vérification."
         : rental
           ? "La location reste à confirmer par l’école."
@@ -1067,7 +1139,7 @@ function ContactRequest({
             ? "Aucun paiement ni inscription à cette étape."
             : type === "quote"
               ? "Demande de devis sans engagement."
-              : type === "callback"
+              : type === "callback" || type === "catalogue"
                 ? "Une demande de rappel ne réserve pas de place."
                 : "";
   return (
@@ -1076,11 +1148,19 @@ function ContactRequest({
         noValidate
         onSubmit={submit}
         autoComplete="off"
-        onChange={() => setProblem("")}
+        onChange={() => {
+          setProblem("");
+          if (examError) setExamError(undefined);
+        }}
         aria-busy={pending}
       >
         <fieldset className="v52-flow" disabled={pending}>
-          <Nature booking={!advice && (type === "place" || type === "online" || rental || !!extra?.row)} />
+          {rental ? (
+            <p className="v52-nature" data-booking>
+              <strong>Demande de disponibilité</strong>
+              <span>Sans paiement ni réservation immédiate</span>
+            </p>
+          ) : <Nature booking={!advice && (type === "place" || type === "online" || !!extra?.row)} />}
           {summary}
           {cutoff && !reason && (
             <p className="v52-deadline">
@@ -1121,20 +1201,23 @@ function ContactRequest({
           )}
           {area && (
             <label>
-              Secteur Taxi
-              <select value={sector} onChange={(event) => contact.update("sector", event.target.value)}>
+              Secteur Taxi à préparer
+              <select value={sector} aria-describedby={slotId + "-sector"} onChange={(event) => contact.update("sector", event.target.value)}>
                 <option value="">À préciser avec l’école</option>
                 <option value="75">Paris · 75</option>
                 <option value="92">Hauts-de-Seine · 92{online && " · à confirmer"}</option>
               </select>
+              <small id={slotId + "-sector"}>Vérifiez le secteur de l’examen. Il peut être différent de votre domicile.</small>
             </label>
           )}
           {rental && (
             <>
+              <p className="v52-info">Recopiez les informations de votre convocation, à l’heure de Paris.</p>
               <div className="v52-inquiry-slots">
                 <label>
                   Date de l’examen
                   <input
+                    {...examField("examDate")}
                     type="date"
                     min={parisNow().slice(0, 10)}
                     value={examDate}
@@ -1145,6 +1228,7 @@ function ContactRequest({
                 <label>
                   Heure de convocation
                   <input
+                    {...examField("examTime")}
                     type="time"
                     value={examTime}
                     required
@@ -1155,6 +1239,7 @@ function ContactRequest({
               <label>
                 Centre d’examen
                 <input
+                  {...examField("centre")}
                   type="text"
                   maxLength={72}
                   value={centre}
@@ -1162,6 +1247,7 @@ function ContactRequest({
                   onChange={(e) => contact.update("centre", e.target.value)}
                 />
               </label>
+              {examError && <p id={examErrorId} role="alert">{examError.message}</p>}
             </>
           )}
           {withCall && (
@@ -1254,7 +1340,7 @@ function ContactRequest({
             {pending ? "Vérification en cours…" : action}
           </button>
           {note && <p className="v52-form-note">{note}</p>}
-          <PrivacyNote callbackOnly={callbackOnly} />
+          <PrivacyNote />
           {problem && row && (
             <button type="button" onClick={change}>
               Revoir les dates

@@ -44,7 +44,9 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 vi.mock("@/components/layout/Layout", () => ({ default: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
-vi.mock("@/components/seo/DynamicSEOHead", () => ({ default: () => null }));
+vi.mock("@/components/seo/DynamicSEOHead", () => ({
+  default: () => null, useDynamicH1: (_path: string, title: string) => title,
+}));
 vi.mock("@/components/seo/SeoH1Text", () => ({ default: () => null }));
 vi.mock("@/components/home/TrustBar", () => ({ default: () => null }));
 vi.mock("@/components/newsletter/NewsletterForm", () => ({ default: () => null }));
@@ -118,6 +120,7 @@ const fcoSession = {
 };
 const taxiSession = {
   ...fcoSession, id: "taxi-journee", start_date: "2027-02-15", end_date: "2027-02-19",
+  source_id: "campus-taxi-journee", web_duration_hours: 35,
   notes: null, formations: { title: "Formation Taxi", category: "taxi", price: 990 },
 };
 
@@ -240,7 +243,14 @@ describe("successful saved requests only", () => {
       await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       if (!failed) await screen.findByText("Demande envoyée !");
       expect(mocks.track).toHaveBeenCalledTimes(failed ? 0 : 1);
-      if (!failed) expectLocalFilter("0639980012");
+      expect(mocks.invoke).toHaveBeenCalledTimes(failed ? 0 : 1);
+      if (!failed) {
+        expect(mocks.invoke).toHaveBeenCalledWith("notify-new-appointment", { body: {
+          firstName: "Test", lastName: "Conversion", email: "test@example.com",
+          formationChoice: "Formation VTC", appointmentDate: "2027-01-11", appointmentTime: "09:00",
+        } });
+        expectLocalFilter("0639980012");
+      }
     });
     for (const form of ["standard", "step"]) {
       it(`${form} pre-registration ${name}`, async () => {
@@ -383,7 +393,7 @@ describe("successful saved requests only", () => {
     const { message } = mocks.insert.mock.calls[0][0];
     expect(message).toContain("Renouvellement VTC · 14 h");
     expect(message).toContain("du 9 au 10 mars 2027");
-    expect(message).toContain("Adresse postale : 12 rue des Essais, 01230 Ville fictive");
+    expect(message).toContain("Adresse postale : 12 rue des Essais\nCode postal : 01230\nVille : Ville fictive");
     expect(message).toContain("Numéro de carte professionnelle : 075AB000123");
     expect(message).toMatch(/Prix affiché 170\s€/);
   });
@@ -499,7 +509,7 @@ describe("successful saved requests only", () => {
         fireEvent.click(send);
         fireEvent.submit(send.closest("form")!);
       }
-      expect(mocks.insert).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(mocks.insert).toHaveBeenCalledTimes(1));
       expect(mocks.track).not.toHaveBeenCalled();
       resolveInsert({ error: null });
       if (failure === "notification") {
@@ -612,6 +622,7 @@ describe("successful saved requests only", () => {
     });
   }
   it("a successfully saved blog guide request never counts a lead conversion", async () => {
+    mocks.invoke.mockResolvedValueOnce({ data: { success: true, sent: true }, error: null });
     mocks.insert.mockReturnValue(insertResult(null));
     render(<MemoryRouter initialEntries={["/blog/test-guide"]}><Routes><Route path="/blog/:slug" element={<BlogArticle />} /></Routes></MemoryRouter>);
     expect(mocks.track).not.toHaveBeenCalled();

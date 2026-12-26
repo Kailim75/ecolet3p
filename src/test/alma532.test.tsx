@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import AlmaPaymentButton from "@/components/formations/AlmaPaymentButton";
 import PricingPaymentBlock from "@/components/formations/PricingPaymentBlock";
@@ -6,7 +6,6 @@ import PricingCard from "@/components/formations/PricingCard";
 import StepPreRegistrationForm from "@/components/formations/StepPreRegistrationForm";
 import { formationsInitiales, formationsPasserelles } from "@/data/offreCatalogueData";
 import { fetchPublicSessions, type PublicSession } from "@/lib/publicSessions";
-import { validateAlmaRequest } from "@/lib/almaValidation";
 
 const mocks = vi.hoisted(() => ({
   preview: vi.fn(() => true), invoke: vi.fn(), toast: vi.fn(), insert: vi.fn(),
@@ -41,51 +40,38 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-function fillCheckout() {
-  const values = { Prénom: "Camille", Nom: "Essai", Email: "test@example.com", Téléphone: "0639980012" };
-  for (const [label, value] of Object.entries(values)) {
-    fireEvent.change(screen.getByLabelText(new RegExp("^" + label)), { target: { value } });
+function checkSimulation(total: number, title: string) {
+  fireEvent.click(screen.getByRole("button", { name: /Simuler les échéances Alma/ }));
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent(title);
+  expect(dialog).toHaveTextContent("Total de " + total + " € TTC");
+  expect(dialog.querySelector("form,input")).toBeNull();
+  for (const n of [2,3,4]) {
+    const button = screen.getByRole("button", { name: new RegExp(n + " fois") });
+    fireEvent.click(button);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent((total/n).toFixed(2).replace(".", ",") + " €");
   }
-  return screen.getByLabelText(/^Nom/).closest("form")!;
-}
-
-async function expectRequest(form: HTMLFormElement, id: string, price: number) {
-  fireEvent.submit(form);
-  fireEvent.submit(form);
-  await waitFor(() => expect(mocks.invoke).toHaveBeenCalledOnce());
-  const [handler, { body }] = mocks.invoke.mock.calls[0];
-  expect(handler).toBe("create-alma-payment");
-  expect(body).toMatchObject({ offer_id: id, installments_count: 4 });
-  expect(body).not.toHaveProperty("amount");
-  expect(body).not.toHaveProperty("formation_title");
-  const checked = validateAlmaRequest(body);
-  expect(checked.ok && checked.value.offer.amountCents).toBe(price * 100);
-  await screen.findByRole("alert"); // Le prestataire simulé refuse la transaction.
-  expect(mocks.toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: "Paiement simulé" }));
+  expect(mocks.invoke).not.toHaveBeenCalled();
+  expect(mocks.insert).not.toHaveBeenCalled();
 }
 
 it.each(formationsInitiales.flatMap(card => (["essentiel", "premium"] as const).map(tier => ({ card, tier }))))(
-  "transmet la référence exacte de $card.id en $tier sans doubler la demande",
-  async ({ card, tier }) => {
+  "simule sans coordonnées ni commande en production pour $card.id en $tier",
+  ({ card, tier }) => {
     mocks.preview.mockReturnValue(false);
     const job = card.id.split("-")[1] as "vtc" | "taxi" | "vmdtr";
     const price = tier === "premium" ? 1190 : 990;
-    render(<PricingPaymentBlock formationTitle={card.title} initial={{ job, tier }}
+    render(<PricingPaymentBlock formationTitle={card.title} initial={{ job, tier, rhythm: card.format }}
       tier={tier} price={price} onRegister={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: /Payer avec Alma/ }));
-    const form = fillCheckout();
-    fireEvent.submit(form);
-    expect(mocks.invoke).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByLabelText(card.format === "journee" ? "5 journées" : "10 soirées"));
-    await expectRequest(form, tier === "premium" ? card.id.replace("initiale-", "premium-") : card.id, price);
+    checkSimulation(price, card.title + (tier === "premium" ? " Premium" : "") + (card.format === "journee" ? " (Journée)" : " (Soirée)"));
   },
 );
 
-it.each(formationsPasserelles)("transmet le métier choisi sur la fiche $id", async card => {
+it.each(formationsPasserelles)("conserve le métier choisi sur la fiche $id", card => {
   mocks.preview.mockReturnValue(false);
   render(<PricingCard {...card} offerId={card.id} onRegister={vi.fn()} />);
-  fireEvent.click(screen.getByRole("button", { name: /Payer en plusieurs fois/ }));
-  await expectRequest(fillCheckout(), card.id, 665);
+  checkSimulation(665, card.title);
 });
 
 it.each([
@@ -97,28 +83,22 @@ it.each([
   { formationTitle: "Formation Taxi Premium (Journée)", price: 1190, offerId: "pack-entrepreneur-journee" },
 ])("bloque aussi la simulation de $formationTitle avec une désignation ou un montant incohérent", props => {
   render(<AlmaPaymentButton {...props} />);
-  fireEvent.click(screen.getByRole("button", { name: /Payer en plusieurs fois/ }));
-  fireEvent.submit(fillCheckout());
+  fireEvent.click(screen.getByRole("button", { name: /Simuler les échéances Alma/ }));
   expect(screen.getByRole("alert")).toHaveTextContent(/tarif ou la formule/);
-  expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
+  expect(screen.queryByRole("status")).toBeNull();
   expect(mocks.invoke).not.toHaveBeenCalled();
 });
 
-it("ne simule Premium qu’après validation de la référence et vide les données après fermeture", () => {
+it("oublie l’échéance choisie à la fermeture", () => {
   render(<AlmaPaymentButton initial={{ job: "vtc", tier: "premium", rhythm: "soiree" }}
     formationTitle="Formation VTC" price={1190} />);
-  const open = screen.getByRole("button", { name: /Payer en plusieurs fois/ });
+  const open = screen.getByRole("button", { name: /Simuler les échéances Alma/ });
   fireEvent.click(open);
-  expect(screen.getByLabelText("10 soirées")).toBeChecked();
-  const form = fillCheckout();
-  fireEvent.click(screen.getByLabelText("5 journées"));
-  fireEvent.submit(form);
-  expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({
-    title: "Paiement simulé", description: expect.stringContaining("Formation VTC Premium (Journée)"),
-  }));
+  fireEvent.click(screen.getByRole("button", { name: /2 fois/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Fermer la simulation" }));
+  fireEvent.click(open);
+  expect(screen.getByRole("button", { name: /4 fois/ })).toHaveAttribute("aria-pressed", "true");
   expect(mocks.invoke).not.toHaveBeenCalled();
-  fireEvent.click(open);
-  expect(screen.getByLabelText(/^Nom/)).toHaveValue("");
 });
 
 it("conserve Premium après changement de créneau et transmet le prix dans les notes CRM simulées", async () => {

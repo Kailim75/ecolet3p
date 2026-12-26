@@ -35,11 +35,9 @@ it.each([
     expect(offer.title).toContain("VMDTR");
   }
   if (project.kind === "mobility") {
-    expect(url.pathname).toBe("/");
-    expect(url.hash).toBe("#planning");
-    expect(url.searchParams.get("objectif")).toBe("mobilite");
-    expect(url.searchParams.get("departement")).toBe(project.sector);
-    expect(url.searchParams.get("metier")).toBe("taxi");
+    expect(url.pathname).toBe("/formations/mobilite/" + project.sector);
+    expect(url.hash).toBe("#sessions");
+    expect(url.search).toBe("");
   } else if (project.kind === "bridge") {
     expect(url.pathname).toBe("/passerelle-vtc-taxi");
     expect(url.searchParams.get("metier")).toBe(project.job);

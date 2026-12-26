@@ -17,7 +17,7 @@ function session(id: string, start: string, category = "vtc"): PublicSession {
     web_mode: null,
     web_title: null,
     web_schedule: null,
-    formations: { title: "Test", category, price: null },
+    formations: { title: "Test", category, price: category === "continue-vtc" ? 170 : null },
   };
 }
 

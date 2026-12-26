@@ -17,7 +17,7 @@ const cors = (origin: string | null) => ({
 });
 
 const SOURCE_COLUMNS: Record<SourceTable, string> = {
-  pre_registrations: "id, created_at, first_name, last_name, email, phone, formation_title, formation_duration, session_id, message, status",
+  pre_registrations: "id, created_at, first_name, last_name, email, phone, formation_title, formation_duration, session_id, crm_session_snapshot, message, status",
   contact_requests: "id, created_at, full_name, email, phone, formation, message, status",
   appointments: "id, created_at, first_name, last_name, email, formation_choice, appointment_date, appointment_time, notes, status",
   simulations: "id, created_at, first_name, last_name, email, phone, profession",
@@ -78,8 +78,11 @@ Deno.serve(async (req) => {
         if (error) throw new Error("source_failed");
         return data as Record<string, unknown> | null;
       },
+      // Demandes antérieures à la capture des horaires dans pre_registrations.
       loadSession: async (id) => {
-        const { data } = await admin.from("formation_sessions").select("start_date, end_date, start_time, end_time").eq("id", id).maybeSingle();
+        const { data, error } = await admin.from("formation_sessions")
+          .select("start_date, end_date, start_time, end_time, web_schedule, updated_at").eq("id", id).maybeSingle();
+        if (error) throw new Error("session_failed");
         return data as Record<string, unknown> | null;
       },
       fetch,

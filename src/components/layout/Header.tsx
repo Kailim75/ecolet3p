@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { activeProject, withCampaign } from "@/components/formations/courseLinks";
+import { coursePageProject, withCampaign } from "@/components/formations/courseLinks";
 import CallbackLink from "./CallbackLink";
 import { contact, directLinks, firstCard, mainCta, more, renewal, siteNav } from "./siteNav";
 
@@ -47,25 +47,45 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Le premier clic après survol confirme l’ouverture au lieu de la refermer.
+  const hovered = useRef<string | null>(null);
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
-  const location = useLocation();
-  const { pathname, search } = location;
+  const { pathname, search, hash, key } = useLocation();
 
+  // Les fiches initiales peuvent recréer l’objet location au premier clic
+  // sans changer de page. Garder le menu ouvert tant que l’URL reste la même.
   useEffect(() => {
     setIsMenuOpen(false);
     setMoreOpen(false);
     setOpenSubmenu(null);
-  }, [location]);
+    hovered.current = null;
+  }, [pathname, search, hash, key]);
 
   useEffect(() => {
-    document.body.style.overflow = isMenuOpen ? "hidden" : "";
-    return () => { document.body.style.overflow = ""; };
+    if (!isMenuOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const desktop = window.matchMedia?.("(min-width: 1280px)");
+    const close = () => setIsMenuOpen(false);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      close();
+      menuButton.current?.focus({ preventScroll: true });
+    };
+    desktop?.addEventListener?.("change", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      desktop?.removeEventListener?.("change", close);
+      document.removeEventListener("keydown", escape);
+      document.body.style.overflow = previous;
+    };
   }, [isMenuOpen]);
 
   // Les liens internes gardent les paramètres de campagne, jamais de donnée personnelle.
   const to = (path: string) =>
     pathname === "/" && path.startsWith("/#") ? { search, hash: path.slice(1) } : withCampaign(path, search);
-  const project = activeProject(pathname, search);
+  // Sur une fiche métier, le métier affiché reste celui du rappel.
+  const project = coursePageProject(pathname, search);
   function closeMenuForCallback() {
     setIsMenuOpen(false);
     return menuButton.current;
@@ -85,7 +105,11 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
     <>
       <header className="fixed top-0 inset-x-0 z-50 bg-[#103628] shadow-md" style={font}
         onKeyDown={(event) => {
-          if (event.key === "Escape") { setOpenSubmenu(null); setIsMenuOpen(false); }
+          if (event.key === "Escape" && openSubmenu) {
+            event.currentTarget.querySelector<HTMLButtonElement>('nav button[aria-expanded="true"]')?.focus();
+            setOpenSubmenu(null);
+            hovered.current = null;
+          }
         }}>
         <div className="container-custom px-3 lg:px-4">
           <div className="flex items-center justify-between gap-2 h-[72px] lg:h-[80px]">
@@ -99,7 +123,10 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
                 }
               }}
             >
-              <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" className="h-[48px] lg:h-[56px] w-auto block" width={187} height={56} loading="eager" decoding="async" />
+              <picture>
+                <source type="image/webp" media="(max-width: 880px)" srcSet="/images/ecole-t3p-mobile.webp" />
+                <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" className="h-[48px] lg:h-[56px] w-auto block" width={187} height={56} loading="eager" decoding="async" />
+              </picture>
             </Link>
 
             <nav aria-label="Navigation principale" className="hidden xl:flex items-center gap-0.5">
@@ -108,12 +135,16 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
                   <div
                     key={item.name}
                     className="relative"
-                    onMouseEnter={() => setOpenSubmenu(item.name)}
-                    onMouseLeave={() => setOpenSubmenu(null)}
+                    onMouseEnter={() => { hovered.current = item.name; setOpenSubmenu(item.name); }}
+                    onMouseLeave={() => { hovered.current = null; setOpenSubmenu(null); }}
                     onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpenSubmenu(null); }}
                   >
                     <button type="button" aria-expanded={openSubmenu === item.name}
-                      onClick={() => setOpenSubmenu(openSubmenu === item.name ? null : item.name)}
+                      onClick={(event) => {
+                        const firstClick = event.detail > 0 && hovered.current === item.name;
+                        hovered.current = null;
+                        setOpenSubmenu(firstClick || openSubmenu !== item.name ? item.name : null);
+                      }}
                       className={desktopItem}>
                       {item.name}
                       <ChevronDownIcon className={`w-4 h-4 transition-transform ${openSubmenu === item.name ? "rotate-180" : ""}`} />

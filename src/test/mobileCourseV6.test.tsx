@@ -5,7 +5,7 @@ import MobileStickyBar from "@/components/layout/MobileStickyBar";
 
 const mocks = vi.hoisted(() => ({ leadMode: vi.fn(), info: vi.fn() }));
 vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => true }));
-vi.mock("@/components/preview52/InquiryForm", () => ({ leadMode: mocks.leadMode }));
+vi.mock("@/lib/sitePreview", () => ({ siteLeadMode: mocks.leadMode }));
 vi.mock("sonner", () => ({ toast: { info: mocks.info } }));
 vi.mock("@/lib/analytics", () => ({ analytics: {} }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });

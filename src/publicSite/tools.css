@@ -1,0 +1,137 @@
+/* Aides et espace élève. Les actions principales restent accessibles
+   avant le chargement du calculateur ou du formulaire individuel. */
+.public-site .pt-summary {
+  padding:clamp(22px,3vw,40px);background:#fffdf6;color:#103628;border-radius:16px;
+  box-shadow:0 12px 30px #08271d29;line-height:1.55
+}
+.public-site .pt-summary .pt-kicker {
+  color:#456153;letter-spacing:.08em;text-transform:uppercase;font-size:.79rem;
+  font-weight:750;margin:0 0 12px
+}
+.public-site .pt-summary strong,.public-site .pt-summary h2 {
+  display:block;font:800 clamp(1.48rem,2.25vw,2.1rem)/1.16 Manrope,sans-serif;
+  letter-spacing:-.04em;margin:0 0 12px;color:#103628;text-wrap:pretty
+}
+.public-site main .pt-summary a {
+  display:inline-flex;min-height:44px;align-items:center;margin-top:8px;
+  font-weight:700;color:#103628
+}
+.public-site main .pt-summary .ps-btn {
+  background:#103628;color:white;width:100%;margin-top:22px;cursor:pointer;line-height:1.32
+}
+.public-site main .pt-summary .ps-btn:hover {background:#214d3d;color:white}
+.public-site main .pt-summary .ps-btn:focus-visible {outline-color:#184fb5}
+.public-site main .pt-summary [data-payment-return] a {display:inline;white-space:nowrap;margin:0}
+.public-site main [data-payment-label] {margin:0}
+.public-site main #ecrits .ps-nav {margin:0 0 32px}
+.public-site main .pt-dates {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;
+  margin:26px 0 14px;padding:0;list-style:none
+}
+.public-site main .pt-dates li {
+  padding:22px;border:1px solid var(--line);border-radius:14px;min-width:0;
+  display:flex;flex-direction:column;gap:14px
+}
+.public-site main .pt-dates h3 {margin-top:4px;font-size:clamp(1.12rem,1.5vw,1.38rem)}
+.public-site main .pt-dates li p {font-size:.92rem;color:#40584b;line-height:1.42}
+.public-site main .pt-dates li div+div {border-top:1px solid var(--line);padding-top:14px}
+.public-site main .pt-dates li div+div time {font-weight:700}
+.public-site main .pt-dates [data-next] {background:#fdf8e8;border-color:#bc9851}
+.public-site main .pt-dates [data-next] [data-deadline] {color:#75500e;font-weight:700}
+.public-site main .pt-dates [data-closed] {background:#f5f7f3}
+.public-site main .pt-dates [data-closed] [data-deadline] {font-weight:650}
+.pt-picker {display:grid;align-content:start;gap:8px}
+.pt-picker label {font-weight:700}
+.pt-picker select {
+  display:block;width:100%;min-width:0;padding:11px 12px;min-height:48px;
+  border:1px solid #6f8679;background:white;color:#103628;font:inherit;border-radius:8px
+}
+.pt-picker select+label {margin-top:9px}
+.public-site main .pt-picker #periode-conduite {
+  margin-top:12px;padding:14px 16px;border-left:3px solid #b3852e;
+  color:#123e2d;background:#fffdf6;line-height:1.52
+}
+.public-site .pt-table {
+  border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;
+  border-radius:12px;overflow:hidden;border:1px solid var(--line);
+  font-variant-numeric:tabular-nums;align-self:start
+}
+.public-site .pt-table :is(th,td) {padding:14px 10px;text-align:center;line-height:1.34}
+.public-site .pt-table th:first-child {text-align:left;width:39%}
+.public-site .pt-table thead th {background:#103628;color:white}
+.public-site .pt-table tbody :is(th,td){border-top:1px solid var(--line)}
+.public-site .pt-table td:last-child{background:#f5f7f3;font-weight:700}
+.public-site main .pt-pay-grid {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:26px 0
+}
+.public-site .pt-pay-grid article {display:flex;flex-direction:column;padding:22px}
+.public-site main .pt-pay-grid h3 {font-size:1.18rem;line-height:1.25}
+.public-site main .pt-pay-grid .pt-total {margin:6px 0 14px;color:#39594a}
+.pt-pay-grid dl {margin-top:auto;border-top:1px solid #ccd8cf;padding-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.pt-pay-grid dt {font-size:.88rem;color:#45594f}
+.pt-pay-grid dd {font-size:1rem;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pt-steps {counter-reset:pay;list-style:none;padding:0}
+.pt-steps li {counter-increment:pay;position:relative;padding-left:52px;min-height:38px}
+.pt-steps li+li {margin-top:22px}
+.pt-steps li::before {
+  content:counter(pay);display:grid;place-items:center;position:absolute;left:0;top:0;
+  width:36px;height:36px;font-weight:750;background:#f4eedc;border-radius:50%
+}
+.public-site main [data-tool-message]:not(:empty) {
+  width:min(88%,1216px);margin:18px auto;padding:16px;background:#fff8e4;color:#433517
+}
+.public-site main .pt-runtime {margin:0 auto;min-width:0;scroll-margin-top:24px;padding-bottom:24px}
+.public-site main .pt-runtime {--muted:0 0% 96%}
+.public-site main .pt-runtime:focus {outline:none}
+.public-site main .pt-runtime:focus-visible {box-shadow:inset 0 3px #bc9851}
+.public-site .pt-runtime .pt-results {max-width:820px;margin:auto;padding:20px}
+.public-site .pt-runtime .text-white h2,
+.public-site .pt-runtime :is(h2,h3).text-primary-foreground {color:white}
+.public-site .pt-runtime .pt-results [aria-label="Simulation de résultats"] h2 {color:#f4d28a}
+.public-site .pt-runtime :is(h2,h3){font-size:1.22rem;line-height:1.3;margin-top:0}
+.public-site .pt-runtime :is(h2,h3)+:is(p,div,ul),.public-site .pt-runtime p+p {margin-top:8px}
+.public-site .pt-runtime :is(button,input,select,textarea) {max-width:100%}
+.public-site .pt-runtime :is(input,select,textarea) {font-size:1rem}
+.public-site .pt-runtime button {height:auto;min-height:44px;white-space:normal;line-height:1.32}
+.public-site .pt-runtime button[role=checkbox] {min-height:0}
+.public-site .pt-runtime .card-t3p {box-shadow:none;background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,30px)}
+.public-site .pt-runtime .section-padding {padding-block:32px}
+.public-site .pt-runtime .pt-income>p {text-align:center;padding:20px 20px 0}
+.public-site .pt-runtime .pt-income>.inline-flex {display:flex;width:fit-content;margin-inline:auto}
+.public-site .pt-runtime .pt-income>section>.container-custom>.max-w-xl {max-width:740px}
+.public-site .pt-runtime :is(.grid,.flex)>* {min-width:0}
+.public-site .pt-runtime .sticky {top:85px}
+.public-site .pt-runtime :is(#documents,#connexion,#deposer) {scroll-margin-top:176px}
+.public-site .pt-runtime #audit-rentabilite {padding-block:28px}
+.public-site .pt-runtime :is(#audit-rentabilite,.pt-income) button {cursor:pointer}
+.public-site .pt-runtime .pt-results input {min-height:46px}
+@media (max-width:1140px) {
+  .public-site main .pt-pay-grid,.public-site main .pt-dates {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:740px) {
+  .public-site .pt-summary {padding:20px}
+  .public-site main .pt-summary .ps-btn {margin-top:14px}
+  .public-site main .pt-dates {grid-template-columns:1fr;gap:12px}
+  .public-site main .pt-dates li {padding:17px;gap:10px}
+  .public-site main .pt-dates li div+div {padding-top:10px}
+  .public-site main .pt-pay-grid {grid-template-columns:1fr;gap:12px}
+  .public-site .pt-pay-grid article {padding:18px}
+  .public-site .pt-table :is(th,td) {padding:12px 6px;font-size:.92rem}
+  .public-site .pt-picker {padding:16px}
+  .public-site .pt-picker select {padding-inline:7px}
+  .public-site .pt-runtime .pt-results {padding:8px 14px 32px}
+  .public-site .pt-runtime .pt-results form {padding:16px}
+  .public-site .pt-runtime .sticky {top:74px}
+  .public-site .pt-runtime .pt-results button {padding-inline:12px}
+  .public-site .pt-runtime .pt-income .container-custom {padding-inline:12px}
+  .public-site .pt-runtime .pt-income .card-t3p>.flex:first-child {flex-wrap:wrap}
+  .public-site .pt-runtime :is(#audit-rentabilite,.pt-income) .grid-cols-3 {gap:6px}
+  .public-site .pt-runtime :is(#audit-rentabilite,.pt-income) .grid-cols-3 button {padding:8px 4px}
+}
+@media(max-width:370px) {
+  .pt-pay-grid dl {grid-template-columns:1fr;gap:8px}
+  .pt-pay-grid dl div{display:flex;justify-content:space-between}
+  .public-site .pt-runtime .pt-income .card-t3p {padding:14px 12px}
+}
+.pt-code {display:grid;gap:6px;margin-block:16px;max-width:100%;font-weight:700}
+.pt-code input {width:100%;min-width:0;min-height:48px;border:1px solid #678274;border-radius:8px;padding:8px;font-size:1rem}

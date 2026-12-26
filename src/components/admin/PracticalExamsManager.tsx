@@ -99,7 +99,7 @@ const PracticalExamsManager = () => {
   }, [admis, practicals, bookings, onlyScheduled]);
 
   const scheduled = rows.filter((r) => r.practical).length;
-  const withoutBooking = rows.filter((r) => r.practical && !r.booking && r.practical.exam_date >= new Date().toISOString().slice(0, 10)).length;
+  const withoutBooking = rows.filter((r) => r.practical?.admitted === null && !r.booking && r.practical.exam_date >= new Date().toISOString().slice(0, 10)).length;
 
   const startEdit = (row: AdmisRow, p: PracticalRow | null) => {
     setEditing(row.id);

@@ -150,7 +150,6 @@ const AppointmentForm = () => {
       const { error: dbError } = await supabase.from('appointments').insert({ id, ...record });
 
       if (dbError) {
-        console.error('Database error:', dbError);
         toast({
           title: "Erreur",
           description: "Une erreur est survenue. Veuillez réessayer.",
@@ -162,7 +161,7 @@ const AppointmentForm = () => {
       attempt.complete();
       try { trackLeadConversion(id, { firstName, lastName, email, phone }); } catch { /* La demande est déjà enregistrée. */ }
 
-      // Send notification to admin
+      // Seule l’école reçoit la notification. Le serveur fixe le destinataire et le contenu.
       try {
         await supabase.functions.invoke('notify-new-appointment', {
           body: {
@@ -174,9 +173,8 @@ const AppointmentForm = () => {
             appointmentTime: result.data.appointmentTime,
           }
         });
-        console.log('Admin notification sent');
-      } catch (notifyError) {
-        console.error('Failed to send admin notification:', notifyError);
+      } catch {
+        // Le rendez-vous est enregistré. Ne pas inciter à une deuxième demande.
       }
 
       setIsSuccess(true);
@@ -192,8 +190,7 @@ const AppointmentForm = () => {
         setFormData({ firstName: "", lastName: "", email: "", phone: "", formationChoice: "", appointmentTime: "" });
         setSelectedDate(undefined);
       }, 3000);
-    } catch (error) {
-      console.error('Submission error:', error);
+    } catch {
       toast({
         title: "Erreur",
         description: "Une erreur est survenue. Veuillez réessayer.",

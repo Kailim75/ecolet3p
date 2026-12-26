@@ -1,4 +1,4 @@
-import React, { useId, useState } from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Phone, Mail, MapPin, Clock, Star, ChevronDown } from "lucide-react";
 import { avisGoogle, noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/avis";
@@ -12,7 +12,7 @@ const siloFormationsInitiales = [
   { name: "Formation VTC — 990€", path: "/formations/vtc" },
   { name: "Formation Taxi — 990€", path: "/formations/taxi" },
   { name: "Formation Moto-taxi", path: "/formations/vmdtr" },
-  { name: "Passerelle Taxi ↔ VTC", path: "/passerelle-vtc-taxi" },
+  { name: "Passerelles VTC, Taxi et moto-taxi", path: "/passerelle-vtc-taxi" },
   { name: "Préparation en ligne à l’examen", path: "/preparation-examen-en-ligne" },
   // T3P Campus, l'autre site de l'école : un lien depuis chaque page, pour
   // que les moteurs de recherche le connaissent (relevé du 01/10/2026 : aucun).
@@ -90,9 +90,9 @@ const homeGroups = [
   { title: "Zones desservies", links: cityLinks },
 ];
 
-function HomeFooterGroup({ title, links }: (typeof homeGroups)[number]) {
+function HomeFooterGroup({ title, links, index }: (typeof homeGroups)[number] & { index: number }) {
   const [open, setOpen] = useState(false);
-  const id = useId();
+  const id = "footer-group-" + index;
   return (
     <nav aria-label={title} className="home-footer-group" data-open={open}>
       <h2>
@@ -111,13 +111,16 @@ function HomeFooterGroup({ title, links }: (typeof homeGroups)[number]) {
   );
 }
 
-function HomeFooter() {
+function HomeFooter({ pilot }: { pilot?: boolean }) {
   return (
     <footer className="home-footer">
       <div className="home-footer-inner">
         <div className="home-footer-main">
           <div className="home-footer-centre">
-            <img src="/images/ecole-t3p-logo-white.svg" alt="École T3P" width="144" height="48" loading="lazy" decoding="async" />
+            <picture>
+              <source type="image/webp" media="(max-width: 880px)" srcSet="/images/ecole-t3p-mobile.webp" />
+              <img src="/images/ecole-t3p-logo-white.svg" alt="École T3P" width="144" height="48" loading="lazy" decoding="async" />
+            </picture>
             <address>
               <a href={urlAvisGoogle} target="_blank" rel="noopener noreferrer" aria-label="3 rue Corneille, 92120 Montrouge sur Google Maps">
                 3 rue Corneille, 92120 Montrouge <span aria-hidden="true">↗</span>
@@ -128,9 +131,9 @@ function HomeFooter() {
                 <a href="mailto:montrouge@ecolet3p.fr">montrouge@ecolet3p.fr</a>
               </div>
             </address>
-            <p>Nos formateurs exercent depuis 2014.</p>
+            {!pilot && <p>Nos formateurs exercent depuis 2014.</p>}
           </div>
-          {homeGroups.map(group => <HomeFooterGroup key={group.title} {...group} />)}
+          {homeGroups.map((group, index) => <HomeFooterGroup key={group.title} index={index} {...group} />)}
         </div>
         <p className="home-footer-payment">
           CB, Visa et Mastercard. <Link to={paymentLink.path}>4 fois sans frais avec Alma</Link> sous réserve d’acceptation.
@@ -164,8 +167,8 @@ const AccordionSection = ({ title, children }: { title: string; children: React.
   );
 };
 
-const Footer = ({ home = false }: { home?: boolean }) => {
-  if (home) return <HomeFooter />;
+const Footer = ({ home = false, pilot = false }: { home?: boolean; pilot?: boolean }) => {
+  if (home) return <HomeFooter pilot={pilot} />;
   return (
     <footer className="bg-primary text-white">
       <div className="container-custom py-10 md:py-16">
@@ -173,10 +176,13 @@ const Footer = ({ home = false }: { home?: boolean }) => {
 
           {/* Col 1 : Info centre — 2 colonnes sur lg */}
           <div className="pb-6 md:pb-0 lg:col-span-1">
-            <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" width="168" height="56" className="h-14 w-auto mb-4 block" loading="lazy" decoding="async" />
+            <picture>
+              <source type="image/webp" media="(max-width: 880px)" srcSet="/images/ecole-t3p-mobile.webp" />
+              <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" width="168" height="56" className="h-14 w-auto mb-4 block" loading="lazy" decoding="async" />
+            </picture>
             <p className="text-white/80 text-xs mb-4 leading-relaxed">
               Centre de formation agréé Préfecture des Hauts-de-Seine.<br />
-              Agréments n° 23/005 et 23/006 — Depuis 2014.
+              Agréments n° {agrements.taxiVtc} et {agrements.vmdtr}.{!pilot && " Depuis 2014."}
             </p>
             <ul className="space-y-3 mb-5">
               <li className="flex items-start gap-3">

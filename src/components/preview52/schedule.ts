@@ -1,3 +1,5 @@
+import rates from "@/data/tarifs.json";
+import { parisTime } from "@/lib/parisTime";
 import type { PublicSession } from "@/lib/publicSessions";
 import type { Job, Project } from "./types";
 
@@ -17,16 +19,7 @@ export const exams = [
   { written: "2027-11-16", cutoff: "2027-10-15" },
 ];
 
-const clock = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Europe/Paris",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
-export const parisTime = (date: Date) => clock.format(date);
+export { parisTime };
 
 export const needsExam = (project: Project) => project.kind === "initial" || project.kind === "bridge";
 
@@ -78,15 +71,38 @@ export function upcoming(row: PublicSession, now: Date) {
   // Le flux public ne renvoie que "upcoming". Rejeter aussi un statut
   // remplacé pendant l'édition ou dans une simulation.
   if ("status" in row && row.status !== "upcoming") return false;
-  return Boolean(row.start_time) && starts(row) > parisTime(now);
+  if (!row.start_time) return false;
+  const local = parisTime(now);
+  // Toute demande T3P ferme à minuit à Paris, avant le premier cours.
+  return sessionProject(row) ? row.start_date > local.slice(0, 10) : starts(row) > local;
+}
+
+const renewalRates = { taxi: rates.continueTaxi, vtc: rates.continueVTC, vmdtr: rates.continueVMDTR };
+
+// Les formations continues et les mobilités se font en salle, au tarif du
+// catalogue. Une offre différente doit être vérifiée par l’école, y compris
+// si elle est arrivée entre le choix de la date et l’envoi du formulaire.
+export function confirmedTerms(row: PublicSession) {
+  const project = sessionProject(row);
+  if (!project || (project.kind !== "renew" && project.kind !== "mobility")) return true;
+  if (row.web_mode != null && row.web_mode !== "sur_place") return false;
+  const price = row.price_override ?? row.formations.price;
+  const hours = project.kind === "renew" ? rates.dureeContinueHeures :
+    project.sector === "75" ? rates.dureeMobilite75Heures : rates.dureeMobilite92Heures;
+  if (row.web_duration_hours != null && row.web_duration_hours !== hours) return false;
+  return project.kind === "renew"
+    ? price === renewalRates[project.job]
+    : !!project.sector && price === rates.mobiliteGeographique;
 }
 
 export function canRequest(row: PublicSession, registered: boolean, now = new Date()) {
   const cutoff = deadline(row);
+  const project = sessionProject(row);
+  if (!registered && project?.kind === "initial" && row.start_date === "2027-01-11" && row.start_time >= "17:00") return false;
   const { max_participants: capacity, current_participants: taken } = row;
   return (
-    !!sessionProject(row) &&
-    upcoming(row, now) &&
+    !!project &&
+    upcoming(row, now) && confirmedTerms(row) &&
     Number.isInteger(capacity) &&
     Number.isInteger(taken) &&
     taken >= 0 &&

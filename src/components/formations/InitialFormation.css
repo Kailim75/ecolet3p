@@ -1,0 +1,58 @@
+.ic-course .vr-intro {padding-bottom:94px}
+.ic-course .vr-intro .vr-proof + .vr-proof {margin-top:4px}
+.ic-course .vr-hero .ic-online {display:inline-flex;align-items:center;gap:6px;min-height:44px;color:#f5dcaa;margin-top:8px}
+.ic-course .ic-purpose {padding-bottom:clamp(28px,3vw,48px)}
+.ic-course .ic-purpose div>p:first-child {margin-top:0}
+.ic-course .ic-purpose details {margin-top:20px}
+.ic-course .ic-offers {border-top:1px solid var(--line);padding-top:clamp(28px,3vw,48px)}
+.ic-course .ic-offers .vr-eyebrow {color:#355840;margin:0 0 15px}
+.ic-course .ic-offers .vr-link {text-align:left}
+.ic-course .ic-offers h2 {text-wrap:balance}
+.ic-course .vr-book .vr-time p {font-variant-numeric:tabular-nums}
+.ic-course .vr-label {letter-spacing:.08em}
+.ic-course .vr-time p:last-child:not(:nth-child(2)) {font-size:.92rem}
+.ic-course #en-ligne,.ic-course #tarifs,.ic-course main [id] {scroll-margin-top:94px}
+.ic-course .vr-status h2 {max-width:29ch}
+@media (max-width:880px) {
+  .ic-course .vr-intro {padding-bottom:6px}
+  .ic-course .vr-hero .ic-online {margin-top:1px;font-size:.95rem}
+  .ic-course .vr-intro .vr-proof {font-size:clamp(.87rem,3.8vw,1rem);line-height:1.35;gap:6px}
+  .ic-course .vr-hero figure {height:clamp(110px,31vw,172px)}
+  .ic-course .vr-book {min-height:218px}
+  .ic-course .ic-offers #en-ligne {padding-top:28px;border-top:1px solid var(--line)}
+  .ic-course .vr-date h2 {font-size:clamp(1.23rem,5.7vw,1.56rem)}
+}
+.ic-course .br-links {display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:32px}
+.ic-course .br-links h2 {font-size:clamp(1.15rem,2vw,1.52rem)}
+.ic-course .br-links div {display:flex;gap:12px}
+.ic-course .br-links a {display:flex;min-height:48px;align-items:center;justify-content:center;gap:14px;padding:10px 24px;text-decoration:none;border:1px solid #799486;border-radius:9px}
+.ic-course .br-links a:hover,.ic-course .br-links a[aria-current] {background:var(--ink);color:white}
+.br-index .br-links {padding:32px;background:white;border-radius:16px;border:1px solid var(--line);box-shadow:0 10px 24px #10362810}
+.br-index .br-links a {background:var(--gold);border-color:transparent}
+.br-index .vr-hero .vr-proof {display:block;max-width:44ch}
+@media (max-width:880px) {
+  .ic-course .br-links {display:block}
+  .ic-course .br-links div {gap:6px;margin-top:12px;flex-wrap:wrap}
+  .ic-course .br-links a {flex:1 0 auto;gap:4px;padding:10px;font-size:.95rem}
+  .ic-course .br-links a svg {display:none}
+  .br-index .br-links {padding:20px}
+  .br-index .br-links div {display:grid;grid-template-columns:1fr;gap:10px}
+  .br-index .br-links a {justify-content:space-between;padding-inline:18px}
+  .br-index .br-links a svg {display:block}
+}
+/* Garder le texte dans la page, mais différer la mise en page hors écran.
+   Une destination explicite exige les hauteurs réelles avant le défilement. */
+@media screen and (max-width:880px) {
+  .ic-bridge .ip-program {content-visibility:auto;contain-intrinsic-block-size:auto 1550px}
+  .ic-bridge:has(:target) :is(.vr-columns,.vr-pair,.vr-end,.ip-program) {content-visibility:visible}
+}
+html:has(.ic-bridge :target) {scroll-behavior:auto}
+
+/* Réserver l'espace de la première date et des actions pendant le chargement.
+   Les autres dates peuvent ainsi se déployer sous le premier écran. */
+.ic-course #sessions > .vr-status[role="status"],
+.ic-course #sessions > .vr-status:has(> a[data-contact]) {min-height:210px}
+@media (max-width:880px) {
+  .ic-course #sessions > .vr-status[role="status"],
+  .ic-course #sessions > .vr-status:has(> a[data-contact]) {min-height:360px}
+}

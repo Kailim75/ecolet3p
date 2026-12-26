@@ -112,7 +112,7 @@ it.each([
   [null, null, null],
 ])("restitue la décision pratique et son document seulement si elle est saisie (%s)", async (admitted, outcome, resultDocumentUrl) => {
   const { reply, sign } = await consult({ data: id }, true, input, undefined, { admitted, result_path: "pratique/essai.pdf" });
-  expect(reply.results[0].practicalExam).toMatchObject({ outcome, resultDocumentUrl });
+  expect(reply.results[0].practicalExam).toMatchObject({ outcome, admitted: outcome === "admis", resultDocumentUrl });
   expect(reply.results[0].practicalExam).not.toHaveProperty("result_path");
   expect(sign.mock.calls.some(([path]) => path === "pratique/essai.pdf")).toBe(outcome !== null);
 });

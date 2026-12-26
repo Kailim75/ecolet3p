@@ -61,8 +61,8 @@ function show(request: Inquiry, index = 0) {
   render(<InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />);
   const contact = {
     first_name: "Essai " + numbers[index],
-    last_name: request.type === "callback" ? "" : "DémoCampus",
-    email: request.type === "callback" ? "" : `t3p-v52-20261220-${String(index + 1).padStart(2, "0")}@example.com`,
+    last_name: "DémoCampus",
+    email: `t3p-v52-20261220-${String(index + 1).padStart(2, "0")}@example.com`,
     phone: "063998004" + index,
   };
   for (const [name, value] of Object.entries({
@@ -86,6 +86,35 @@ function change(label: RegExp, value: string) {
 
 const address = { "Adresse postale": "12 rue des Essais", "Code postal": "01230", Ville: "Ville fictive" };
 const cardLabel = "Numéro de carte professionnelle";
+
+it("garde la carte professionnelle visible quand le clavier réduit la fenêtre", async () => {
+  const viewport = Object.assign(new EventTarget(), { height: 844, offsetTop: 0, scale: 1 });
+  vi.stubGlobal("visualViewport", viewport);
+  const row = { ...selection.row, formations: { title: "Taxi", category: "continue-taxi", price: 250 } };
+  const request: Inquiry = {
+    type: "place",
+    selection: { ...selection, row, project: { kind: "renew", job: "taxi" } },
+  };
+  const { container, unmount } = render(
+    <div className="v52-dialog"><div className="v52-scroll">
+      <InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />
+    </div></div>,
+  );
+  const panel = container.querySelector<HTMLElement>(".v52-scroll")!;
+  const card = screen.getByRole("textbox", { name: cardLabel });
+  const rect = panel.getBoundingClientRect();
+  vi.spyOn(panel, "getBoundingClientRect").mockImplementation(() => ({ ...rect, top: 60, bottom: viewport.height - 10 }));
+  vi.spyOn(card, "getBoundingClientRect").mockImplementation(() => ({ ...rect, top: 680 - panel.scrollTop, bottom: 724 - panel.scrollTop }));
+  card.focus();
+  viewport.height = 420;
+  viewport.dispatchEvent(new Event("resize"));
+  await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+  expect(document.activeElement).toBe(card);
+  expect(card.getBoundingClientRect().top).toBeGreaterThanOrEqual(panel.getBoundingClientRect().top);
+  expect(card.getBoundingClientRect().bottom).toBeLessThanOrEqual(panel.getBoundingClientRect().bottom);
+  expect(insert).not.toHaveBeenCalled();
+  unmount();
+});
 const cardNumber = "075AB000123";
 
 function fillRegistration(withCard = false) {
@@ -101,12 +130,23 @@ function fillRegistration(withCard = false) {
 function checkRegistration(withCard: boolean) {
   expect(insert).toHaveBeenCalledTimes(1);
   const { formation_title, formation_duration, message } = insert.mock.calls[0][0];
+  expect(message.split("\n").slice(0, 2)).toEqual([
+    formation_duration, "ESSAI V5.2 · Données fictives · Aucune relance",
+  ]);
   for (const value of [...Object.values(address), cardNumber]) {
     expect(document.body).not.toHaveTextContent(value);
     expect(formation_title).not.toContain(value);
     expect(formation_duration).not.toContain(value);
     if (withCard || value !== cardNumber) expect(message).toContain(value);
   }
+  const dossier = [
+    "Dossier École T3P · v1",
+    "Adresse postale : 12 rue des Essais",
+    "Code postal : 01230",
+    "Ville : Ville fictive",
+    ...(withCard ? ["Numéro de carte professionnelle : 075AB000123"] : []),
+  ];
+  expect(message.split("\n").slice(-dossier.length)).toEqual(dossier);
   if (!withCard) expect(message).not.toMatch(/carte pro|075AB000123/i);
   expect(conversion).not.toHaveBeenCalled();
   expect(fetch).not.toHaveBeenCalled();
@@ -296,6 +336,40 @@ it("bloque une demande invalide avant l’envoi", () => {
   expect(conversion).not.toHaveBeenCalled();
 });
 
+it("transmet le total du soir et la déclaration CMA attendue pour janvier", async () => {
+  const row = { ...selection.row, source_id: null, start_date: "2027-01-11", end_date: "2027-01-22",
+    start_time: "18:00:00", end_time: "21:30:00", location: "3 rue Corneille, 92120 Montrouge" };
+  vi.mocked(fetchPublicSessions).mockResolvedValue([row]);
+  show({ type: "place", selection: { ...selection, registered: true, row } });
+  fillRegistration();
+  click("Demander une place");
+  expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+  const sent = insert.mock.calls[0][0];
+  expect(sent.session_id).toBe(row.id);
+  expect(sent.message?.split("\n")).toEqual(expect.arrayContaining([
+    "Durée de formation 41 h au total", "Dossier CMA déclaré validé par le candidat", expect.stringMatching(/^Prix affiché 990\s€$/),
+  ]));
+});
+
+it("distingue le rappel PMR d’une demande de place à 290 € pour 14 h", async () => {
+  const title = "Formation Accessibilité PMR";
+  show({ type: "catalogue", title });
+  expect(screen.getByText("Une demande de rappel ne réserve pas de place.")).toBeVisible();
+  expect(screen.queryByText("L’école confirme votre place après vérification.")).toBeNull();
+  cleanup();
+  const row = { ...selection.row, start_date: "2027-02-15", end_date: "2027-02-16",
+    start_time: "09:30:00", end_time: "17:30:00", web_duration_hours: 14,
+    formations: { title, category: "tpmr", price: 290 } };
+  vi.mocked(fetchPublicSessions).mockResolvedValue([row]);
+  show({ type: "catalogue", title, row });
+  click("Envoyer ma demande");
+  expect(await screen.findByRole("status")).toHaveTextContent("Demande enregistrée");
+  const sent = insert.mock.calls[0][0];
+  expect(sent.session_id).toBe(row.id);
+  expect(sent.message).toMatch(/Prix affiché 290\s€/);
+  expect(sent.message).toContain("Durée de formation 14 h");
+});
+
 it("ne transmet aucune demande de place pour une session devenue complète", async () => {
   vi.mocked(fetchPublicSessions).mockResolvedValueOnce([{ ...selection.row, current_participants: 12 }]);
   show({ type: "place", selection });
@@ -385,13 +459,15 @@ it.each([
   ["vmdtr", { kind: "initial", job: "vmdtr" }, false],
   ["continue-taxi", { kind: "renew", job: "taxi" }, true],
   ["continue-vtc", { kind: "renew", job: "vtc" }, true],
+  ["continue-vmdtr", { kind: "renew", job: "vmdtr" }, true],
   ["mobilite-taxi", { kind: "mobility", job: "taxi", sector: "75" }, true],
   ["mobilite-taxi", { kind: "mobility", job: "taxi", sector: "92" }, true],
 ] as const)(
   "enregistre l’adresse et seulement la carte requise pour %s %j",
   async (category, project, card) => {
     const title = project.kind === "mobility" ? "Mobilité Taxi " + project.sector : category;
-    const row = { ...selection.row, formations: { ...selection.row.formations, title, category } };
+    const price = category === "continue-vtc" ? 170 : category.startsWith("continue-") ? 250 : category === "mobilite-taxi" ? 440 : 990;
+    const row = { ...selection.row, formations: { title, category, price } };
     vi.mocked(fetchPublicSessions).mockResolvedValueOnce([row]);
     const contact = show({ type: "place", selection: { ...selection, row, project } });
     fillRegistration(card);

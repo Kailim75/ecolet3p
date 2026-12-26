@@ -1,0 +1,53 @@
+.pb-image { display: block; overflow: hidden; border-radius: .9rem; background: #e8eee8; }
+.pb-image img { display: block; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; }
+.public-site main a.pb-feature { display: block; text-decoration: none; color: white; }
+.public-site main a.pb-feature:hover { color: #fee7b9; }
+.pb-feature strong { display: block; font-size: clamp(1.2rem, 1.65vw, 1.6rem); line-height: 1.25; }
+.pb-feature > span:first-of-type, .pb-topic { display: block; color: #806129; font-size: .79rem; letter-spacing: .07em; text-transform: uppercase; margin: 1rem 0 .45rem; font-weight: 750; }
+.pb-feature > span:first-of-type { color: #efd295; }
+.pb-meta { font-size: .925rem; line-height: 1.45; }
+.pb-feature .pb-meta { display: block; margin-top: .5rem; }
+.public-site .pb-cover p { color: #ffefd2; margin-top: .75rem; font-size: .925rem; }
+.pb-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: 1.5rem; }
+.pb-filter label, .pb-signup label { font-weight: 700; }
+.pb-filter select, .pb-signup input { max-width: 100%; border: 1px solid #91a496; background: white; border-radius: .55rem; font: inherit; font-size: 1rem; color: #103628; padding: .7rem .85rem; min-height: 48px; }
+.pb-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 2rem 1.5rem; }
+.public-site main a.pb-card { display: flex; height: 100%; flex-direction: column; text-decoration: none; }
+.public-site .pb-card h3 { margin: 0; font-size: clamp(1.15rem, 1.65vw, 1.4rem); line-height: 1.28; }
+.pb-card:hover h3, .pb-card:focus-visible h3 { text-decoration: underline; text-underline-offset: .15em; }
+.public-site .pb-card p { color: #40594e; font-weight: 400; }
+.pb-card .pb-meta { padding-top: 1rem; margin-top: auto; color: #506258; font-weight: 500; }
+.pb-reading { display: grid; align-items: start; grid-template-columns: minmax(0, .35fr) minmax(0, 1fr); gap: 6%; }
+.public-site .pb-reading .ps-side { font-size: .95rem; line-height: 1.45; overflow-wrap: anywhere; }
+.pb-reading .ps-side summary { padding: .6rem 0; }
+.pb-reading .ps-side [role=status] { font-size: .9rem; }
+.pb-progress { height: 4px; background: #d3a749; position: fixed; inset: 0 0 auto; z-index: 81; transform-origin: left; transform: scaleX(0); pointer-events: none; }
+.pb-reading article { min-width: 0; overflow-wrap: anywhere; }
+.pb-reading article h4 { margin: 1.5rem 0 .6rem; font-weight: 750; }
+.pb-reading article :is(blockquote,hr) { margin: 1.8rem 0; }
+.pb-reading article blockquote { border-left: 3px solid #bc9845; padding-left: 1rem; }
+.pb-table { max-width: 100%; overflow-x: auto; margin: 1.5rem 0; border-radius: .6rem; border: 1px solid #becdc2; }
+.pb-table table { border-collapse: collapse; width: 100%; font-size: .95rem; line-height: 1.45; text-align: left; }
+.pb-table th, .pb-table td { min-width: 7rem; overflow-wrap: normal; padding: .85rem; vertical-align: top; }
+.pb-table thead th { background: #12392b; color: white; }
+.pb-table tbody tr + tr { border-top: 1px solid #dde4de; }
+.pb-table tbody tr:nth-child(even) { background: #f3f6f2; }
+.pb-signup form { margin-top: 1rem; }
+.public-site .pb-signup h2 { font-size: 1.45rem; }
+.pb-signup form > div { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: .4rem; }
+.pb-signup input { flex: 1 1 14rem; min-width: 0; }
+.pb-signup input::placeholder { color: #526055; }
+.public-site .pb-signup .pb-legal { font-size: .9rem; margin-top: .8rem; }
+.pb-signup [role=status]:empty { display: none; }
+@media (max-width: 880px) {
+  .pb-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .pb-reading { grid-template-columns: minmax(0,1fr); gap: 1.3rem; }
+  .public-site .pb-reading .ps-side nav { max-height: 30vh; }
+  .pb-cover img, .pb-feature img { max-height: 275px; }
+}
+@media (max-width: 600px) {
+  .pb-grid { grid-template-columns: minmax(0,1fr); }
+  .pb-signup button { width: 100%; }
+  .pb-table th, .pb-table td { min-width: 6rem; padding: .65rem; }
+}
+@media print { .pb-progress, .pb-signup, .pb-filter { display: none; } .pb-reading { display: block; } .pb-table { overflow: visible; } }

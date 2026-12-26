@@ -9,12 +9,10 @@ function routes() {
     "/": {},
     "/formations": { target: "formules" },
     "/formations/renouvellement": { project: { job: "vtc", kind: "renew" }, target: "planning" },
-    "/passerelle-vtc-taxi": { project: { job: "taxi", kind: "bridge" }, target: "formules" },
     "/preparation-examen-en-ligne": {
       project: { job: "vtc", kind: "initial", format: "online" },
       target: "campus",
     },
-    "/services/location-vehicule-examen": { project: { job: "vtc", kind: "rental" }, target: "services" },
     "/formations/formule-soiree": {
       project: { job: "vtc", kind: "initial", format: "night" },
       target: "planning",
@@ -46,6 +44,12 @@ const objectives = {
 } as const;
 const rhythms = { night: "soir", day: "journee", distance: "distance", online: "en-ligne" } as const;
 
+function requestedRhythm(query: URLSearchParams) {
+  const values = query.getAll("rythme");
+  if (values.length !== 1) return;
+  return values[0] === "soiree" ? "soir" : values[0];
+}
+
 const storefrontSections = new Set([
   "#rappel", "#planning", "#sessions", "#formules", "#formations", "#accueil", "#avis",
   "#ecole", "#campus", "#faq", "#engagements", "#services", "#contenu",
@@ -64,11 +68,11 @@ export function planningProject({ hash, search }: Pick<Location, "hash" | "searc
   const project: Project = { job, kind };
   if (kind === "initial" || kind === "bridge") {
     const format = (Object.keys(rhythms) as (keyof typeof rhythms)[]).find(
-      (key) => rhythms[key] === query.get("rythme"),
+      (key) => rhythms[key] === requestedRhythm(query),
     );
     if (format) project.format = format;
   }
-  const sector = query.get("departement");
+  const sector = query.getAll("departement").length === 1 ? query.get("departement") : null;
   if (job === "taxi" && kind !== "renew" && kind !== "rental" && (sector === "75" || sector === "92")) {
     project.sector = sector;
   }
@@ -86,7 +90,7 @@ export function overviewFromUrl({ hash, search }: Pick<Location, "hash" | "searc
   const kind = (["initial", "bridge", "renew", "mobility"] as const)
     .find(key => objectives[key] === query.get("objectif"));
   const format = kind === "initial" ? (["day", "night", "distance"] as const)
-    .find(key => rhythms[key] === query.get("rythme")) : undefined;
+    .find(key => rhythms[key] === requestedRhythm(query)) : undefined;
   return { job: kind === "mobility" ? "taxi" : job, kind, format };
 }
 

@@ -1,4 +1,5 @@
 // Static SEO data for each key page — used by the SEO dashboard audit
+import pages from "./seoPages.json";
 import { blogArticles } from "./blogArticles";
 import { cities } from "./localSeoData";
 
@@ -21,6 +22,12 @@ const corePages: SEOPageInfo[] = [
     h1: "Devenez chauffeur professionnel Taxi, VTC ou VMDTR",
     hasSchema: ["FAQPage", "LocalBusiness", "EducationalOrganization"],
     internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr", "/contact"],
+  },
+  {
+    url: "/formations",
+    ...pages["/formations"],
+    hasSchema: ["CollectionPage", "ItemList", "BreadcrumbList"],
+    internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr", "/preparation-examen-en-ligne", "/contact"],
   },
   {
     url: "/formations/taxi",
@@ -99,20 +106,22 @@ const corePages: SEOPageInfo[] = [
     internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr"],
   },
   {
+    url: "/preparation-examen-en-ligne",
+    ...pages["/preparation-examen-en-ligne"],
+    hasSchema: ["WebPage", "Course", "EducationalOrganization", "BreadcrumbList"],
+    internalLinks: ["/formations#sessions", "/contact", "/a-propos"],
+  },
+  {
     url: "/contact",
-    title: "Contact ECOLE T3P Montrouge - 01 88 75 05 55 | WhatsApp",
-    description: "Contactez ECOLE T3P pour votre formation Taxi, VTC ou VMDTR à Montrouge (92). Téléphone 01 88 75 05 55, WhatsApp 07 83 78 76 63, RDV en ligne. Réponse sous 24h.",
-    h1: "Contactez-nous",
-    hasSchema: ["BreadcrumbList"],
-    internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr"],
+    ...pages["/contact"],
+    hasSchema: ["ContactPage", "EducationalOrganization", "BreadcrumbList"],
+    internalLinks: ["/a-propos", "/formations#sessions", "/politique-de-confidentialite"],
   },
   {
     url: "/a-propos",
-    title: "À propos — ECOLE T3P Centre de Formation",
-    description: "Découvrez ECOLE T3P, centre de formation agréé Taxi VTC VMDTR à Montrouge, des formateurs en activité depuis 2014. Découvrez les locaux et l’équipe.",
-    h1: "À propos d'ECOLE T3P",
-    hasSchema: ["BreadcrumbList"],
-    internalLinks: ["/formations/taxi", "/formations/vtc", "/contact"],
+    ...pages["/a-propos"],
+    hasSchema: ["AboutPage", "EducationalOrganization", "BreadcrumbList"],
+    internalLinks: ["/formations/taxi", "/formations/vtc", "/formations/vmdtr", "/formations#sessions"],
   },
 ];
 

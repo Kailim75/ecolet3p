@@ -174,7 +174,16 @@ export const syncAnalyticsConsent = (prefs?: CookiePreferences | null): boolean 
 };
 
 // Pose le consentement par défaut et charge les balises déjà acceptées.
+// Un seul écouteur pour le menu, les liens de contact et la barre mobile,
+// y compris après un changement de route ou un chargement différé.
+function handlePhoneClick(event: MouseEvent) {
+  if (!(event.target instanceof Element) || !event.target.closest('a[href="tel:+33188750555"], a[href="tel:+33783787663"]')) return;
+  if (/^\/(?:admin|unsubscribe|resultats|ma-carte-professionnelle)(?:\/|$)/.test(window.location.pathname)) return;
+  try { analytics.trackPhoneClick(); } catch { /* L’appel reste disponible. */ }
+}
+
 export const initGA = (): void => {
+  if (typeof document !== "undefined") document.addEventListener("click", handlePhoneClick);
   blockAutoFormSubmitTracking();
   syncAnalyticsConsent();
 };
@@ -185,6 +194,24 @@ const PRIVATE_PARAMS = ["token", "code", "access_token", "refresh_token"];
 export const publicPagePath = (pathname: string, search = "", hash = ""): string => {
   const params = new URLSearchParams(search);
   PRIVATE_PARAMS.forEach((name) => params.delete(name));
+  const preparation = /^\/preparation-examen-en-ligne\/?$/.test(pathname);
+  const catalogue = /^\/formations\/?$/.test(pathname);
+  if (catalogue || preparation || /^\/contact\/?$/.test(pathname)) {
+    // Une ancienne URL peut contenir des champs libres. Seuls
+    // les paramètres de campagne et les choix du catalogue sont utiles.
+    for (const [name, value] of Array.from(params.entries())) {
+      const campaign = /^(utm_(source|medium|campaign|id|content|term)|gclid)$/.test(name) && /^[a-zA-Z0-9._~ -]{1,180}$/.test(value);
+      const project = name === "projet" && /^(taxi|vtc|vmdtr|continue|passerelle|mobilite-taxi|recup-points|pratique-en-ligne)$/.test(value);
+      const job = name === "metier" && /^(taxi|vtc|vmdtr)$/.test(value);
+      const goal = name === "objectif" && /^(premiere-carte|renouvellement|passerelle|mobilite|location)$/.test(value);
+      const choice = catalogue && ((name === "departement" && /^(75|92)$/.test(value)) ||
+        (name === "rythme" && /^(journee|soiree|soir|distance|en-ligne)$/.test(value)));
+      if (!campaign && !project && !job && !goal && !choice) params.delete(name);
+    }
+    const sections = catalogue ? /^#(contenu|tarifs|sessions|initiales|continues|passerelles|mobilite|recup-points|complementaires|en-ligne|questions|acces)$/ :
+      preparation ? /^#(contenu|essai|exemple|tarifs|devis|programme|revisions|inscription|questions|acces)$/ : /^#(formulaire|acces|joindre|contenu)$/;
+    if (!sections.test(hash)) hash = "";
+  }
   const query = params.toString();
   const fragment = /[=&]/.test(hash) ? "" : hash;
   return `${pathname}${query ? `?${query}` : ""}${fragment}`;
