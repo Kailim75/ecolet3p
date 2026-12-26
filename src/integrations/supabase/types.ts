@@ -457,7 +457,6 @@ export type Database = {
           start_time: string
           status: string
           updated_at: string
-          web_duration_hours: number | null
           web_mode: string | null
           web_schedule: string | null
           web_title: string | null
@@ -479,7 +478,6 @@ export type Database = {
           start_time?: string
           status?: string
           updated_at?: string
-          web_duration_hours?: number | null
           web_mode?: string | null
           web_schedule?: string | null
           web_title?: string | null
@@ -500,7 +498,6 @@ export type Database = {
           start_time?: string
           status?: string
           updated_at?: string
-          web_duration_hours?: number | null
           web_mode?: string | null
           web_schedule?: string | null
           web_title?: string | null
