@@ -1,6 +1,7 @@
 import { useDynamicH1 } from "@/components/seo/DynamicSEOHead";
 import { pageInfo } from "@/publicSite/meta";
 import { Document } from "@/publicSite/Document";
+import Mediation from "@/publicSite/Mediation";
 
 export default function LegalMentions() {
   const title = useDynamicH1("/mentions-legales", pageInfo("/mentions-legales").h1);
@@ -57,7 +58,7 @@ export default function LegalMentions() {
           <strong>Référent handicap :</strong> <em>en cours de désignation</em> — en attendant, toute demande d'adaptation peut être adressée au référent pédagogique. Nous nous engageons à étudier chaque demande dans un délai de 7 jours ouvrés et à mettre en place les aménagements raisonnables en lien avec l'Agefiph et Cap Emploi.
         </p>
         <p>
-          <strong>Médiateur de la consommation :</strong> après une réclamation écrite restée sans solution, vous pouvez recourir gratuitement à la médiation de la consommation. Consultez les modalités figurant dans votre contrat.
+          <strong>Médiateur de la consommation</strong> — Après une réclamation écrite restée sans solution, vous pouvez recourir gratuitement à la médiation de la consommation. <Mediation />
         </p>
       </div>
 

@@ -28,8 +28,8 @@ describe("PROTECTED_ROUTES sync with App.tsx", () => {
   });
 
   it("every non-redirect App.tsx route should be in PROTECTED_ROUTES", () => {
-    // Filter out Navigate redirects — they're not real pages
-    const navigateRegex = /<Route\s+path="([^"*]+)"\s+element=\{<Navigate/g;
+    // Filter out explicit redirects — they're not real pages
+    const navigateRegex = /<Route\s+path="([^"*]+)"\s+element=\{<(?:Navigate|CampaignRedirect)\b/g;
     const redirectPaths = new Set<string>();
     let m: RegExpExecArray | null;
     while ((m = navigateRegex.exec(appSource)) !== null) {
