@@ -376,10 +376,51 @@ describe("V6.3 · parcours et tarifs de la vitrine", () => {
     click("Voir les sessions");
     fireEvent.click(calendar().getByRole("button", { name: "Taxi" }));
     expect(window.location.search).toBe("?metier=taxi");
-    click("Je renouvelle ma carte");
+    click("Je renouvelle ma carte Formation continue");
     click("Voir les sessions · Taxi");
     expect(hero()).toHaveTextContent("250 €");
     expect(window.location.search).toBe("?objectif=renouvellement&metier=taxi");
+    expect(insert).not.toHaveBeenCalled();
+  });
+});
+
+describe("Accueil public · accès par projet", () => {
+  async function home() {
+    window.history.replaceState(null, "", "/?utm_source=exemple");
+    vi.mocked(fetchPublicSessions).mockResolvedValue([morning, evening]);
+    await act(async () => { render(<BrowserRouter><HelmetProvider><Index /></HelmetProvider></BrowserRouter>); });
+    return within(screen.getByRole("region", { name: "Mon projet de formation" }));
+  }
+
+  it.each([
+    ["Je deviens chauffeur", "premiere-carte", null],
+    ["J’ajoute un métier", "passerelle", null],
+    ["Je change de zone", "mobilite", "taxi"],
+  ])("accède au planning de « %s » en conservant la campagne", async (label, objective, job) => {
+    const goals = await home();
+    expect(goals.getAllByRole("button")).toHaveLength(4);
+    fireEvent.click(goals.getByRole("button", { name: new RegExp("^" + label) }));
+    const query = new URLSearchParams(location.search);
+    expect(query.get("utm_source")).toBe("exemple");
+    expect(query.get("objectif")).toBe(objective);
+    expect(query.get("metier")).toBe(job);
+    expect(query.has("departement")).toBe(false);
+    expect(location.hash).toBe("#planning");
+    if (objective === "passerelle") {
+      expect(document.querySelector("h1")).toHaveTextContent("Changez de métier");
+      expect(document.querySelector("#formules h2")).toHaveTextContent("Votre passerelle");
+    }
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("laisse choisir la carte à renouveler et ouvre le guide sans transmettre de demande", async () => {
+    const goals = await home();
+    fireEvent.click(goals.getByRole("button", { name: "Je renouvelle ma carte Formation continue" }));
+    expect(dialog().getByText("Quelle carte souhaitez-vous renouveler ?")).toBeVisible();
+    expect(dialog().getByRole("button", { name: "Voir les sessions" })).toBeDisabled();
+    click("Fermer la fenêtre");
+    click("Trouver ma formation");
+    expect(dialog().getByRole("heading", { name: "Trouver ma formation" })).toBeVisible();
     expect(insert).not.toHaveBeenCalled();
   });
 });
