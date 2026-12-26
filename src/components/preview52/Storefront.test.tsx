@@ -207,7 +207,7 @@ describe("Parcours de la vitrine dans l’éditeur", () => {
   it("ouvre le budget de la formation en ligne depuis la FAQ puis restitue le projet Mobilité 92", async () => {
     await visit();
     chooseMobility();
-    fireEvent.click(screen.getByText("Comment connaître le prix complet en ligne ?"));
+    fireEvent.click(screen.getByText("Quel est le prix total en ligne ?"));
     fireEvent.click(screen.getByRole("button", { name: "Comparer les budgets" }));
     press("VTC");
     press("Première carte");
@@ -394,7 +394,7 @@ it("exclut l’administration, les parcours existants et la comparaison volontai
 
 it("calcule le budget de la passerelle, sans hériter du seuil de la première carte", async () => {
   await visit();
-  fireEvent.click(screen.getByText("Comment connaître le prix complet en ligne ?"));
+  fireEvent.click(screen.getByText("Quel est le prix total en ligne ?"));
   fireEvent.click(screen.getByRole("button", { name: "Comparer les budgets" }));
   expect(inDialog().getByRole("button", { name: "Comparer les budgets" })).toBeDisabled();
   press("VTC");
@@ -414,7 +414,7 @@ it("calcule le budget de la passerelle, sans hériter du seuil de la première c
   close();
 });
 
-it("affiche les formules puis les cours de février avant un dossier clos, avec les deux rythmes", async () => {
+it("présente les dates avant les formules et propose les deux rythmes de février avant un dossier clos", async () => {
   const evenings = { ...february, end_date: "2027-02-19" };
   const morning = {
     ...session("fev-jour", "2027-02-15"),
@@ -426,7 +426,7 @@ it("affiche les formules puis les cours de février avant un dossier clos, avec 
   const agenda = screen.getByRole("region", { name: "Prochaines sessions" });
   const calendar = within(agenda);
   expect(
-    document.getElementById("formules")!.compareDocumentPosition(agenda) & Node.DOCUMENT_POSITION_FOLLOWING,
+    agenda.compareDocumentPosition(document.getElementById("formules")!) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Voir les sessions" }));
   expect(window.location.hash).toBe("#planning");
@@ -564,7 +564,7 @@ describe("Accueil V6", () => {
     }
   });
 
-  it("affiche les tarifs, puis les conditions du deuxième passage et les avis avant les sessions", async () => {
+  it("affiche les tarifs, puis les sessions et le cours avant les garanties et les avis", async () => {
     await visit();
     const hero = document.querySelector(".v52-hero")!;
     expect(hero).toHaveTextContent("990 € en salle");
@@ -575,8 +575,11 @@ describe("Accueil V6", () => {
     expect(hero).toHaveTextContent("Conduite et véhicule sur devis");
     expect(document.getElementById("formules")!.nextElementSibling).toBe(document.getElementById("prestations"));
     expect(document.getElementById("engagements")).toHaveTextContent("Les nouveaux frais CMA restent à votre charge");
-    expect(document.getElementById("avis")!.compareDocumentPosition(document.getElementById("planning")!) &
-      Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const order = ["planning", "ecole", "formules", "prestations", "avis"];
+    for (const [i, id] of order.slice(1).entries()) {
+      expect(document.getElementById(order[i])!.compareDocumentPosition(document.getElementById(id)!) &
+        Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
     fireEvent.click(screen.getByRole("button", { name: "Être rappelé gratuitement" }));
     expect(inDialog().getAllByRole("textbox")).toHaveLength(4);
     expect(inDialog().queryByLabelText("Adresse postale")).toBeNull();

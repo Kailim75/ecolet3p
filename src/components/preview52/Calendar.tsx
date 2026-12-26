@@ -25,6 +25,7 @@ interface Props {
   status: "loading" | "ready" | "error";
   selectedId?: string;
   overview?: boolean;
+  compact?: boolean;
   overviewFilter: OverviewFilter;
   onOverviewFilter: (filter: OverviewFilter) => void;
   onOverview?: () => void;
@@ -53,22 +54,46 @@ type Family = keyof typeof families;
 const categories = Object.keys(families) as Family[];
 const professions = Object.keys(jobs) as Job[];
 
-function french(iso: string, options: Intl.DateTimeFormatOptions) {
-  return new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { ...options, timeZone: "UTC" });
+// Réutiliser les mêmes formats à chaque rafraîchissement du calendrier.
+const frenchDates = {
+  day: new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "long" }),
+  month: new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", month: "long", year: "numeric" }),
+  full: new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" }),
+};
+function french(iso: string, format: keyof typeof frenchDates = "day") {
+  return frenchDates[format].format(new Date(iso + "T12:00:00Z"));
 }
 function monthName(month: string) {
-  const name = french(month + "-01", { year: "numeric", month: "long" });
+  const name = french(month + "-01", "month");
   return name[0].toUpperCase() + name.slice(1);
 }
 function period(row: PublicSession) {
   const { start_date: start, end_date: end } = row;
-  const full = { month: "long", day: "numeric" } as const;
-  if (!end || start === end) return french(start, full);
-  const from = french(start, start.slice(0, 7) === end.slice(0, 7) ? { day: "numeric" } : full);
-  return from + " au " + french(end, full);
+  if (!end || start === end) return french(start);
+  const from = start.slice(0, 7) === end.slice(0, 7) ? Number(start.slice(8, 10)) : french(start);
+  return from + " au " + french(end);
 }
 function group(row: PublicSession) {
   return (examFor(row)?.written ?? row.start_date).slice(0, 7);
+}
+
+// Les sessions sont déjà triées, avec les créneaux ouverts en premier.
+// En mobilité, chaque département représente une formation distincte.
+function splitDates(rows: PublicSession[], compact = false) {
+  if (!compact) return [rows.slice(0, 2), rows.slice(2)];
+  const seen = new Set<string>();
+  const first: PublicSession[] = [];
+  const extra: PublicSession[] = [];
+  for (const row of rows) {
+    const project = sessionProject(row)!;
+    const key = project.sector ?? project.job;
+    if (seen.has(key)) extra.push(row);
+    else {
+      first.push(row);
+      seen.add(key);
+    }
+  }
+  return [first, extra];
 }
 
 function selection(row: PublicSession, project: Project): Project {
@@ -251,7 +276,8 @@ function MonthCard({
   onAlert,
   onCallback,
   overview,
-}: Pick<Props, "rows" | "selectedId" | "project" | "onSelect" | "onAlert" | "onCallback" | "overview"> & {
+  compact,
+}: Pick<Props, "rows" | "selectedId" | "project" | "onSelect" | "onAlert" | "onCallback" | "overview" | "compact"> & {
   month: string;
   lead: boolean;
   now: Date;
@@ -303,23 +329,26 @@ function MonthCard({
         : "Demander une confirmation";
     const label = registered ? [dates, rhythm, action] : [action, rhythm, dates];
     const details = [price, hours, title, courseName(p), location];
+    const quick = compact && overview && available && !registered;
     return (
-      <div key={row.id} className="calendar-choice">
+      <div key={row.id} className={quick ? "calendar-choice calendar-quick" : "calendar-choice"}>
         {content}
         <div className="calendar-actions">
           <button
             className="calendar-apply"
-            aria-label={[...label, ...details].join(" · ")}
+            aria-label={[...label, ...details].join(" · ") + (quick ? " · Choisir ce créneau" : "")}
             aria-pressed={selectedId === row.id}
             onClick={() => (available ? onSelect(p, row, registered) : onAlert(p, month))}
           >
-            {registered ? "Choisir ce cours" : action} <ArrowRight size={16} aria-hidden />
+            <span>{registered ? "Choisir ce cours" : action}</span> <ArrowRight size={16} aria-hidden />
+            {quick && <span className="calendar-short">Choisir</span>}
           </button>
           {available && onCallback && (
             <button type="button" className="reset calendar-callback"
               aria-label={["Être rappelé", dates, ...details, rhythm].join(" · ")}
               onClick={() => onCallback(p, row, registered)}>
-              Être rappelé
+              <span>Être rappelé</span>
+              {quick && <span className="calendar-short">Rappel</span>}
             </button>
           )}
         </div>
@@ -350,7 +379,7 @@ function MonthCard({
         <div>
           <strong>{title}</strong>
           <small>
-            {exam ? "Écrit dès le " + french(exam.written, { day: "numeric", month: "long" }) + " · " : ""}
+            {exam ? "Écrit dès le " + french(exam.written) + " · " : ""}
             Cours à venir
           </small>
         </div>
@@ -371,11 +400,11 @@ function MonthCard({
       {exam ? (
         <div className="exam-dates">
           <span>
-            Écrit dès le <strong>{french(exam.written, { day: "numeric", month: "long" })}</strong>
+            Écrit dès le <strong>{french(exam.written)}</strong>
           </span>
           <span>
             Clôture CMA le{" "}
-            <strong>{french(exam.cutoff, { day: "numeric", month: "long", year: "numeric" })} à 12 h</strong>
+            <strong>{french(exam.cutoff, "full")} à 12 h</strong>
           </span>
         </div>
       ) : (
@@ -506,7 +535,7 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
   );
   return (
     <>
-      <div className="calendar-overview">
+      <div className={props.compact ? "calendar-overview calendar-compact" : "calendar-overview"}>
         {visible.map((kind) => {
           const sessions = (groups.get(kind) ?? []).sort(chronological);
           const restricted: PublicSession[] = [];
@@ -533,8 +562,7 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
                 project={sessionProject(list[0])!} rows={list} />
             ));
           }
-          const sorted = [...available, ...other];
-          const extra = sorted.slice(2);
+          const [first, extra] = splitDates([...available, ...other], props.compact);
           return (
             <div className="calendar-family" role="group" aria-label={families[kind]} key={kind}>
               <p className="calendar-family-title">{families[kind]}</p>
@@ -545,7 +573,7 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date }) {
               )}
               {uncertain.has(kind) ? <CheckWithSchool /> :
                 !sessions.length && <p className="calendar-none">Aucune date publiée pour le moment.</p>}
-              <div className="month-grid">{cards(sorted.slice(0, 2))}</div>
+              <div className="month-grid">{cards(first)}</div>
               {!!extra.length && (
                 <details className="calendar-more">
                   <summary>
