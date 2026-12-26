@@ -45,7 +45,7 @@ it("montre la première date ouverte par métier et conserve les autres horaires
   expect(group.getByText(/Moto-taxi · Journée · 12 février/)).toBeVisible();
   expect(group.getByText("845 €")).toBeVisible();
   expect(group.getByText(/Taxi · Soir · 2 février/)).not.toBeVisible();
-  fireEvent.click(group.getByRole("button", { name: /Être rappelé · 8 février/ }));
+  fireEvent.click(group.getByRole("button", { name: /(?:Être rappelé|Rappel) · 8 février/ }));
   expect(onCallback).toHaveBeenCalledWith({ kind: "initial", job: "vtc", format: "day" }, vtc, false);
   fireEvent.click(group.getByText("Voir les 2 autres sessions"));
   expect(group.getByText(/29 janvier/)).toBeVisible();

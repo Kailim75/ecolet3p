@@ -345,10 +345,10 @@ function MonthCard({
           </button>
           {available && onCallback && (
             <button type="button" className="reset calendar-callback"
-              aria-label={["Être rappelé", dates, ...details, rhythm].join(" · ")}
               onClick={() => onCallback(p, row, registered)}>
               <span>Être rappelé</span>
               {quick && <span className="calendar-short">Rappel</span>}
+              <span className="sr-only"> · {[dates, ...details, rhythm].join(" · ")}</span>
             </button>
           )}
         </div>

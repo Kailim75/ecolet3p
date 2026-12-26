@@ -644,7 +644,7 @@
     flex: none;
     font-size: .88rem;
   }
-  .calendar-compact .calendar-quick .calendar-actions button > :not(.calendar-short) {
+  .calendar-compact .calendar-quick .calendar-actions button > :not(.calendar-short, .sr-only) {
     display: none;
   }
   .calendar-compact .calendar-actions .calendar-short {
