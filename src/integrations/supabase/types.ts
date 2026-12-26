@@ -14,6 +14,91 @@ export type Database = {
   }
   public: {
     Tables: {
+      alma_authorizations: {
+        Row: {
+          alma_payment_id: string | null
+          amount_cents: number
+          approved_plan: NonNullable<Json>
+          approved_registration_update: string
+          approved_session_update: string
+          code_hash: string
+          contract_ref: string
+          expires_at: string
+          facture_id: string | null
+          installments_count: number
+          offer_id: string
+          payable_from: string
+          payment_recorded_at: string | null
+          registration_id: string
+          revoked_at: string | null
+          schedule_ref: string
+          session_id: string
+          signed_on: string
+          used_at: string | null
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          alma_payment_id?: string | null
+          amount_cents: number
+          approved_plan: NonNullable<Json>
+          approved_registration_update: string
+          approved_session_update: string
+          code_hash: string
+          contract_ref: string
+          expires_at: string
+          facture_id?: string | null
+          installments_count: number
+          offer_id: string
+          payable_from: string
+          payment_recorded_at?: string | null
+          registration_id: string
+          revoked_at?: string | null
+          schedule_ref: string
+          session_id: string
+          signed_on: string
+          used_at?: string | null
+          verified_at: string
+        }
+        Update: {
+          alma_payment_id?: string | null
+          amount_cents?: number
+          approved_plan?: NonNullable<Json>
+          approved_registration_update?: string
+          approved_session_update?: string
+          code_hash?: string
+          contract_ref?: string
+          expires_at?: string
+          facture_id?: string | null
+          installments_count?: number
+          offer_id?: string
+          payable_from?: string
+          payment_recorded_at?: string | null
+          registration_id?: string
+          revoked_at?: string | null
+          schedule_ref?: string
+          session_id?: string
+          signed_on?: string
+          used_at?: string | null
+          verified_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "alma_authorizations_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: true
+            referencedRelation: "pre_registrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "alma_authorizations_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "formation_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       appointments: {
         Row: {
           appointment_date: string
@@ -558,6 +643,7 @@ export type Database = {
       pre_registrations: {
         Row: {
           created_at: string
+          crm_session_snapshot: Json | null
           email: string
           first_name: string
           formation_duration: string
@@ -573,6 +659,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          crm_session_snapshot?: Json | null
           email: string
           first_name: string
           formation_duration: string
@@ -587,6 +674,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          crm_session_snapshot?: Json | null
           email?: string
           first_name?: string
           formation_duration?: string
@@ -927,6 +1015,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      alma_session_offer: {
+        Args: {
+          begins: string
+          category: string
+          modality: string
+          title: string
+        }
+        Returns: string
+      }
       book_driving_slot: {
         Args: {
           p_exam_result_id: string
@@ -948,6 +1045,7 @@ export type Database = {
         }
         Returns: string
       }
+      claim_alma_authorization: { Args: { p_hash: string }; Returns: Json }
       crm_claim_leads: {
         Args: { p_lease_seconds?: number; p_limit?: number }
         Returns: {
@@ -1001,6 +1099,37 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      issue_alma_authorization: {
+        Args: {
+          p_approved_plan: Json
+          p_cents: number
+          p_contract: string
+          p_expires_at: string
+          p_offer: string
+          p_payable_from: string
+          p_registration: string
+          p_schedule: string
+          p_session: string
+          p_signed_on: string
+        }
+        Returns: string
+      }
+      issue_alma_authorization_for_invoice: {
+        Args: {
+          p_approved_plan: Json
+          p_cents: number
+          p_contract: string
+          p_expires_at: string
+          p_facture_id: string
+          p_offer: string
+          p_payable_from: string
+          p_registration: string
+          p_schedule: string
+          p_session: string
+          p_signed_on: string
+        }
+        Returns: string
+      }
       manage_exam_access: {
         Args: { p_result_id: string; p_revoke: boolean }
         Returns: string
@@ -1014,6 +1143,10 @@ export type Database = {
           p_token_hash: string
         }
         Returns: string
+      }
+      record_alma_pending_payment: {
+        Args: { p_facture_id: string; p_hash: string; p_payment_id: string }
+        Returns: boolean
       }
       request_exam_code: {
         Args: {
