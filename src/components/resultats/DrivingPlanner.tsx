@@ -60,6 +60,7 @@ const MESSAGES: Record<string, string> = {
   rate_limited: "Trop de tentatives. Réessayez dans une heure ou appelez-nous.",
   error: "Le service est momentanément indisponible. Réessayez dans quelques minutes.",
   no_exam: "Votre date d'examen pratique n'est pas encore enregistrée chez nous. Nous vous contacterons pour organiser votre séance de conduite.",
+  other_department: "La réservation en ligne concerne les examens passés à Paris (75). Pour organiser votre séance de conduite, appelez-nous au 01 88 75 05 55.",
   outside_window: "La séance de conduite se réserve dans les 15 jours qui précèdent votre examen pratique.",
 };
 
