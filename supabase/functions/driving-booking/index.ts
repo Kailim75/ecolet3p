@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { examHeaders, readExamBody } from "../_shared/examRequest.ts";
+import { canBookDrivingOnline } from "../_shared/drivingDepartment.ts";
 
 // Règles de réservation
 const MAX_ACTIVE_BOOKINGS = 1;
@@ -8,7 +9,7 @@ const HORIZON_DAYS = 60;
 // Séance de conduite : dans les N jours qui précèdent l'examen pratique, jamais le jour même ni après
 const BOOKING_WINDOW_DAYS = 15;
 // Renvoyée dans chaque réponse : permet de vérifier quelle version est déployée
-const FUNCTION_VERSION = "2026-12-21-access-532";
+const FUNCTION_VERSION = "2026-12-28-paris";
 // E-mails de confirmation (même expéditeur que les autres e-mails du site)
 const EMAIL_FROM = "ECOLE T3P <montrouge@ecolet3p.fr>";
 const SCHOOL_EMAIL = "montrouge@ecolet3p.fr";
@@ -163,15 +164,19 @@ Deno.serve(async (req) => {
 
     const category = categoryOf(result.exam_type);
 
-    // Sans examen pratique enregistré (ou département traité à part), pas de réservation en ligne
+    // Sans examen pratique enregistré, pas de réservation en ligne
     const { data: practical, error: practicalError } = await supabaseAdmin
       .from("practical_exams")
-      .select("exam_date, exam_time, location")
+      .select("exam_date, exam_time, department, location")
       .eq("exam_result_id", result.id)
       .maybeSingle();
     if (practicalError) throw practicalError;
     if (!practical) {
       return reply({ status: "no_exam" });
+    }
+    // Hors Paris, l'école organise la conduite directement avec l'élève
+    if (!canBookDrivingOnline(practical.department)) {
+      return reply({ status: "other_department" });
     }
     const windowStart = shiftDay(practical.exam_date, -BOOKING_WINDOW_DAYS);
     const inWindow = (startsAt: string) => {
