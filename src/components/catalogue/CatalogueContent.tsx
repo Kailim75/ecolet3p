@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, ChevronDown, Star } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Calculator, CalendarDays, Check, ChevronDown, Star } from "lucide-react";
 import { CourseAccess } from "../formations/CourseShared";
 import { withCampaign } from "../formations/courseLinks";
 import Footer from "../layout/Footer";
@@ -29,33 +29,53 @@ function Picker({ top = false }: { top?: boolean }) {
 
 function Offer({ item, group, search }: { item: FormationOffer; group: string; search: string }) {
   const pay = item.category !== "recup-points";
+  const assistance = item.id === "formation-admin";
   const label = offerName(item);
   const title = group + " · " + label;
+  const simulation = item.priceAlt ? "Simuler les échéances du groupe" : "Simuler les échéances Alma";
   return <li data-offer={item.id}>
     <div className="cat-line">
-      <a className="cat-program" href={withCampaign(programPath(item), search)}
-        aria-label={"Voir la fiche · " + title}>{label} <ArrowRight size={16} aria-hidden /></a>
+      <div>
+        <a className="cat-program" href={withCampaign(programPath(item), search)}
+          aria-label={"Voir la fiche · " + title}>{label} <ArrowRight size={16} aria-hidden /></a>
+        <span className="cat-duration">{item.duration}</span>
+      </div>
       <div className="cat-price">
-        <strong>{item.price} €{item.priceAlt && " en groupe"}</strong>
-        {pay && <span>4 × {monthly(item.price)} €</span>}
-        {item.priceAlt && <span>{item.priceAlt} € en individuel</span>}
+        <strong>{item.price} €</strong>{item.priceAlt && " en groupe"}
+        {pay && <button type="button" className="cat-payment cat-dynamic" aria-haspopup="dialog"
+          data-pay={item.id} title={simulation} aria-describedby="conditions-alma">
+          <Calculator size={15} aria-hidden /> 4 × {monthly(item.price)} €<span className="sr-only"> · {simulation} · {title}</span>
+        </button>}
+        {pay && <noscript><span>4 × {monthly(item.price)} €</span></noscript>}
       </div>
     </div>
-    <details>
-      <summary>Choisir<span className="sr-only"> · {title}</span> <ChevronDown size={16} aria-hidden /></summary>
-      <div className="cat-actions">
-        {item.id !== "formation-admin" && <a href="#sessions" data-calendar={item.id}>Voir les dates</a>}
-        <button type="button" className="vr-go" aria-haspopup="dialog" data-register={item.id}>
-          {item.id === "formation-admin" ? "Demander un accompagnement" : "Demander une place"}
-        </button>
-        {item.id === "formation-admin" && <a href={withCampaign("/contact?projet=accompagnement-individuel#formulaire", search)}>Demande individuelle · {item.priceAlt} €</a>}
-        {pay && <button type="button" className="cat-payment" aria-haspopup="dialog" data-pay={item.id}>
-          {item.priceAlt ? "Simuler les échéances du groupe" : "Simuler les échéances Alma"}
-        </button>}
-        {pay && <small>Simulation sans engagement. Règlement après validation du dossier et du contrat par l’école, sous réserve d’acceptation par Alma.</small>}
-      </div>
-    </details>
+    <div className="cat-actions">
+      {assistance
+        ? <a href={withCampaign("/contact?projet=accompagnement-individuel#formulaire", search)}>Demande individuelle · {item.priceAlt} €</a>
+        : <a className="cat-dynamic" href="#sessions" data-calendar={item.id}>
+          <Check className="cat-check" size={16} aria-hidden />Voir les dates<span className="sr-only"> · {title}</span>
+        </a>}
+      <button type="button" className="vr-go cat-dynamic" aria-haspopup="dialog" data-register={item.id}>
+        {assistance ? "Demander un accompagnement en groupe" : "Demander une place"}
+        <span className="sr-only"> · {title}</span>
+      </button>
+    </div>
   </li>;
+}
+
+function FormatComparison({ group }: { group: typeof groups[number] }) {
+  const online = coursesOnline.find(offer => offer.goal === (group.id === "initiales" ? "premiere-carte" : "passerelle"));
+  if (!online) return null;
+  return <dl className="cat-compare">
+    <div>
+      <dt>En salle</dt>
+      <dd><strong>{group.price} €</strong> <span>Conduite et véhicule d’examen inclus.</span></dd>
+    </div>
+    <div>
+      <dt><a href="#en-ligne">En ligne</a></dt>
+      <dd><strong>{online.price} €</strong> <span>Conduite et véhicule d’examen sur devis.</span></dd>
+    </div>
+  </dl>;
 }
 
 type Props = { title?: string; search?: string; contact?: ReactNode; callback?: ReactNode };
@@ -107,7 +127,7 @@ export default function CatalogueContent({ title = catalogueSeo.h1, search = "",
         <div id="packs" tabIndex={-1}><section id="tarifs" tabIndex={-1} aria-labelledby="prix-catalogue">
           <div className="cat-heading">
             <h2 id="prix-catalogue">Les tarifs en salle</h2>
-            <p>Prix TTC. Paiement personnel, hors CPF. Le règlement en 4 fois sans frais est soumis à l’acceptation d’Alma.</p>
+            <p id="conditions-alma">Prix TTC. Financement personnel, hors CPF. Cliquez sur les 4 mensualités pour une simulation sans engagement. Paiement sans frais après validation du dossier et du contrat par l’école, sous réserve d’acceptation par Alma.</p>
           </div>
           <nav className="vr-nav" aria-label="Accès aux tarifs">
             {groups.map(g => <a key={g.id} href={"#" + g.id}>
@@ -118,7 +138,8 @@ export default function CatalogueContent({ title = catalogueSeo.h1, search = "",
             <div>
               <h3 id={"titre-" + g.id}>{g.name}</h3>
               <p>{g.intro}</p>
-              {(g.id === "initiales" || g.id === "passerelles") && <p><strong>Conduite et véhicule d’examen inclus.</strong></p>}
+              {(g.id === "initiales" || g.id === "passerelles") && <FormatComparison group={g} />}
+              {g.id === "continues" && <p><strong>Supports de cours, quiz et attestation inclus.</strong></p>}
               {g.id === "mobilite" && <p><a href={link("/formations/mobilite")}>Comparer les deux zones</a></p>}
             </div>
             <ul>{g.offers.map(f => <Offer key={f.id} item={f} group={g.name} search={search} />)}</ul>
@@ -151,11 +172,17 @@ export default function CatalogueContent({ title = catalogueSeo.h1, search = "",
             <div><p className="vr-eyebrow">Calendrier de l’école</p><h2 id="titre-sessions">Prochaines sessions</h2></div>
             <Picker />
           </div>
-          <p>La demande ne réserve pas de place. L’école vous confirme la disponibilité. L’inscription à l’examen reste une démarche distincte.</p>
+          <p>La demande ne réserve pas de place. L’inscription à l’examen reste une démarche distincte.</p>
           <div className="cat-results">
-            <p role="status" id="etat-dates" />
+            <div className="cat-count">
+              <p role="status" id="etat-dates" />
+              <button type="button" data-clear="" hidden>Effacer le filtre</button>
+            </div>
             <div data-dates="" />
             <button type="button" hidden data-more="">Afficher toutes les dates</button>
+            <button type="button" hidden data-remind="" className="cat-alternate" aria-haspopup="dialog">
+              Être rappelé pour d’autres dates <ArrowRight size={16} aria-hidden />
+            </button>
             <noscript>Pour les dates, appelez le 01 88 75 05 55 ou contactez l’école.</noscript>
           </div>
           <div className="cat-help">

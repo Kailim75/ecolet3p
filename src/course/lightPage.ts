@@ -1,3 +1,4 @@
+import { bindMobileHelp } from "@/components/layout/mobileHelpEvents";
 import type { Project } from "@/components/preview52/types";
 import { withCampaign } from "@/components/formations/courseLinks";
 import { message } from "@/components/preview52/contactMessage";
@@ -20,6 +21,8 @@ export function lightPage(project?: Project) {
   document.querySelector(".vr-contacts")!.append(fragment("reminder"));
   root.append(dock);
   contacts(root);
+  const help = dock.querySelector<HTMLDetailsElement>(".mobile-help");
+  if (help) bindMobileHelp(help);
   installMenu();
   installConsent();
 

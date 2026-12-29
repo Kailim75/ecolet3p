@@ -85,8 +85,17 @@ function fill(withAddress = true, withCard = false) {
       : {}),
     ...(withCard ? { "Numéro de carte professionnelle": "075AB002" } : {}),
   };
-  expect(screen.getAllByRole("textbox")).toHaveLength(Object.keys(values).length);
+  expect(screen.getAllByRole("textbox")).toHaveLength(4);
   for (const [name, value] of Object.entries(values)) {
+    if (name === "Adresse postale") {
+      expect(screen.getByText(/Étape 1 sur 2/)).toBeInTheDocument();
+      expect(screen.queryByRole("textbox", { name })).toBeNull();
+      click("Continuer");
+      expect(insert).not.toHaveBeenCalled();
+      expect(conversion).not.toHaveBeenCalled();
+      expect(screen.getByText(/Étape 2 sur 2/)).toBeInTheDocument();
+      expect(screen.getAllByRole("textbox")).toHaveLength(withCard ? 4 : 3);
+    }
     const field = screen.getByRole("textbox", { name });
     expect(field).toBeRequired();
     fireEvent.change(field, { target: { value } });
@@ -180,6 +189,8 @@ it.each([
       formation_title: title,
       first_name: "Camille",
       last_name: "Essai",
+      email: "test@example.com",
+      phone: "0639980012",
     });
     const output = buildPayload(
       "pre_registrations",

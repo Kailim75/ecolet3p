@@ -469,8 +469,8 @@ it("montre le cours, les avis datés et les résultats avant la démonstration C
   await visit();
   const photo = screen.getByAltText(/Cours de préparation/);
   expect(photo).toHaveAttribute("src", "/images/hero-formation-session-1200.webp");
-  expect(photo).toHaveAttribute("srcset", "/images/hero-formation-session-768.webp 768w, /images/hero-formation-session-1200.webp 1200w");
-  expect(photo).toHaveAttribute("sizes", "(max-width: 880px) 100vw, 46vw");
+  expect(photo).toHaveAttribute("srcset", "/images/ecole-formation-session-360.webp 360w, /images/hero-formation-session-768.webp 768w, /images/hero-formation-session-1200.webp 1200w");
+  expect(photo).toHaveAttribute("sizes", "(max-width: 900px) calc(100vw - 40px), (max-width: 1376px) 42vw, 578px");
   fireEvent.click(screen.getByRole("button", { name: "Photo suivante" }));
   expect(screen.getByAltText(/Un formateur explique/)).toBeVisible();
   expect(document.getElementById("avis")).toHaveTextContent(/Note relevée en/);

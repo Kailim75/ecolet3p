@@ -232,6 +232,21 @@
 .v52-inquiry button[type="submit"] svg {
   color: var(--sun);
 }
+.v52-registration-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+.v52-inquiry .v52-registration-actions button[type="button"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.v52-inquiry .v52-registration-actions button[type="submit"] svg {
+  display: none;
+}
 .v52-inquiry :is(button[type="submit"], .v52-submit):hover {
   background: var(--pine);
 }
@@ -289,6 +304,7 @@
 }
 @media (max-width: 320px) {
   .v52-contact-grid,
+  .v52-registration-actions,
   .v52-inquiry-slots {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -314,4 +330,35 @@
 }
 .v52-inquiry .v52-nature strong {
   font-weight: 800;
+}
+
+/* Le libellé de l’étape reste explicite, même sans les repères colorés. */
+.v52-contact[data-step] legend { width: 100% }
+.v52-contact[data-step] .v52-prepare::before {
+  content: "";
+  display: block;
+  height: 4px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: linear-gradient(to right, var(--moss) 50%, #d7e3da 50%);
+}
+.v52-contact[data-step="address"] .v52-prepare::before { background: var(--moss) }
+.v52-inquiry [data-registration] button[type="submit"] {
+  background: var(--sun);
+  color: var(--pine);
+  border-color: var(--sun);
+}
+.v52-inquiry [data-registration] button[type="submit"]:hover { background: #f3d695 }
+.v52-inquiry [data-registration] button[type="submit"] svg { color: currentColor }
+@media (max-width: 450px) {
+  .v52-inquiry [data-registration] .v52-request-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 6px;
+  }
+  .v52-inquiry [data-registration] .v52-request-summary > svg { display: none }
+  .v52-inquiry [data-registration] .v52-request-summary div { display: contents }
+  .v52-inquiry [data-registration] .v52-request-summary div > span { grid-column: 1 / -1 }
+  .v52-inquiry [data-registration] .v52-request-summary button { grid-column: 2; grid-row: 1; min-height: 44px }
+  .v52-inquiry [data-registration] .v53-hours { text-wrap: balance }
 }
