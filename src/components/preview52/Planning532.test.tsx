@@ -392,6 +392,30 @@ describe("Accueil public · accès par projet", () => {
     return within(screen.getByRole("region", { name: "Mon projet de formation" }));
   }
 
+  it("affiche les preuves de l’école et garde la demande de rappel dans l’aide mobile", async () => {
+    await home();
+    const hero = within(document.querySelector<HTMLElement>(".school-home .v52-hero")!);
+    expect(hero.getByRole("link", { name: /Voir les agréments/ }))
+      .toHaveAttribute("href", "/a-propos?utm_source=exemple#agrements");
+    expect(hero.getByRole("link", { name: /avis Google/ })).toHaveAttribute("href", "#avis");
+    const dock = within(screen.getByRole("navigation", { name: "Contact rapide" }));
+    const help = dock.getByText("Besoin d’aide ?");
+    const panel = help.closest("details")!;
+    expect(panel.open).toBe(false);
+    fireEvent.click(help);
+    expect(panel.open).toBe(true);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(panel.open).toBe(false);
+    expect(help).toHaveFocus();
+    fireEvent.click(help);
+    fireEvent.pointerDown(document.body);
+    expect(panel.open).toBe(false);
+    fireEvent.click(help);
+    fireEvent.click(dock.getByRole("button", { name: "Être rappelé par l’école" }));
+    expect(dialog().getByRole("heading", { name: "Être rappelé" })).toBeVisible();
+    expect(insert).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["Je deviens chauffeur", "premiere-carte", null],
     ["J’ajoute un métier", "passerelle", null],

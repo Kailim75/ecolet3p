@@ -572,3 +572,30 @@
     justify-content: center;
   }
 }
+
+/* Comparaison sur l’accueil public. Chaque formule reste lisible sans balayage horizontal. */
+.school-home .v52-offer-grid {
+  gap: clamp(12px, 1.4vw, 20px);
+  border: 0;
+}
+.school-home .v52-offer-grid .v52-offer {
+  padding: clamp(15px, 1.6vw, 24px);
+  border: 1px solid var(--offer-line);
+  border-radius: 16px;
+  box-shadow: 0 5px 16px #10362808;
+}
+.school-home .v52-offer[data-active="true"] {
+  background: #f5f8f4;
+  border-color: #789784;
+  box-shadow: inset 0 3px var(--offer-green);
+}
+.school-home .v52-offer-details summary strong { flex: none; white-space: nowrap }
+.school-home .v52-offer:focus-within { border-color: var(--offer-green) }
+@media (min-width: 891px) and (max-width: 1199px) {
+  .school-home .v52-offer-actions { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 435px) {
+  .school-home .v52-offer-title { grid-template-columns: 1fr auto }
+  .school-home .v52-offer-title span { grid-column: 1 / -1; grid-row: 2 }
+  .school-home .v52-offer-title :is(.v52-offer-price, .v533-no-price) { grid-column: 2 }
+}

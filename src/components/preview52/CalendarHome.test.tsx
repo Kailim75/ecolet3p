@@ -70,3 +70,20 @@ it("distingue les deux zones de mobilité même quand deux dates de Paris préc�
   fireEvent.click(group.getByRole("button", { name: /Demander une place · Mobilité 92/ }));
   expect(onSelect).toHaveBeenCalledWith({ kind: "mobility", job: "taxi", sector: "92" }, hauts, false);
 });
+
+it("filtre sur le mois de début et demande exactement le créneau consulté", () => {
+  const jan = session("continue-taxi", "2027-01-21", { end_date: "2027-01-22", price_override: 250 });
+  const feb = session("continue-taxi", "2027-02-18", { end_date: "2027-02-19", price_override: 250 });
+  const { onSelect } = show([jan, feb]);
+  const filter = screen.getByRole("combobox", { name: "Mois de début" });
+  fireEvent.change(filter, { target: { value: "2027-02" } });
+  expect(screen.queryByRole("button", { name: /Demander une place.*21 au 22 janvier/ })).toBeNull();
+  expect(screen.getByText("pour les 2 jours")).toBeVisible();
+  expect(screen.getByText("Attestation incluse")).toBeVisible();
+  expect(onSelect).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: /Demander une place.*18 au 19 février/ }));
+  expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: "renew", job: "taxi" }), feb, false);
+  fireEvent.click(screen.getByRole("button", { name: "Voir les autres mois" }));
+  expect(filter).toHaveValue("");
+  expect(screen.getByRole("button", { name: /Demander une place.*21 au 22 janvier/ })).toBeVisible();
+});

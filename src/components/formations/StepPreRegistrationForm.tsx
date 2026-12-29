@@ -243,7 +243,7 @@ function Registration(props: Props) {
           <header>
             <Dialog.Description>
               {mode === "simulate"
-                ? (project?.kind === "renew" || request?.type === "rental" ? "Essai privé · Aucun envoi" : "Aperçu V6 · Sans envoi")
+                ? (project?.kind === "renew" || request?.type === "rental" ? "Essai privé · Aucun envoi" : "Aperçu privé · Sans envoi")
                 : mode === "test"
                   ? "Essai · Coordonnées fictives uniquement"
                   : "École T3P · Montrouge"}

@@ -1,3 +1,4 @@
+import MobileHelp from "@/components/layout/MobileHelp";
 import { useEffect, useLayoutEffect } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { PhoneCall } from "lucide-react";
@@ -48,11 +49,13 @@ export default function Formations() {
       contact={<ContactLink channel="call" header project={project} onPreview={preview} />}
       callback={<CallbackLink project={project} className="vr-link">Être rappelé</CallbackLink>} />
     <nav className="vr-dock" aria-label="Actions rapides">
-      <ContactLink channel="call" project={project} onPreview={preview} />
-      <ContactLink channel="whatsapp" project={project} onPreview={preview} />
-      <CallbackLink project={project} className="vr-cb"><PhoneCall size={19} aria-hidden />
-        <span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span>
-      </CallbackLink>
+      <MobileHelp>
+        <ContactLink channel="call" project={project} onPreview={preview} />
+        <ContactLink channel="whatsapp" project={project} onPreview={preview} />
+        <CallbackLink project={project} className="vr-cb"><PhoneCall size={19} aria-hidden />
+          <span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span>
+        </CallbackLink>
+      </MobileHelp>
       <a className="vr-go" href="#sessions">Les dates</a>
     </nav>
   </>;

@@ -9,6 +9,7 @@ import {
   PhoneCall,
   Clock3,
   MapPin,
+  ArrowLeft,
   ArrowRight,
   KeyRound,
   GraduationCap,
@@ -25,6 +26,7 @@ import {
 import { analytics, trackEvent } from "@/lib/analytics";
 import { trackLeadConversion } from "@/lib/trackConversion";
 import { useLeadAttempt } from "@/hooks/useLeadAttempt";
+import { useIsMobile } from "@/hooks/use-mobile";
 import rates from "@/data/tarifs.json";
 import campus from "@/data/t3pCampus.json";
 import { courseDuration, fetchPublicSessions, isSameOffer, publicHours, publicPrice } from "@/lib/publicSessions";
@@ -183,12 +185,14 @@ const actions = {
   rental: "Demander la location",
   revision: "Demander un accès",
 };
-const contactFields = [
+const nameFields = [
   { key: "lastName", label: "Nom", type: "text", example: "Martin", max: 72 },
   { key: "firstName", label: "Prénom", type: "text", example: "Camille", max: 72 },
-  { key: "email", label: "Adresse e-mail", type: "email", example: "camille@example.com", max: 254 },
-  { key: "phone", label: "Téléphone", type: "tel", example: "06 39 98 00 01", max: 30 },
 ] as const;
+const emailField = { key: "email", label: "Adresse e-mail", type: "email", example: "camille@example.com", max: 254 } as const;
+const phoneField = { key: "phone", label: "Téléphone", type: "tel", example: "06 39 98 00 01", max: 30 } as const;
+const contactFields = [...nameFields, emailField, phoneField] as const;
+const mobileContactFields = [...nameFields, phoneField, emailField] as const;
 const addressFields = [
   { key: "street", label: "Adresse postale", type: "text", example: "N° et nom de rue, bâtiment…", max: 180 },
   { key: "postalCode", label: "Code postal", type: "text", example: "92120", max: 5 },
@@ -205,9 +209,11 @@ const professionalFields = [
     max: 40,
   },
 ] as const;
-type ContactKey = (typeof professionalFields)[number]["key"];
+type FieldList = readonly (typeof professionalFields)[number][];
+type ContactKey = FieldList[number]["key"];
+type RegistrationPage = "contact" | "address";
 
-function registrationFields(type: Inquiry["type"], project: Project | undefined, advice: boolean) {
+function registrationFields(type: Inquiry["type"], project: Project | undefined, advice: boolean): FieldList {
   if (advice || (type !== "place" && type !== "online")) return contactFields;
   if (project?.kind === "initial") return initialFields;
   if (project?.kind === "mobility" || project?.kind === "renew") return professionalFields;
@@ -360,11 +366,17 @@ function PrivacyNote() {
 
 function useContact(
   initial: typeof defaultContact,
-  fields: readonly (typeof professionalFields)[number][] = contactFields,
+  fields: FieldList = contactFields,
+  page?: RegistrationPage,
 ) {
   const [values, setValues] = useState(initial);
   const [invalid, setInvalid] = useState<ContactKey | null>(null);
   const refs = useRef<Partial<Record<ContactKey, HTMLInputElement | null>>>({});
+  const visibleFields: FieldList = page === "contact"
+    ? mobileContactFields
+    : page === "address"
+      ? fields.filter(({ key }) => key in emptyRegistration)
+      : fields;
   const errors = {
     lastName: !values.lastName.trim() && "Saisissez votre nom.",
     firstName: !values.firstName.trim() && "Saisissez votre prénom.",
@@ -377,8 +389,8 @@ function useContact(
       (!/\d/.test(values.cardNumber) || !/^[\p{L}\d ._/-]+$/u.test(values.cardNumber)) &&
       "Vérifiez le numéro indiqué sur votre carte professionnelle.",
   };
-  function validate() {
-    const field = fields.find(({ key }) => errors[key] || refs.current[key]?.validity.typeMismatch);
+  function validate(required = visibleFields) {
+    const field = required.find(({ key }) => errors[key] || refs.current[key]?.validity.typeMismatch);
     setInvalid(field?.key ?? null);
     if (field) refs.current[field.key]?.focus();
     return !field;
@@ -394,6 +406,8 @@ function useContact(
   }
   return {
     fields,
+    visibleFields,
+    page,
     registrationNotes,
     clearRegistration: () => {
       setInvalid(null);
@@ -419,6 +433,15 @@ function useContact(
 function ContactFields({ contact, onEdit }: { contact: ReturnType<typeof useContact>; onEdit?: () => void }) {
   const prefix = useId();
   const fieldset = useRef<HTMLFieldSetElement>(null);
+  const { visibleFields, invalid, page, refs } = contact;
+  const previousPage = useRef(page);
+  useEffect(() => {
+    if (previousPage.current && page && previousPage.current !== page) {
+      const input = (invalid && refs.current[invalid]) || refs.current[visibleFields[0].key];
+      input?.focus();
+    }
+    previousPage.current = page;
+  }, [page, visibleFields, invalid, refs]);
   useEffect(() => {
     const fields = fieldset.current;
     const panel = fields?.closest<HTMLElement>(".v52-scroll");
@@ -460,23 +483,30 @@ function ContactFields({ contact, onEdit }: { contact: ReturnType<typeof useCont
       dialog.style.top = "";
     };
   }, []);
-  const preparation = contact.fields.some(({ key }) => key === "cardNumber")
+  const hasCard = contact.fields.some(({ key }) => key === "cardNumber");
+  const preparation = hasCard
     ? "Préparez votre carte professionnelle et votre adresse postale."
     : contact.fields.some(({ key }) => key === "street")
       ? "Préparez votre adresse postale."
       : null;
+  const heading = page === "contact"
+    ? "Étape 1 sur 2 · Vos coordonnées"
+    : page === "address"
+      ? hasCard ? "Étape 2 sur 2 · Adresse et carte professionnelle" : "Étape 2 sur 2 · Votre adresse"
+      : preparation;
   return (
-    <fieldset ref={fieldset} className="v52-contact" onChange={onEdit}>
+    <fieldset ref={fieldset} className="v52-contact" data-step={page} onChange={onEdit}>
       <legend>
-        {preparation && <strong className="v52-prepare">{preparation}</strong>}
+        {heading && <strong className="v52-prepare" aria-live={page ? "polite" : undefined}>{heading}</strong>}
         {leadMode() !== "live"
           ? "Utilisez des données fictives · Tous les champs sont requis"
-          : preparation
-            ? `${contact.fields.length} champs obligatoires`
+          : heading
+            ? `${visibleFields.length} champs obligatoires`
             : "Tous les champs ci-dessous sont obligatoires"}
+        {page === "contact" && <> · {preparation}</>}
       </legend>
       <div className="v52-contact-grid">
-        {contact.fields.map(({ key, label, type, example, max }) => {
+        {visibleFields.map(({ key, label, type, example, max }) => {
           const id = prefix + key;
           const bad = contact.invalid === key;
           const Icon = type === "tel" ? Phone : type === "email" ? Mail : null;
@@ -872,9 +902,14 @@ function ContactRequest({
   const advice = adviceOnly || verification || type === "advice";
   const draft = draftRef?.current?.key === draftKey ? draftRef.current : null;
   const started = useRef(draft?.started ?? false);
+  const fields = registrationFields(type, project, advice);
+  const [registrationPage, setRegistrationPage] = useState<RegistrationPage>("contact");
+  const mobile = useIsMobile(fields.some(({ key }) => key === "street"));
+  const page = mobile ? registrationPage : undefined;
   const contact = useContact(
     draft?.contact ?? { ...defaultContact, sector: project?.sector || "" },
-    registrationFields(type, project, advice),
+    fields,
+    page,
   );
   const { sector, examDate, examTime, centre } = contact.values;
   const visit = type === "visit";
@@ -951,7 +986,18 @@ function ContactRequest({
     }
     const error = validation();
     setProblem(error);
-    if (error || !contact.validate()) return;
+    if (error) return;
+    // Les coordonnées ont pu être modifiées en passant par la vue ordinateur.
+    if (page === "address" && !contact.validate(mobileContactFields)) {
+      setRegistrationPage("contact");
+      return;
+    }
+    if (!contact.validate()) return;
+    // Continuer change seulement les champs affichés, y compris via la touche Entrée.
+    if (page === "contact") {
+      setRegistrationPage("address");
+      return;
+    }
     locked.current = true;
     if (row) {
       setPending(true);
@@ -1142,6 +1188,23 @@ function ContactRequest({
               : type === "callback" || type === "catalogue"
                 ? "Une demande de rappel ne réserve pas de place."
                 : "";
+  const sectorField = area && (
+    <label>
+      Secteur Taxi à préparer
+      <select value={sector} aria-describedby={slotId + "-sector"} onChange={(event) => contact.update("sector", event.target.value)}>
+        <option value="">À préciser avec l’école</option>
+        <option value="75">Paris · 75</option>
+        <option value="92">Hauts-de-Seine · 92{online && " · à confirmer"}</option>
+      </select>
+      <small id={slotId + "-sector"}>Vérifiez le secteur de l’examen. Il peut être différent de votre domicile.</small>
+    </label>
+  );
+  const submitButton = (
+    <button type="submit" disabled={pending}>
+      {withCall ? <PhoneCall aria-hidden size={18} /> : <ArrowRight aria-hidden size={19} />}
+      {pending ? "Vérification en cours…" : action}
+    </button>
+  );
   return (
     <div className="v52-inquiry" ref={screen} tabIndex={-1}>
       <form
@@ -1154,7 +1217,7 @@ function ContactRequest({
         }}
         aria-busy={pending}
       >
-        <fieldset className="v52-flow" disabled={pending}>
+        <fieldset className="v52-flow" data-registration={page} disabled={pending}>
           {rental ? (
             <p className="v52-nature" data-booking>
               <strong>Demande de disponibilité</strong>
@@ -1199,17 +1262,7 @@ function ContactRequest({
               </select>
             </label>
           )}
-          {area && (
-            <label>
-              Secteur Taxi à préparer
-              <select value={sector} aria-describedby={slotId + "-sector"} onChange={(event) => contact.update("sector", event.target.value)}>
-                <option value="">À préciser avec l’école</option>
-                <option value="75">Paris · 75</option>
-                <option value="92">Hauts-de-Seine · 92{online && " · à confirmer"}</option>
-              </select>
-              <small id={slotId + "-sector"}>Vérifiez le secteur de l’examen. Il peut être différent de votre domicile.</small>
-            </label>
-          )}
+          {!page && sectorField}
           {rental && (
             <>
               <p className="v52-info">Recopiez les informations de votre convocation, à l’heure de Paris.</p>
@@ -1330,15 +1383,30 @@ function ContactRequest({
             </div>
           )}
           <ContactFields contact={contact} onEdit={startRegistration} />
+          {page === "address" && sectorField}
           {problem && (
             <p role="alert" className="v52-form-error" tabIndex={-1}>
               {problem}
             </p>
           )}
-          <button type="submit" disabled={pending}>
-            {withCall ? <PhoneCall aria-hidden size={18} /> : <ArrowRight aria-hidden size={19} />}
-            {pending ? "Vérification en cours…" : action}
-          </button>
+          {page === "contact" ? (
+            <button type="submit" disabled={pending}>
+              Continuer <ArrowRight aria-hidden size={19} />
+            </button>
+          ) : page === "address" ? (
+            <div className="v52-registration-actions">
+              <button
+                type="button"
+                onClick={() => {
+                  setProblem("");
+                  setRegistrationPage("contact");
+                }}
+              >
+                <ArrowLeft aria-hidden size={18} /> Retour
+              </button>
+              {submitButton}
+            </div>
+          ) : submitButton}
           {note && <p className="v52-form-note">{note}</p>}
           <PrivacyNote />
           {problem && row && (

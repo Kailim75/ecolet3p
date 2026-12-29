@@ -1,0 +1,72 @@
+/* Le panneau se déplie au-dessus de la barre, sans déplacer l’action principale. */
+.vr-dock:has(.mobile-help), .school-home .v52-mobile {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 6px;
+}
+body:not(:has([data-renew-consent])) .vr-dock.vr-inview:has(.mobile-help),
+.school-home .v52-mobile:has(.mobile-help:only-child) {
+  grid-template-columns: 1fr;
+}
+.mobile-help summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 48px;
+  list-style: none;
+  cursor: pointer;
+  font-size: clamp(.81rem, 3.5vw, .95rem);
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  color: #fff;
+}
+.mobile-help summary::-webkit-details-marker { display: none }
+.mobile-help[open] summary svg { transform: rotate(180deg) }
+.mobile-help > div {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 10px;
+  right: 10px;
+  margin: auto;
+  max-width: 430px;
+  max-height: 55dvh;
+  overflow: auto;
+  padding: 8px;
+  background: #103628;
+  border: 1px solid #ffffff47;
+  box-shadow: 0 8px 26px #0f35294d;
+  border-radius: 14px;
+}
+:is(.vr-dock, .school-home .v52-mobile) .mobile-help > div :is(button, a):not(.vr-go) {
+  width: 100%;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  color: white;
+  padding: 8px 15px;
+  font-size: 1rem;
+  font-weight: 600;
+  min-height: 48px;
+  border: 0;
+  border-radius: 8px;
+}
+.mobile-help :is(button, a, summary):is(:hover, :focus-visible) { background: #ffffff19 }
+.vr-dock .mobile-help .vr-short-callback { display: none }
+.vr-dock .mobile-help .vr-long-callback { display: inline }
+.school-home .v52-mobile .home-dates {
+  background: var(--sun);
+  color: var(--pine);
+  font-size: .94rem;
+  min-height: 48px;
+  border-radius: 9px;
+  flex-direction: row;
+  gap: 8px;
+}
+
+@media (max-width: 355px) {
+  .mobile-help summary { font-size: .79rem; gap: 1px }
+  .school-home .v52-mobile .home-dates { font-size: .86rem; gap: 4px }
+  .school-home .v52-mobile svg { width: 15px }
+}

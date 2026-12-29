@@ -9,7 +9,7 @@ import { activeProject, withCampaign } from "@/components/formations/courseLinks
 import { fetchPublicSessions, type PublicSession } from "@/lib/publicSessions";
 import { siteNav } from "@/components/layout/siteNav";
 
-vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: () => true }));
+vi.mock("@/hooks/use-mobile", () => ({ useIsMobile: (enabled = true) => enabled }));
 vi.mock("@/lib/publicSessions", async (original) => ({
   ...(await original<typeof import("@/lib/publicSessions")>()),
   fetchPublicSessions: vi.fn(),
@@ -205,6 +205,14 @@ describe("fenêtre de demande", () => {
     expect(dialog()).toHaveTextContent("Demande d’inscription");
     expect(dialog()).toHaveTextContent("Place à confirmer par l’école");
     expect(dialog()).toHaveTextContent("Renouvellement Taxi");
-    expect(within(dialog()).getByLabelText("Numéro de carte professionnelle")).toBeInTheDocument();
+    expect(dialog()).toHaveTextContent("Étape 1 sur 2");
+    const contact = { Nom: "Essai", Prénom: "Camille", Téléphone: "0639980001", "Adresse e-mail": "test@example.com" };
+    for (const [name, value] of Object.entries(contact)) {
+      fireEvent.change(within(dialog()).getByRole("textbox", { name }), { target: { value } });
+    }
+    press("Continuer");
+    expect(dialog()).toHaveTextContent("Étape 2 sur 2");
+    expect(within(dialog()).getByLabelText("Numéro de carte professionnelle")).toBeRequired();
+    expect(insert).not.toHaveBeenCalled();
   });
 });
