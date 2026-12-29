@@ -1,10 +1,12 @@
 import { catalogueDates, selectedOfferId } from "./dates";
 import { requiresCma } from "../formations/catalogueOffer";
 import { courseLabel } from "../formations/courseLinks";
-import { deadline } from "../preview52/schedule";
+import { deadline, sessionProject } from "../preview52/schedule";
+import { period } from "@/course/renewalSchedule";
+import rates from "@/data/tarifs.json";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
 import {
-  fetchPublicSessions, publicHours, publicLocation, publicPrice,
+  courseDuration, fetchPublicSessions, publicHours, publicLocation, publicPrice,
   publicTitle, spotsLeft, type PublicSession,
 } from "@/lib/publicSessions";
 
@@ -19,33 +21,67 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, text = "") {
   return node;
 }
 
+const weekday = new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" });
+const month = new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" });
+
 function dateRow(row: PublicSession, now: Date) {
   const article = element("article");
   article.dataset.session = row.id;
-  const summary = element("div");
-  const period = formatSessionPeriod(row.start_date, row.end_date).replace(/^du /, "Du ");
+  const start = new Date(row.start_date);
+  const end = row.end_date ? new Date(row.end_date) : start;
+  const twoDays = end.getTime() - start.getTime() === 86400000;
+  const dates = period(row);
+  const title = courseLabel(publicTitle(row));
+  const project = sessionProject(row);
+  const renewal = project?.kind === "renew";
+  const duration = renewal ? rates.dureeContinueHeures + " h en salle" : courseDuration(row, project?.sector);
   const rhythm = row.web_mode === "distance" ? "À distance" : Number.parseInt(row.start_time, 10) >= 17 ? "Soirée" : "Journée";
-  summary.append(element("p", rhythm), element("h3", courseLabel(publicTitle(row))));
-  const details = element("div");
-  details.append(element("strong", period), element("p", publicHours(row)));
-  if (row.web_mode !== "distance") details.append(element("p", publicLocation(row)));
+  const stamp = element("div");
+  stamp.className = "cat-stamp";
+  stamp.setAttribute("aria-hidden", "true");
+  const days = twoDays && start.getUTCMonth() === end.getUTCMonth()
+    ? start.getUTCDate() + " + " + end.getUTCDate() : String(start.getUTCDate());
+  stamp.append(element("span", month.format(start)), element("strong", days), element("small", String(start.getUTCFullYear())));
+
+  const summary = element("div");
+  summary.className = "cat-session-info";
+  const when = twoDays ? weekday.format(start) + " et " + weekday.format(end) : "";
+  const details = [when.charAt(0).toUpperCase() + when.slice(1), renewal && twoDays ? "" : rhythm, duration].filter(Boolean).join(" · ");
+  const hours = element("p", publicHours(row).replace(/\b0?(\d{1,2}):(\d{2})\b/g, "$1 h $2"));
+  hours.className = "cat-hours";
+  summary.append(element("p", title), element("h3", dates), element("p", details), hours);
+  if (row.web_mode !== "distance") summary.append(element("p", publicLocation(row)));
   const spots = spotsLeft(row);
   const closed = requiresCma(row, now);
-  const end = deadline(row);
-  if (closed) details.append(element("p", "Écrit clos. Votre dossier et votre paiement doivent déjà être validés par la CMA."));
-  else if (spots && end) details.append(element("p", "Clôture CMA le " + formatSessionPeriod(end) + " à midi."));
+  const cutoff = deadline(row);
+  const message = closed
+    ? "Inscriptions à l’écrit closes. Si la CMA n’a pas déjà validé votre dossier et votre paiement, choisissez une autre session."
+    : spots && cutoff ? "Clôture CMA le " + formatSessionPeriod(cutoff) + " à midi." : "";
+  if (message) {
+    const notice = element("p", message);
+    notice.className = "cat-cma";
+    summary.append(notice);
+  }
+  const cost = element("div");
+  cost.className = "cat-session-cost";
+  cost.append(element("strong", publicPrice(row)));
+  if (renewal && twoDays) cost.append(element("span", "pour les deux jours"));
+  if (renewal) cost.append(element("small", "Attestation incluse"));
   const action = element("div");
+  action.className = "cat-session-action";
+  article.dataset.availability = !spots ? "full" : closed ? "registered" : "open";
   const state = !spots ? "Complet" : closed ? "Inscrits à l’écrit uniquement" :
     spots === 1 ? "1 place disponible" : spots + " places disponibles";
   const button = element("button", !spots ? "Demander un rappel" : closed ? "Déjà inscrit à l’écrit" : "Demander une place");
   button.type = "button";
   button.className = "vr-go";
   button.setAttribute("aria-haspopup", "dialog");
-  button.setAttribute("aria-label", button.textContent + " · " + courseLabel(publicTitle(row)) + " · " + period);
+  button.setAttribute("aria-label", button.textContent + " · " + title + " · " + dates);
   if (spots) button.dataset.place = row.id;
   else button.dataset.remind = row.id;
-  action.append(element("strong", publicPrice(row)), element("p", state), button);
-  article.append(summary, details, action);
+  action.append(element("p", state), button);
+  action.append(element("small", spots ? "Sans paiement. L’école confirme votre place." : "L’école vous propose d’autres dates."));
+  article.append(stamp, summary, cost, action);
   return article;
 }
 
@@ -59,6 +95,9 @@ export function bindCatalogue(search: string) {
   const status = sessions.querySelector<HTMLElement>("#etat-dates")!;
   const list = sessions.querySelector<HTMLElement>("[data-dates]")!;
   const more = sessions.querySelector<HTMLButtonElement>("[data-more]")!;
+  const clear = sessions.querySelector<HTMLButtonElement>("[data-clear]")!;
+  const alternate = sessions.querySelector<HTMLButtonElement>(".cat-alternate")!;
+  const offers = page.querySelectorAll<HTMLElement>("[data-offer]");
   const abort = new AbortController();
   const { signal } = abort;
   let rows: PublicSession[] = [];
@@ -117,6 +156,7 @@ export function bindCatalogue(search: string) {
     list.replaceChildren(output);
     if (!pending && (hash === "#acces" || hash === "#questions")) alignTarget();
     more.hidden = count <= 6;
+    alternate.hidden = !filter.value || !dates.some(row => spotsLeft(row) > 0);
     more.textContent = expanded ? "Afficher moins de dates" : "Afficher toutes les dates (" + count + ")";
     more.setAttribute("aria-expanded", String(expanded));
     if (focused) {
@@ -162,6 +202,11 @@ export function bindCatalogue(search: string) {
     pick.value = id;
     filter.value = pick.selectedIndex < 0 ? "" : id;
     pick.value = filter.value;
+    clear.hidden = !filter.value;
+    for (const offer of offers) {
+      if (offer.dataset.offer === filter.value) offer.setAttribute("aria-current", "true");
+      else offer.removeAttribute("aria-current");
+    }
     expanded = false;
     render();
   }
@@ -170,6 +215,12 @@ export function bindCatalogue(search: string) {
     select(input.value);
     remember();
     if (input === filter && state === "idle") void read();
+  }, { signal });
+  clear.addEventListener("click", () => {
+    select("");
+    remember();
+    filter.focus({ preventScroll: true });
+    if (state === "idle") void read();
   }, { signal });
   more.addEventListener("click", () => {
     expanded = !expanded;

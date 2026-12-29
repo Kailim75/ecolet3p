@@ -1,3 +1,4 @@
+import MobileHelp from "@/components/layout/MobileHelp";
 import { lazy, memo, Suspense, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ArrowRight, Clock3, MapPin, PhoneCall } from "lucide-react";
@@ -137,9 +138,11 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
       payment={active ? <button className="vr-link" onClick={() => setDialog("payment")}>Simuler les échéances Alma {arrow}</button> : undefined}
       quote={active ? <button className="vr-link" onClick={() => setDialog("quote")}>Demander un devis pour la pratique {arrow}</button> : undefined} />
     {active && !dialog && <nav aria-label="Actions rapides" className={inView ? "vr-dock vr-inview" : "vr-dock"}>
-      <ContactLink channel="call" project={project} onPreview={preview} />
-      <ContactLink channel="whatsapp" project={project} onPreview={preview} />
-      <CallbackLink className="vr-cb" project={project}><PhoneCall size={19} aria-hidden /><span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span></CallbackLink>
+      <MobileHelp>
+        <ContactLink channel="call" project={project} onPreview={preview} />
+        <ContactLink channel="whatsapp" project={project} onPreview={preview} />
+        <CallbackLink className="vr-cb" project={project}><PhoneCall size={19} aria-hidden /><span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span></CallbackLink>
+      </MobileHelp>
       {loading || failed || (next && sessions.length > 1) ?
         <a href="#sessions" className="vr-go">Voir les dates</a> : next ?
           <button className="vr-go" onClick={() => open(next)}>Demander une place</button> :

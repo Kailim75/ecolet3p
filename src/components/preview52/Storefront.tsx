@@ -1,8 +1,13 @@
+import MobileHelp from "@/components/layout/MobileHelp";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Helmet } from "react-helmet-async";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
+  ArrowLeftRight,
+  BadgeCheck,
   CalendarDays,
+  GraduationCap,
+  MapPinned,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -108,11 +113,11 @@ const label = {
 type Family = NonNullable<OverviewFilter["kind"]>;
 
 // Aucun métier n’est déduit de la première date du planning.
-const goals: [Family, string, string][] = [
-  ["initial", "Je deviens chauffeur", "Première carte"],
-  ["renew", "Je renouvelle ma carte", "Formation continue"],
-  ["bridge", "J’ajoute un métier", "Passerelle"],
-  ["mobility", "Je change de zone", "Mobilité Taxi · 75 ou 92"],
+const goals: [Family, string, string, typeof GraduationCap][] = [
+  ["initial", "Je deviens chauffeur", "Première carte", GraduationCap],
+  ["renew", "Je renouvelle ma carte", "Formation continue", RefreshCw],
+  ["bridge", "J’ajoute un métier", "Passerelle", ArrowLeftRight],
+  ["mobility", "Je change de zone", "Mobilité Taxi · 75 ou 92", MapPinned],
 ];
 
 const families: Array<[Family, string]> = [
@@ -229,8 +234,8 @@ function PreviewNotice() {
   return (
     <p className="v53-preview">
       {mode === "simulate"
-        ? "Aperçu V6 · Les demandes sont simulées, sans envoi."
-        : "Aperçu V6 · Enregistrement de demandes fictives uniquement."}
+        ? "Aperçu privé · Les demandes sont simulées, sans envoi."
+        : "Aperçu privé · Enregistrement de demandes fictives uniquement."}
     </p>
   );
 }
@@ -288,6 +293,24 @@ export default function Storefront({
   const canSplit = (!next || (next.price_override ?? next.formations.price) === prices.initiale)
     && almaOffers.some(offer => offer.id === "initiale-" + (landing?.job ?? "vtc") + "-journee" &&
       offer.amountCents === prices.initiale * 100);
+  // L’action de la fiche garde la priorité quand le calendrier est à l’écran.
+  const [datesVisible, setDatesVisible] = useState(false);
+  const publicHome = !!header;
+  useEffect(() => {
+    if (!publicHome || typeof IntersectionObserver === "undefined") return;
+    const targets = document.querySelectorAll(".school-home .v52-hero .v52-primary, .school-home #planning");
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      setDatesVisible(visible.size > 0);
+    }, { rootMargin: "-72px 0px -64px" });
+    targets.forEach(target => observer.observe(target));
+    return () => observer.disconnect();
+  }, [publicHome]);
+
   useEffect(() => {
     const followContact = () => {
       const target = window.location.hash.slice(1) || entry.target;
@@ -535,8 +558,8 @@ export default function Storefront({
               key={slide}
               className={slide === 0 ? "v52-photo v63-lesson" : "v52-photo"}
               src={slide ? slides[slide].url : "/images/hero-formation-session-1200.webp"}
-              srcSet={slide ? undefined : "/images/hero-formation-session-768.webp 768w, /images/hero-formation-session-1200.webp 1200w"}
-              sizes="(max-width: 880px) 100vw, 46vw"
+              srcSet={slide ? undefined : "/images/ecole-formation-session-360.webp 360w, /images/hero-formation-session-768.webp 768w, /images/hero-formation-session-1200.webp 1200w"}
+              sizes="(max-width: 900px) calc(100vw - 40px), (max-width: 1376px) 42vw, 578px"
               alt={slides[slide].alt}
               {...{ fetchpriority: slide === 0 ? "high" : "auto" }}
               width="1600"
@@ -657,23 +680,32 @@ export default function Storefront({
                 <button className="v6-hero-callback" onClick={callback} aria-label="Être rappelé gratuitement">Être rappelé</button>
               )}
             </div>
-            <a className="v52-rating" href="#avis">
-              <span>
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <Star key={i} size={15} fill="currentColor" aria-hidden />
-                ))}
-              </span>
-              <b>{noteGoogle}/5</b> <span className="v533-rating-source">{libelleAvisGoogle} · {month}</span>
-            </a>
+            <div className={header ? "home-trust" : undefined}>
+              <a className="v52-rating" href="#avis">
+                <span>
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <Star key={i} size={15} fill="currentColor" aria-hidden />
+                  ))}
+                </span>
+                <b>{noteGoogle}/5</b>
+                <span className="v533-rating-source">{libelleAvisGoogle} · {month}</span>
+              </a>
+              {header && <a className="home-approval" href={withCampaign("/a-propos#agrements", address.search)}>
+                <BadgeCheck size={21} aria-hidden />
+                <strong>Centre agréé</strong>
+                <span>Voir les agréments</span>
+              </a>}
+            </div>
           </div>
         </section>
         {header ? (
           <section className="v6-agenda v52-wrap" aria-label="Mon projet de formation">
             <div className="home-goals">
-              {goals.map(([kind, title, detail]) => (
+              {goals.map(([kind, title, detail, Icon]) => (
                 <button key={kind}
                   aria-haspopup={kind === "renew" ? "dialog" : undefined}
                   onClick={() => kind === "renew" ? choose("renew") : showAll(kind)}>
+                  <Icon className="home-goal-icon" size={23} aria-hidden />
                   <strong>{title}</strong>
                   <small>{detail}</small>
                   <ChevronRight size={17} aria-hidden />
@@ -911,13 +943,16 @@ export default function Storefront({
       </ContactBlock>
       {!panel && (
         <nav aria-label="Contact rapide" className="v52-mobile">
-          <ContactLink channel="call" onPreview={call} />
-          <ContactLink channel="whatsapp" project={project ?? hint} selected={currentSelection}
-            onPreview={() => ask({ type: "whatsapp", project: project ?? hint })} />
-          <button className="v63-callback" onClick={callback} aria-label="Être rappelé par l’école">
-            <Phone aria-hidden />
-            Être rappelé
-          </button>
+          <MobileHelp grouped={!!header}>
+            <ContactLink channel="call" onPreview={call} />
+            <ContactLink channel="whatsapp" project={project ?? hint} selected={currentSelection}
+              onPreview={() => ask({ type: "whatsapp", project: project ?? hint })} />
+            <button className="v63-callback" onClick={callback} aria-label="Être rappelé par l’école">
+              <Phone aria-hidden />
+              Être rappelé
+            </button>
+          </MobileHelp>
+          {header && !datesVisible && <button className="home-dates" onClick={() => go("planning")}><CalendarDays size={18} aria-hidden />Sessions et tarifs</button>}
         </nav>
       )}
       <Dialog.Root
@@ -933,13 +968,17 @@ export default function Storefront({
               className="v52-dialog"
               onCloseAutoFocus={(e) => {
                 e.preventDefault();
-                returnTo.current?.focus({ preventScroll: true });
+                const trigger = returnTo.current;
+                const target = trigger?.closest(".mobile-help")
+                  ? document.querySelector<HTMLElement>(".v52-mobile .mobile-help summary")
+                  : trigger;
+                target?.focus({ preventScroll: true });
               }}
             >
               <header>
                 <Dialog.Description>
                   {leadMode() === "simulate"
-                    ? "Aperçu V6 · Sans envoi"
+                    ? "Aperçu privé · Sans envoi"
                     : leadMode() === "test"
                       ? "Essai · Coordonnées fictives uniquement"
                       : "École T3P · Montrouge"}

@@ -1,3 +1,4 @@
+import MobileHelp from "@/components/layout/MobileHelp";
 import { memo, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ArrowRight, Clock3, MapPin, PhoneCall } from "lucide-react";
@@ -139,9 +140,11 @@ export default function ContinueFormationTemplate({ job, sector }: { job: Job; s
     <Header />
     {sector ? <MobilityContent sector={sector} {...content} /> : <RenewalContent job={job} {...content} />}
     {interactive && !dialog && <nav aria-label="Actions rapides" className={inView ? "vr-dock vr-inview" : "vr-dock"}>
-      <ContactLink channel="call" project={project} onPreview={preview} />
-      <ContactLink channel="whatsapp" project={project} onPreview={preview} />
-      <CallbackLink className="vr-cb" project={project}><PhoneCall size={19} aria-hidden /><span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span></CallbackLink>
+      <MobileHelp>
+        <ContactLink channel="call" project={project} onPreview={preview} />
+        <ContactLink channel="whatsapp" project={project} onPreview={preview} />
+        <CallbackLink className="vr-cb" project={project}><PhoneCall size={19} aria-hidden /><span className="vr-long-callback">Être rappelé</span><span className="vr-short-callback">Rappel</span></CallbackLink>
+      </MobileHelp>
       {status === "loading" ? <a href="#sessions" className="vr-go">Les dates</a> : next && sessions.length > 1 ?
         <a href="#sessions" className="vr-go">Choisir une date</a> : button(next)}
     </nav>}
