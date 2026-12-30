@@ -251,6 +251,17 @@ export const trackEvent = (
   });
 };
 
+// Le conteneur ne relaie pas ces étapes. Cibler uniquement la propriété GA4
+// existante, sans ajouter de balise ni utiliser le form_start automatique.
+function trackRegistrationProgress(event: "preregistration_start" | "preregistration_step_2", formName: string) {
+  if (!isGAEnabled() || readCookieConsent()?.analytics !== true || typeof window.gtag !== "function") return;
+  window.gtag("event", event, {
+    send_to: GA4_ID,
+    event_category: "Forms",
+    event_label: formName,
+  });
+}
+
 // Pre-defined event trackers for T3P Campus
 export const analytics = {
   // Form submissions
@@ -286,16 +297,8 @@ export const analytics = {
     trackEvent('formation_cta_click', 'Formations', formationName);
   },
 
-  // Le conteneur ne relaie pas cet événement personnalisé. Cibler uniquement la
-  // propriété GA4 existante, sans ajouter de balise ni utiliser le form_start automatique.
-  trackPreRegistrationStart: (formName: string) => {
-    if (!isGAEnabled() || readCookieConsent()?.analytics !== true || typeof window.gtag !== "function") return;
-    window.gtag("event", "preregistration_start", {
-      send_to: GA4_ID,
-      event_category: "Forms",
-      event_label: formName,
-    });
-  },
+  trackPreRegistrationStart: (formName: string) => trackRegistrationProgress("preregistration_start", formName),
+  trackPreRegistrationStep2: (formName: string) => trackRegistrationProgress("preregistration_step_2", formName),
 
   trackPreRegistrationComplete: (formationName: string) => {
     trackEvent('preregistration_complete', 'Pre-Registration', formationName);

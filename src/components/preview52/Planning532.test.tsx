@@ -392,6 +392,19 @@ describe("Accueil public · accès par projet", () => {
     return within(screen.getByRole("region", { name: "Mon projet de formation" }));
   }
 
+  it("relie le cours à l’équipe et la promotion aux photos sans confondre le groupe et les auteurs des avis", async () => {
+    await home();
+    const school = within(screen.getByRole("region", { name: "En cours à Montrouge" }));
+    expect(school.getByRole("link", { name: /Découvrir l’équipe/ }))
+      .toHaveAttribute("href", "/a-propos?utm_source=exemple#equipe");
+    const gallery = screen.getByRole("link", { name: /Nos promotions à Montrouge/ });
+    expect(gallery).toHaveAttribute("href", "/a-propos?utm_source=exemple#photos");
+    const group = within(gallery).getByRole("img", { name: /Une promotion réunie/ });
+    expect(group).toHaveAttribute("loading", "lazy");
+    expect(group.closest("figure")).toBeNull();
+    expect(screen.getAllByRole("link", { name: /Lire l’avis original/ })).toHaveLength(3);
+  });
+
   it("affiche les preuves de l’école et garde la demande de rappel dans l’aide mobile", async () => {
     await home();
     const hero = within(document.querySelector<HTMLElement>(".school-home .v52-hero")!);

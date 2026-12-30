@@ -70,20 +70,64 @@ it("mesure la première saisie, puis uniquement l’enregistrement confirmé, sa
   expect(window.dataLayer).toEqual([{ event: "form_submit", event_category: "Forms", event_label: label }]);
 });
 
-it.each(["refus", "retrait", "aperçu", "essai"])("aucune mesure de début en cas de %s", (mode) => {
+function fillMobileContact() {
+  fill("Nom", "Essai");
+  fill("Prénom", "Camille");
+  fill("Téléphone", "0639980001");
+  fill("Adresse e-mail", "test@example.com");
+}
+
+function nextStep() {
+  fireEvent.click(screen.getByRole("button", { name: "Continuer" }));
+  expect(screen.getByLabelText("Adresse postale")).toBeVisible();
+}
+
+it("mesure le passage mobile vers l’adresse dans GA4 avec le seul libellé de la formation", () => {
+  vi.stubGlobal("innerWidth", 390);
+  open();
+  fillMobileContact();
+  expect(window.gtag).toHaveBeenCalledTimes(1);
+  nextStep();
+  expect(window.gtag).toHaveBeenCalledTimes(2);
+  expect(window.gtag).toHaveBeenLastCalledWith("event", "preregistration_step_2", {
+    send_to: "G-132135YEV7", event_category: "Forms",
+    event_label: "Préparer mon inscription en ligne · Première carte · VTC - V6",
+  });
+  expect(window.dataLayer).toEqual([]);
+  expect(insert).not.toHaveBeenCalled();
+});
+
+it("relit le consentement au passage à la deuxième étape sans rejouer un passage refusé", () => {
+  vi.stubGlobal("innerWidth", 390);
+  open();
+  fillMobileContact();
+  expect(window.gtag).toHaveBeenCalledTimes(1);
+  localStorage.removeItem(COOKIE_CONSENT_KEY);
+  nextStep();
+  fireEvent.click(screen.getByRole("button", { name: "Retour" }));
+  localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ analytics: true }));
+  nextStep();
+  expect(window.gtag).toHaveBeenCalledTimes(1);
+});
+
+it.each(["refus", "retrait", "aperçu", "essai"])("aucune mesure de début ni de deuxième étape en cas de %s", (mode) => {
+  vi.stubGlobal("innerWidth", 390);
   if (mode === "aperçu") vi.stubGlobal("location", new URL("https://preview--ecolet3p.lovable.app/"));
   if (mode === "essai") vi.stubEnv("VITE_SUPABASE_URL", "https://sqnraqojjyfupblfggub.supabase.co");
   open();
   if (mode === "refus") localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify({ marketing: true }));
   if (mode === "retrait") localStorage.removeItem(COOKIE_CONSENT_KEY);
-  fill("Nom", "Essai");
+  fillMobileContact();
+  nextStep();
   expect(window.gtag).not.toHaveBeenCalled();
   expect(window.dataLayer).toEqual([]);
 });
 
-it("la saisie reste possible quand la mesure d’audience est bloquée", () => {
+it("la saisie et le passage à l’adresse restent possibles quand la mesure d’audience est bloquée", () => {
+  vi.stubGlobal("innerWidth", 390);
   vi.stubGlobal("gtag", () => { throw new Error("Mesure bloquée"); });
   open();
-  fill("Nom", "Essai");
+  fillMobileContact();
   expect(screen.getByLabelText("Nom")).toHaveValue("Essai");
+  nextStep();
 });

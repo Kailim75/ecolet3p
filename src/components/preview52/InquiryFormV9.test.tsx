@@ -1,17 +1,17 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fetchPublicSessions } from "@/lib/publicSessions";
-import InquiryForm from "./InquiryForm";
+import InquiryForm, { type InquiryDraft } from "./InquiryForm";
 import type { Inquiry, Selection } from "./types";
 
-const { insert, conversion, start, submission } = vi.hoisted(() => ({
-  insert: vi.fn(), conversion: vi.fn(), start: vi.fn(), submission: vi.fn(),
+const { insert, conversion, start, step2, submission } = vi.hoisted(() => ({
+  insert: vi.fn(), conversion: vi.fn(), start: vi.fn(), step2: vi.fn(), submission: vi.fn(),
 }));
 vi.mock("@/lib/sitePreview", () => ({ siteLeadMode: () => "live" }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ insert }) } }));
 vi.mock("@/lib/trackConversion", () => ({ trackLeadConversion: conversion }));
 vi.mock("@/lib/analytics", () => ({
-  analytics: { trackPreRegistrationStart: start, trackFormSubmission: submission },
+  analytics: { trackPreRegistrationStart: start, trackPreRegistrationStep2: step2, trackFormSubmission: submission },
 }));
 vi.mock("@/lib/publicSessions", async (original) => ({
   ...(await original<typeof import("@/lib/publicSessions")>()),
@@ -36,8 +36,8 @@ const button = (name: string) => screen.getByRole("button", { name });
 function fill(values: Record<string, string>) {
   for (const [name, value] of Object.entries(values)) fireEvent.change(field(name), { target: { value } });
 }
-function open(request: Inquiry = { type: "place", selection }) {
-  return render(<InquiryForm request={request} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />);
+function open(request: Inquiry = { type: "place", selection }, draftRef?: { current: InquiryDraft | null }) {
+  return render(<InquiryForm request={request} draftRef={draftRef} onDone={vi.fn()} onChangeChoice={vi.fn()} onRefresh={vi.fn()} />);
 }
 
 beforeEach(() => {
@@ -65,9 +65,11 @@ it("valide les étapes, garde le créneau et la saisie au retour, puis enregistr
   fill({ ...contact, Téléphone: "0612" });
   fireEvent.click(button("Continuer"));
   expect(field("Téléphone")).toHaveFocus();
+  expect(step2).not.toHaveBeenCalled();
   fill({ Téléphone: contact.Téléphone });
   fireEvent.submit(button("Continuer").closest("form")!);
   expect(screen.getByText(/Étape 2 sur 2/)).toBeVisible();
+  expect(step2).toHaveBeenCalledExactlyOnceWith("Demander une place · Renouvellement · Taxi - V6");
   expect(field("Adresse postale")).toHaveFocus();
   expect(document.body).toHaveTextContent(/8 au 9 février/);
   expect(screen.queryByLabelText("Nom")).toBeNull();
@@ -83,6 +85,7 @@ it("valide les étapes, garde le créneau et la saisie au retour, puis enregistr
   expect(field("Code postal")).toHaveValue("01230");
   expect(field(card)).toHaveValue("075AB000123");
   expect(start).toHaveBeenCalledOnce();
+  expect(step2).toHaveBeenCalledOnce();
   for (const effect of [fetchPublicSessions, insert, conversion, submission]) expect(effect).not.toHaveBeenCalled();
 
   const submit = button("Demander une place");
@@ -97,6 +100,22 @@ it("valide les étapes, garde le créneau et la saisie au retour, puis enregistr
   }));
   expect(conversion).toHaveBeenCalledOnce();
   expect(submission).toHaveBeenCalledOnce();
+});
+
+it("ne recompte pas la deuxième étape après modification du créneau du même projet", () => {
+  const draft = { current: null };
+  const first = open({ type: "place", selection }, draft);
+  fill(contact);
+  fireEvent.click(button("Continuer"));
+  fireEvent.click(button("Modifier"));
+  first.unmount();
+  const other = { ...selection, row: { ...selection.row, id: "autre-session" } };
+  open({ type: "place", selection: other }, draft);
+  expect(field("Téléphone")).toHaveValue(contact.Téléphone);
+  fireEvent.click(button("Continuer"));
+  expect(field("Adresse postale")).toBeVisible();
+  expect(step2).toHaveBeenCalledOnce();
+  for (const effect of [fetchPublicSessions, insert, conversion, submission]) expect(effect).not.toHaveBeenCalled();
 });
 
 it("bloque une place devenue indisponible et conserve les coordonnées pour un conseil", async () => {

@@ -5,7 +5,7 @@
   --secondary: #405e54;
   scroll-margin-top: 85px;
   padding-bottom: clamp(32px, 5vw, 72px);
-  background: #f2f5ef;
+  background: #f8f8f3;
   color: var(--forest);
   text-align: left;
   overflow-wrap: anywhere;
@@ -231,13 +231,13 @@
 }
 .v52-calendar .calendar-family {
   min-width: 0;
-  border-top: 2px solid #c5a356;
+  border-top: 1px solid #d0c8b3;
 }
 .v52-calendar .calendar-family-title {
   color: var(--forest);
   font: 700 clamp(1.22rem, 1.7vw, 1.6rem)/1.22 Manrope, sans-serif;
   letter-spacing: -.035em;
-  margin: 13px 0 10px;
+  margin: 17px 0 12px;
 }
 .v52-calendar .month-grid {
   display: grid;
@@ -267,6 +267,9 @@
   font: 700 1rem/1.35 "DM Sans", sans-serif;
   letter-spacing: 0;
 }
+.v52-calendar .calendar-overview .month-title {
+  justify-content: space-between;
+}
 .v52-calendar .month-title span {
   font-size: .84rem;
   font-weight: 600;
@@ -277,8 +280,19 @@
 }
 .v52-calendar .lead .month-title span,
 .v52-calendar .month-title .open {
-  background: #dceade;
-  color: var(--forest);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-inline: 0;
+  background: transparent;
+  color: #29634b;
+}
+.v52-calendar .month-title .open::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
 }
 .v52-calendar .exam-dates {
   color: var(--secondary);
@@ -291,8 +305,8 @@
 }
 .v52-calendar .calendar-slots {
   display: grid;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 14px;
+  margin-top: 14px;
 }
 .v52-calendar :is(.calendar-choice, .calendar-full) {
   min-width: 0;
@@ -302,7 +316,7 @@
   border: 1px solid var(--line);
   border-radius: 15px;
   background: white;
-  box-shadow: 0 4px 10px #103b3205;
+  box-shadow: 0 5px 16px #103b3206;
 }
 .v52-calendar .calendar-choice:has([aria-pressed="true"]) {
   border-color: var(--forest);
@@ -326,13 +340,13 @@
   display: none;
 }
 .v52-calendar .calendar-when {
-  gap: 5px;
+  gap: 7px;
   font-size: .94rem;
   line-height: 1.4;
 }
 .v52-calendar .calendar-when > strong {
   color: var(--forest);
-  font: 750 1.09rem/1.35 Manrope, sans-serif;
+  font: 750 1.15rem/1.35 Manrope, sans-serif;
   letter-spacing: -.025em;
   text-wrap: pretty;
 }
@@ -417,6 +431,8 @@
 }
 .v52-calendar .calendar-actions .calendar-callback {
   font-size: .91rem;
+  font-weight: 500;
+  color: var(--secondary);
   margin-bottom: -8px;
 }
 .v52-calendar .calendar-next {
@@ -632,6 +648,69 @@
 }
 .v52-calendar .calendar-project span {
   font-weight: 700;
+}
+
+.v52-calendar .calendar-family > .month-grid {
+  row-gap: 0;
+}
+.v52-calendar .calendar-following {
+  min-width: 0;
+  container-type: inline-size;
+}
+.v52-calendar .calendar-following > article {
+  margin-top: 20px;
+}
+.v52-calendar .calendar-following:empty {
+  display: none;
+}
+
+/* En vue comparative, les colonnes partagent six hauteurs intrinsèques :
+   famille, mois et CMA, créneau, tarif, actions, puis les autres séances.
+   Aucun espace réservé sur mobile, ni entre les dates supplémentaires. */
+@media (min-width: 691px) {
+  @supports (grid-template-rows: subgrid) {
+    .v52-calendar .calendar-compare {
+      row-gap: 0;
+    }
+    .v52-calendar .calendar-compare + .calendar-note {
+      margin-top: 0;
+    }
+    .v52-calendar .calendar-compare > .calendar-family {
+      grid-row: span 6;
+      padding-bottom: 22px;
+    }
+    .v52-calendar .calendar-compare > .calendar-family:has(.month-grid > article) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+    }
+    .v52-calendar .calendar-compare .month-grid:has(> article) {
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+    }
+    .v52-calendar .calendar-compare .month-grid > article {
+      container-type: normal;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+      grid-row: span 4;
+    }
+    .v52-calendar .calendar-compare .month-grid > article > .calendar-slots,
+    .v52-calendar .calendar-compare .month-grid > article > .calendar-slots > :is(.calendar-choice,.calendar-full) {
+      grid-row: span 3;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+    }
+    .v52-calendar .calendar-compare .month-grid > article .calendar-slot-info {
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+    }
+    .v52-calendar .calendar-compare .calendar-when,
+    .v52-calendar .calendar-compare .calendar-tariff,
+    .v52-calendar .calendar-compare .calendar-actions {
+      align-content: start;
+    }
+  }
 }
 
 @media (min-width: 691px) and (max-width: 1380px) {

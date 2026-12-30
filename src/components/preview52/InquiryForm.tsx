@@ -163,7 +163,12 @@ const defaultContact = {
   examTime: "",
   centre: "",
 };
-export type InquiryDraft = { key: string; contact: typeof defaultContact; started?: boolean };
+export type InquiryDraft = {
+  key: string;
+  contact: typeof defaultContact;
+  started?: boolean;
+  reachedStep2?: boolean;
+};
 type Props = {
   request: Inquiry;
   onDone: () => void;
@@ -902,6 +907,7 @@ function ContactRequest({
   const advice = adviceOnly || verification || type === "advice";
   const draft = draftRef?.current?.key === draftKey ? draftRef.current : null;
   const started = useRef(draft?.started ?? false);
+  const reachedStep2 = useRef(draft?.reachedStep2 ?? false);
   const fields = registrationFields(type, project, advice);
   const [registrationPage, setRegistrationPage] = useState<RegistrationPage>("contact");
   const mobile = useIsMobile(fields.some(({ key }) => key === "street"));
@@ -948,7 +954,11 @@ function ContactRequest({
     }
   };
   const change = () => {
-    if (draftRef && !advice) draftRef.current = { key: draftKey, contact: contact.values, started: started.current };
+    if (draftRef && !advice) {
+      draftRef.current = {
+        key: draftKey, contact: contact.values, started: started.current, reachedStep2: reachedStep2.current,
+      };
+    }
     onChangeChoice();
   };
   const general = () => {
@@ -993,9 +1003,17 @@ function ContactRequest({
       return;
     }
     if (!contact.validate()) return;
-    // Continuer change seulement les champs affichés, y compris via la touche Entrée.
+    // Continuer ouvre la deuxième étape sans enregistrer la demande ni déclencher de conversion.
     if (page === "contact") {
       setRegistrationPage("address");
+      if (!reachedStep2.current) {
+        reachedStep2.current = true;
+        try {
+          analytics.trackPreRegistrationStep2(inquiryLabel(type, project) + " - " + storefront);
+        } catch {
+          /* Une mesure bloquée ne doit pas interrompre la saisie. */
+        }
+      }
       return;
     }
     locked.current = true;
