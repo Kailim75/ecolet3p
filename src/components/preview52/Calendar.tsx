@@ -341,9 +341,11 @@ function MonthCard({
   onAlert,
   onCallback,
   overview,
+  part,
 }: Pick<Props, "rows" | "selectedId" | "project" | "onSelect" | "onAlert" | "onCallback" | "overview"> & {
   month: string;
   lead: boolean;
+  part?: "first" | "following";
   now: Date;
 }) {
   const title = monthName(month);
@@ -458,30 +460,37 @@ function MonthCard({
       </div>
     );
   }
+  // Le mois entier détermine la disponibilité et les échéances, même si
+  // la première séance occupe la rangée de comparaison à elle seule.
+  if (part === "following") {
+    return <div className="calendar-slots">{rows.slice(1).map(lesson)}</div>;
+  }
   return (
     <article className={lead ? "lead" : undefined}>
-      <div className="month-title">
-        <h3>{title}</h3>
-        <span className={open ? "open" : undefined}>
-          {lead ? "Prochaine session" : open ? "Disponible" : places.size ? "Dossier CMA validé requis"
-            : hasUnknown ? "Places à vérifier" : "Complet"}
-        </span>
-      </div>
-      {exam ? (
-        <div className="exam-dates">
-          <span>
-            Écrit dès le <strong>{french(exam.written)}</strong>
-          </span>
-          <span>
-            Clôture CMA le{" "}
-            <strong>{french(exam.cutoff, "full")} à 12 h</strong>
+      <div className="calendar-month-heading">
+        <div className="month-title">
+          <h3>{title}</h3>
+          <span className={open ? "open" : undefined}>
+            {lead ? "Prochaine session" : open ? "Disponible" : places.size ? "Dossier CMA validé requis"
+              : hasUnknown ? "Places à vérifier" : "Complet"}
           </span>
         </div>
-      ) : (
-        needsExam(project) && <div className="exam-dates">Écrit CMA à confirmer</div>
-      )}
+        {exam ? (
+          <div className="exam-dates">
+            <span>
+              Écrit dès le <strong>{french(exam.written)}</strong>
+            </span>
+            <span>
+              Clôture CMA le{" "}
+              <strong>{french(exam.cutoff, "full")} à 12 h</strong>
+            </span>
+          </div>
+        ) : (
+          needsExam(project) && <div className="exam-dates">Écrit CMA à confirmer</div>
+        )}
+      </div>
       <div className="calendar-slots">
-        {rows.map(lesson)}
+        {part === "first" ? lesson(rows[0]) : rows.map(lesson)}
         {!overview && !places.size && !hasUnknown && (
           <button aria-label={alertName} onClick={() => onAlert(project, month)}>
             <Bell size={16} aria-hidden /> Recevoir les dates
@@ -607,9 +616,11 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date; startMonth
       : kind === "bridge" ? groups.has(kind)
         : kind !== "mobility" || !filter.job || filter.job === "taxi",
   );
+  const overviewClass = ["calendar-overview", props.compact && "calendar-compact",
+    visible.length > 1 && "calendar-compare"].filter(Boolean).join(" ");
   return (
     <>
-      <div className={props.compact ? "calendar-overview calendar-compact" : "calendar-overview"}>
+      <div className={overviewClass}>
         {visible.map((kind) => {
           const sessions = (groups.get(kind) ?? []).sort(chronological);
           const restricted: PublicSession[] = [];
@@ -621,7 +632,7 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date; startMonth
             else if (canRequest(row, false, now)) available.push(row);
             else other.push(row);
           }
-          function cards(dates: PublicSession[]) {
+          function cards(dates: PublicSession[], highlightFirst = false) {
             // Le tarif, la disponibilité et le secteur restent ceux de chaque séance.
             // Deux cours du même mois peuvent avoir des repères CMA différents.
             const months = new Map<string, PublicSession[]>();
@@ -631,38 +642,51 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date; startMonth
               list.push(row);
               months.set(key, list);
             }
-            return Array.from(months, ([key, list]) => (
-              <MonthCard {...props} key={key} month={group(list[0])} lead={false}
-                project={sessionProject(list[0])!} rows={list} />
-            ));
+            return Array.from(months).flatMap(([key, list], index) => {
+              const propsForMonth = { ...props, month: group(list[0]), lead: false,
+                project: sessionProject(list[0])!, rows: list };
+              if (!highlightFirst || index > 0) return [<MonthCard {...propsForMonth} key={key} />];
+              return [
+                <MonthCard {...propsForMonth} key={key} part="first" />,
+                ...(list.length > 1 ? [<MonthCard {...propsForMonth} key={key + "-more"} part="following" />] : []),
+              ];
+            });
           }
           const [first, extra] = splitDates([...available, ...other], props.compact);
+          const [featured, ...following] = cards(first, true);
           return (
             <div className="calendar-family" role="group" aria-label={families[kind]} key={kind}>
-              <p className="calendar-family-title">{families[kind]}</p>
-              {kind === "mobility" && !sessions.length && (
-                <p className="calendar-none">
-                  Taxis parisiens (75) ou taxis communaux des Hauts-de-Seine (92) · {rates.mobiliteGeographique} €
-                </p>
-              )}
-              {uncertain.has(kind) ? <CheckWithSchool /> :
-                !sessions.length && <p className="calendar-none">{startMonth
-                  ? "Aucune session ne débute ce mois-ci." : "Aucune date publiée pour le moment."}</p>}
-              <div className="month-grid">{cards(first)}</div>
-              {!!extra.length && (
-                <details className="calendar-more">
-                  <summary>
-                    {extra.length === 1 ? "Voir une autre session" : "Voir les " + extra.length + " autres sessions"}
-                    <ChevronDown size={16} aria-hidden />
-                  </summary>
-                  {cards(extra)}
-                </details>
-              )}
-              {cards(restricted)}
-              {kind === "initial" && filter.format && !startMonth && !!available.length && (
-                <MonthAlerts sessions={sessions} format={filter.format} now={now} onAlert={onAlert} />
-              )}
-              {!available.length && <DateAlerts kind={kind} filter={filter} onAlert={onAlert} />}
+              <div className="calendar-family-heading">
+                <p className="calendar-family-title">{families[kind]}</p>
+                {kind === "mobility" && !sessions.length && (
+                  <p className="calendar-none">
+                    Taxis parisiens (75) ou taxis communaux des Hauts-de-Seine (92) · {rates.mobiliteGeographique} €
+                  </p>
+                )}
+                {uncertain.has(kind) ? <CheckWithSchool /> :
+                  !sessions.length && <p className="calendar-none">{startMonth
+                    ? "Aucune session ne débute ce mois-ci." : "Aucune date publiée pour le moment."}</p>}
+              </div>
+              <div className="month-grid">
+                {featured}
+                <div className="calendar-following">
+                  {following}
+                  {!!extra.length && (
+                    <details className="calendar-more">
+                      <summary>
+                        {extra.length === 1 ? "Voir une autre session" : "Voir les " + extra.length + " autres sessions"}
+                        <ChevronDown size={16} aria-hidden />
+                      </summary>
+                      {cards(extra)}
+                    </details>
+                  )}
+                  {cards(restricted)}
+                  {kind === "initial" && filter.format && !startMonth && !!available.length && (
+                    <MonthAlerts sessions={sessions} format={filter.format} now={now} onAlert={onAlert} />
+                  )}
+                  {!available.length && <DateAlerts kind={kind} filter={filter} onAlert={onAlert} />}
+                </div>
+              </div>
             </div>
           );
         })}

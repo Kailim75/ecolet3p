@@ -24,9 +24,6 @@ import campus from "@/data/t3pCampus.json";
 import { avisGoogle, noteGoogle, libelleAvisGoogle, urlAvisGoogle } from "@/lib/avis";
 import { publicHours, publicPrice, type PublicSession } from "@/lib/publicSessions";
 import { formatSessionPeriod } from "@/lib/formatSessionPeriod";
-import lesson from "@/assets/center/formation-whiteboard.jpg";
-import reception from "@/assets/center/accueil-reception.jpg";
-import room from "@/assets/center/salle-formation-equipee.jpg";
 import ClassFilm from "../school/ClassFilm";
 import { jobs, type Project, type Job, type OverviewFilter, type Inquiry, type Selection } from "./types";
 import { overviewFromUrl, planningProject, planningSearch, previewEntry } from "./entry";
@@ -95,12 +92,21 @@ const reviews = [
     body: "Merci également à Karim pour sa disponibilité et sa gentillesse.",
   },
 ];
+// Les variantes existent déjà dans la galerie de l’école. Seule la photo
+// affichée est téléchargée. Le premier jeu de tailles sert aussi au préchargement.
 const slides = [
-  { url: "/images/hero-formation-session.jpg", alt: "Cours de préparation à l’examen à Montrouge" },
-  { url: lesson, alt: "Un formateur explique un exercice aux élèves en salle" },
-  { url: reception, alt: "Accueil du centre de Montrouge" },
-  { url: room, alt: "Salle de formation de Montrouge" },
-];
+  { id: "formation-whiteboard", widths: [360, 640, 1024], alt: "Cours de préparation à Montrouge, le formateur écrit au tableau devant les élèves" },
+  { id: "formation-session", widths: [360, 1024], alt: "Un formateur explique un exercice aux élèves en salle" },
+  { id: "accueil-reception", widths: [360, 640, 1024], portrait: true, alt: "Accueil du centre de Montrouge" },
+  { id: "salle-formation-equipee", widths: [360, 1024], alt: "Salle de formation de Montrouge" },
+].map(({ id, widths, portrait, alt }) => ({
+  url: `/images/ecole-${id}-1024.webp`,
+  // Les miniatures verticales sont nommées selon leur côté le plus long, sauf le format 640.
+  srcSet: widths.map(w => `/images/ecole-${id}-${w}.webp ${portrait && w !== 640 ? w * 0.75 : w}w`).join(", "),
+  width: portrait ? 768 : 1024,
+  height: portrait ? 1024 : 768,
+  alt,
+}));
 const jobRates = { taxi: prices.continueTaxi, vtc: prices.continueVTC, vmdtr: prices.continueVMDTR };
 const label = {
   initial: "Première carte",
@@ -557,13 +563,13 @@ export default function Storefront({
             <img
               key={slide}
               className={slide === 0 ? "v52-photo v63-lesson" : "v52-photo"}
-              src={slide ? slides[slide].url : "/images/hero-formation-session-1200.webp"}
-              srcSet={slide ? undefined : "/images/ecole-formation-session-360.webp 360w, /images/hero-formation-session-768.webp 768w, /images/hero-formation-session-1200.webp 1200w"}
+              src={slides[slide].url}
+              srcSet={slides[slide].srcSet}
               sizes="(max-width: 900px) calc(100vw - 40px), (max-width: 1376px) 42vw, 578px"
               alt={slides[slide].alt}
               {...{ fetchpriority: slide === 0 ? "high" : "auto" }}
-              width="1600"
-              height="1200"
+              width={slides[slide].width}
+              height={slides[slide].height}
             />
             <div className="v52-slides">
               <button className="v52-tour" onClick={() => open({ page: "tour" })}>
@@ -631,7 +637,7 @@ export default function Storefront({
               <>
                 <p className="v6-intro">
                   {isBridge ? "Préparez les épreuves spécifiques de votre nouveau métier." :
-                    "5 jours ou 10 soirées en salle, premier examen compris. Conduite et véhicule d’examen inclus."}
+                    <>5 jours ou 10 soirées, premier examen compris.{" "}<span>Conduite et véhicule d’examen inclus.</span></>}
                 </p>
                 <div className="v6-rate">
                   <strong>{next ? publicPrice(next) : roomPrice + " €"} en salle</strong>
@@ -748,14 +754,24 @@ export default function Storefront({
           onAlert={(p, month) => ask({ type: "alert", project: p, month })}
         />
         <section className="v52-school v52-wrap" id="ecole" aria-labelledby="titre-ecole">
-          <ClassFilm name="cours-montrouge" />
+          <div className="home-film">
+            <ClassFilm name="cours-montrouge" />
+            {header && (
+              <a href={withCampaign("/a-propos#equipe", address.search)} className="v52-link">
+                Découvrir l’équipe et les locaux <ChevronRight size={17} aria-hidden />
+              </a>
+            )}
+          </div>
           <div className="v52-stack">
             <h2 id="titre-ecole">En cours à Montrouge</h2>
             <div className="v6-director">
               <strong>Karim Kati</strong>
-              <span>Ancien artisan taxi · Directeur et référent pédagogique</span>
-              <p>Karim vous aide à préparer votre dossier d’examen. En cours, les formateurs s’appuient sur des situations vécues au volant.</p>
+              <span>Directeur et référent pédagogique</span>
+              <p>Ancien artisan taxi, Karim vérifie avec vous les pièces de votre dossier d’examen.</p>
             </div>
+            <p className="home-practice">
+              Avec les formateurs, vous apprenez à expliquer un itinéraire à un client et à calculer ce que vous gagnez sur une course.
+            </p>
             <details className="home-lessons">
               <summary>Exemples de questions en cours</summary>
               <dl className="v532-subjects">
@@ -816,28 +832,44 @@ export default function Storefront({
                 </a>
               </div>
             </div>
-            <div className="v532-stories-grid" id="home-reviews" data-expanded={allReviews}>
-              {reviews.map(review => (
-                <figure key={review.author}>
-                  <blockquote cite={reviewPage + "#:~:text=" + review.fragment}>
-                    «&nbsp;{review.body}&nbsp;»
-                  </blockquote>
-                  <figcaption>
-                    <a href={reviewPage + "#:~:text=" + review.fragment} target="_blank" rel="noopener noreferrer"
-                      aria-label={"Lire l’avis original de " + review.author}>
-                      <strong>{review.author}</strong><span aria-hidden> ↗</span>
-                    </a>
-                    <span>{review.path} · <time dateTime={review.date}>{reviewDate.format(new Date(review.date))}</time></span>
-                  </figcaption>
-                </figure>
-              ))}
+            <div className="home-stories">
+              {header && (
+                <a className="home-class" href={withCampaign("/a-propos#photos", address.search)}>
+                  <img
+                    src="/images/ecole-groupe-promotion-1-1024.webp"
+                    srcSet="/images/ecole-groupe-promotion-1-360.webp 360w, /images/ecole-groupe-promotion-1-1024.webp 1024w"
+                    sizes="(max-width: 700px) calc(100vw - 40px), (max-width: 1380px) 40vw, 548px"
+                    width="1024" height="768" loading="lazy" decoding="async"
+                    alt="Une promotion réunie devant l’école à Montrouge, sous l’ancienne enseigne Drop Academy"
+                  />
+                  <span>Nos promotions à Montrouge <ChevronRight size={18} aria-hidden /></span>
+                </a>
+              )}
+              <div>
+                <div className="v532-stories-grid" id="home-reviews" data-expanded={allReviews}>
+                  {reviews.map(review => (
+                    <figure key={review.author}>
+                      <blockquote cite={reviewPage + "#:~:text=" + review.fragment}>
+                        «&nbsp;{review.body}&nbsp;»
+                      </blockquote>
+                      <figcaption>
+                        <a href={reviewPage + "#:~:text=" + review.fragment} target="_blank" rel="noopener noreferrer"
+                          aria-label={"Lire l’avis original de " + review.author}>
+                          <strong>{review.author}</strong><span aria-hidden> ↗</span>
+                        </a>
+                        <span>{review.path} · <time dateTime={review.date}>{reviewDate.format(new Date(review.date))}</time></span>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+                {header && (
+                  <button className="v52-link home-more-reviews" aria-controls="home-reviews"
+                    aria-expanded={allReviews} onClick={() => setAllReviews(!allReviews)}>
+                    {allReviews ? "Réduire les avis" : "Voir les autres témoignages"}
+                  </button>
+                )}
+              </div>
             </div>
-            {header && (
-              <button className="v52-link home-more-reviews" aria-controls="home-reviews"
-                aria-expanded={allReviews} onClick={() => setAllReviews(!allReviews)}>
-                {allReviews ? "Réduire les avis" : "Voir les autres témoignages"}
-              </button>
-            )}
             <p className="v532-source">Extraits d’avis Google repris par Centre.contact sous le nom Drop Academy Montrouge.</p>
             <div className="v532-results">
               <a className="v52-link" href={withCampaign("/nos-chiffres", address.search)}>Résultats de l’école</a>
