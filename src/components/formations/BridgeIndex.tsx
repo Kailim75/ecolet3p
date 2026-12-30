@@ -6,7 +6,8 @@ import Footer from "../layout/Footer";
 import CallbackLink from "../layout/CallbackLink";
 import { jobs, type Job } from "../preview52/types";
 import { withCampaign } from "./courseLinks";
-import { Classroom, CourseAccess } from "./CourseShared";
+import { CourseBanner } from "./CourseOverview";
+import { CourseAccess } from "./CourseShared";
 
 const destinations = Object.keys(jobs) as Job[];
 type Options = { job?: Job; search: string };
@@ -38,20 +39,11 @@ export function BridgeEligibility({ job, search }: Options) {
 }
 
 export default function BridgeIndex({ search = "" }: { search?: string }) {
-  return <div className="vtc-renew ic-course br-index">
+  return <div className="vtc-renew co-page ic-course br-index">
     <main id="contenu" tabIndex={-1}>
-      <section className="vr-hero" aria-labelledby="titre-formation">
-        <div className="vr-wrap">
-          <div className="vr-intro">
-            <p className="vr-eyebrow">Seconde carte professionnelle</p>
-            <h1 id="titre-formation">Passerelles <span>VTC, Taxi et moto-taxi</span></h1>
-            <div className="vr-fee"><strong>{rates.passerelle} €</strong><span>En salle à Montrouge</span></div>
-            <p className="vr-proof">Premier examen CMA inclus. Conduite et véhicule d’examen inclus.</p>
-            <p className="vr-proof">En ligne à {campus.prixPasserelleEnLigne} € avec le premier examen. Pratique sur devis.</p>
-          </div>
-          <Classroom />
-        </div>
-      </section>
+      <CourseBanner title="Passerelles VTC, Taxi et moto-taxi" search={search}>
+        En salle à Montrouge, le premier examen, la conduite et le véhicule sont inclus pour {rates.passerelle} €. En ligne, la formule à {campus.prixPasserelleEnLigne} € comprend le premier examen. Pratique sur devis.
+      </CourseBanner>
       <div className="vr-wrap">
         <div id="sessions"><BridgeLinks search={search} /></div>
         <BridgeEligibility search={search} />

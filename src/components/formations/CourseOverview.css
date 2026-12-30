@@ -1,0 +1,195 @@
+/* Fiches métier : styles communs aux pages React et au HTML prérendu. */
+.vtc-renew.co-page {
+  --ink:#0b352c; --gold:#f4d392; --line:#d5dfd8; --paper:#fffefa;
+  --serif:"T3P Serif",Georgia,serif;
+  background:var(--paper); font-family:"DM Sans",sans-serif;
+}
+.co-page.vtc-renew main {padding-top:86px}
+.co-page.vtc-renew main :is(h1,h2) {font-family:var(--serif);font-weight:400;letter-spacing:-.043em;line-height:1.08}
+.co-page.vtc-renew main h3 {font-family:"DM Sans",sans-serif;font-weight:700;letter-spacing:-.02em}
+.co-page .vr-wrap,.co-page .co-banner .vr-wrap {width:min(1240px,86.8%)}
+.co-page.vtc-renew main [id] {scroll-margin-top:23px}
+.co-page.vtc-renew #sessions {margin-top:0}
+.co-page .co-banner {position:relative;isolation:isolate;overflow:hidden;background:#062a23;color:var(--paper)}
+.co-page .co-banner picture {position:absolute;inset:0 0 0 auto;width:58%;z-index:-1}
+.co-page .co-banner img {width:100%;height:100%;object-fit:cover;object-position:center 45%;border-radius:0;filter:saturate(.89) brightness(1.055)}
+.co-banner picture::after {
+  content:"";position:absolute;inset:-1px;
+  background:linear-gradient(90deg,#062a23 1%,#062a23f8 10%,#062a23a6 30%,#062a2310 64%),linear-gradient(0deg,#0319134a,transparent 58%);
+}
+.co-page .co-banner .vr-wrap {display:block;padding-block:clamp(25px,2.7vw,41px)}
+.co-page main .co-banner .co-back {
+  display:inline-flex;align-items:center;gap:10px;font-size:1rem;
+  font-weight:700;min-height:44px;margin-top:-10px;color:#f3d291;text-decoration:none;
+}
+.co-page main .co-banner .co-back:hover {text-decoration:underline}
+.co-page.vtc-renew main .co-banner h1 {
+  font-size:clamp(2.6rem,4.52vw,4.4rem);max-width:57%;
+  margin:10px 0 0;text-wrap:balance;color:var(--paper);line-height:1.04;
+}
+.co-page main .co-banner p {
+  max-width:min(54%,600px);font-size:clamp(1.05rem,1.3vw,1.2rem);
+  margin-top:13px;color:#f2f5ef;line-height:1.55;text-wrap:pretty;
+}
+.co-page .co-layout {
+  display:grid;align-items:start;
+  grid-template-columns:minmax(0,1fr) clamp(376px,38%,455px);
+  gap:clamp(42px,6.1vw,104px);padding-block:clamp(32px,3vw,46px) clamp(42px,5vw,74px);
+}
+.co-page .co-program {min-width:0;grid-area:1/1}
+.co-page.vtc-renew .co-program h2,.co-page.vtc-renew h2.co-sessions {
+  font-size:clamp(2rem,3.3vw,3rem);padding-bottom:22px;border-bottom:1px solid var(--line);
+}
+.co-page.vtc-renew h2.co-sessions {border:0}
+.co-program details {border-bottom:1px solid var(--line)}
+.co-program summary,.co-warranty summary {
+  display:flex;align-items:center;gap:18px;padding:17px 0;list-style:none;
+  font-weight:700;line-height:1.4;font-size:1.075rem;cursor:pointer;letter-spacing:-.014em;
+}
+.co-page.vtc-renew .co-program summary h3 {margin:0;font:inherit;letter-spacing:inherit;color:inherit}
+.co-program .vr-count {color:#956c2d;font-weight:700;font-size:.93rem;letter-spacing:0;font-variant-numeric:tabular-nums}
+.co-program summary svg,.co-warranty summary svg:last-child {width:19px;height:19px;margin-left:auto;flex:none}
+.co-program summary::-webkit-details-marker,.co-warranty summary::-webkit-details-marker {display:none}
+.co-program summary:hover,.co-warranty summary:hover {color:#17624e}
+.co-program details[open] svg,.co-warranty[open] summary svg:last-child {transform:rotate(180deg)}
+.co-program ul {padding:0 26px 18px 37px;display:grid;gap:6px;color:#40584f}
+.co-program>p {line-height:1.55;color:#40584f}
+.co-program>a {display:flex;align-items:center;gap:8px;min-height:44px;width:fit-content;margin-top:8px}
+.co-page .co-example {border-left:3px solid #c59851;padding:4px 0 4px 21px;margin:26px 0;line-height:1.6}
+.co-page main .co-example p {margin-top:6px;font-size:1.045rem}
+
+.co-price {
+  grid-area:1/2;min-width:0;padding:clamp(19px,1.8vw,28px);background:#f5f4ec;
+  border:1px solid #ecebe3;border-radius:10px;
+}
+.co-page .co-price :is(legend,.co-label) {
+  font:700 .78rem/1.5 "DM Sans",sans-serif;letter-spacing:.11em;
+  text-transform:uppercase;color:#466058;margin-bottom:13px;
+}
+.co-price fieldset {min-width:0;border:0;padding:0}
+.co-picks {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.co-option {
+  position:relative;display:flex;flex-direction:column;align-items:flex-start;cursor:pointer;
+  background:var(--paper);border:1px solid #bbc9c1;padding:15px 14px;min-width:0;border-radius:8px;line-height:1.28;
+}
+.co-option input {position:absolute;width:1px;height:1px;opacity:0}
+.co-option:has(:focus-visible) {outline:3px solid #1855be;outline-offset:3px}
+.co-option:hover {border-color:#125642}
+.co-option>span {display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;font-size:.975rem;letter-spacing:-.02em;font-weight:700}
+.co-option i {width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid #829e91}
+.co-option i svg {opacity:0}
+.co-option strong,.co-sum {font:400 2.1rem/1.125 var(--serif);letter-spacing:-.055em;margin:8px 0 6px}
+.co-option small {color:#40584f;line-height:1.3;font-size:.88rem;max-width:23ch;letter-spacing:-.009em;text-wrap:balance}
+.co-option:has(:checked) {background:#e8f1eb;border-color:#125642;box-shadow:inset 0 0 0 1px #125642}
+.co-option:has(:checked) i {border-color:var(--ink);background:var(--ink);color:white}
+.co-option:has(:checked) i svg {opacity:1}
+.co-option:has(:checked) small {color:#214f3f}
+.co-sum {font-size:2.85rem}
+.co-sum small {font:400 .9rem "DM Sans",sans-serif;letter-spacing:0;vertical-align:middle}
+.co-page main .co-both,.co-line:not([hidden]) {display:flex;gap:11px;align-items:flex-start}
+.co-page main .co-both {color:#3e574f;line-height:1.4;margin-top:13px;font-size:.9rem;text-wrap:pretty}
+.co-both svg,.co-line svg,.co-warranty summary>svg:first-child {margin-top:1px;color:#31634f;width:19px;height:19px;flex:none}
+.co-page main .co-link,.vr-dock:has(.co-amount)>a.co-link {
+  display:flex;align-items:center;justify-content:center;min-height:55px;gap:16px;
+  margin-top:18px;padding:14px 18px;border-radius:8px;
+  font-size:1.055rem;font-weight:700;letter-spacing:-.012em;line-height:1.3;
+  color:#fff;background:var(--ink);text-decoration:none;
+}
+.co-page main .co-link:hover {background:#175141}
+.co-info {margin-top:16px;padding-block:16px;border-block:1px solid #ced8ce;line-height:1.38}
+.co-info>div {display:grid;gap:13px}
+.co-info small {color:#445a51;font-size:.915rem;line-height:1.4;display:block;margin-top:2px}
+.co-info b {letter-spacing:-.01em}
+.co-warranty {margin:5px 0 0;border-bottom:1px solid #ced8ce;padding-bottom:2px}
+.co-warranty summary {min-height:46px;font-size:.945rem;line-height:1.25;gap:10px;padding:10px 0}
+.co-warranty summary svg:last-child {width:16px;height:16px}
+.co-warranty>div {padding:0 6px 13px 30px;font-size:.92rem;line-height:1.52;color:#3e554b}
+.co-page .co-warranty p+p {margin-top:8px}
+.co-page main .co-price .co-review {display:flex;gap:8px;min-height:44px;width:fit-content;margin:6px auto 0;align-items:center;font-size:.925rem;font-weight:400;text-decoration:none}
+.co-page main .co-price .co-review:hover {text-decoration:underline}
+.co-review svg:first-child {color:#a6731a;fill:#bd8526}
+.co-page main .co-terms {font-size:.8125rem;text-align:center;color:#445a51;text-wrap:balance}
+.co-page .vr-book,.co-page.br-index .br-links {border-radius:10px;box-shadow:none}
+.co-page .vr-band {background:#f5f4ec}
+.co-page.br-index #sessions {margin-top:30px}
+.co-page.br-index .br-links a {background:var(--ink);color:white}
+.co-page.br-index .br-links a:hover {background:#175141}
+.co-page .vr-action .vr-go {background:var(--ink);color:white}
+.co-page .vr-action .vr-go:hover {background:#185541}
+.co-page .vr-status h2,.co-page .vr-date h2 {font-size:clamp(1.42rem,2vw,1.75rem)}
+@media (min-width:761px) {
+  .co-price:has(.co-picks) .co-info {border-top:0;padding-block:3px 15px}
+}
+@media (min-width:761px) and (max-height:800px) {
+  .co-page .co-banner .vr-wrap {padding-block:22px 26px}
+  .co-page.vtc-renew main .co-banner h1 {font-size:clamp(2.4rem,3.8vw,3.44rem);margin-top:5px}
+  .co-page main .co-banner p {font-size:1.04rem;line-height:1.42;margin-top:12px}
+  .co-page .co-layout {padding-top:29px}
+  .co-price {padding-block:18px}
+  .co-option {padding-block:13px}
+}
+@media (max-width:999px) {
+  .co-page.vtc-renew main {padding-top:68px}
+  .co-page .co-layout {grid-template-columns:minmax(0,1fr) 354px;gap:3.4vw}
+  .co-option {padding:13px 11px}
+}
+@media (max-width:760px) {
+  .co-page .vr-wrap,.co-page .co-banner .vr-wrap {width:calc(100% - 40px)}
+  .co-page .co-banner .vr-wrap {padding-block:21px 24px}
+  .co-page .co-banner picture {width:78%}
+  .co-banner picture::after {background:linear-gradient(90deg,#062a23,#062a23ad 55%,#062a2361),linear-gradient(0deg,#04241ee6,transparent 105%)}
+  .co-page.vtc-renew main .co-banner h1 {font-size:clamp(2.1rem,9.25vw,2.7rem);line-height:1.06;max-width:100%;margin-top:9px}
+  .co-page main .co-banner p {max-width:100%;margin-top:11px;font-size:.976rem;line-height:1.43}
+  .co-page .co-layout {grid-template-columns:minmax(0,1fr);padding-block:23px 46px;gap:28px}
+  .co-page .co-program,.co-price {grid-area:auto}
+  .co-price {padding:0;background:none;border:none}
+  .co-page .co-price :is(legend,.co-label) {font-size:.73rem;margin-bottom:11px}
+  .co-program summary {gap:12px;font-size:1rem;padding:15px 0}
+  .co-program ul {padding-left:29px;padding-right:10px}
+  .co-price .co-info {margin-top:15px;padding-block:15px;font-size:.976rem}
+  .co-price .co-info>div {gap:12px}
+  .co-warranty {margin:0}
+  .co-warranty summary {min-height:50px}
+  .co-page main .co-both {font-size:.886rem}
+  .co-page main .co-terms {font-size:.8rem}
+  .co-page main .co-review {font-size:.915rem}
+  .co-page.vtc-renew {padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  body:not(:has([data-renew-consent])) .co-page:has(~.vr-dock .co-amount) .co-enroll {display:none}
+  .co-page~.vr-dock:has(.co-amount) {
+    grid-template-columns:auto 48px minmax(0,1fr);gap:8px;
+    background:#082f28;box-shadow:0 -4px 16px #04231a15;
+    padding:11px max(5%,env(safe-area-inset-right)) calc(11px + env(safe-area-inset-bottom)) max(5%,env(safe-area-inset-left));
+  }
+  .co-page~.vr-dock .co-amount {display:grid;gap:2px;line-height:1.23;grid-area:1/1}
+  .co-amount small {font-size:.82rem;color:#dfe9e1}
+  .co-amount b {font-size:1.3rem;letter-spacing:-.03em}
+  .co-page~.vr-dock:has(.co-amount) .mobile-help {grid-area:1/2}
+  .co-page~.vr-dock:has(.co-amount) .mobile-help summary {font-size:0;gap:0;flex-direction:column}
+  .co-page~.vr-dock:has(.co-amount) .mobile-help summary::before {content:"Aide";font-size:.8rem}
+  .co-page~.vr-dock:has(.co-amount) :is(.vr-go,a.co-link) {
+    grid-area:1/3;min-height:50px;padding:10px 8px;gap:7px;flex-direction:row;
+    margin:0;font-size:1rem;text-align:center;line-height:1.2;color:#0c3329;background:#f4d392;
+  }
+  .co-page~.vr-dock:has(.co-amount) :is(.vr-go,a.co-link):hover {background:#ffdf9f}
+  body:not(:has([data-renew-consent])) .co-page~.vr-dock.vr-inview:has(.mobile-help):has(.co-amount) {grid-template-columns:auto 48px minmax(0,1fr)}
+  body:not(:has([data-renew-consent])) .co-page:not(:has([value="en-ligne"]:checked))~.vr-dock.vr-inview:has(.co-amount) .mobile-help {grid-column:2/4}
+  body:not(:has([data-renew-consent])) .co-page:not(:has([value="en-ligne"]:checked))~.vr-dock.vr-inview:has(.co-amount) .mobile-help summary {font-size:.94rem;flex-direction:row;gap:4px}
+  body:not(:has([data-renew-consent])) .co-page:not(:has([value="en-ligne"]:checked))~.vr-dock.vr-inview:has(.co-amount) .mobile-help summary::before {display:none}
+}
+@media (min-width:761px) and (max-width:880px) {
+  .co-page~.vr-dock:has(.co-amount) {display:none}
+}
+@media (max-width:365px) {
+  .co-option {padding:11px 9px}
+  .co-option>span {font-size:.92rem}
+  .co-option small {font-size:.81rem}
+  .co-option strong {font-size:1.72rem}
+  .co-warranty summary {font-size:.884rem;gap:8px}
+  .co-page~.vr-dock:has(.co-amount) :is(.vr-go,a.co-link) {font-size:.9rem}
+  .co-amount b {font-size:1.16rem}
+}
+/* Même changement de formule avec le clavier, la souris et sans JavaScript. */
+.co-page:not(:has(.co-option [value="en-ligne"]:checked)) .co-online,
+.co-page:not(:has(.co-option [value="en-ligne"]:checked))~.vr-dock .co-online,
+.co-page:has(.co-option [value="en-ligne"]:checked) .co-room,
+.co-page:has(.co-option [value="en-ligne"]:checked)~.vr-dock :is(.co-room,.vr-go) {display:none!important}

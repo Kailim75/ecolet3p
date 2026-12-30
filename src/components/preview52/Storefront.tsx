@@ -1,13 +1,14 @@
+import { GoalArt } from "@/components/layout/GoalArt";
 import MobileHelp from "@/components/layout/MobileHelp";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Helmet } from "react-helmet-async";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
-  ArrowLeftRight,
+  ArrowRight,
+  ArrowDown,
+  Maximize2,
   BadgeCheck,
   CalendarDays,
-  GraduationCap,
-  MapPinned,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -113,11 +114,11 @@ const label = {
 type Family = NonNullable<OverviewFilter["kind"]>;
 
 // Aucun métier n’est déduit de la première date du planning.
-const goals: [Family, string, string, typeof GraduationCap][] = [
-  ["initial", "Je deviens chauffeur", "Première carte", GraduationCap],
-  ["renew", "Je renouvelle ma carte", "Formation continue", RefreshCw],
-  ["bridge", "J’ajoute un métier", "Passerelle", ArrowLeftRight],
-  ["mobility", "Je change de zone", "Mobilité Taxi · 75 ou 92", MapPinned],
+const goals: [Family, string, string, string, number][] = [
+  ["initial", "Je deviens chauffeur", "Première carte", "Préparer l’examen", prices.initiale],
+  ["renew", "Je renouvelle ma carte", "Formation continue", "Renouveler ma carte", Math.min(...Object.values(jobRates))],
+  ["bridge", "J’ajoute un métier", "Passerelle", "Ajouter un métier", prices.passerelle],
+  ["mobility", "Je change de zone", "Mobilité Taxi", "Changer de zone", prices.mobiliteGeographique],
 ];
 
 const families: Array<[Family, string]> = [
@@ -552,7 +553,38 @@ export default function Storefront({
         Aller au contenu
       </a>
       <main id="contenu">
-        <section className="v52-hero" aria-labelledby="titre-formation">
+        {header && !objective ? (
+          <section className="v52-hero welcome" aria-labelledby="titre-formation">
+            <div className="welcome-scene">
+              <img src="/images/ecole-formation-session-1024.webp"
+                alt="Cours de préparation à l’examen dans la salle de Montrouge"
+                width="1024" height="768" {...{ fetchpriority: "high" }} />
+            </div>
+            <div className="welcome-copy">
+              <a className="welcome-kicker" href={withCampaign("/a-propos#agrements", address.search)}
+                 aria-label="Centre agréé à Montrouge (92) · Voir les agréments">
+                Centre agréé · Montrouge (92)
+              </a>
+              <h1 id="titre-formation">Formations Taxi,<br /> VTC et moto-taxi</h1>
+              <p>Préparez votre examen ou renouvelez votre carte professionnelle aux portes de Paris.</p>
+              <div className="welcome-actions">
+                <button className="v52-primary" type="button" onClick={() => go("choisir")}>
+                  Choisir ma formation <ArrowDown aria-hidden />
+                </button>
+                <a className="welcome-rating" href="#avis" title={"Relevé de " + month}>
+                  <span><i>{[1,2,3,4,5].map(i => <Star key={i} size={15} fill="currentColor" aria-hidden />)}</i>
+                    <b>{noteGoogle}/5</b></span>
+                  <span>{libelleAvisGoogle}</span>
+                </a>
+              </div>
+              <button type="button" aria-label="Voir le centre en photos" className="welcome-visit"
+                onClick={() => open({ page: "tour" })} aria-haspopup="dialog">
+                <Maximize2 size={20} aria-hidden /> <span>Voir le centre</span>
+              </button>
+            </div>
+          </section>
+        ) : (
+          <section className="v52-hero" aria-labelledby="titre-formation">
           <div className="v52-classroom">
             <img
               key={slide}
@@ -698,21 +730,32 @@ export default function Storefront({
             </div>
           </div>
         </section>
+        )}
         {header ? (
-          <section className="v6-agenda v52-wrap" aria-label="Mon projet de formation">
-            <div className="home-goals">
-              {goals.map(([kind, title, detail, Icon]) => (
-                <button key={kind}
+          <>
+            <section className="welcome-paths" id="choisir" aria-label="Mon projet de formation">
+              {goals.map(([kind, label, title, action, price], index) => (
+                <button key={kind} aria-label={label + " " + title}
                   aria-haspopup={kind === "renew" ? "dialog" : undefined}
                   onClick={() => kind === "renew" ? choose("renew") : showAll(kind)}>
-                  <Icon className="home-goal-icon" size={23} aria-hidden />
-                  <strong>{title}</strong>
-                  <small>{detail}</small>
-                  <ChevronRight size={17} aria-hidden />
+                  <GoalArt className="path-art" index={index} />
+                  <strong className="path-kind">{title}</strong>
+                  <span className="path-purpose">{action}</span>
+                  <span className="path-price">
+                    {kind === "renew" && "Dès "}<strong>{price} €</strong>
+                    {(kind === "initial" || kind === "bridge") && " en salle"}
+                  </span>
+                  <ArrowRight className="path-arrow" aria-hidden />
                 </button>
               ))}
+            </section>
+            <div className="welcome-assist">
+              {!objective && <button type="button" onClick={() => go("planning")}><CalendarDays size={17} aria-hidden /> Voir les sessions</button>}
+              <a href={withCampaign("/formations", address.search)}>Comparer les formules <ArrowRight size={17} aria-hidden /></a>
+              {!objective && <button onClick={() => open({ page: "guide" })} aria-haspopup="dialog">
+                Trouver ma formation <ChevronRight size={17} aria-hidden /></button>}
             </div>
-          </section>
+          </>
         ) : (
           <section className="v6-agenda v52-wrap" aria-label="Dates par formation">
             <div className="v6-dates">

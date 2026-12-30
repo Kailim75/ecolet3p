@@ -28,7 +28,7 @@ export default function Index() {
         header={({ callback }) => (
           <>
             <Header onCallback={callback} />
-            <div aria-hidden className="h-[72px] lg:h-20 bg-[#103628]" />
+            <div aria-hidden className="t3p-offset" />
           </>
         )}
       />

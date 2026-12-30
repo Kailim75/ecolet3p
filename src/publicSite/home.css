@@ -193,4 +193,135 @@ html:has(.school-home) { scroll-behavior: auto }
 @media (max-width: 345px) {
   .school-home .v52-tour span { display: none }
 }
-.school-home .v52-calendar .calendar-wrap { max-width: 1216px }
+
+/* Accueil général. Les liens de campagne à objectif précis gardent leur offre. */
+.school-home {
+  --pine:#0b352c; --sun:#f3d291; --mist:#f4f3ec; --edge:#d5ddd7;
+  --page-width:min(86.8%,1240px); --display:"T3P Serif",Georgia,serif;
+  background:#fffefa;
+}
+.school-home .v52-wrap { width:var(--page-width); max-width:1240px }
+.school-home .v52-hero.welcome {
+  color:#fffefa; background:#062a23; position:relative; isolation:isolate;
+  overflow:hidden; padding:0; display:block; min-height:0;
+}
+.welcome-scene { position:absolute; inset:0; pointer-events:none; z-index:-1; overflow:hidden; max-width:2100px; margin:auto }
+.welcome-scene img { height:100%; width:102%; max-width:none; position:absolute; left:19%; object-fit:cover; object-position:50% 40%; filter:saturate(.90) brightness(1.055) contrast(1.03) }
+.welcome-scene:after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(90deg,#062a23 20%,rgba(6,42,35,.97) 30%,rgba(6,42,35,.92) 39%,rgba(6,42,35,.75) 49%,rgba(6,42,35,.23) 64%,rgba(6,42,35,0) 78%),linear-gradient(0deg,#021a1880,transparent 42%)
+}
+.welcome-copy,.welcome-paths,.welcome-assist { width:var(--page-width); margin-inline:auto }
+.welcome-copy { position:relative; display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  padding-block:clamp(65px,5.6vw,93px) clamp(67px,6.15vw,98px); min-height:clamp(487px,38vw,623px) }
+.welcome-kicker,.welcome-actions,.welcome-visit,.welcome-rating>span,.welcome-rating i,.welcome-assist,.welcome-assist>* { display:flex; align-items:center }
+.welcome .welcome-kicker { color:#f4d396; gap:10px; letter-spacing:.145em; font-size:.81rem; line-height:1.48; text-transform:uppercase; font-weight:700 }
+.welcome-kicker:before { content:""; width:36px; height:2px; background:#ecca85; margin-right:4px }
+.school-home .welcome h1 { margin:23px 0 20px; color:#fffefa; font:400 clamp(3.75rem,5.35vw,5.05rem)/1.018 var(--display); letter-spacing:-.046em; text-wrap:initial }
+.school-home .welcome p { margin:0; font-size:clamp(1.09rem,1.43vw,1.31rem); max-width:43ch; color:#f5f7f5; line-height:1.5; letter-spacing:-.009em; text-wrap:balance }
+.welcome-actions { gap:clamp(26px,2.4vw,36px); margin-top:33px }
+.school-home .welcome .v52-primary { width:auto; gap:22px; font-size:1.065rem; line-height:1.3; letter-spacing:-.01em; padding:15px 23px; min-height:56px; border-radius:6px; background:#f3d291; color:#0b3027; box-shadow:none; border:none; white-space:nowrap; margin:0 }
+.welcome .v52-primary svg { width:21px; height:21px }
+.school-home .welcome .v52-primary:hover { background:#ffdf9f }
+.welcome-rating { display:block; white-space:nowrap; color:#fff }
+.welcome-rating>span { gap:9px; font-size:.93rem; line-height:1.4 }
+.welcome-rating i { gap:3px; color:#ecca85 }
+.welcome-rating svg { fill:currentColor; stroke-width:1.5; width:15px; height:15px }
+.welcome-rating>span+span { font-size:.92rem; margin-top:3px; color:#f4f4eb }
+.welcome-visit { position:absolute; bottom:26px; right:0; gap:10px; font-size:.93rem; font-weight:700; color:#fff; text-shadow:0 1px 5px #000; min-height:44px }
+.welcome-visit svg { filter:drop-shadow(0 1px 4px #0006) }
+.welcome-visit:hover span,.welcome-rating:hover>span+span,.welcome-kicker:hover,.welcome-assist>*:hover { text-decoration:underline; text-underline-offset:4px }
+.welcome-paths { scroll-margin-top:94px; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding-block:clamp(40px,3.55vw,59px) clamp(38px,3.5vw,58px) }
+.welcome-paths button { position:relative; display:flex; text-align:left; flex-direction:column; align-items:flex-start; padding-inline:clamp(23px,3.25vw,52px) clamp(20px,2vw,35px); min-width:0 }
+.welcome-paths button:first-child { padding-left:0 }
+.welcome-paths button:last-child { padding-right:0 }
+.welcome-paths button+button { border-left:1px solid var(--edge) }
+.path-art { height:auto; width:clamp(66px,5.6vw,86px); margin:-4px 0 12px -7px }
+.path-kind { font-size:clamp(1.2rem,1.67vw,1.6rem); font-weight:700; line-height:1.18; letter-spacing:-.037em }
+.path-purpose { margin-top:4px; color:#51635d; font-size:1rem }
+.path-price { margin-top:19px; font-size:1rem; line-height:1.45; color:#3a554e; min-height:28px }
+.path-price strong { font-size:1.17rem; letter-spacing:-.02em; color:var(--pine) }
+.path-arrow { position:absolute; bottom:1px; right:clamp(23px,3vw,51px); height:24px; width:24px }
+.welcome-paths button:last-child .path-arrow { right:0 }
+.welcome-assist { justify-content:center; flex-wrap:wrap; gap:0 36px; border-top:1px solid var(--edge); padding-block:12px }
+.welcome-assist>* { min-height:44px; gap:8px; font-weight:700 }
+.school-home :is(.v52-school,.v52-faq,#avis,#formules,#campus,#engagements) h2 { font:400 clamp(2.1rem,3.35vw,3rem)/1.09 var(--display); letter-spacing:-.043em }
+.school-home :is(#avis,#ecole,#planning,#faq) { scroll-margin-top:94px }
+.school-home :is(.v52-school img,.v52-school video) { filter:saturate(.9) brightness(1.055) contrast(1.03) }
+@media (hover:hover) {
+  .welcome-paths button:hover .path-arrow { transform:translateX(4px) }
+  .welcome-paths button:hover .path-kind { color:#14624f; text-decoration:underline; text-underline-offset:5px; text-decoration-color:#c49b58 }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .path-arrow { transition:transform .18s }
+  .welcome .v52-primary { transition:background .16s }
+}
+@media(min-width:2100px) { .welcome-scene { mask-image:linear-gradient(90deg,transparent 1%,black 18% 82%,transparent) } }
+@media(max-width:1160px) {
+  .school-home { --page-width:90% }
+  .welcome-copy { min-height:470px; padding-block:60px }
+  .welcome-paths button { padding-inline:2.4vw 1.3vw }
+  .path-arrow { right:1.6vw }
+  .path-kind { font-size:clamp(1.07rem,1.86vw,1.34rem) }
+  .school-home .welcome p { max-width:41ch }
+  .welcome-scene img { width:108%; left:18% }
+}
+@media(min-width:761px) and (max-width:980px) {
+  .welcome-scene img { left:18%; width:112% }
+  .school-home .welcome h1 { font-size:6.25vw }
+  .welcome-copy { min-height:433px; padding-block:52px }
+  .school-home .welcome p { font-size:1.05rem; max-width:min(38ch,53%) }
+  .welcome .welcome-kicker { font-size:.755rem; gap:7px }
+  .welcome-actions { gap:22px }
+  .school-home .welcome .v52-primary { font-size:.97rem; padding:13px 15px; gap:12px }
+  .path-kind { font-size:1.02rem }
+  .path-price,.path-purpose { font-size:.88rem }
+  .path-arrow { width:18px }
+  .path-price strong { font-size:1.02rem }
+}
+@media(max-width:760px) {
+  .school-home { --page-width:calc(100% - 40px) }
+  .welcome { --hero-photo:clamp(242px,65vw,340px) }
+  .welcome-scene { height:var(--hero-photo); margin:0; bottom:auto }
+  .welcome-scene img { left:0; width:100%; object-position:50% 55% }
+  .welcome-scene:after { background:linear-gradient(0deg,#062a23 0%,rgba(6,42,35,.92) 10%,rgba(6,42,35,.7) 25%,rgba(6,42,35,.02) 59%) }
+  .welcome-copy { padding-top:calc(var(--hero-photo) - 48px); min-height:auto; padding-bottom:35px }
+  .welcome .welcome-kicker { font-size:clamp(.685rem,2.86vw,.79rem); letter-spacing:.12em; gap:7px }
+  .welcome-kicker:before { width:24px; margin-right:2px }
+  .school-home .welcome p { max-width:39ch; font-size:clamp(1rem,3.8vw,1.12rem); line-height:1.46 }
+  .school-home .welcome h1 { font-size:clamp(2rem,10.43vw,3.52rem); margin:13px 0 14px; line-height:1.04 }
+  .welcome-actions { margin-top:23px; gap:clamp(14px,4vw,25px) }
+  .school-home .welcome .v52-primary { min-height:50px; padding:14px 15px; font-size:.99rem; gap:12px }
+  .welcome .v52-primary svg { width:18px; height:18px }
+  .welcome-rating>span { font-size:.817rem; gap:6px; line-height:1.3 }
+  .welcome-rating>span+span { font-size:.82rem; margin-top:3px }
+  .welcome-rating i { gap:2px }
+  .welcome-rating svg { width:13px; height:13px }
+  .welcome-visit { top:14px; bottom:auto; right:-5px; width:44px; height:44px; justify-content:center; background:#061d18a1; border-radius:50% }
+  .welcome-visit span { display:none }
+  .welcome-paths { grid-template-columns:1fr; padding-block:6px 12px; scroll-margin-top:72px }
+  .welcome-paths button,.welcome-paths button:last-child { padding:20px 0; display:grid; grid-template-columns:clamp(55px,16vw,76px) 1fr 24px; align-items:center; column-gap:clamp(13px,3.8vw,20px) }
+  .welcome-paths button+button { border:0; border-top:1px solid var(--edge) }
+  .path-art { grid-row:1/4; width:100%; margin:0 0 0 -3px }
+  .path-kind,.path-purpose,.path-price { grid-column:2 }
+  .path-kind { font-size:clamp(1.17rem,5vw,1.35rem) }
+  .path-purpose { margin-top:2px; font-size:.985rem }
+  .path-price { margin-top:4px; line-height:1.25; min-height:0; font-size:.95rem }
+  .path-price strong { font-size:1rem }
+  .path-arrow { position:static; grid-column:3; grid-row:1/4 }
+  .welcome-assist { justify-content:space-between; gap:6px; font-size:.91rem }
+  .school-home :is(#avis,#ecole,#planning,#faq) { scroll-margin-top:74px }
+}
+@media(max-width:390px) {
+  .school-home .welcome .v52-primary { padding-inline:12px; gap:7px; font-size:.93rem }
+  .welcome-rating i { gap:1px }
+  .welcome-actions { gap:12px }
+  .welcome-assist { flex-direction:column; gap:0 }
+}
+@media(max-width:365px) {
+  .welcome .v52-primary svg,.welcome-rating i svg:not(:first-child) { display:none }
+  .welcome-rating>span+span { font-size:.76rem }
+  .welcome .welcome-kicker { font-size:.635rem; letter-spacing:.085em }
+  .school-home .welcome h1 { font-size:10vw }
+  .welcome-paths button,.welcome-paths button:last-child { column-gap:10px; grid-template-columns:53px 1fr 22px }
+}

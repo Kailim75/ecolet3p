@@ -33,17 +33,17 @@ function Modules({ title, items, codes, compact }: {
   );
 }
 
-export default function InitialProgram({ job }: { job: Job }) {
+export default function InitialProgram({ job, detailsOnly = false }: { job: Job; detailsOnly?: boolean }) {
   // Le HTML autonome reste utilisable au clavier et sans JavaScript.
   const compact = useSyncExternalStore(subscribe, () => window.innerWidth < 768, () => true);
   const course = programmes[job];
   return (
-    <section id="programme" tabIndex={-1} className="vr-band ip-program" aria-labelledby="titre-programme">
+    <section id={detailsOnly ? "epreuves" : "programme"} tabIndex={-1} className="vr-band ip-program" aria-labelledby={detailsOnly ? "titre-epreuves" : "titre-programme"}>
       <div className="vr-wrap">
         <div className="ip-columns">
           <div>
             <p className="vr-eyebrow">Formule du soir · {eveningHours} h au total</p>
-            <h2 id="titre-programme">Programme de la formation</h2>
+            <h2 id={detailsOnly ? "titre-epreuves" : "titre-programme"}>Programme de la formation</h2>
             <p>Vous préparez les épreuves écrites et la mise en situation professionnelle de l’examen {course.label}.</p>
             <p>La formule du soir comprend {eveningProgramme}. Les cours se déroulent en 10 soirées de 18 h à 21 h 30.</p>
             {job === "vtc" && <p>En journée, vérifiez les horaires et les pauses de la session choisie. Cinq jours de 9 h 30 à 12 h 30 et de 13 h 30 à 16 h 30 représentent 30 h de cours.</p>}
@@ -64,10 +64,10 @@ export default function InitialProgram({ job }: { job: Job }) {
             <a className="ip-source" href={course.conditions}>{job === "vmdtr" ? "Vérifier les conditions pour exercer à moto" : "Consulter les conditions sur Service Public"}</a>
           </div>
         </div>
-        <div className="ip-columns ip-modules">
+        {!detailsOnly && <div className="ip-columns ip-modules">
           <Modules compact={compact} title="5 modules communs" items={programmes.common} codes="ABCDE" />
           <Modules compact={compact} title={"2 modules spécifiques " + course.label} items={course.modules} codes="FG" />
-        </div>
+        </div>}
         <ExamProgramSection profession={job} compact={compact} />
       </div>
     </section>

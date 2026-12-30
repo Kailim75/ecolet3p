@@ -1,18 +1,20 @@
+import type { ReactNode } from "react";
 import MobileHelp from "@/components/layout/MobileHelp";
 import { MessageCircle, Phone, PhoneCall } from "lucide-react";
 import CookieConsent from "@/components/CookieConsent";
 import { courseHome } from "@/components/formations/courseLinks";
 import type { Job, Project } from "@/components/preview52/types";
 
-type Props = { project?: Project; dockLabel: string; rental?: Job; target?: string };
+type Props = { project?: Project; dockLabel: string; rental?: Job; target?: string; amount?: ReactNode };
 
-export default function ContactTemplates({ project, dockLabel, rental, target = "#sessions" }: Props) {
+export default function ContactTemplates({ project, dockLabel, rental, amount, target = "#sessions" }: Props) {
   const callback = courseHome("", project) + "#rappel";
   const reminder = <a className="vr-link" href={callback} aria-haspopup="dialog">Être rappelé</a>;
   return <>
     <template id="course-consent"><CookieConsent template /></template>
     <template id="course-dock">
       <nav className="vr-dock" aria-label="Actions rapides">
+        {amount}
         <MobileHelp grouped={target === "#sessions" && !rental}>
           <a href="tel:+33188750555" data-contact="call" aria-label="Appeler"><Phone size={20} aria-hidden />Appeler</a>
           <a data-contact="whatsapp" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><MessageCircle size={20} aria-hidden />WhatsApp</a>

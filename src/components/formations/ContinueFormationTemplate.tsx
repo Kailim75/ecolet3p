@@ -6,6 +6,7 @@ import SiteHeader from "@/components/layout/Header";
 import CallbackLink from "@/components/layout/CallbackLink";
 import RenewalContent, { courseSchema } from "@/components/formations/RenewalContent";
 import MobilityContent from "./MobilityContent";
+import { CourseDockPrice } from "./CourseOverview";
 import { mobilityInfo, mobilitySchedule, validMobilityDate, type Sector } from "@/course/mobilitySchedule";
 import { mobilitySchema } from "@/data/mobility";
 import { validRenewalDate } from "@/components/formations/renewalDates";
@@ -140,6 +141,7 @@ export default function ContinueFormationTemplate({ job, sector }: { job: Job; s
     <Header />
     {sector ? <MobilityContent sector={sector} {...content} /> : <RenewalContent job={job} {...content} />}
     {interactive && !dialog && <nav aria-label="Actions rapides" className={inView ? "vr-dock vr-inview" : "vr-dock"}>
+      <CourseDockPrice price={price} />
       <MobileHelp>
         <ContactLink channel="call" project={project} onPreview={preview} />
         <ContactLink channel="whatsapp" project={project} onPreview={preview} />

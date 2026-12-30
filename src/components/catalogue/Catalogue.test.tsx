@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Formations from "@/pages/Formations";
-import { catalogueOffers, catalogueSchema, catalogueSeo, programPath } from "@/data/catalogue";
+import { catalogueOffers, catalogueSchema, catalogueSeo, coursesOnline, groups, programPath } from "@/data/catalogue";
 import { withCampaign } from "../formations/courseLinks";
 import { almaOffers } from "@/lib/almaValidation";
 import { publicPagePath } from "@/lib/analytics";
@@ -70,6 +70,46 @@ it("n’attribue pas la campagne à une autre offre et limite la mesure aux para
   const search = "?metier=taxi&objectif=premiere-carte&rythme=soir&message=prive&email=test@example.com&utm_source=guide";
   expect(publicPagePath("/formations", search, "#sessions")).toBe("/formations?metier=taxi&objectif=premiere-carte&rythme=soir&utm_source=guide#sessions");
   expect(publicPagePath("/formations", "?departement=93&rythme=inconnu", "#prenom")).toBe("/formations");
+});
+
+it("compare les formules avant le choix du métier et ne transmet que la campagne", () => {
+  vi.mocked(fetchPublicSessions).mockResolvedValue([]);
+  const { container } = mount("?utm_medium=cpc&email=prive&metier=taxi");
+  const panel = container.querySelector<HTMLElement>("#initiales")!;
+  const choice = panel.querySelector<HTMLElement>('[data-format="online"]')!;
+  expect(panel.querySelector('[data-format="room"]')).toHaveTextContent(groups[0].price + " €");
+  expect(choice).toHaveTextContent(coursesOnline[0].price + " €");
+  expect(panel.querySelectorAll(".cat-list:not([hidden]) a")).toHaveLength(3);
+  expect(panel.querySelector(".cat-list:not([hidden]) a")).toHaveAttribute("href", "/formations/taxi?utm_medium=cpc");
+  fireEvent.click(choice);
+  expect(choice).toHaveAttribute("aria-pressed", "true");
+  expect(panel.querySelector(".cat-quick")).toHaveAttribute("hidden");
+  expect(panel.querySelector(".cat-list:not([hidden]) a")).toHaveAttribute("href", "/formations/taxi?formule=en-ligne&utm_medium=cpc");
+  expect(panel.querySelectorAll(".cat-list:not([hidden]) a")[1]).toHaveAttribute("href", "/formations/vtc?formule=en-ligne&utm_medium=cpc");
+  fireEvent.click(panel.querySelector('[data-format="room"]')!);
+  expect(panel.querySelector(".cat-quick")).not.toHaveAttribute("hidden");
+});
+
+it("synchronise le menu et le sélecteur mobile en conservant les liens directs historiques", () => {
+  vi.mocked(fetchPublicSessions).mockResolvedValue([]);
+  history.replaceState({ idx: 3 }, "", "/formations#recup-points");
+  const { container } = mount();
+  const menu = container.querySelector("select#projet-catalogue")!;
+  expect(menu).toHaveValue("complementaires");
+  expect(container.querySelector("#complementaires")).not.toHaveAttribute("hidden");
+  fireEvent.click(container.querySelector('[data-project-link="passerelles"]')!);
+  expect(menu).toHaveValue("passerelles");
+  const bridge = container.querySelector<HTMLElement>("#passerelles")!;
+  const online = bridge.querySelector<HTMLElement>('[data-format="online"]')!;
+  expect(online).toHaveTextContent(coursesOnline[1].price + " €");
+  fireEvent.click(online);
+  expect(bridge.querySelector(".cat-list:not([hidden]) a")).toHaveAttribute("href", "/passerelles/taxi?formule=en-ligne");
+  expect(history.state).toMatchObject({ idx: 3, catalogueOnline: true });
+  fireEvent.change(menu, { target: { value: "mobilite" } });
+  expect(bridge).toHaveAttribute("hidden");
+  expect(container.querySelector('[data-project-link="mobilite"]')).toHaveAttribute("aria-current", "true");
+  expect(container.querySelector("#mobilite .cat-list a")).toHaveAttribute("href", "/formations/mobilite/75#sessions");
+  expect(location.hash).toBe("#mobilite");
 });
 
 it("partage un planning, synchronise les deux filtres et distingue les secteurs 75 et 92", async () => {

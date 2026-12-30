@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { withCampaign } from "../formations/courseLinks";
-import { ArrowRight, Bell, Check, ChevronDown, Clock, MapPin, Phone } from "lucide-react";
+import { ArrowRight, Bell, Check, ChevronDown, ChevronRight, MapPin, Phone } from "lucide-react";
 import { courseDuration, publicHours, publicLocation, publicPrice, type PublicSession } from "@/lib/publicSessions";
 import rates from "@/data/tarifs.json";
 import { jobs, type Job, type OverviewFilter, type Project } from "./types";
@@ -136,9 +136,40 @@ function Filters({
   };
   return (
     <div className="calendar-filters">
+      <div className="calendar-profession">
+        <span className="calendar-label">{p.kind === "mobility" ? "Département de mobilité" : "Votre métier"}</span>
+        {p.kind === "mobility" ? (
+          <div role="group" aria-label="Département de mobilité">
+            {(["75", "92"] as const).map((sector) => (
+              <button
+                key={sector}
+                aria-pressed={!overview && project.sector === sector}
+                onClick={() => onFilter({ kind: "mobility", job: "taxi", sector })}
+              >
+                {sector === "75" ? "Paris · 75" : "Hauts-de-Seine · 92"}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div role="group" aria-label="Métier">
+            {overview && <button aria-pressed={!p.job} onClick={() => setFilter({ ...filter, job: undefined })}>Tous</button>}
+            {professions.map((job) => (
+              <button
+                key={job}
+                aria-pressed={job === p.job}
+                onClick={() => overview
+                  ? setFilter({ ...filter, job })
+                  : onFilter({ ...project, job, sector: job === project.job ? project.sector : undefined })}
+              >
+                {jobs[job]}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <details className="calendar-options">
         <summary>
-          <span className="calendar-label">Votre projet</span>
+          <span className="calendar-label">Formation</span>
           <span className="calendar-edit">Modifier</span>
           <span>
             {!p.kind ? "Toutes les formations" : p.kind === "rental" ? "Location" : overview ? families[p.kind] : kinds[p.kind]}
@@ -178,37 +209,6 @@ function Filters({
           <button className="reset" onClick={reset}>Réinitialiser</button>
         </div>
       </details>
-      <div className="calendar-profession">
-      <span className="calendar-label">{p.kind === "mobility" ? "Département de mobilité" : "Votre métier"}</span>
-      {p.kind === "mobility" ? (
-        <div role="group" aria-label="Département de mobilité">
-          {(["75", "92"] as const).map((sector) => (
-            <button
-              key={sector}
-              aria-pressed={!overview && project.sector === sector}
-              onClick={() => onFilter({ kind: "mobility", job: "taxi", sector })}
-            >
-              {sector === "75" ? "Paris · 75" : "Hauts-de-Seine · 92"}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div role="group" aria-label="Métier">
-          {overview && <button aria-pressed={!p.job} onClick={() => setFilter({ ...filter, job: undefined })}>Tous</button>}
-          {professions.map((job) => (
-            <button
-              key={job}
-              aria-pressed={job === p.job}
-              onClick={() => overview
-                ? setFilter({ ...filter, job })
-                : onFilter({ ...project, job, sector: job === project.job ? project.sector : undefined })}
-            >
-              {jobs[job]}
-            </button>
-          ))}
-        </div>
-      )}
-      </div>
       <label className="calendar-date">
         <span className="calendar-label">Mois de début</span>
         <select value={startMonth} disabled={!months.length} onChange={(event) => setStartMonth(event.target.value)}>
@@ -280,47 +280,70 @@ function unknown(row: PublicSession) {
     || row.current_participants < 0 || row.max_participants < 0;
 }
 
-function SessionInfo({ row, project, title, overview }: {
+// Le repère visuel suit le début réel des cours, indépendamment du mois de l'écrit.
+function DateStamp({ start, end }: { start: string; end: string | null }) {
+  const multiple = !!end && end !== start;
+  const crossMonth = multiple && start.slice(0, 7) !== end.slice(0, 7);
+  const mark = (date: string, prefix: string) => (
+    <time dateTime={date}>
+      <span>{prefix} <b>{Number(date.slice(8))}</b></span> {french(date, "shortMonth")} {date.slice(0, 4)}
+    </time>
+  );
+  return (
+    <div className="calendar-stamp" aria-hidden>
+      {crossMonth ? (
+        <>{mark(start, "Du")}{mark(end, "au")}</>
+      ) : (
+        <>
+          <strong>{Number(start.slice(8))}{multiple && <><span>–</span>{Number(end.slice(8))}</>}</strong>
+          <span>{french(start, "month")}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SessionInfo({ row, project, title }: {
   row: PublicSession;
   project: Project;
   title: string;
-  overview?: boolean;
 }) {
   const { start_date: start, end_date: end } = row;
   const renewal = project.kind === "renew";
   const consecutive = !!end && Date.parse(end) - Date.parse(start) === 86400000;
-  const sameMonth = consecutive && start.slice(0, 7) === end.slice(0, 7);
   const duration = renewal ? rates.dureeContinueHeures + " h en salle" : courseDuration(row, project.sector);
   const weekdays = consecutive ? french(start, "weekday") + " et " + french(end, "weekday")
     : !end || start === end ? french(start, "weekday") : "";
-  const summary = [weekdays, duration].filter(Boolean).join(" · ");
+  const summary = [duration, weekdays].filter(Boolean).join(" · ");
+  const name = project.kind === "mobility" ? "Mobilité taxi · " + title.replace(/ · (75|92)$/, " ($1)")
+    : project.kind === "bridge" ? "Passerelle vers " + jobs[project.job]
+    : (renewal ? "Formation continue " : "Première carte ") + jobs[project.job];
   return (
-    <div className="calendar-slot-info">
-      <div className="calendar-stamp" aria-hidden>
-        <span>{french(start, "shortMonth")}</span>
-        <strong>{Number(start.slice(8))}{sameMonth ? " + " + Number(end.slice(8)) : ""}</strong>
-        <span>{start.slice(0, 4)}</span>
-      </div>
+    <>
+      <DateStamp start={start} end={end} />
       <div className="calendar-when">
-        {renewal && !overview ? (
-          <>
-            <span className="calendar-course">Formation continue {jobs[project.job]}</span>
-            <strong>{sameMonth ? Number(start.slice(8)) + " et " + french(end, "full")
-              : period(row) + " " + (end || start).slice(0, 4)}</strong>
-          </>
-        ) : (
-          <strong>{title} · {period(row)}<span> {(end || start).slice(0, 4)}</span></strong>
+        {/* La plage complète se lit d’un seul tenant au lecteur d’écran. */}
+        <strong className="sr-only">
+          {project.kind !== "rental" && <span>{families[project.kind]} · </span>}
+          {title} · {period(row)}<span> {(end || start).slice(0, 4)}</span>
+        </strong>
+        <strong className="calendar-course" aria-hidden>{name}</strong>
+        {(project.format || summary) && (
+          <span className="calendar-duration">
+            {project.format && <span aria-hidden>{formats[project.format]}{summary && " · "}</span>}{summary}
+          </span>
         )}
-        {summary && <span className="calendar-duration">{summary}</span>}
-        <span className="calendar-detail"><Clock size={16} aria-hidden />{publicHours(row)}</span>
-        <span className="calendar-detail"><MapPin size={16} aria-hidden />{publicLocation(row)}</span>
+        {renewal && <span className="calendar-certificate"><Check size={15} aria-hidden /> Attestation incluse</span>}
+      </div>
+      <div className="calendar-detail">
+        <span>{publicHours(row)}</span>
+        {project.format !== "distance" && <span className="calendar-location"><MapPin size={14} aria-hidden />{publicLocation(row)}</span>}
       </div>
       <div className="calendar-tariff">
         <strong>{publicPrice(row)}</strong>
         {renewal && consecutive && <span>pour les 2 jours</span>}
-        {renewal && <span><Check size={15} aria-hidden /> Attestation incluse</span>}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -374,7 +397,7 @@ function MonthCard({
     const courseTitle = p.kind === "mobility"
       ? p.sector === "75" ? "Paris · 75" : p.sector === "92" ? "Hauts-de-Seine · 92" : "Département à confirmer"
       : [jobs[p.job], p.format && formats[p.format]].filter(Boolean).join(" · ");
-    const content = <SessionInfo row={row} project={p} title={courseTitle} overview={overview} />;
+    const content = <SessionInfo row={row} project={p} title={courseTitle} />;
 
     if (!available && !unknown(row)) {
       return (
@@ -400,9 +423,8 @@ function MonthCard({
             aria-pressed={selectedId === row.id}
             onClick={() => (available ? onSelect(p, row, registered) : onAlert(p, month))}
           >
-            <span>{action}</span> <ArrowRight size={17} aria-hidden />
+            <span>{action}</span> <ChevronRight size={18} aria-hidden />
           </button>
-          {available && <small>Sans paiement à cette étape.</small>}
           {available && onCallback && (
             <button type="button" className="reset calendar-callback"
               aria-haspopup="dialog"
@@ -461,7 +483,7 @@ function MonthCard({
   return (
     <article className={lead ? "lead" : undefined}>
       <div className="month-title">
-        <h3>{title}</h3>
+        <h3>{exam && "Écrit · "}{title}</h3>
         <span className={open ? "open" : undefined}>
           {lead ? "Prochaine session" : open ? "Disponible" : places.size ? "Dossier CMA validé requis"
             : hasUnknown ? "Places à vérifier" : "Complet"}
@@ -609,6 +631,9 @@ function Overview(props: Props & { filter: OverviewFilter; now: Date; startMonth
   );
   return (
     <>
+      <p className="calendar-summary" role="status">
+        {seen.size} session{seen.size > 1 ? "s" : ""} publiée{seen.size > 1 ? "s" : ""}
+      </p>
       <div className={props.compact ? "calendar-overview calendar-compact" : "calendar-overview"}>
         {visible.map((kind) => {
           const sessions = (groups.get(kind) ?? []).sort(chronological);
@@ -711,10 +736,8 @@ export default function Calendar(props: Props) {
     <section id="planning" className="v52-calendar" aria-labelledby="calendar-title">
       <div className="calendar-wrap">
         <div className="calendar-heading">
-          <h2 id="calendar-title">
-            Prochaines <span>sessions</span>
-          </h2>
-          <p>L’école confirme votre place après vérification.</p>
+          <h2 id="calendar-title">Prochaines sessions</h2>
+          <p>L’école confirme votre place après vérification. Sans paiement à cette étape.</p>
         </div>
         <Filters
           project={project}

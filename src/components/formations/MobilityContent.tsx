@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Check, ChevronDown } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown } from "lucide-react";
 import { communalProof } from "@/data/renewals";
 import rates from "@/data/tarifs.json";
 import { mobilityInfo, type Sector } from "@/course/mobilitySchedule";
 import Footer from "../layout/Footer";
-import { Classroom, CourseAccess, CourseTrust } from "./CourseShared";
+import CourseOverview, { CourseBanner } from "./CourseOverview";
+import { CourseAccess, CourseTrust } from "./CourseShared";
 import { withCampaign } from "./courseLinks";
 
 interface Props {
@@ -20,6 +21,7 @@ const price = rates.mobiliteGeographique;
 const sectors = {
   "75": {
     name: "Zone des taxis parisiens",
+    intro: "Vous souhaitez rejoindre la zone des taxis parisiens. Apprenez à repérer les stations et les accès autour des gares de Paris.",
     link: "75 · Taxis parisiens",
     goal: "dans la zone des taxis parisiens",
     example: "Un client vous attend à la gare de Lyon pour rejoindre le palais des congrès de Paris. Comment lui expliquer votre choix d’itinéraire ?",
@@ -27,6 +29,7 @@ const sectors = {
   },
   "92": {
     name: "Taxis communaux des Hauts-de-Seine",
+    intro: "Vous visez une activité de taxi communal dans les Hauts-de-Seine. Étudiez les itinéraires et les règles de stationnement de votre secteur.",
     link: "92 · Hauts-de-Seine",
     goal: "comme taxi communal dans les Hauts-de-Seine",
     example: "Un passager doit rejoindre la préfecture à Nanterre depuis Saint-Cloud. Quels axes et points de repère retenez-vous pour la course ?",
@@ -35,17 +38,8 @@ const sectors = {
 } as const;
 
 function MobilityProgram({ sector }: { sector: Sector }) {
-  const { hours } = mobilityInfo(sector);
   const { example, rules } = sectors[sector];
-  return <section className="vr-band" id="programme" tabIndex={-1} aria-labelledby="titre-programme">
-    <div className="vr-wrap vr-columns">
-      <div>
-        <p className="vr-eyebrow">{hours} h de formation en salle</p>
-        <h2 id="titre-programme">Programme de la mobilité Taxi {sector}</h2>
-        <p>{sector === "75" ? "Vous consacrez au moins 7 h à chacun des deux modules obligatoires." : "Le stage comprend deux modules obligatoires de 7 h chacun."}</p>
-        <a href="https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000037247792">Arrêté du 11 août 2017, article 2 <ArrowUpRight size={16} aria-hidden /></a>
-      </div>
-      <div>
+  return <>
         <details>
           <summary><span className="vr-count" aria-hidden>01</span>Connaissance du territoire<ChevronDown aria-hidden /></summary>
           <ul>
@@ -62,11 +56,10 @@ function MobilityProgram({ sector }: { sector: Sector }) {
         </details>
         <h3>Comment êtes-vous évalué ?</h3>
         <p>Des quiz pendant le stage permettent de vérifier vos acquis sur le territoire et les règles locales.</p>
-        <h3>Un exemple en cours</h3>
-        <p>{example}</p>
-      </div>
-    </div>
-  </section>;
+        <div className="co-example"><strong>En pratique</strong><p>{example}</p></div>
+        <p>{sector === "75" ? "Vous consacrez au moins 7 h à chacun des deux modules obligatoires." : "Le stage comprend deux modules obligatoires de 7 h chacun."}</p>
+        <a href="https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000037247792">Arrêté du 11 août 2017, article 2 <ArrowUpRight size={16} aria-hidden /></a>
+  </>;
 }
 
 export default function MobilityContent({ sector, search = "", schedule, contact, callBack, payment }: Props) {
@@ -76,27 +69,20 @@ export default function MobilityContent({ sector, search = "", schedule, contact
   const otherLink = internal(mobilityInfo(other).path);
   const access = <CourseAccess contact={contact} callBack={callBack} />;
 
-  return <div className={sector ? "vtc-renew ic-course ic-bridge" : "vtc-renew ic-course br-index"}>
+  const info = sector && mobilityInfo(sector);
+  return <div className={sector ? "vtc-renew co-page ic-course ic-bridge" : "vtc-renew co-page ic-course br-index"}>
     <main id="contenu" tabIndex={-1}>
-      <section className="vr-hero" aria-labelledby="titre-formation">
-        <div className="vr-wrap">
-          <div className="vr-intro">
-            <p className="vr-eyebrow">{zone ? zone.name : "Changer de zone d’exercice"}</p>
-            <h1 id="titre-formation">{sector ? mobilityInfo(sector).title : "Mobilité Taxi"} <span>à Montrouge</span></h1>
-            <div className="vr-fee"><strong>{price} €</strong><span>En salle</span></div>
-            {zone ? <>
-              <p className="vr-proof"><Check size={18} aria-hidden />Carte professionnelle Taxi valide requise</p>
-              <p className="vr-proof"><Check size={18} aria-hidden />Attestation remise en fin de stage</p>
-              <a className="ic-online" href={otherLink}>Voir le {sectors[other].link} <ArrowRight size={16} aria-hidden /></a>
-            </> : <p className="vr-proof">Vous avez une carte professionnelle Taxi en cours de validité ? Choisissez la zone où vous souhaitez exercer.</p>}
-          </div>
-          <Classroom />
-        </div>
-      </section>
-
-      {sector && zone ? <>
+      <CourseBanner title={info && zone ? <>{info.title} · {sector === "75" ? "Zone parisienne" : "Taxis communaux"}</> : "Mobilité Taxi"} search={search}>
+        {zone ? zone.intro : "Vous avez une carte professionnelle Taxi en cours de validité ? Choisissez la zone où vous souhaitez exercer."}
+      </CourseBanner>
+      {sector && zone && info ? <>
         <div data-consent-slot="" />
+        <CourseOverview price={info.price} offerId={info.offerId} duration={info.hours + " h en salle"} search={search}>
+          <MobilityProgram sector={sector} />
+          <a className="co-more" href={otherLink}>Voir le {sectors[other].link} <ArrowRight size={16} aria-hidden /></a>
+        </CourseOverview>
         <div className="vr-wrap">
+          <h2 className="co-sessions">Sessions à Montrouge</h2>
           <section id="sessions" tabIndex={-1} aria-label={"Sessions de mobilité Taxi " + sector}>
             {schedule ?? <div className="vr-book vr-status">
               <div><h2>Prochaines sessions</h2><p>Demandez une place jusqu’à la veille du stage, selon les disponibilités.</p></div>
@@ -122,7 +108,6 @@ export default function MobilityContent({ sector, search = "", schedule, contact
             </div>
           </div>
         </div>
-        <MobilityProgram sector={sector} />
         <div className="vr-wrap">
           {access}
           <section className="vr-columns" id="questions" tabIndex={-1}>
@@ -154,7 +139,7 @@ export default function MobilityContent({ sector, search = "", schedule, contact
       </> : <div className="vr-wrap">
         <div id="sessions">
           <nav id="secteurs" className="br-links" aria-labelledby="titre-zones">
-            <h2 id="titre-zones">Où souhaitez-vous exercer ?</h2>
+            <h2 id="titre-zones">Où souhaitez-vous exercer ?</h2><strong>{price} € en salle</strong>
             <div>{(["75", "92"] as const).map(target =>
               <a key={target} href={internal(mobilityInfo(target).path)}>
                 {sectors[target].link}<ArrowRight size={18} aria-hidden />

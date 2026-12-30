@@ -1,16 +1,22 @@
 import { memo, type ReactNode } from "react";
-import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import SiteFooter from "../layout/Footer";
 import { withCampaign } from "./courseLinks";
 import { renewalInfo } from "../../data/renewals";
 import type { Job } from "../preview52/types";
 import rates from "../../data/tarifs.json";
 import pages from "../../data/seoPages.json";
-import { Classroom, CourseTrust, CourseAccess } from "./CourseShared";
+import CourseOverview, { CourseBanner } from "./CourseOverview";
+import { CourseTrust, CourseAccess } from "./CourseShared";
 import { getCanonicalUrl, SITE_URL } from "../../lib/siteConfig";
 
 const Footer = memo(SiteFooter);
 const hours = rates.dureeContinueHeures;
+const intro = {
+  taxi: "Actualisez vos pratiques en station et sur réservation pour renouveler votre carte de taxi.",
+  vtc: "Préparez le renouvellement de votre carte VTC en revoyant les justificatifs de réservation, la sécurité et le coût de vos trajets.",
+  vmdtr: "Préparez le renouvellement de votre carte de moto-taxi. Revoyez les documents de réservation et les contrôles de sécurité avant le départ.",
+};
 
 // Ce contenu sert au rendu React et à la version HTML produite par le build.
 // eslint-disable-next-line react-refresh/only-export-components
@@ -42,15 +48,19 @@ interface Props {
 }
 
 export default function RenewalContent({ job, schedule, callBack, contact, payment, search = "" }: Props) {
-  const { label, card, price } = renewalInfo(job);
+  const { path, label, card, price, category } = renewalInfo(job);
   const quiz = job === "vtc" ? "quiz corrigé" : "quiz";
   const internal = (path: string) => withCampaign(path, search);
   return (
-    <div className="vtc-renew">
+    <div className="vtc-renew co-page">
       <main id="contenu" tabIndex={-1}>
-        <RenewalHero job={job} />
+        <CourseBanner id="titre-stage" title={pages[path].h1} search={search}>{intro[job]}</CourseBanner>
         <div data-consent-slot="" />
+        <CourseOverview price={price} duration={hours + " h sur 2 jours"} offerId={category} search={search}>
+          <RenewalProgram job={job} />
+        </CourseOverview>
         <div className="vr-wrap">
+          <h2 className="co-sessions">Sessions à Montrouge</h2>
           <section aria-label={`Sessions de formation continue ${label}`} id="sessions" tabIndex={-1}>
             {schedule ?? <div className="vr-book vr-status"><div><h2>Prochaines sessions</h2>
               <p>Demandez une place jusqu’à la veille du stage, selon les disponibilités.</p></div>
@@ -78,7 +88,6 @@ export default function RenewalContent({ job, schedule, callBack, contact, payme
           </div>
         </div>
 
-        <RenewalProgram job={job} />
         <div className="vr-wrap">
           <CourseAccess contact={contact} callBack={callBack} />
           <RenewalQuestions job={job} />
@@ -99,27 +108,6 @@ export default function RenewalContent({ job, schedule, callBack, contact, payme
 
 // La réception des dates, les changements de consentement et la barre mobile
 // ne modifient pas le contenu pédagogique déjà livré dans le HTML.
-const RenewalHero = memo(function RenewalHero({ job }: { job: Job }) {
-  const { label, path, price } = renewalInfo(job);
-  const page = pages[path];
-  const splitAt = page.h1.indexOf(label);
-  return (
-    <section className="vr-hero" aria-labelledby="titre-stage">
-      <div className="vr-wrap">
-        <div className="vr-intro">
-          <p className="vr-eyebrow">Renouvellement de carte</p>
-          <h1 id="titre-stage">{splitAt < 1 ? page.h1 : <>
-            {page.h1.slice(0, splitAt)}<span>{page.h1.slice(splitAt)}</span>
-          </>}</h1>
-          <div className="vr-fee"><strong>{price} €</strong><span>2 jours · {hours} h en salle</span></div>
-          <p className="vr-proof"><Check size={19} aria-hidden /> Attestation remise à la fin du stage</p>
-        </div>
-        <Classroom />
-      </div>
-    </section>
-  );
-});
-
 const RenewalProgram = memo(function RenewalProgram({ job }: { job: Job }) {
   const { law, decree, articles, regulation } = renewalInfo(job);
   const modules = [
@@ -129,24 +117,18 @@ const RenewalProgram = memo(function RenewalProgram({ job }: { job: Job }) {
     ["Gestion et développement commercial", "Estimez le coût d’une course en tenant compte du retour à vide.", "Comparez les outils numériques de réservation et de suivi de votre activité."],
   ];
   return (
-    <section className="vr-band" id="programme" tabIndex={-1}>
-      <div className="vr-wrap vr-columns">
-        <div>
-          <p className="vr-eyebrow">Les deux journées</p>
-          <h2>Au programme</h2>
-          <p>Quatre modules de 3 h 30. Les trois premiers sont obligatoires. Pour le quatrième, l’école a retenu la gestion et le développement commercial.</p>
-          <a href={law}>Arrêté du {decree}, articles {articles} <ArrowUpRight size={16} aria-hidden /></a>
-        </div>
-        <div>
+    <>
           {modules.map(([title, first, second], i) => <details key={title}>
             <summary><span className="vr-count" aria-hidden>0{i + 1}</span>{title}<ChevronDown aria-hidden /></summary>
             <ul><li>{first}</li><li>{second}</li></ul>
           </details>)}
-          <h3>Comment se déroule le stage ?</h3>
-          <p>En salle, le formateur alterne explications, échanges et cas pratiques. {job === "vtc" ? "Vous répondez à un quiz écrit, puis vous reprenez les réponses avec lui." : "Un quiz permet de vérifier vos acquis pendant le stage."} À l’issue des {hours} h, vous recevez votre attestation de suivi.</p>
-        </div>
-      </div>
-    </section>
+          <div className="co-example">
+            <strong>Comment se déroule le stage ?</strong>
+            <p>En salle, le formateur alterne explications, échanges et cas pratiques. {job === "vtc" ? "Vous répondez à un quiz écrit, puis vous reprenez les réponses avec lui." : "Un quiz permet de vérifier vos acquis pendant le stage."} À l’issue des {hours} h, vous recevez votre attestation de suivi.</p>
+          </div>
+          <p>Quatre modules de 3 h 30. Les trois premiers sont obligatoires. Pour le quatrième, l’école a retenu la gestion et le développement commercial.</p>
+          <a href={law}>Arrêté du {decree}, articles {articles} <ArrowUpRight size={16} aria-hidden /></a>
+    </>
   );
 });
 

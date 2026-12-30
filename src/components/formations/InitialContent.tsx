@@ -1,15 +1,17 @@
-import { memo, type ReactNode } from "react";
-import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
+import { memo, useSyncExternalStore, type ReactNode } from "react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { bridgeInfo, initialInfo } from "@/data/initialCourses";
 import campus from "@/data/t3pCampus.json";
 import type { Job } from "../preview52/types";
-import { useIsMobile } from "@/hooks/use-mobile";
 import Footer from "../layout/Footer";
 import BridgeProgram from "./BridgeProgram";
 import { BridgeEligibility, BridgeLinks } from "./BridgeIndex";
 import InitialProgram from "./InitialProgram";
-import { Classroom, CourseTrust, CourseAccess } from "./CourseShared";
-import { withCampaign } from "./courseLinks";
+import { CourseTrust, CourseAccess } from "./CourseShared";
+import rates from "@/data/tarifs.json";
+import programmes from "@/data/programmesInitiaux.json";
+import CourseOverview, { CourseBanner } from "./CourseOverview";
+import { onlinePreparation, withCampaign } from "./courseLinks";
 
 interface Props {
   job: Job;
@@ -24,30 +26,44 @@ interface Props {
 
 const FirstProgram = memo(InitialProgram);
 const SecondProgram = memo(BridgeProgram);
-const Hero = memo(function Hero({job, bridge}: {job: Job; bridge: boolean}) {
-  const { label, online, price } = bridge ? bridgeInfo(job) : initialInfo(job);
-  return <section className="vr-hero" aria-labelledby="titre-formation">
-    <div className="vr-wrap">
-      <div className="vr-intro">
-        <p className="vr-eyebrow">{bridge ? "Seconde carte professionnelle" : "Première carte professionnelle"}</p>
-        <h1 id="titre-formation">{bridge ? "Passerelle" : "Formation"} {label} <span>à Montrouge</span>
-          <span className="sr-only"> ({price} €) ou en ligne ({online} €)</span>
-        </h1>
-        <div className="vr-fee"><strong>{price} €</strong><span>En salle{!bridge && " · Jour ou soir"}</span></div>
-        <p className="vr-proof"><Check size={18} aria-hidden />Premier examen CMA inclus</p>
-        <p className="vr-proof"><Check size={18} aria-hidden />Conduite et véhicule d’examen inclus</p>
-        <a className="ic-online" href="#en-ligne">Voir la formule en ligne à {online} € <ArrowUpRight size={16} aria-hidden /></a>
-      </div>
-      <Classroom />
-    </div>
-  </section>;
-});
+const intro = {
+  vtc: "Préparez les écrits et la conduite en VTC. Du devis à la facture, vous travaillez chaque étape d’une course sur réservation.",
+  taxi: "Préparez les écrits et la conduite en taxi. Vous apprenez à choisir un itinéraire, à utiliser le taximètre et à facturer une course.",
+  vmdtr: "Préparez les écrits et la conduite à moto. Vous apprenez à équiper un passager et à adapter votre conduite à ses bagages.",
+};
+const bridgeIntro = {
+  taxi: "Ajoutez le taxi à votre activité. Préparez les deux écrits spécifiques et la conduite avec taximètre.",
+  vtc: "Passez au VTC en préparant les deux écrits spécifiques et la prise en charge d’un client sur réservation.",
+  vmdtr: "Préparez les deux écrits de la passerelle moto-taxi et entraînez-vous à conduire avec un passager et ses bagages.",
+};
+
+function watchWidth(update: () => void) {
+  const breakpoint = window.matchMedia("(min-width: 768px)");
+  breakpoint.addEventListener("change", update);
+  return () => breakpoint.removeEventListener("change", update);
+}
+
+function useWide() {
+  return useSyncExternalStore(watchWidth, () => window.innerWidth >= 768, () => false);
+}
+
+function Subjects({ name, modules, start }: { name: string; modules: typeof programmes.common; start: number }) {
+  const wide = useWide();
+  return <div role="group" aria-label={name}>
+    {modules.map(({ title, topics }, i) => <details key={title} open={wide && start === 6}>
+      <summary><span aria-hidden className="vr-count">{String(start + i).padStart(2, "0")}</span><h3>{title}</h3><ChevronDown aria-hidden /></summary>
+      <ul>{topics.map(topic => <li key={topic}>{topic}</li>)}</ul>
+    </details>)}
+  </div>;
+}
 
 export default function InitialContent({ job, bridge = false, schedule, callBack, contact, payment, quote, search = "" }: Props) {
+  const wide = useWide();
   const { label, price, online, heading, example, articles } = bridge ? bridgeInfo(job) : initialInfo(job);
   const internal = (path: string) => withCampaign(path, search);
-  const mobile = useIsMobile();
   const Program = bridge ? SecondProgram : FirstProgram;
+  const duration = bridge ? (job === "taxi" ? rates.dureePasserelleTaxiHeures : rates.dureePasserelleHeures) + " h en salle" : "5 jours ou 10 soirées";
+  const course = programmes[job];
   const questions = [
     ...(bridge ? [
       ["Ma carte professionnelle suffit-elle ?", "La CMA demande le relevé d’admissibilité aux écrits complets. Une carte obtenue par équivalence seule ne suffit pas. Si vous avez un doute, demandez à l’école de vérifier votre situation avant tout paiement."],
@@ -58,11 +74,26 @@ export default function InitialContent({ job, bridge = false, schedule, callBack
     ["Que se passe-t-il si je rate l’examen ?", "En salle comme en ligne, vous pouvez reprendre les cours sans repayer la formation après un premier échec à l’écrit. Après un premier échec à la conduite, l’école fournit le véhicule pour le deuxième passage. Les nouveaux frais CMA restent à votre charge."],
     ["La formation donne-t-elle directement la carte ?", "Non. Vous préparez l’écrit et la conduite. Après la réussite de l’examen, vous devez encore effectuer votre demande de carte professionnelle."],
   ];
-  return <div className={bridge ? "vtc-renew ic-course ic-bridge" : "vtc-renew ic-course"}>
+  return <div className={bridge ? "vtc-renew co-page ic-course ic-bridge" : "vtc-renew co-page ic-course"}>
     <main id="contenu" tabIndex={-1}>
-      <Hero job={job} bridge={bridge} />
+      <CourseBanner exam search={search} title={<>
+        {bridge ? "Passerelle" : "Première carte"} {label}<span className="sr-only"> à Montrouge ({price} €) ou en ligne ({online} €)</span>
+      </>}>
+        {(bridge ? bridgeIntro : intro)[job]}
+      </CourseBanner>
       <div data-consent-slot="" />
+      <CourseOverview price={price} online={online} onlineUrl={onlinePreparation(job, bridge, search)}
+        offerId={bridge ? "passerelle-" + job : "initiale-" + job} duration={duration} taxi={job === "taxi"} search={search}>
+        {!bridge && <Subjects name="5 modules communs" modules={programmes.common} start={1} />}
+        <Subjects name={"2 modules spécifiques " + course.label} modules={course.modules} start={bridge ? 1 : 6} />
+        <div className="co-example">
+          {bridge || wide ? <><strong>{bridge ? "En pratique" : heading}</strong><p>{example}</p></>
+            : <details><summary>{heading}<ChevronDown aria-hidden /></summary><p>{example}</p></details>}
+        </div>
+        <a className="co-more" href="#epreuves">Objectifs et conditions d’accès <ChevronDown size={17} aria-hidden /></a>
+      </CourseOverview>
       <div className="vr-wrap">
+        <h2 className="co-sessions">Sessions de formation</h2>
         <section id="sessions" tabIndex={-1} aria-label={`Sessions de ${bridge ? "passerelle" : "formation initiale"} ${label}`}>
           {schedule ?? <div className="vr-book vr-status"><div><h2>Prochaines sessions</h2>
             <p>Demandez une place jusqu’à la veille de la formation, selon les disponibilités.</p></div>
@@ -78,8 +109,6 @@ export default function InitialContent({ job, bridge = false, schedule, callBack
             {job === "vmdtr" && <p>VMDTR signifie « véhicule motorisé à deux ou trois roues ». C’est le nom officiel du moto-taxi.</p>}
             <p>Vous préparez votre première carte. L’école vous accompagne pour le dossier d’examen, les épreuves écrites et la conduite.</p>
             <p>Vous pouvez demander une place jusqu’à la veille du premier cours, s’il reste des places. L’inscription à l’examen auprès de la Chambre de métiers et de l’artisanat (CMA) a sa propre date limite.</p>
-            {mobile ? <details><summary>{heading}<ChevronDown aria-hidden /></summary><p>{example}</p></details> :
-              <><h3>{heading}</h3><p>{example}</p></>}
             <p>Vous avez déjà une carte ? <a href={internal("/passerelles/" + job)}>Voir la passerelle</a> ou <a href={internal("/formations/continue-" + job)}>renouveler votre carte</a>.</p>
           </div>
         </section>}
@@ -104,7 +133,7 @@ export default function InitialContent({ job, bridge = false, schedule, callBack
           </div>
         </section>
       </div>
-      <Program job={job} />
+      <Program job={job} detailsOnly />
       <div className="vr-wrap">
         <CourseAccess contact={contact} callBack={callBack} />
         <section className="vr-columns" id="questions" tabIndex={-1}>

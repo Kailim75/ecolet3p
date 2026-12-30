@@ -138,3 +138,8 @@ export function legacyRentalLink(pathname: string, search: string, hash: string)
   const anchor = /^#(sessions|tarifs|programme|acces|questions|vehicules)$/.test(hash) ? hash : "";
   return withCampaign(path + "/" + job + anchor, search);
 }
+
+export function onlinePreparation(job: Job, bridge: boolean, search: string) {
+  const objective = bridge ? "passerelle" : "premiere-carte";
+  return withCampaign(`/preparation-examen-en-ligne?objectif=${objective}&metier=${job}`, search);
+}

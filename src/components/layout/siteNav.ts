@@ -40,3 +40,15 @@ export const contact: NavLink = { name: "Contact", path: "/contact" };
 
 export const siteNav: NavItem[] = [firstCard, renewal, ...directLinks, more, contact];
 export const mainCta = "Être rappelé";
+
+// Les mêmes destinations sont regroupées par objectif sur grand écran.
+export const catalogue = { name: "Formations", children: [
+  { name: "Toutes les formations", path: "/formations" },
+  { name: firstCard.name, path: "/formations#initiales" },
+  { name: "Formation continue", path: "/formations#continues" },
+  { name: "Passerelle", path: "/formations#passerelles" },
+  ...directLinks.slice(1),
+] };
+export const calendar = { name: "Calendrier", path: "/#planning" };
+export const school = more.children[1];
+export const desktopNav: NavItem[] = [catalogue, calendar, school, contact, more];

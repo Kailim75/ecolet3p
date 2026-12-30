@@ -11,7 +11,8 @@ import { examSchedule, examDate } from "@/course/examSchedule";
 import { usePublicSchedule } from "@/hooks/usePublicSchedule";
 import { publicHours, publicLocation, spotsLeft, type PublicSession } from "@/lib/publicSessions";
 import { bridgeInfo, initialInfo, initialSchema } from "@/data/initialCourses";
-import { coursePageProject, withCampaign } from "./courseLinks";
+import { CourseDockPrice } from "./CourseOverview";
+import { coursePageProject, onlinePreparation, withCampaign } from "./courseLinks";
 import { available, offerForJob } from "./catalogueOffer";
 import InitialContent from "./InitialContent";
 import "@/components/preview52/fonts.css";
@@ -35,7 +36,7 @@ export default function InitialFormation({ job }: { job: Job }) {
 export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "bridge" }) {
   const { search } = useLocation();
   const bridge = kind === "bridge";
-  const { path, title, price, seo } = bridge ? bridgeInfo(job) : initialInfo(job);
+  const { path, title, price, online, seo } = bridge ? bridgeInfo(job) : initialInfo(job);
   const schema = initialSchema(job, bridge);
   // Le métier de la fiche prime sur la campagne. Seuls le rythme et le
   // département de préparation explicites complètent le choix de l’élève.
@@ -138,6 +139,7 @@ export function ExamFormation({ job, kind }: { job: Job; kind: "initial" | "brid
       payment={active ? <button className="vr-link" onClick={() => setDialog("payment")}>Simuler les échéances Alma {arrow}</button> : undefined}
       quote={active ? <button className="vr-link" onClick={() => setDialog("quote")}>Demander un devis pour la pratique {arrow}</button> : undefined} />
     {active && !dialog && <nav aria-label="Actions rapides" className={inView ? "vr-dock vr-inview" : "vr-dock"}>
+      <CourseDockPrice price={price} online={online} onlineUrl={onlinePreparation(job, bridge, search)} />
       <MobileHelp>
         <ContactLink channel="call" project={project} onPreview={preview} />
         <ContactLink channel="whatsapp" project={project} onPreview={preview} />

@@ -1,6 +1,8 @@
 import { ArrowRight, Clock3, MapPin, Phone } from "lucide-react";
 import ContactTemplates from "./ContactTemplates";
-import { courseHome } from "@/components/formations/courseLinks";
+import { CourseDockPrice } from "@/components/formations/CourseOverview";
+import campus from "@/data/t3pCampus.json";
+import { courseHome, onlinePreparation } from "@/components/formations/courseLinks";
 import type { Job, Project } from "@/components/preview52/types";
 import rates from "@/data/tarifs.json";
 import { renewalInfo } from "@/data/renewals";
@@ -19,7 +21,9 @@ export default function RenewalTemplates({ job, bridge = false, mobility = false
   const call = <a href="tel:+33188750555" aria-label="Appeler l’école au 01 88 75 05 55" data-contact="call"><Phone size={20} aria-hidden />01 88 75 05 55</a>;
   const reminder = <a className="vr-link" href={callback} aria-haspopup="dialog">Être rappelé</a>;
   return <>
-    <ContactTemplates project={project} dockLabel={mobility && !sector ? "Choisir la zone" : "Les dates"} />
+    <ContactTemplates project={project} amount={(!mobility || sector) && <CourseDockPrice price={amount}
+      online={bridge ? campus.prixPasserelleEnLigne : undefined} onlineUrl={bridge ? onlinePreparation(job, true, "") : undefined} />}
+      dockLabel={mobility && !sector ? "Choisir la zone" : "Les dates"} />
     {(!mobility || sector) && <>
     <template id="course-date">
       <article className="vr-book">
