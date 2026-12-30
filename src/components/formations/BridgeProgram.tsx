@@ -39,19 +39,19 @@ const exams = {
   },
 };
 
-export default function BridgeProgram({ job }: { job: Job }) {
+export default function BridgeProgram({ job, detailsOnly = false }: { job: Job; detailsOnly?: boolean }) {
   const compact = useSyncExternalStore(subscribe, () => window.innerWidth < 768, () => true);
   const course = programmes[job];
   const exam = exams[job];
   const hours = job === "taxi" ? tarifs.dureePasserelleTaxiHeures : tarifs.dureePasserelleHeures;
 
   return (
-    <section id="programme" tabIndex={-1} className="vr-band ip-program" aria-labelledby="titre-programme">
+    <section id={detailsOnly ? "epreuves" : "programme"} tabIndex={-1} className="vr-band ip-program" aria-labelledby={detailsOnly ? "titre-epreuves" : "titre-programme"}>
       <div className="vr-wrap">
         <div className="ip-columns">
           <div>
             <p className="vr-eyebrow">{hours} h de formation en salle</p>
-            <h2 id="titre-programme">Programme de la passerelle</h2>
+            <h2 id={detailsOnly ? "titre-epreuves" : "titre-programme"}>Programme de la passerelle</h2>
             <p>Vous préparez les deux écrits spécifiques {course.label} et l’épreuve pratique. Vous conservez le bénéfice du tronc commun déjà validé.</p>
             <h3>Objectifs pédagogiques</h3>
             <p>{course.objectif}</p>
@@ -71,7 +71,7 @@ export default function BridgeProgram({ job }: { job: Job }) {
             <a className="ip-source" href={course.conditions}>{job === "vmdtr" ? "Vérifier les conditions pour exercer à moto sur Légifrance" : "Consulter les conditions sur Service Public"}</a>
           </div>
         </div>
-        <div className="ip-modules" role="group" aria-labelledby="modules-specifiques">
+        {!detailsOnly && <div className="ip-modules" role="group" aria-labelledby="modules-specifiques">
           <p className="ip-group-label" id="modules-specifiques">2 modules spécifiques {course.label}</p>
           <div className="ip-columns">
             {course.modules.map(({ title, topics }, i) => (
@@ -82,7 +82,7 @@ export default function BridgeProgram({ job }: { job: Job }) {
               </ProgramDetail>
             ))}
           </div>
-        </div>
+        </div>}
         <section className="ip-exam" aria-labelledby="titre-examen">
           <p className="vr-eyebrow">Examen de la CMA</p>
           <h2 id="titre-examen">Comment réussir la passerelle ?</h2>

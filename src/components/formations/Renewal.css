@@ -1,3 +1,4 @@
+@import "./CourseOverview.css";
 .vr-network {position:fixed;top:82px;left:1rem;right:1rem;z-index:44;margin:0 auto;width:fit-content;max-width:90%;padding:10px 14px;border:1px solid #103628;border-radius:8px;background:#fff2c8;color:#103628}
 .vr-skip {position:fixed;left:1rem;top:-150px;background:#fff;color:#103628;z-index:90;padding:1rem;font-family:"DM Sans",sans-serif}
 .vr-skip:focus {top:12px}

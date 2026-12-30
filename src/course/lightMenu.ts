@@ -87,7 +87,7 @@ export function installMenu(): void {
   }, true);
   const close = () => { mobile(false); showSubmenu(null); };
   window.addEventListener("pagehide", close);
-  window.matchMedia?.("(min-width: 1280px)").addEventListener?.("change", close);
+  window.matchMedia?.("(min-width: 1000px)").addEventListener?.("change", close);
 
   for (const group of document.querySelectorAll<HTMLElement>(".home-footer-group")) {
     const toggle = group.querySelector("button")!;

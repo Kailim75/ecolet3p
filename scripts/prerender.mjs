@@ -87,11 +87,14 @@ async function transformHtml(template, route, ogImageUrl) {
     if (route.path === "/unsubscribe") html = html.replace('</head>', '<meta name="referrer" content="no-referrer" />\n  </head>');
     // Les polices du titre et du texte peuvent se charger en parallèle du CSS.
     html = html.replace(/<link rel="preload" href="\/fonts\/(?:plus-jakarta-sans-800|inter-400)\.woff2"[^>]*>/g, '');
-    const hero = contact ? "ecole-accueil-reception" : school ? "ecole-formation-whiteboard" : rental ? "location-" + (route.path.split("/")[3] ?? "examen") : "hero-formation-session";
+    const hero = contact ? "ecole-accueil-reception" : school || initial ? "ecole-formation-whiteboard" : rental ? "location-" + (route.path.split("/")[3] ?? "examen") : "ecole-formation-session";
+    const split = initial ? 760 : 880;
     html = html.replace(/<link rel="preload" as="image" [^>]+hero-formation-session\.jpg[^>]+>/,
-      isHome ? `<link rel="preload" as="image" imagesrcset="/images/ecole-formation-session-360.webp 360w, /images/${hero}-768.webp 768w, /images/${hero}-1200.webp 1200w" imagesizes="(max-width: 900px) calc(100vw - 40px), (max-width: 1376px) 42vw, 578px" fetchpriority="high">`
-      : !course || catalogue || online ? '' : `<link rel="preload" as="image" media="(max-width: 880px)" href="/images/${hero}-${contact || school || rental ? 640 : 768}.webp" fetchpriority="high">
-       <link rel="preload" as="image" media="(min-width: 881px)" href="/images/${hero}-${contact || school || rental ? 1024 : 1200}.webp" fetchpriority="high">`);
+      !isHome && (!course || catalogue || online) ? "" : hero === "ecole-formation-session"
+      ? '<link rel="preload" as="image" href="/images/ecole-formation-session-1024.webp" fetchpriority="high">'
+      : `<link rel="preload" as="image" media="(max-width: ${split}px)" href="/images/${hero}-640.webp" fetchpriority="high">
+         <link rel="preload" as="image" media="(min-width: ${split+1}px)" href="/images/${hero}-1024.webp" fetchpriority="high">`);
+    if (isHome || course) html = html.replace("</head>", '<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/fraunces-regular.woff2"></head>');
     // Entrée Vite indépendante : la page publique ne charge ni l’accueil,
     // ni les effets des autres formations, ni l’espace d’administration.
     const manifest = JSON.parse(readFileSync(join(DIST, '.vite/manifest.json'), 'utf8'));

@@ -1,12 +1,12 @@
 /* Le pied de l’accueil prolonge le bloc de contact de la page. */
 .home-footer {
   color: #fff;
-  background: #103628;
+  background: #072e26;
   font: 400 .93rem/1.45 "DM Sans", Inter, sans-serif;
   overflow-wrap: anywhere;
 }
 .home-footer-inner {
-  width: min(88%, 1260px);
+  width: min(86.8%, 1240px);
   margin-inline: auto;
   border-top: 1px solid #ffffff3d;
   padding-block: 34px 26px;

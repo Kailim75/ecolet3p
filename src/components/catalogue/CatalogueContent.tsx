@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, Calculator, CalendarDays, Check, ChevronDown, Star } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight, BookOpen, Calculator, CalendarDays, Check, ChevronDown, ChevronRight, CircleCheck, Star } from "lucide-react";
 import { CourseAccess } from "../formations/CourseShared";
 import { withCampaign } from "../formations/courseLinks";
 import Footer from "../layout/Footer";
@@ -8,6 +8,7 @@ import type { FormationOffer } from "@/data/offreCatalogueData";
 import { catalogueSeo, groups, coursesOnline, offerName, programPath } from "@/data/catalogue";
 import { onlinePath } from "@/data/online";
 import rates from "@/data/tarifs.json";
+import { GoalArt } from "@/components/layout/GoalArt";
 
 const reviewDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" }).format(new Date(avisGoogle.releveLe));
 const monthly = (price: number) => (price / 4).toFixed(2).replace(".", ",");
@@ -27,7 +28,7 @@ function Picker({ top = false }: { top?: boolean }) {
   </div>;
 }
 
-function Offer({ item, group, search }: { item: FormationOffer; group: string; search: string }) {
+function Offer({ item, group, terms, search }: { item: FormationOffer; group: string; terms: string; search: string }) {
   const pay = item.category !== "recup-points";
   const assistance = item.id === "formation-admin";
   const label = offerName(item);
@@ -43,7 +44,7 @@ function Offer({ item, group, search }: { item: FormationOffer; group: string; s
       <div className="cat-price">
         <strong>{item.price} €</strong>{item.priceAlt && " en groupe"}
         {pay && <button type="button" className="cat-payment cat-dynamic" aria-haspopup="dialog"
-          data-pay={item.id} title={simulation} aria-describedby="conditions-alma">
+          data-pay={item.id} title={simulation} aria-describedby={terms}>
           <Calculator size={15} aria-hidden /> 4 × {monthly(item.price)} €<span className="sr-only"> · {simulation} · {title}</span>
         </button>}
         {pay && <noscript><span>4 × {monthly(item.price)} €</span></noscript>}
@@ -63,50 +64,145 @@ function Offer({ item, group, search }: { item: FormationOffer; group: string; s
   </li>;
 }
 
-function FormatComparison({ group }: { group: typeof groups[number] }) {
-  const online = coursesOnline.find(offer => offer.goal === (group.id === "initiales" ? "premiere-carte" : "passerelle"));
-  if (!online) return null;
-  return <dl className="cat-compare">
-    <div>
-      <dt>En salle</dt>
-      <dd><strong>{group.price} €</strong> <span>Conduite et véhicule d’examen inclus.</span></dd>
+// Les six familles tarifaires gardent leurs propres identifiants. Le menu
+// rassemble simplement le permis à points et les autres services.
+const projects = groups.filter(group => group.id !== "recup-points").map(group => {
+  if (group.id === "complementaires") return {
+    ...group, name: "Autres services", goal: "Stages et accompagnement",
+    offers: groups.filter(g => g.id === "recup-points" || g.id === group.id).flatMap(g => g.offers),
+  };
+  return group.id === "mobilite" ? { ...group, name: "Mobilité taxi", goal: "Changer de zone" } : group;
+});
+type Project = typeof projects[number];
+
+function Icon({ index }: { index: number }) {
+  return index === 4 ? <BookOpen strokeWidth={1.6} aria-hidden /> : <GoalArt index={index} />;
+}
+
+function ProjectMenu() {
+  return <aside className="cat-menu">
+    <h2 className="cat-minor">Votre projet</h2>
+    <nav aria-label="Choisir un projet">
+      {projects.map(({ id, name }, index) => <a key={id} href={"#" + id} data-project-link={id}
+        aria-current={id === "initiales" ? "true" : undefined}>
+        <Icon index={index} /><span>{name}</span><ChevronRight size={18} aria-hidden />
+      </a>)}
+    </nav>
+    <label className="cat-mobile cat-dynamic">
+      <span className="cat-minor">Votre projet</span>
+      <span className="cat-select">
+        {projects.map(({ id }, index) => <span key={id} data-project-icon={id} hidden={id !== "initiales"}><Icon index={index} /></span>)}
+        <select id="projet-catalogue" defaultValue="initiales">
+          {projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select>
+        <ChevronDown size={22} aria-hidden />
+      </span>
+    </label>
+  </aside>;
+}
+
+function FormatComparison({ project, online }: { project: Project; online: typeof coursesOnline[number] }) {
+  return <>
+    <div className="cat-compare" role="group" aria-label="Choisir la formule">
+      {[false, true].map(web => <button key={String(web)} type="button" className="cat-choice"
+        data-format={web ? "online" : "room"} aria-pressed={!web}>
+        <span className="cat-choice-name">{web ? "En ligne" : "En salle"}
+          <span className="cat-mark"><Check size={15} strokeWidth={3} aria-hidden /></span>
+        </span>
+        <span className="cat-choice-price">{web ? online.price : project.price} €</span>
+        <span className="cat-choice-info">Conduite et véhicule {web ? "sur devis" : "inclus"}</span>
+      </button>)}
     </div>
-    <div>
-      <dt><a href="#en-ligne">En ligne</a></dt>
-      <dd><strong>{online.price} €</strong> <span>Conduite et véhicule d’examen sur devis.</span></dd>
+    <p className="cat-both"><CircleCheck size={19} aria-hidden /> Frais du premier examen inclus dans les deux formules.</p>
+    <h3 className="cat-minor">{project.id === "passerelles" ? "Métier visé" : "Choisissez votre métier"}</h3>
+  </>;
+}
+
+// Une fiche initiale par métier sans présélectionner un rythme. Les deux
+// offres distinctes restent accessibles dans les actions et le calendrier.
+function CourseRows({ project, selectable, web = false, search }: {
+  project: Project; selectable: boolean; web?: boolean; search: string;
+}) {
+  const paths = new Map<string, FormationOffer[]>();
+  for (const offer of project.offers) {
+    const path = offer.format ? programPath(offer).split("?")[0] : programPath(offer);
+    const variants = paths.get(path) ?? [];
+    variants.push(offer);
+    paths.set(path, variants);
+  }
+  return <ul className="cat-list" data-mode={web ? "online" : "room"} hidden={web}>
+    {Array.from(paths, ([path, variants]) => {
+      const offer = variants[0];
+      const name = offerName(offer).replace(/^Vers /, "").split(" · ")[0];
+      const duration = web ? (name === "Taxi" ? "Taxis parisiens · 92 à confirmer" : "À votre rythme sur T3P Campus")
+        : variants.map(f => f.duration.replace(" selon le planning", "").replace("journées", "jours")).join(" ou ");
+      return <li key={path} id={offer.category === "recup-points" ? offer.id : undefined}>
+        <a className="cat-course" href={withCampaign(path + (web ? "?formule=en-ligne" : ""), search)}>
+          <span className="cat-name"><strong>{name}</strong><small>{duration}{offer.priceAlt && " · en groupe"}</small></span>
+          {selectable ? <>
+            <span className="cat-see">Voir la fiche</span><span className="sr-only"> {project.name} {web ? "en ligne" : "en salle"}</span>
+          </> : <strong>{offer.price} €</strong>}
+          <ArrowRight size={22} aria-hidden />
+        </a>
+      </li>;
+    })}
+  </ul>;
+}
+
+function ProjectPanel({ project, search }: { project: Project; search: string }) {
+  const { id, offers, name, goal } = project;
+  const objective = id === "initiales" ? "premiere-carte" : id === "passerelles" ? "passerelle" :
+    id === "continues" ? "renouvellement" : id === "mobilite" ? "mobilite" : undefined;
+  const online = coursesOnline.find(course => course.goal === objective);
+  const assistance = offers.find(offer => offer.priceAlt);
+  return <section id={id} className="cat-panel" data-objective={objective} tabIndex={-1} aria-labelledby={"titre-" + id}>
+    <h2 id={"titre-" + id}>{goal}</h2>
+    {online ? <FormatComparison project={project} online={online} /> : <>
+      <p className="cat-deck">{id === "continues" ? "Deux jours en salle avec remise d’une attestation à la fin du stage." : project.intro}</p>
+      <div className="cat-head cat-minor" aria-hidden="true">
+        <span>{id === "mobilite" ? "Secteur" : assistance ? "Prestation" : "Métier"}</span>
+        <span>{assistance ? "Tarif" : "En salle"}</span>
+      </div>
+    </>}
+    <div aria-live="polite">
+      <CourseRows project={project} selectable={!!online} search={search} />
+      {online && <CourseRows project={project} selectable web search={search} />}
     </div>
-  </dl>;
+    {assistance && <p className="cat-note">L’accompagnement administratif coûte {assistance.price} € en groupe ou {assistance.priceAlt} € en individuel.</p>}
+    <p className="cat-note">Tarifs TTC · Financement personnel, hors CPF.</p>
+    {id === "mobilite" && <a className="cat-more" href={withCampaign("/formations/mobilite", search)}>Comparer les deux zones <ArrowRight size={16} aria-hidden /></a>}
+    {assistance && <a className="cat-more" href={withCampaign("/services/location-vehicule-examen", search)}>Location de véhicule d’examen <ArrowRight size={16} aria-hidden /></a>}
+    {online && <a className="cat-more" data-mode="online" hidden href={withCampaign("/contact?projet=pratique-en-ligne#formulaire", search)}>Demander le devis pratique <ArrowRight size={16} aria-hidden /></a>}
+    <details className="cat-group cat-quick" data-mode="room">
+      <summary>Dates, demandes de place et paiement en 4 fois <ChevronDown size={18} aria-hidden /></summary>
+      {id === "continues" && <p>Supports de cours, quiz et attestation inclus.</p>}
+      <p id={"conditions-alma-" + id}>Cliquez sur les 4 mensualités pour une simulation sans engagement. Paiement sans frais après validation du dossier et du contrat par l’école, sous réserve d’acceptation par Alma.</p>
+      <ul>{offers.map(f => <Offer key={f.id} item={f} group={name} terms={"conditions-alma-" + id} search={search} />)}</ul>
+    </details>
+  </section>;
 }
 
 type Props = { title?: string; search?: string; contact?: ReactNode; callback?: ReactNode };
 
 export default function CatalogueContent({ title = catalogueSeo.h1, search = "", contact, callback }: Props) {
   const link = (path: string) => withCampaign(path, search);
-  const split = title.indexOf("Taxi");
+  const shortTitle = "Nos formations";
   return <div className="vtc-renew catalogue">
     <main id="contenu" tabIndex={-1}>
-      <section className="vr-hero" aria-labelledby="titre-catalogue">
+      <section className="cat-banner" aria-labelledby="titre-catalogue">
+        <div className="cat-photo"><img src="/images/ecole-salle-formation-equipee-1024.webp" alt="" /></div>
         <div className="vr-wrap">
-          <div className="vr-intro">
-            <p className="vr-eyebrow">École T3P · Montrouge</p>
-            <h1 id="titre-catalogue">{split <= 0 ? title : <>{title.slice(0, split)}<span>{title.slice(split)}</span></>}</h1>
-            <p className="vr-proof">Comparez les tarifs en salle et en ligne, puis choisissez votre session.</p>
-            <div className="cat-links">
-              <a href="#tarifs">Tous les tarifs <ArrowDown size={16} aria-hidden /></a>
-              <a href="#en-ligne">Formation en ligne <ArrowRight size={16} aria-hidden /></a>
-            </div>
-          </div>
-          <div data-consent-slot="" />
-          <nav className="cat-guide" aria-label="Choisir par objectif">
-            <p className="vr-label">En salle · Quel est votre projet ?</p>
-            {groups.slice(0, 4).map(g => <a key={g.id} href={"#" + g.id}>
-              <span>{g.goal}</span><strong>{g.id === "continues" && "dès "}{g.price} €</strong><ArrowRight size={18} aria-hidden />
-            </a>)}
-          </nav>
+          <div className="vr-eyebrow">École T3P · Montrouge</div>
+          <h1 id="titre-catalogue">{title.startsWith(shortTitle + " ") ? <>{shortTitle}<span className="sr-only">{title.slice(shortTitle.length)}</span></> : title}</h1>
+          <a href="#sessions"><CalendarDays size={19} aria-hidden /> Calendrier des sessions <ArrowRight size={19} aria-hidden /></a>
         </div>
       </section>
-
-      <div className="vr-wrap">
+      <div data-consent-slot="" />
+      <div className="vr-wrap" id="packs" tabIndex={-1}>
+        <div className="cat-layout" id="tarifs" tabIndex={-1}>
+          <ProjectMenu />
+          <div>{projects.map(project => <ProjectPanel key={project.id} project={project} search={search} />)}</div>
+        </div>
         <div className="vr-book cat-search">
           <div className="vr-date">
             <p className="vr-label"><CalendarDays size={18} aria-hidden /> Calendrier</p>
@@ -124,27 +220,6 @@ export default function CatalogueContent({ title = catalogueSeo.h1, search = "",
           <a href={link("/a-propos")}>Découvrir l’école <ArrowRight size={16} aria-hidden /></a>
         </div>
 
-        <div id="packs" tabIndex={-1}><section id="tarifs" tabIndex={-1} aria-labelledby="prix-catalogue">
-          <div className="cat-heading">
-            <h2 id="prix-catalogue">Les tarifs en salle</h2>
-            <p id="conditions-alma">Prix TTC. Financement personnel, hors CPF. Cliquez sur les 4 mensualités pour une simulation sans engagement. Paiement sans frais après validation du dossier et du contrat par l’école, sous réserve d’acceptation par Alma.</p>
-          </div>
-          <nav className="vr-nav" aria-label="Accès aux tarifs">
-            {groups.map(g => <a key={g.id} href={"#" + g.id}>
-              {g.id === "complementaires" ? "Autres services" : g.id === "recup-points" ? "Permis à points" : g.name}
-            </a>)}
-          </nav>
-          {groups.map(g => <section key={g.id} id={g.id} tabIndex={-1} className="cat-group" aria-labelledby={"titre-" + g.id}>
-            <div>
-              <h3 id={"titre-" + g.id}>{g.name}</h3>
-              <p>{g.intro}</p>
-              {(g.id === "initiales" || g.id === "passerelles") && <FormatComparison group={g} />}
-              {g.id === "continues" && <p><strong>Supports de cours, quiz et attestation inclus.</strong></p>}
-              {g.id === "mobilite" && <p><a href={link("/formations/mobilite")}>Comparer les deux zones</a></p>}
-            </div>
-            <ul>{g.offers.map(f => <Offer key={f.id} item={f} group={g.name} search={search} />)}</ul>
-          </section>)}
-        </section></div>
       </div>
 
       <div className="vr-band">

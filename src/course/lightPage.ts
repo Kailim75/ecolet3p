@@ -1,3 +1,4 @@
+import { bindCourseOverview } from "./courseOverview";
 import { bindMobileHelp } from "@/components/layout/mobileHelpEvents";
 import type { Project } from "@/components/preview52/types";
 import { withCampaign } from "@/components/formations/courseLinks";
@@ -20,6 +21,7 @@ export function lightPage(project?: Project) {
   const dock = fragment("dock");
   document.querySelector(".vr-contacts")!.append(fragment("reminder"));
   root.append(dock);
+  if (root.querySelector(".co-page")) bindCourseOverview();
   contacts(root);
   const help = dock.querySelector<HTMLDetailsElement>(".mobile-help");
   if (help) bindMobileHelp(help);

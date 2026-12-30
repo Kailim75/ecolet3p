@@ -1,0 +1,40 @@
+/* Identité publique de l’école. La licence accompagne la police dans public/fonts. */
+@font-face {
+  font-family: "T3P Serif";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/fraunces-regular.woff2") format("woff2");
+}
+.t3p-header { color:#0b352c; background:white; box-shadow:0 1px 0 #092b221a }
+.t3p-header .t3p-head-inner { width:min(86.8%,1240px); margin:auto }
+.t3p-row, .t3p-links, .t3p-call, .t3p-number { display:flex; align-items:center }
+.t3p-row { justify-content:space-between; gap:16px }
+.t3p-row, .t3p-offset { height:86px }
+.t3p-header .t3p-mark { display:block; width:clamp(148px,12.25vw,186px); height:auto }
+.t3p-header .t3p-links { gap:clamp(19px,2.4vw,48px) }
+.t3p-header .t3p-links > a, .t3p-header .t3p-links > div > button {
+  color:#12362f; font-size:clamp(.95rem,1.22vw,1.05rem); font-weight:500; letter-spacing:-.014em; padding-inline:0
+}
+.t3p-header .t3p-number { color:#fff; background:#0b352c; border-radius:40px; font-size:1rem;
+ font-weight:700; letter-spacing:.005em; gap:10px; white-space:nowrap; padding:12px 21px; min-height:46px }
+.t3p-header .t3p-number:hover { background:#185749 }
+.t3p-header .t3p-number svg { width:18px; height:18px }
+.t3p-header :is(a,button):focus-visible { outline:3px solid #ae7f30; outline-offset:3px }
+.t3p-header .t3p-tools { display:none }
+.t3p-header .t3p-links > div > div { max-height:calc(100dvh - 86px); overflow:auto; min-width:262px; padding:8px }
+.t3p-menu#menu-mobile { top:68px }
+.t3p-menu .t3p-shortcuts { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:22px }
+.t3p-menu .t3p-shortcuts a { display:flex; align-items:center; justify-content:center; text-align:center;
+ padding:8px 4px; background:#f4f3ec; border-radius:7px; color:#0b352c; font-weight:700; min-height:46px; font-size:.94rem }
+@media (min-width:1000px) { .t3p-menu { display:none } }
+@media (max-width:1120px) { .t3p-header .t3p-head-inner {width:92%} }
+@media (max-width:999px) {
+  .t3p-header .t3p-head-inner { width:calc(100% - 40px) }
+  .t3p-row, .t3p-offset { height:68px }
+  .t3p-header .t3p-mark { width:clamp(128px,36vw,151px) }
+  .t3p-header :is(.t3p-links,.t3p-call) { display:none }
+  .t3p-header .t3p-tools { display:flex; align-items:center; gap:7px; margin-right:-8px }
+  .t3p-header .t3p-tools button { color:#0b352c }
+  .t3p-header .t3p-tools a { background:#0b352c; color:white }
+  .t3p-header .t3p-tools a svg { width:19px; height:19px }
+}

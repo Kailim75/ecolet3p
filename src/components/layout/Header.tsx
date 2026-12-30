@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { coursePageProject, withCampaign } from "@/components/formations/courseLinks";
 import CallbackLink from "./CallbackLink";
-import { contact, directLinks, firstCard, mainCta, more, renewal, siteNav } from "./siteNav";
+import { contact, directLinks, firstCard, mainCta, more, renewal, catalogue, calendar, school, desktopNav } from "./siteNav";
 
 // Inline SVG icons to avoid lucide-react bundle on critical path
 const MenuIcon = () => (
@@ -65,7 +65,7 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
     if (!isMenuOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const desktop = window.matchMedia?.("(min-width: 1280px)");
+    const desktop = window.matchMedia?.("(min-width: 1000px)");
     const close = () => setIsMenuOpen(false);
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -103,7 +103,7 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
 
   return (
     <>
-      <header className="fixed top-0 inset-x-0 z-50 bg-[#103628] shadow-md" style={font}
+      <header className="t3p-header fixed top-0 inset-x-0 z-50" style={font}
         onKeyDown={(event) => {
           if (event.key === "Escape" && openSubmenu) {
             event.currentTarget.querySelector<HTMLButtonElement>('nav button[aria-expanded="true"]')?.focus();
@@ -111,8 +111,8 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
             hovered.current = null;
           }
         }}>
-        <div className="container-custom px-3 lg:px-4">
-          <div className="flex items-center justify-between gap-2 h-[72px] lg:h-[80px]">
+        <div className="t3p-head-inner">
+          <div className="t3p-row">
             <Link
               to="/"
               className="flex-shrink-0 flex items-center gap-2"
@@ -123,14 +123,11 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
                 }
               }}
             >
-              <picture>
-                <source type="image/webp" media="(max-width: 880px)" srcSet="/images/ecole-t3p-mobile.webp" />
-                <img src="/images/ecole-t3p-logo-white.svg" alt="ÉCOLE T3P — Centre de Formation Agréé" className="h-[48px] lg:h-[56px] w-auto block" width={187} height={56} loading="eager" decoding="async" />
-              </picture>
+              <img src="/images/ecole-t3p-logo-color.svg" className="t3p-mark" alt="ÉCOLE T3P — Centre de Formation Agréé" width="545" height="142" />
             </Link>
 
-            <nav aria-label="Navigation principale" className="hidden xl:flex items-center gap-0.5">
-              {siteNav.map((item) =>
+            <nav aria-label="Navigation principale" className="t3p-links">
+              {desktopNav.map((item) =>
                 "children" in item ? (
                   <div
                     key={item.name}
@@ -158,15 +155,16 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
                       }`}
                     >
                       <div className="rounded-xl border border-[#dfe6df] bg-white py-2 shadow-lg">
-                        {item.children.map((child) => (
+                        {item.children.filter(child => child !== school).map((child) => (
                           <Link
                             key={child.path}
                             to={to(child.path)}
                             className="block px-4 py-2.5 text-sm text-[#152f25] hover:bg-[#eef4ef] hover:text-[#103628] focus-visible:bg-[#eef4ef] focus-visible:outline-none"
                           >
-                            {item === more ? child.name : item.name + " " + child.name}
+                            {child.name}
                           </Link>
                         ))}
+                        {item === more && <div className="px-3 pt-2">{callbackButton(" w-full")}</div>}
                       </div>
                     </div>
                   </div>
@@ -178,18 +176,17 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
               )}
             </nav>
 
-            <div className="hidden xl:flex flex-shrink-0 items-center gap-3">
+            <div className="t3p-call">
               <a
                 href="tel:+33188750555"
-                className="hidden 2xl:flex min-h-11 items-center gap-1 text-sm font-semibold whitespace-nowrap text-white/90 hover:text-white"
+                className="t3p-number"
               >
                 <PhoneIcon className="w-3.5 h-3.5" />
                 01 88 75 05 55
               </a>
-              {callbackButton()}
             </div>
 
-            <div className="flex items-center gap-2 xl:hidden">
+            <div className="t3p-tools">
               <a
                 href="tel:+33188750555"
                 className="w-11 h-11 rounded-full flex items-center justify-center bg-white/20 text-white"
@@ -197,7 +194,7 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
               >
                 <PhoneIcon />
               </a>
-              <span className="hidden sm:block">{callbackButton()}</span>
+
               <button
                 type="button"
                 ref={menuButton}
@@ -218,9 +215,12 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
         id="menu-mobile"
         hidden={!isMenuOpen}
         style={font}
-        className="fixed inset-0 top-[72px] lg:top-[80px] xl:hidden bg-white z-[60] overflow-y-auto overscroll-contain"
+        className="t3p-menu fixed inset-0 bg-white z-[60] overflow-y-auto overscroll-contain"
       >
         <nav aria-label="Menu" className="container-custom py-4 pb-32">
+          <div className="t3p-shortcuts">
+            {[catalogue.children[0], calendar, school, contact].map(link => <Link key={link.path} to={to(link.path)}>{link.name}</Link>)}
+          </div>
           {[firstCard, renewal].map((group) => (
             <div key={group.name} className="mb-4" role="group" aria-label={group.name}>
               <p className="mb-2 px-1 text-sm font-bold uppercase tracking-wide text-[#805611]">{group.name}</p>
@@ -235,7 +235,7 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
             </div>
           ))}
           <div className="border-t border-[#dfe6df] pt-2">
-            {[...directLinks, contact].map((link) => (
+            {directLinks.map((link) => (
               <Link key={link.path} to={to(link.path)} className={mobileLink}>{link.name}</Link>
             ))}
             <button
@@ -248,7 +248,7 @@ const Header = ({ onCallback }: { onCallback?: () => void }) => {
               <ChevronDownIcon className={`w-5 h-5 transition-transform ${moreOpen ? "rotate-180" : ""}`} />
             </button>
             <div hidden={!moreOpen} className="pl-3">
-              {more.children.map((child) => (
+              {more.children.filter(child => child !== school).map((child) => (
                 <Link key={child.path} to={to(child.path)} className={mobileLink + " font-medium"}>{child.name}</Link>
               ))}
             </div>

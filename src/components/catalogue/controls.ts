@@ -85,6 +85,76 @@ function dateRow(row: PublicSession, now: Date) {
   return article;
 }
 
+// Les fiches, leurs liens de campagne et leurs tarifs sont déjà dans le HTML.
+// Le choix d'une rubrique n'attribue jamais un métier au formulaire.
+function bindProjects(page: HTMLElement, search: string, signal: AbortSignal) {
+  const menu = page.querySelector<HTMLSelectElement>("#projet-catalogue")!;
+  const panels = Array.from(page.querySelectorAll<HTMLElement>(".cat-panel"));
+  const links = page.querySelectorAll<HTMLAnchorElement>("[data-project-link]");
+  const icons = page.querySelectorAll<HTMLElement>("[data-project-icon]");
+  const query = new URLSearchParams(search);
+  const requested = query.getAll("objectif").length === 1 ? query.get("objectif") : null;
+
+  function showMode(panel: HTMLElement, online: boolean) {
+    const mode = online && panel.querySelector('[data-format="online"]') ? "online" : "room";
+    for (const button of panel.querySelectorAll<HTMLElement>("[data-format]"))
+      button.setAttribute("aria-pressed", String(button.dataset.format === mode));
+    for (const block of panel.querySelectorAll<HTMLElement>("[data-mode]"))
+      block.hidden = block.dataset.mode !== mode;
+  }
+  function showProject(panel: HTMLElement) {
+    menu.value = panel.id;
+    for (const item of panels) item.hidden = item !== panel;
+    for (const icon of icons) icon.hidden = icon.dataset.projectIcon !== panel.id;
+    for (const link of links) {
+      if (link.dataset.projectLink === panel.id) link.setAttribute("aria-current", "true");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  function fromHash() {
+    return document.getElementById(location.hash.slice(1))?.closest<HTMLElement>(".cat-panel");
+  }
+  function remember(panel: HTMLElement) {
+    if (!/^\/formations\/?$/.test(location.pathname)) return;
+    const online = !!panel.querySelector('[data-format="online"][aria-pressed="true"]');
+    try {
+      history.replaceState({ ...history.state, catalogueOnline: online }, "", "#" + panel.id);
+    } catch { /* L'interface fonctionne également sans historique. */ }
+  }
+  const start = fromHash() ?? panels.find(p => p.dataset.objective === requested) ?? panels[0];
+  showProject(start);
+  showMode(start, history.state?.catalogueOnline ??
+    (query.get("formule") === "en-ligne" || query.get("rythme") === "en-ligne"));
+  menu.addEventListener("change", () => {
+    const panel = panels.find(p => p.id === menu.value);
+    if (!panel) return;
+    showProject(panel);
+    remember(panel);
+  }, { signal });
+  page.addEventListener("click", event => {
+    if (event.defaultPrevented || event.button || event.ctrlKey || event.shiftKey || event.metaKey || event.altKey) return;
+    const target = event.target instanceof Element && event.target.closest<HTMLElement>("[data-project-link], [data-format]");
+    if (!target) return;
+    const panel = target.closest<HTMLElement>(".cat-panel") ?? panels.find(p => p.id === target.dataset.projectLink);
+    if (!panel) return;
+    event.preventDefault();
+    if (target.dataset.format) showMode(panel, target.dataset.format === "online");
+    else {
+      showProject(panel);
+      if (panel.getBoundingClientRect().top < 80) panel.scrollIntoView?.({ block: "start" });
+      if (!event.detail) panel.focus({ preventScroll: true });
+    }
+    remember(panel);
+  }, { signal });
+  window.addEventListener("hashchange", () => {
+    const panel = fromHash();
+    if (!panel) return;
+    showProject(panel);
+    if (history.state?.catalogueOnline !== undefined) showMode(panel, history.state.catalogueOnline);
+    panel.scrollIntoView?.({ block: "start" });
+  }, { signal });
+}
+
 // Le HTML est commun aux accès directs et aux navigations internes.
 // Les deux listes déroulantes pilotent le même planning, sans requête par filtre.
 export function bindCatalogue(search: string) {
@@ -100,6 +170,7 @@ export function bindCatalogue(search: string) {
   const offers = page.querySelectorAll<HTMLElement>("[data-offer]");
   const abort = new AbortController();
   const { signal } = abort;
+  bindProjects(page, search, signal);
   let rows: PublicSession[] = [];
   let active = false;
   let expanded = false;
